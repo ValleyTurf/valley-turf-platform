@@ -1120,6 +1120,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
           <div className="flex flex-wrap gap-3">
             <Link
+              href="/revenue/cash-flow"
+              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
+            >
+              Cash Flow Forecast
+            </Link>
+            <Link
               href="/revenue/recurring"
               className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
             >

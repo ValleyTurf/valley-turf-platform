@@ -1,0 +1,195 @@
+// Pure math for the 9-week cash flow forecast (no database, no network),
+// so every assumption is in one readable, tested place. The loader that
+// feeds it real numbers is lib/cashFlowForecast.ts.
+//
+// How it works, in plain words:
+//  * Start with the cash in the bank today.
+//  * Money in, part 1: invoices already sent but unpaid. Each is expected
+//    around its due date; the further past due, the later and less likely.
+//    Very old ones (60+ days past due) are left out and shown separately.
+//  * Money in, part 2: work not billed yet. The business's monthly revenue
+//    projection is spread across the days, then collected a typical number
+//    of days later.
+//  * Money out: your usual weekly spending (average of recent weeks).
+//
+// Two lines are produced: "conservative" (unpaid invoices + recurring
+// customers only) and "expected" (also counts the estimate for one-off
+// and seasonal jobs).
+
+export const HORIZON_WEEKS = 9;
+// Typical days from finishing a visit to cash landing in the account.
+export const DEFAULT_COLLECTION_LAG_DAYS = 12;
+// Days past due after which an invoice is treated as unlikely to be paid
+// in this window and left out of the forecast.
+export const AT_RISK_DAYS_PAST_DUE = 60;
+
+export type OpenInvoice = {
+  amount: number;
+  dueDate: string | null; // YYYY-MM-DD
+  issueDate: string | null; // YYYY-MM-DD
+};
+
+export type ForecastMonthInput = {
+  month: string; // "YYYY-MM" or "YYYY-MM-DD"
+  recurring: number;
+  oneOff: number;
+};
+
+export type ForecastWeek = {
+  index: number;
+  startDate: string;
+  invoicesIn: number;
+  recurringIn: number;
+  oneOffIn: number;
+  outflow: number;
+  conservativeEnd: number | null;
+  expectedEnd: number | null;
+};
+
+export type ForecastResult = {
+  weeks: ForecastWeek[];
+  atRiskInvoices: number;
+  atRiskAmount: number;
+  lowWeek: ForecastWeek | null;
+};
+
+function parseDay(day: string): number {
+  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+export function addDays(day: string, n: number): string {
+  return new Date(parseDay(day) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDay(to) - parseDay(from)) / 86_400_000);
+}
+
+function daysInMonth(day: string): number {
+  const [y, m] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+// Which week (0-based) a day offset from today falls in. Today (offset 0)
+// counts with week 1.
+export function weekOfOffset(offset: number): number {
+  return Math.max(0, Math.floor((offset - 1) / 7));
+}
+
+export type Collection =
+  | { atRisk: false; offset: number; probability: number }
+  | { atRisk: true };
+
+export function planInvoiceCollection(invoice: OpenInvoice, today: string): Collection {
+  const due = invoice.dueDate ?? (invoice.issueDate ? addDays(invoice.issueDate, 14) : today);
+  const pastDue = daysBetween(due, today);
+
+  if (pastDue > AT_RISK_DAYS_PAST_DUE) return { atRisk: true };
+  if (pastDue <= 0) {
+    return { atRisk: false, offset: Math.max(1, -pastDue + 2), probability: 0.95 };
+  }
+  if (pastDue <= 30) return { atRisk: false, offset: 10, probability: 0.8 };
+
+  return { atRisk: false, offset: 21, probability: 0.5 };
+}
+
+export function buildCashFlowForecast(input: {
+  today: string;
+  startingCash: number | null;
+  openInvoices: OpenInvoice[];
+  months: ForecastMonthInput[];
+  weeklyOutflow: number;
+  collectionLagDays?: number;
+  weeks?: number;
+}): ForecastResult {
+  const weekCount = input.weeks ?? HORIZON_WEEKS;
+  const horizonDays = weekCount * 7;
+  const lag = input.collectionLagDays ?? DEFAULT_COLLECTION_LAG_DAYS;
+
+  const invoicesIn = new Array<number>(weekCount).fill(0);
+  const recurringIn = new Array<number>(weekCount).fill(0);
+  const oneOffIn = new Array<number>(weekCount).fill(0);
+
+  let atRiskInvoices = 0;
+  let atRiskAmount = 0;
+
+  for (const invoice of input.openInvoices) {
+    if (!(invoice.amount > 0)) continue;
+
+    const plan = planInvoiceCollection(invoice, input.today);
+
+    if (plan.atRisk) {
+      atRiskInvoices += 1;
+      atRiskAmount += invoice.amount;
+      continue;
+    }
+
+    const week = weekOfOffset(plan.offset);
+    if (week < weekCount) invoicesIn[week] += invoice.amount * plan.probability;
+  }
+
+  const monthByKey = new Map(input.months.map((m) => [m.month.slice(0, 7), m]));
+
+  for (let offset = 0; offset < horizonDays; offset += 1) {
+    const cashOffset = offset + lag;
+    if (cashOffset > horizonDays) continue;
+
+    const billedDay = addDays(input.today, offset);
+    const month = monthByKey.get(billedDay.slice(0, 7));
+    if (!month) continue;
+
+    const dim = daysInMonth(billedDay);
+    const week = weekOfOffset(cashOffset);
+    if (week >= weekCount) continue;
+
+    recurringIn[week] += month.recurring / dim;
+    oneOffIn[week] += month.oneOff / dim;
+  }
+
+  const weeks: ForecastWeek[] = [];
+  let conservative = input.startingCash;
+  let expected = input.startingCash;
+
+  for (let i = 0; i < weekCount; i += 1) {
+    const baseIn = invoicesIn[i] + recurringIn[i];
+
+    if (conservative !== null && expected !== null) {
+      conservative += baseIn - input.weeklyOutflow;
+      expected += baseIn + oneOffIn[i] - input.weeklyOutflow;
+    }
+
+    weeks.push({
+      index: i,
+      startDate: addDays(input.today, i * 7 + 1),
+      invoicesIn: round(invoicesIn[i]),
+      recurringIn: round(recurringIn[i]),
+      oneOffIn: round(oneOffIn[i]),
+      outflow: round(input.weeklyOutflow),
+      conservativeEnd: conservative === null ? null : round(conservative),
+      expectedEnd: expected === null ? null : round(expected),
+    });
+  }
+
+  let lowWeek: ForecastWeek | null = null;
+
+  for (const week of weeks) {
+    if (week.conservativeEnd === null) continue;
+    if (lowWeek === null || week.conservativeEnd < (lowWeek.conservativeEnd ?? Infinity)) {
+      lowWeek = week;
+    }
+  }
+
+  return { weeks, atRiskInvoices, atRiskAmount: round(atRiskAmount), lowWeek };
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+// Average weekly money out from a trailing window. Only money going out
+// counts (positive amounts; the bank feed stores deposits as negative).
+export function averageWeeklyOutflow(amounts: number[], windowDays: number): number {
+  const out = amounts.filter((a) => a > 0).reduce((sum, a) => sum + a, 0);
+  return windowDays > 0 ? (out / windowDays) * 7 : 0;
+}
