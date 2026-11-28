@@ -1,0 +1,150 @@
+// Gathers the real numbers for the marketing return dashboard. Math lives
+// in lib/marketingReturnLogic.ts.
+import "server-only";
+import { supabaseServer } from "@/lib/supabase-server";
+import { toNumber } from "@/lib/format";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
+import { addDays } from "@/lib/cashFlowForecastLogic";
+import {
+  NOT_RECORDED,
+  buildChannelRows,
+  channelForLead,
+  channelForSpend,
+  newCustomersFromInvoices,
+  UNASSIGNED,
+  type ChannelRow,
+} from "@/lib/marketingReturnLogic";
+
+export type MarketingReturnData = {
+  days: number;
+  startDate: string;
+  rows: ChannelRow[];
+  total: ChannelRow;
+  labels: Record<string, string>;
+  unassignedVendors: Array<{ vendor: string; amount: number }>;
+  hasHowHeard: boolean;
+};
+
+async function pageAll<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+): Promise<T[]> {
+  const out: T[] = [];
+
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await fetchPage(from, from + 999);
+    if (error) throw new Error(error.message);
+    out.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+
+  return out;
+}
+
+export async function loadMarketingReturn(days: number): Promise<MarketingReturnData> {
+  const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
+  const startDate = addDays(today, -days);
+
+  // Spend: marketing expenses in the window (positive = money out).
+  const expenses = await pageAll<{ vendor: string | null; description: string | null; amount: number | string }>(
+    (from, to) =>
+      supabaseServer
+        .from("expenses")
+        .select("vendor, description, amount")
+        .eq("category", "marketing")
+        .gte("expense_date", startDate)
+        .range(from, to)
+  );
+
+  const spend = expenses
+    .map((e) => ({
+      channel: channelForSpend(e.vendor, e.description),
+      vendor: (e.vendor ?? e.description ?? "Unknown").trim() || "Unknown",
+      amount: toNumber(e.amount),
+    }))
+    .filter((e) => e.amount > 0);
+
+  const unassignedByVendor = new Map<string, number>();
+  for (const s of spend) {
+    if (s.channel === UNASSIGNED) {
+      unassignedByVendor.set(s.vendor, (unassignedByVendor.get(s.vendor) ?? 0) + s.amount);
+    }
+  }
+
+  // Leads in the window. how_heard exists only after migration 128, so
+  // try with it and fall back without.
+  let hasHowHeard = true;
+  let leads: Array<{ how_heard?: string | null; source: string | null }> = [];
+
+  try {
+    leads = await pageAll((from, to) =>
+      supabaseServer
+        .from("leads")
+        .select("how_heard, source")
+        .gte("created_at", `${startDate}T00:00:00-07:00`)
+        .range(from, to)
+    );
+  } catch {
+    hasHowHeard = false;
+    leads = await pageAll((from, to) =>
+      supabaseServer
+        .from("leads")
+        .select("source")
+        .gte("created_at", `${startDate}T00:00:00-07:00`)
+        .range(from, to)
+    );
+  }
+
+  // Invoices from both systems, to find each customer's first invoice and
+  // what they have paid for since.
+  const jobberInvoices = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
+    (from, to) =>
+      supabaseServer.from("jobber_invoices").select("jobber_client_id, issue_date, total, status").range(from, to)
+  );
+  const nativeInvoices = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
+    (from, to) =>
+      supabaseServer.from("invoices").select("jobber_client_id, issue_date, total, status").range(from, to)
+  );
+
+  const invoices = [...jobberInvoices, ...nativeInvoices]
+    .filter((i) => i.jobber_client_id && i.issue_date && !["void", "draft"].includes(String(i.status ?? "").toLowerCase()))
+    .map((i) => ({
+      clientId: i.jobber_client_id as string,
+      issueDate: String(i.issue_date).slice(0, 10),
+      amount: toNumber(i.total),
+    }));
+
+  const newCustomers = newCustomersFromInvoices(invoices, startDate);
+
+  const sources = await pageAll<{ jobber_client_id: string; referral_source: string | null }>((from, to) =>
+    supabaseServer.from("customers").select("jobber_client_id, referral_source").range(from, to)
+  );
+  const sourceById = new Map(sources.map((c) => [c.jobber_client_id, c.referral_source]));
+
+  const { rows, total } = buildChannelRows({
+    spend: spend.map((s) => ({ channel: s.channel, amount: s.amount })),
+    leads: leads.map((l) => ({ channel: channelForLead(l.how_heard ?? null, l.source) })),
+    customers: newCustomers.map((c) => ({
+      channel: sourceById.get(c.clientId) || NOT_RECORDED,
+      revenue: c.revenue,
+    })),
+  });
+
+  const { data: sourceRows } = await supabaseServer.from("referral_sources").select("value, label");
+  const labels: Record<string, string> = {
+    [NOT_RECORDED]: "Not recorded",
+    [UNASSIGNED]: "Spend not matched to a channel",
+  };
+  for (const r of sourceRows ?? []) labels[r.value as string] = r.label as string;
+
+  return {
+    days,
+    startDate,
+    rows,
+    total,
+    labels,
+    unassignedVendors: Array.from(unassignedByVendor.entries())
+      .map(([vendor, amount]) => ({ vendor, amount }))
+      .sort((a, b) => b.amount - a.amount),
+    hasHowHeard,
+  };
+}

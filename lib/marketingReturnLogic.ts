@@ -1,0 +1,130 @@
+// Pure math for the marketing return dashboard: marketing spend, leads,
+// new customers and the revenue they brought, grouped by channel (the same
+// values as customers.referral_source). No database here; the loader is
+// lib/marketingReturn.ts.
+
+export const NOT_RECORDED = "not_recorded";
+export const UNASSIGNED = "unassigned";
+
+// Which channel a marketing expense belongs to, from the vendor and
+// description text. Anything that does not match lands in "unassigned" so
+// it is visible instead of silently ignored.
+const VENDOR_RULES: Array<{ channel: string; words: string[] }> = [
+  { channel: "google", words: ["google", "adwords", "local services", "lsa"] },
+  { channel: "facebook", words: ["facebook", "meta ", "meta*", "fb ads", "fb.com"] },
+  { channel: "instagram", words: ["instagram"] },
+  { channel: "nextdoor", words: ["nextdoor"] },
+  { channel: "yard_sign", words: ["yard sign", "lawn sign", "signarama"] },
+  {
+    channel: "flyer_door_hanger",
+    words: ["flyer", "door hanger", "doorhanger", "vistaprint", "postcard", "mailer", "print", "canva"],
+  },
+];
+
+export function channelForSpend(vendor: string | null, description: string | null): string {
+  const text = `${vendor ?? ""} ${description ?? ""}`.toLowerCase();
+
+  for (const rule of VENDOR_RULES) {
+    if (rule.words.some((word) => text.includes(word))) return rule.channel;
+  }
+
+  return UNASSIGNED;
+}
+
+// A lead's channel: what they said on the form, else QR scans count as QR
+// code, else not recorded.
+export function channelForLead(howHeard: string | null, source: string | null): string {
+  if (howHeard) return howHeard;
+  if ((source ?? "").toLowerCase().includes("qr")) return "qr_code";
+  return NOT_RECORDED;
+}
+
+export type ChannelRow = {
+  channel: string;
+  spend: number;
+  leads: number;
+  customers: number;
+  revenue: number;
+  costPerLead: number | null;
+  costPerCustomer: number | null;
+  // Revenue earned per $1 of spend; null when nothing was spent.
+  returnPerDollar: number | null;
+};
+
+function ratio(numerator: number, denominator: number): number | null {
+  return denominator > 0 ? Math.round((numerator / denominator) * 100) / 100 : null;
+}
+
+export function buildChannelRows(input: {
+  spend: Array<{ channel: string; amount: number }>;
+  leads: Array<{ channel: string }>;
+  customers: Array<{ channel: string; revenue: number }>;
+}): { rows: ChannelRow[]; total: ChannelRow } {
+  const byChannel = new Map<string, { spend: number; leads: number; customers: number; revenue: number }>();
+
+  const slot = (channel: string) => {
+    let entry = byChannel.get(channel);
+    if (!entry) {
+      entry = { spend: 0, leads: 0, customers: 0, revenue: 0 };
+      byChannel.set(channel, entry);
+    }
+    return entry;
+  };
+
+  for (const s of input.spend) slot(s.channel).spend += s.amount;
+  for (const l of input.leads) slot(l.channel).leads += 1;
+  for (const c of input.customers) {
+    const entry = slot(c.channel);
+    entry.customers += 1;
+    entry.revenue += c.revenue;
+  }
+
+  const toRow = (channel: string, e: { spend: number; leads: number; customers: number; revenue: number }): ChannelRow => ({
+    channel,
+    spend: Math.round(e.spend * 100) / 100,
+    leads: e.leads,
+    customers: e.customers,
+    revenue: Math.round(e.revenue * 100) / 100,
+    costPerLead: ratio(e.spend, e.leads),
+    costPerCustomer: ratio(e.spend, e.customers),
+    returnPerDollar: ratio(e.revenue, e.spend),
+  });
+
+  const rows = Array.from(byChannel.entries())
+    .map(([channel, e]) => toRow(channel, e))
+    .sort((a, b) => b.customers - a.customers || b.spend - a.spend || b.leads - a.leads);
+
+  const sum = rows.reduce(
+    (acc, r) => ({
+      spend: acc.spend + r.spend,
+      leads: acc.leads + r.leads,
+      customers: acc.customers + r.customers,
+      revenue: acc.revenue + r.revenue,
+    }),
+    { spend: 0, leads: 0, customers: 0, revenue: 0 }
+  );
+
+  return { rows, total: toRow("total", sum) };
+}
+
+// New customers: those whose very first invoice falls on/after the start
+// date. Revenue: their invoices from the start date forward.
+export function newCustomersFromInvoices(
+  invoices: Array<{ clientId: string; issueDate: string; amount: number }>,
+  startDate: string
+): Array<{ clientId: string; revenue: number }> {
+  const firstDate = new Map<string, string>();
+  for (const inv of invoices) {
+    const current = firstDate.get(inv.clientId);
+    if (!current || inv.issueDate < current) firstDate.set(inv.clientId, inv.issueDate);
+  }
+
+  const revenue = new Map<string, number>();
+  for (const inv of invoices) {
+    const first = firstDate.get(inv.clientId);
+    if (!first || first < startDate || inv.issueDate < startDate) continue;
+    revenue.set(inv.clientId, (revenue.get(inv.clientId) ?? 0) + inv.amount);
+  }
+
+  return Array.from(revenue.entries()).map(([clientId, amount]) => ({ clientId, revenue: amount }));
+}
