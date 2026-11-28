@@ -19,10 +19,18 @@ import {
   fetchPageWithThrottleRetry,
   startSyncRun,
 } from "@/lib/jobberSyncTracking";
-import { recordJobberProcessingFeeExpense } from "@/lib/paymentFeeExpenses";
+import { recordJobberProcessingFeeExpensesBatch } from "@/lib/paymentFeeExpenses";
+import {
+  STOP_AFTER_UNCHANGED_PAGES,
+  detectOrder,
+  isUnchanged,
+  planSync,
+  type PaymentFeeSyncMeta,
+  type StoredFee,
+} from "@/lib/paymentFeeSyncLogic";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const SYNC_TYPE = "payment-fees";
 
@@ -72,6 +80,10 @@ type PaymentFeeUpsert = {
 
 const PAYMENT_FEE_BATCH_SIZE = 50;
 const PAGE_DELAY_MS = 500;
+// Stop a run cleanly before the platform kills it. A run that stops
+// early never marks itself a completed full scan, so the next run
+// simply tries again.
+const TIME_BUDGET_MS = 240_000;
 
 function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -154,14 +166,72 @@ async function fetchPaymentFeesPage(
   );
 }
 
+// The last successful run's saved bookmarks (list order, resume cursor,
+// when the last full scan finished).
+async function loadPreviousMeta(): Promise<PaymentFeeSyncMeta | null> {
+  const { data, error } = await supabaseServer
+    .from("jobber_sync_runs")
+    .select("metadata")
+    .eq("sync_type", SYNC_TYPE)
+    .eq("status", "success")
+    .order("completed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data?.metadata) return null;
+
+  const meta = (data.metadata as { paymentFeeSync?: PaymentFeeSyncMeta })
+    .paymentFeeSync;
+
+  return meta ?? null;
+}
+
+async function loadStoredFees(
+  ids: string[]
+): Promise<Map<string, StoredFee>> {
+  const stored = new Map<string, StoredFee>();
+
+  const { data, error } = await supabaseServer
+    .from("jobber_payment_fees")
+    .select("jobber_payment_record_id, amount, fee_amount, surcharge_amount")
+    .in("jobber_payment_record_id", ids);
+
+  if (error) {
+    throw new Error(`Supabase failed reading stored payment fees: ${error.message}`);
+  }
+
+  for (const row of data ?? []) {
+    stored.set(row.jobber_payment_record_id, {
+      amount: cleanAmount(row.amount),
+      fee_amount: cleanAmount(row.fee_amount),
+      surcharge_amount: cleanAmount(row.surcharge_amount),
+    });
+  }
+
+  return stored;
+}
+
 async function syncPaymentFees() {
-  let cursor: string | null = null;
+  const startedMs = Date.now();
+  const now = new Date();
+
+  const plan = planSync(await loadPreviousMeta(), now);
+
+  let cursor: string | null = plan.startCursor;
   let hasNextPage = true;
   let pageNumber = 0;
 
   let recordsReceived = 0;
   let recordsSaved = 0;
+  let expensesSaved = 0;
   let throttleRetries = 0;
+  let unchangedStreak = 0;
+  let reachedEnd = false;
+  let stoppedEarly = false;
+
+  let firstEntryDate: string | null = null;
+  let lastEntryDate: string | null = null;
+  let lastCursor: string | null = plan.startCursor;
 
   const warnings: string[] = [];
 
@@ -170,6 +240,13 @@ async function syncPaymentFees() {
 
     if (pageNumber > 250) {
       warnings.push("Sync stopped after 250 payment fee pages for safety.");
+      stoppedEarly = true;
+      break;
+    }
+
+    if (Date.now() - startedMs > TIME_BUDGET_MS) {
+      warnings.push("Sync stopped at its time budget; the next run continues.");
+      stoppedEarly = true;
       break;
     }
 
@@ -194,63 +271,120 @@ async function syncPaymentFees() {
     recordsReceived += records.length;
 
     if (records.length > 0) {
+      if (pageNumber === 1 || firstEntryDate === null) {
+        firstEntryDate = records[0].entryDate;
+      }
+      lastEntryDate = records[records.length - 1].entryDate ?? lastEntryDate;
+
       const rows = records.map(formatPaymentFee);
 
-      const { error: upsertError } = await supabaseServer
-        .from("jobber_payment_fees")
-        .upsert(rows, {
-          onConflict: "jobber_payment_record_id",
-          ignoreDuplicates: false,
-        });
+      // Only write what is new or changed. A full scan still reads every
+      // page but skips the writes for rows that already match.
+      const stored = await loadStoredFees(
+        rows.map((row) => row.jobber_payment_record_id)
+      );
+      const changed = rows.filter(
+        (row) => !isUnchanged(stored.get(row.jobber_payment_record_id), row)
+      );
 
-      if (upsertError) {
-        throw new Error(
-          `Supabase failed on payment fee page ${pageNumber}: ${upsertError.message}`
-        );
+      if (changed.length > 0) {
+        const { error: upsertError } = await supabaseServer
+          .from("jobber_payment_fees")
+          .upsert(changed, {
+            onConflict: "jobber_payment_record_id",
+            ignoreDuplicates: false,
+          });
+
+        if (upsertError) {
+          throw new Error(
+            `Supabase failed on payment fee page ${pageNumber}: ${upsertError.message}`
+          );
+        }
+
+        recordsSaved += changed.length;
+
+        unchangedStreak = 0;
+      } else {
+        unchangedStreak += 1;
       }
 
-      recordsSaved += rows.length;
+      // Ryan (2026-10-13): each non-zero fee is also logged as its own
+      // pre-categorized expense row. Idempotent on
+      // jobber_payment_record_id (see lib/paymentFeeExpenses.ts) and
+      // batched per page so a run stays fast. A full scan re-checks every
+      // record's expense, not just changed ones: the old per-record
+      // version saved fee rows but could be killed before logging their
+      // expenses, so a fee row can exist without its expense.
+      const expenseSource = plan.mode === "full" ? rows : changed;
+      const expenseResult = await recordJobberProcessingFeeExpensesBatch(
+        expenseSource.map((row) => ({
+          jobberPaymentRecordId: row.jobber_payment_record_id,
+          feeAmount: row.fee_amount,
+          surchargeAmount: row.surcharge_amount,
+          expenseDate: row.entry_date,
+        }))
+      );
+      expensesSaved += expenseResult.saved;
 
-      // Ryan (2026-10-13): "Yes, let's do both" -- logs each non-zero
-      // fee from this page as its own pre-categorized expense row
-      // alongside the jobber_payment_fees upsert above. Idempotent on
-      // jobber_payment_record_id (see lib/paymentFeeExpenses.ts), so
-      // re-running this sync (daily, per vercel.json) never duplicates
-      // a row -- it just refreshes one if Jobber's fee figure changed.
-      for (const row of rows) {
-        const totalFee = row.fee_amount + row.surcharge_amount;
-        if (totalFee > 0) {
-          await recordJobberProcessingFeeExpense({
-            jobberPaymentRecordId: row.jobber_payment_record_id,
-            feeAmount: row.fee_amount,
-            surchargeAmount: row.surcharge_amount,
-            expenseDate: row.entry_date,
-          });
-        }
+      if (expenseResult.failed > 0) {
+        warnings.push(
+          `${expenseResult.failed} fee expenses on page ${pageNumber} failed to save.`
+        );
       }
     }
 
     hasNextPage = pageInfo?.hasNextPage ?? false;
     cursor = pageInfo?.endCursor ?? null;
+    if (cursor) lastCursor = cursor;
 
-    if (hasNextPage && !cursor) {
-      warnings.push(
-        `Jobber reported another payment fee page after page ${pageNumber}, but no cursor was returned.`
-      );
+    if (!hasNextPage) {
+      reachedEnd = true;
       break;
     }
 
-    if (hasNextPage) {
-      await sleep(PAGE_DELAY_MS);
+    if (!cursor) {
+      warnings.push(
+        `Jobber reported another payment fee page after page ${pageNumber}, but no cursor was returned.`
+      );
+      stoppedEarly = true;
+      break;
     }
+
+    // Newest-first lists: once two pages in a row hold nothing new, the
+    // rest is old history that is already saved.
+    if (
+      plan.mode === "incremental" &&
+      plan.order === "newest_first" &&
+      unchangedStreak >= STOP_AFTER_UNCHANGED_PAGES
+    ) {
+      break;
+    }
+
+    await sleep(PAGE_DELAY_MS);
   }
 
+  const fullScanDone = plan.mode === "full" && reachedEnd && !stoppedEarly;
+
+  const order =
+    plan.mode === "full"
+      ? detectOrder(firstEntryDate, lastEntryDate)
+      : plan.order;
+
+  const nextMeta: PaymentFeeSyncMeta = {
+    order,
+    endCursor: lastCursor,
+    fullScanAt: fullScanDone ? now.toISOString() : plan.fullScanAt,
+  };
+
   return {
+    mode: plan.mode,
     recordsReceived,
     recordsSaved,
+    expensesSaved,
     pagesProcessed: pageNumber,
     throttleRetries,
     warnings,
+    nextMeta,
   };
 }
 
@@ -281,7 +415,12 @@ export async function GET() {
       recordsSaved: syncResult.recordsSaved,
       pagesProcessed: syncResult.pagesProcessed,
       throttleRetries: syncResult.throttleRetries,
-      metadata: { warnings: syncResult.warnings },
+      metadata: {
+        warnings: syncResult.warnings,
+        mode: syncResult.mode,
+        expensesSaved: syncResult.expensesSaved,
+        paymentFeeSync: syncResult.nextMeta,
+      },
     });
 
     return NextResponse.json({

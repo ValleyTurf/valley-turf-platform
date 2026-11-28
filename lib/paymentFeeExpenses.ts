@@ -92,3 +92,49 @@ export async function recordJobberProcessingFeeExpense(params: {
     );
   }
 }
+
+// Batched version of recordJobberProcessingFeeExpense for the daily
+// payment-fee sync: one upsert per page of records instead of one
+// round-trip per record (the per-record loop is what pushed the sync
+// past its time limit). Same row shape and the same idempotent
+// onConflict, so it is safe to mix with the single-row version.
+export async function recordJobberProcessingFeeExpensesBatch(
+  fees: Array<{
+    jobberPaymentRecordId: string;
+    feeAmount: number;
+    surchargeAmount: number;
+    expenseDate: string | null;
+  }>
+): Promise<{ saved: number; failed: number }> {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const rows = fees
+    .filter((fee) => fee.feeAmount + fee.surchargeAmount > 0)
+    .map((fee) => ({
+      vendor: "Jobber Payments",
+      description: "Card/ACH processing fee",
+      category: "bank_fees",
+      amount: fee.feeAmount + fee.surchargeAmount,
+      expense_date: fee.expenseDate ?? today,
+      source: "processing_fee",
+      status: "categorized",
+      jobber_payment_record_id: fee.jobberPaymentRecordId,
+      notes: `Auto-logged from Jobber payment record ${fee.jobberPaymentRecordId}.`,
+    }));
+
+  if (rows.length === 0) return { saved: 0, failed: 0 };
+
+  const { error } = await supabaseServer
+    .from("expenses")
+    .upsert(rows, { onConflict: "jobber_payment_record_id" });
+
+  if (error) {
+    console.error(
+      `Failed to log ${rows.length} Jobber processing fee expenses:`,
+      error.message
+    );
+    return { saved: 0, failed: rows.length };
+  }
+
+  return { saved: rows.length, failed: 0 };
+}
