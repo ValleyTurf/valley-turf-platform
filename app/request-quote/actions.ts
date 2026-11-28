@@ -12,6 +12,7 @@ import { splitName } from "@/lib/leadJobberClient";
 import { ensureCustomerForLead } from "@/lib/leadCustomers";
 import { sendNewLeadAlerts } from "@/lib/notifications";
 import { sendLeadAcknowledgement } from "@/lib/leadAck";
+import { cleanHowHeard } from "@/lib/howHeardOptions";
 
 export type SubmitQuoteRequestInput = {
   fullName: string;
@@ -25,6 +26,7 @@ export type SubmitQuoteRequestInput = {
   notes: string;
   photoPaths: string[];
   smsConsent: boolean;
+  howHeard?: string;
 };
 
 export type SubmitQuoteRequestResult =
@@ -71,32 +73,46 @@ export async function submitQuoteRequest(
     zip,
   });
 
-  const { data: insertedLead, error: insertError } = await supabaseServer
+  const leadRow = {
+    first_name: firstName,
+    last_name: lastName,
+    email,
+    phone,
+    address: street,
+    city,
+    state,
+    zip,
+    source: "Website Form",
+    notes,
+    status: "New",
+    turf_size_range: turfSizeRange,
+    photo_paths: photoPaths,
+    sms_consent: input.smsConsent,
+    sms_consent_at: input.smsConsent ? new Date().toISOString() : null,
+    address_validation_status: validation?.status ?? null,
+    address_validated_at: validation ? new Date().toISOString() : null,
+    address_formatted: validation?.formattedAddress ?? null,
+    address_lat: validation?.latitude ?? null,
+    address_lng: validation?.longitude ?? null,
+  };
+
+  const howHeard = cleanHowHeard(input.howHeard);
+
+  let { data: insertedLead, error: insertError } = await supabaseServer
     .from("leads")
-    .insert({
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      phone,
-      address: street,
-      city,
-      state,
-      zip,
-      source: "Website Form",
-      notes,
-      status: "New",
-      turf_size_range: turfSizeRange,
-      photo_paths: photoPaths,
-      sms_consent: input.smsConsent,
-      sms_consent_at: input.smsConsent ? new Date().toISOString() : null,
-      address_validation_status: validation?.status ?? null,
-      address_validated_at: validation ? new Date().toISOString() : null,
-      address_formatted: validation?.formattedAddress ?? null,
-      address_lat: validation?.latitude ?? null,
-      address_lng: validation?.longitude ?? null,
-    })
+    .insert({ ...leadRow, ...(howHeard ? { how_heard: howHeard } : {}) } as typeof leadRow)
     .select("id")
     .single();
+
+  // A lead is never worth losing over the optional "how did you hear"
+  // answer (e.g. migration 128 not run yet): save it without that field.
+  if ((insertError || !insertedLead) && howHeard) {
+    ({ data: insertedLead, error: insertError } = await supabaseServer
+      .from("leads")
+      .insert(leadRow)
+      .select("id")
+      .single());
+  }
 
   if (insertError || !insertedLead) {
     console.error("submitQuoteRequest: lead insert failed", insertError?.message);

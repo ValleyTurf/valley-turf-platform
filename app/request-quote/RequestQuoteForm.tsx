@@ -16,6 +16,7 @@
 import { useState, useTransition } from "react";
 import { submitQuoteRequest } from "./actions";
 import { uploadLeadPhotosFromBrowser } from "@/lib/uploadLeadPhotosClient";
+import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
 
 const SQFT_OPTIONS = [
   "<300",
@@ -88,6 +89,7 @@ export default function RequestQuoteForm() {
         notes: String(formData.get("notes") || ""),
         photoPaths,
         smsConsent: formData.get("smsConsent") === "on",
+        howHeard: String(formData.get("howHeard") || ""),
       });
 
       if (!result.ok) {
@@ -247,6 +249,25 @@ export default function RequestQuoteForm() {
           {SQFT_OPTIONS.map((range) => (
             <option key={range} value={range}>
               {range} sq ft
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="howHeard" className={labelClasses}>
+          How did you hear about us? (optional)
+        </label>
+        <select
+          id="howHeard"
+          name="howHeard"
+          defaultValue=""
+          className={`${inputClasses} bg-white`}
+        >
+          <option value="">Select one</option>
+          {HOW_HEARD_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
             </option>
           ))}
         </select>

@@ -91,6 +91,16 @@ export async function ensureCustomerForLead(
         lead.phone ||
         "Customer";
 
+      // Read separately and tolerantly: if migration 128 has not been run
+      // yet this just comes back empty instead of breaking customer
+      // creation for every lead.
+      const { data: heardRow } = await supabaseServer
+        .from("leads")
+        .select("how_heard")
+        .eq("id", leadId)
+        .maybeSingle();
+      const howHeard = (heardRow as { how_heard?: string | null } | null)?.how_heard ?? null;
+
       const result = await createNativeCustomer({
         fullName,
         email: lead.email,
@@ -101,6 +111,7 @@ export async function ensureCustomerForLead(
         zip: lead.zip,
         knownLatitude: lead.address_lat ?? null,
         knownLongitude: lead.address_lng ?? null,
+        referralSource: howHeard,
       });
 
       if (!result.ok) {

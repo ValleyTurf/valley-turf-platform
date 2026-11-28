@@ -20,6 +20,7 @@ import { deriveLeadStage } from "@/lib/leadPipelineLogic";
 import { elapsedMinutes, firstQuoteSentAt, formatDuration } from "@/lib/quoteSpeedLogic";
 import { computeDisplayStatus, isQuoteStatus, quoteStatusLabel } from "@/lib/quotes";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
+import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
 
 type LeadDetail = {
   id: string;
@@ -127,6 +128,17 @@ export default async function LeadDetailPage({
     )
     .eq("id", leadId)
     .maybeSingle();
+
+  // "How did you hear about us?" (migration 128), read on its own so the
+  // page still loads before that migration has been run.
+  const { data: heardData } = await supabaseServer
+    .from("leads")
+    .select("how_heard")
+    .eq("id", leadId)
+    .maybeSingle();
+  const howHeardLabel = HOW_HEARD_OPTIONS.find(
+    (option) => option.value === (heardData as { how_heard?: string | null } | null)?.how_heard
+  )?.label;
 
   if (error) {
     return (
@@ -374,6 +386,11 @@ export default async function LeadDetailPage({
             >
               Measure on satellite map
             </Link>
+          </div>
+
+          <div>
+            <p className={fieldLabel}>How They Heard About Us</p>
+            <p className={fieldValue}>{howHeardLabel ?? "Not asked"}</p>
           </div>
 
           <div>
