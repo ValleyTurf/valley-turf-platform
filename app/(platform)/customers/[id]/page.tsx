@@ -3162,6 +3162,12 @@ export default async function CustomerDetailPage({
                   initialRange={profile?.turf_size_range ?? null}
                   initialExact={profile?.turf_size_sqft ?? null}
                 />
+                <Link
+                  href={`/measure?customerId=${encodeURIComponent(decodedId)}`}
+                  className="-mt-2 inline-block text-xs font-bold text-[#9c7a20] underline"
+                >
+                  Measure on satellite map
+                </Link>
 
                 <div>
                   <label

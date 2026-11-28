@@ -368,6 +368,12 @@ export default async function LeadDetailPage({
             <p className={fieldValue}>
               {lead.turf_size_range ? `${lead.turf_size_range} sq ft` : "Not provided"}
             </p>
+            <Link
+              href={`/measure?leadId=${encodeURIComponent(lead.id)}`}
+              className="mt-1 inline-block text-xs font-bold text-[#9c7a20] underline"
+            >
+              Measure on satellite map
+            </Link>
           </div>
 
           <div>
