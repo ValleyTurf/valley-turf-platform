@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendSmsCode } from "@/lib/twoFactorSms";
 import { supabaseServer } from "@/lib/supabase-server";
 import { verifyPassword } from "@/lib/passwords";
 import {
@@ -11,6 +12,11 @@ import {
   getLockoutMinutesRemaining,
   recordFailedLoginAttempt,
 } from "@/lib/loginAttempts";
+import {
+  PENDING_2FA_COOKIE,
+  PENDING_2FA_MAX_AGE_SECONDS,
+  createPendingToken,
+} from "@/lib/twoFactorPending";
 
 type UserRow = {
   id: string;
@@ -19,6 +25,9 @@ type UserRow = {
   password_hash: string;
   role: "admin" | "staff";
   active: boolean;
+  two_factor_enabled: boolean | null;
+  two_factor_method: "sms" | "app" | null;
+  two_factor_phone: string | null;
 };
 
 export async function POST(request: Request) {
@@ -44,7 +53,7 @@ export async function POST(request: Request) {
 
   const { data, error } = await supabaseServer
     .from("users")
-    .select("id, email, name, password_hash, role, active")
+    .select("id, email, name, password_hash, role, active, two_factor_enabled, two_factor_method, two_factor_phone")
     .ilike("email", email.trim())
     .maybeSingle();
 
@@ -58,6 +67,36 @@ export async function POST(request: Request) {
   }
 
   await clearLoginAttempts(email);
+
+  // Two-step sign-in is on for this account: the password alone does not
+  // get a session. Hand back a 5-minute "pending" cookie and let the
+  // login page ask for the authenticator code (/api/login/verify).
+  if (user.two_factor_enabled) {
+    // Texted-code accounts get their code sent right now. If the text
+    // can't go out, they can still use a recovery code on the next screen.
+    let textFailed = false;
+    if (user.two_factor_method === "sms" && user.two_factor_phone) {
+      const sendResult = await sendSmsCode(user.id, user.two_factor_phone);
+      textFailed = !sendResult.sent && "error" in sendResult;
+    }
+
+    const pending = NextResponse.json({
+      success: true,
+      twoFactorRequired: true,
+      method: user.two_factor_method ?? "app",
+      textFailed,
+    });
+
+    pending.cookies.set(PENDING_2FA_COOKIE, createPendingToken(user.id), {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      maxAge: PENDING_2FA_MAX_AGE_SECONDS,
+      path: "/",
+    });
+
+    return pending;
+  }
 
   const response = NextResponse.json({ success: true });
 

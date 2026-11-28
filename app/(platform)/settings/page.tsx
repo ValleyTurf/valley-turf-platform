@@ -28,6 +28,14 @@ const settingsSections: SettingsSection[] = [
     adminOnly: true,
   },
   {
+    title: "Sign-in Security",
+    description:
+      "Turn on two-step sign-in for your own login: a 6-digit code from an authenticator app in addition to your password.",
+    href: "/security",
+    icon: "🛡️",
+    status: "Set up",
+  },
+  {
     title: "Permissions",
     description:
       "Control which feature groups Manager and Staff logins can see.",

@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { addUser, updateUser, resetUserPassword, deleteUser } from "./actions";
+import {
+  addUser,
+  updateUser,
+  resetUserPassword,
+  resetUserTwoFactor,
+  deleteUser,
+} from "./actions";
 import { initialActionState } from "./actionState";
 
 function ErrorText({ message }: { message: string | null }) {
@@ -290,6 +296,41 @@ export function DeleteUserForm({
       >
         {isPending ? "Removing…" : "Remove Team Member"}
       </button>
+
+      <ErrorText message={state.error} />
+    </form>
+  );
+}
+
+export function ResetTwoFactorForm({ userId }: { userId: string }) {
+  const boundReset = resetUserTwoFactor.bind(null, userId);
+  const [state, formAction, isPending] = useActionState(
+    boundReset,
+    initialActionState
+  );
+
+  return (
+    <form
+      action={formAction}
+      className="space-y-2 border-t border-[#e7e2d5] pt-4"
+      onSubmit={(e) => {
+        if (!window.confirm("Clear this person's two-step sign-in? They can log in with just their password until they set it up again.")) {
+          e.preventDefault();
+        }
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-bold text-[#9c7a20]">
+          Lost phone? Clear two-step sign-in
+        </p>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="rounded-lg border border-[#174734] px-4 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white disabled:opacity-60"
+        >
+          {isPending ? "Clearing..." : "Reset two-step"}
+        </button>
+      </div>
 
       <ErrorText message={state.error} />
     </form>

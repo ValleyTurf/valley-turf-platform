@@ -8,6 +8,7 @@ import {
   AddUserForm,
   UpdateUserForm,
   ResetPasswordForm,
+  ResetTwoFactorForm,
   DeleteUserForm,
 } from "./TeamForms";
 
@@ -20,6 +21,7 @@ type UserRow = {
   hourly_rate: number | string | null;
   last_login_at: string | null;
   created_at: string;
+  two_factor_enabled: boolean | null;
 };
 
 function formatDate(value: string | null): string {
@@ -53,7 +55,7 @@ export default async function TeamPage() {
     supabaseServer
       .from("users")
       .select(
-        "id, name, email, role, active, hourly_rate, last_login_at, created_at"
+        "id, name, email, role, active, hourly_rate, last_login_at, created_at, two_factor_enabled"
       )
       .order("created_at", { ascending: true }),
     getCurrentUser(),
@@ -149,6 +151,15 @@ function UserRowItem({
               Inactive
             </span>
           )}
+          <span
+            className={`rounded-full px-2 py-1 text-xs font-bold ${
+              user.two_factor_enabled
+                ? "bg-green-100 text-green-700"
+                : "bg-[#f0ead9] text-[#9c7a20]"
+            }`}
+          >
+            {user.two_factor_enabled ? "2-step on" : "2-step off"}
+          </span>
           <span className="rounded-full bg-[#f0ead9] px-2 py-1 text-xs font-bold uppercase text-[#9c7a20]">
             {user.role}
           </span>
@@ -163,6 +174,8 @@ function UserRowItem({
         <UpdateUserForm user={user} isSelf={isSelf} />
 
         <ResetPasswordForm userId={user.id} />
+
+        <ResetTwoFactorForm userId={user.id} />
 
         {!isSelf && (
           <DeleteUserForm userId={user.id} userName={user.name} />

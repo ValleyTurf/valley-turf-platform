@@ -244,6 +244,55 @@ export async function resetUserPassword(
   return { error: null };
 }
 
+// Lost phone: an admin clears someone's two-step sign-in so they can log
+// in with their password and set it up again. Needs a confirming click in
+// the UI; recorded in the audit log.
+export async function resetUserTwoFactor(
+  id: string,
+  _prevState: ActionState
+): Promise<ActionState> {
+  const actor = await requireAdmin();
+
+  const { data: target } = await supabaseServer
+    .from("users")
+    .select("name")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await supabaseServer
+    .from("users")
+    .update({
+      two_factor_enabled: false,
+      two_factor_method: null,
+      two_factor_phone: null,
+      sms_code_hash: null,
+      sms_code_expires_at: null,
+      totp_secret_enc: null,
+      two_factor_enrolled_at: null,
+      totp_last_step: null,
+      two_factor_recovery_hashes: [],
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) {
+    return { error: `Failed to reset two-step sign-in: ${error.message}` };
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "user",
+    entityId: id,
+    entityLabel: target?.name ?? null,
+    note: "Two-step sign-in reset by an admin",
+  });
+
+  revalidatePath("/team");
+
+  return { error: null };
+}
+
 export async function deleteUser(
   id: string,
   _prevState: ActionState
