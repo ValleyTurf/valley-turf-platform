@@ -238,6 +238,32 @@ required photos, price increase tool).
    with no quote after a day. The clock is wall-clock time, nights and
    weekends included.
 
+## Built since the fifth list (November 2026)
+
+- **Two-step sign-in.** Texted code or authenticator app, recovery codes,
+  admin reset from Team; opt-in at /security (migration 125).
+- **Voicemail transcripts.** Twilio transcription shown under each
+  voicemail (migration 126, `lib/voicemailTranscripts.ts`).
+- **Cash flow forecast.** Revenue > Cash Flow Forecast, 9 weeks
+  (`lib/cashFlowForecastLogic.ts`).
+- **Job costing overhead by revenue share** (migration 124) and a fast,
+  incremental Jobber card-fee sync.
+
+## Top 10, sixth list (November 2026)
+
+Proposed 2026-11-28, not picked yet.
+
+1. **One-time to recurring conversion queue.**
+2. **Measure the yard from the satellite map on a lead or quote.**
+3. **Good / better / best quote options chosen online.**
+4. **Prepaid annual plans at a discount.**
+5. **Marketing return dashboard (spend to leads to customers to revenue).**
+6. **Daily route order, drive time and an automatic mileage log.**
+7. **Weather and heat watch with one-click reschedule.**
+8. **Customer self-service in the portal (skip, reschedule, add service).**
+9. **Service agreements with e-signature.**
+10. **Data health screen (missing contact info, notes, lead source).**
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
