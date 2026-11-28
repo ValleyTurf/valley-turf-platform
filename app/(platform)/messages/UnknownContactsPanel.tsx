@@ -125,6 +125,11 @@ export default function UnknownContactsPanel({
                       className="mt-2 h-9 w-full max-w-xs"
                     />
                   ) : null}
+                  {contact.transcript ? (
+                    <p className="mt-1.5 text-sm italic text-[#4b5043]">
+                      &ldquo;{contact.transcript}&rdquo;
+                    </p>
+                  ) : null}
                   <p className="mt-1 text-xs text-[#9c9887]">
                     {formatTimestamp(contact.createdAt)}
                   </p>

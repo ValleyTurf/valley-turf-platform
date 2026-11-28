@@ -9,6 +9,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { sendPush } from "@/lib/webPush";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
+import { loadVoicemailTranscripts } from "@/lib/voicemailTranscripts";
 
 export type UnknownContact = {
   id: string;
@@ -19,6 +20,8 @@ export type UnknownContact = {
   createdAt: string;
   // Twilio recording id when this is a voicemail (migration 122).
   recordingSid: string | null;
+  // Voicemail transcript (migration 126), filled in when the list is loaded.
+  transcript: string | null;
 };
 
 type UnknownContactRow = {
@@ -40,6 +43,7 @@ function mapRow(row: UnknownContactRow): UnknownContact {
     summary: row.summary,
     createdAt: row.created_at,
     recordingSid: row.recording_sid ?? null,
+    transcript: null,
   };
 }
 
@@ -116,5 +120,11 @@ export async function listNewUnknownContacts(): Promise<UnknownContact[]> {
     return [];
   }
 
-  return ((data ?? []) as UnknownContactRow[]).map(mapRow);
+  const contacts = ((data ?? []) as UnknownContactRow[]).map(mapRow);
+  const transcripts = await loadVoicemailTranscripts(contacts.map((c) => c.recordingSid));
+
+  return contacts.map((c) => ({
+    ...c,
+    transcript: c.recordingSid ? transcripts.get(c.recordingSid) ?? null : null,
+  }));
 }

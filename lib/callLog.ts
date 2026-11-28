@@ -5,6 +5,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { listNewUnknownContacts } from "@/lib/unknownContacts";
 import { classifyCall, type CallKind } from "@/lib/callLogLogic";
+import { loadVoicemailTranscripts } from "@/lib/voicemailTranscripts";
 
 export type CallLogEntry = {
   id: string;
@@ -14,6 +15,7 @@ export type CallLogEntry = {
   phone: string | null;
   summary: string | null;
   recordingSid: string | null;
+  transcript: string | null;
   createdAt: string;
 };
 
@@ -62,6 +64,7 @@ export async function loadCallLog(limit = 40, now: Date = new Date()): Promise<C
     phone: null,
     summary: (r.summary as string | null) ?? null,
     recordingSid: r.related_type === "voicemail" ? ((r.related_id as string | null) ?? null) : null,
+    transcript: null,
     createdAt: r.created_at as string,
   }));
 
@@ -74,11 +77,19 @@ export async function loadCallLog(limit = 40, now: Date = new Date()): Promise<C
       phone: u.phone,
       summary: u.summary,
       recordingSid: u.recordingSid,
+      transcript: null,
       createdAt: u.createdAt,
     });
   }
 
-  return entries
+  const newest = entries
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, limit);
+
+  const transcripts = await loadVoicemailTranscripts(newest.map((e) => e.recordingSid));
+
+  return newest.map((e) => ({
+    ...e,
+    transcript: e.recordingSid ? transcripts.get(e.recordingSid) ?? null : null,
+  }));
 }

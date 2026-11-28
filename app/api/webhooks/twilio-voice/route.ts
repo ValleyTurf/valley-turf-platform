@@ -205,7 +205,11 @@ export async function POST(request: NextRequest) {
       const voicemailUrl = fullUrl.replace(/twilio-voice$/, "twilio-voicemail");
 
       return twimlResponse(
-        voicemailTwiml({ greeting: voicemailGreeting(biz.name), actionUrl: voicemailUrl })
+        voicemailTwiml({
+          greeting: voicemailGreeting(biz.name),
+          actionUrl: voicemailUrl,
+          transcribeUrl: `${voicemailUrl}-transcript`,
+        })
       );
     }
 

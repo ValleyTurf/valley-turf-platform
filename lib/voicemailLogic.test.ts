@@ -42,4 +42,15 @@ describe("voicemail logic", () => {
     expect(xml.includes("b=1&amp;c=2")).toBe(true);
     expect(xml.includes("<Record")).toBe(true);
   });
+
+  it("asks Twilio to transcribe when given a callback url", () => {
+    const xml = voicemailTwiml({
+      greeting: "Hi",
+      actionUrl: "https://x.com/a",
+      transcribeUrl: "https://x.com/a-transcript?x=1&y=2",
+    });
+    expect(xml.includes('transcribe="true"')).toBe(true);
+    expect(xml.includes('transcribeCallback="https://x.com/a-transcript?x=1&amp;y=2"')).toBe(true);
+    expect(voicemailTwiml({ greeting: "Hi", actionUrl: "https://x.com/a" }).includes("transcribe")).toBe(false);
+  });
 });

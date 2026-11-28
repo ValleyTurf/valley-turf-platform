@@ -4,7 +4,9 @@ import { escapeXml } from "@/lib/outboundCallLogic";
 // How long the business phone rings before the call goes to voicemail. Kept
 // shorter than most carriers' own voicemail pickup so the CRM catches it.
 export const VOICEMAIL_RING_SECONDS = 20;
-export const VOICEMAIL_MAX_SECONDS = 120;
+// Twilio only transcribes recordings shorter than 120 seconds, so stop at
+// 119 to make sure every message gets a transcript.
+export const VOICEMAIL_MAX_SECONDS = 119;
 // Recordings shorter than this are hang-ups, not messages.
 export const VOICEMAIL_MIN_SECONDS = 2;
 
@@ -12,11 +14,19 @@ export function voicemailGreeting(businessName: string): string {
   return `You've reached ${businessName}. We can't take your call right now. Please leave a message after the beep and we'll call you back.`;
 }
 
-export function voicemailTwiml(params: { greeting: string; actionUrl: string }): string {
+export function voicemailTwiml(params: {
+  greeting: string;
+  actionUrl: string;
+  transcribeUrl?: string;
+}): string {
+  const transcribe = params.transcribeUrl
+    ? `transcribe="true" transcribeCallback="${escapeXml(params.transcribeUrl)}" `
+    : "";
+
   return (
     `<Response><Say>${escapeXml(params.greeting)}</Say>` +
     `<Record maxLength="${VOICEMAIL_MAX_SECONDS}" playBeep="true" ` +
-    `action="${escapeXml(params.actionUrl)}" method="POST" />` +
+    `${transcribe}action="${escapeXml(params.actionUrl)}" method="POST" />` +
     `<Say>We did not receive a message. Goodbye.</Say></Response>`
   );
 }

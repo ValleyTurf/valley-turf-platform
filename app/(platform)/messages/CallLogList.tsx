@@ -98,6 +98,12 @@ export default function CallLogList({ entries }: { entries: CallLogEntry[] }) {
                 className="mt-1.5 h-8 w-full max-w-sm"
               />
             ) : null}
+
+            {entry.transcript ? (
+              <p className="mt-1.5 text-sm italic text-[#4b5043]">
+                &ldquo;{entry.transcript}&rdquo;
+              </p>
+            ) : null}
           </div>
         );
       })}

@@ -3,6 +3,7 @@
 // voicemail is one tap away from the Messages page.
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { loadVoicemailTranscripts } from "@/lib/voicemailTranscripts";
 
 type VoicemailRow = {
   id: string;
@@ -38,6 +39,7 @@ export default async function VoicemailsPanel() {
   if (error || !data || data.length === 0) return null;
 
   const rows = data as VoicemailRow[];
+  const transcripts = await loadVoicemailTranscripts(rows.map((r) => r.related_id));
   const ids = Array.from(new Set(rows.map((r) => r.jobber_client_id).filter(Boolean))) as string[];
   const names = new Map<string, string>();
 
@@ -88,6 +90,12 @@ export default async function VoicemailsPanel() {
                 src={`/api/voicemail/${row.related_id}`}
                 className="mt-2 h-9 w-full max-w-sm"
               />
+            ) : null}
+
+            {row.related_id && transcripts.get(row.related_id) ? (
+              <p className="mt-2 text-sm italic text-[#4b5043]">
+                &ldquo;{transcripts.get(row.related_id)}&rdquo;
+              </p>
             ) : null}
           </div>
         ))}

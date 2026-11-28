@@ -28,6 +28,7 @@ import {
   getContactHistoryForCustomer,
   type ContactHistoryEntry,
 } from "@/lib/contactHistory";
+import { loadVoicemailTranscripts } from "@/lib/voicemailTranscripts";
 import TurfSizeField from "./TurfSizeField";
 import ReferralSourceField, {
   type ReferralPickerCustomer,
@@ -2250,6 +2251,10 @@ export default async function CustomerDetailPage({
     .slice(0, 12)
     .reverse();
 
+  const voicemailTranscripts = await loadVoicemailTranscripts(
+    contactHistory.filter((entry) => entry.relatedType === "voicemail").map((entry) => entry.relatedId)
+  );
+
   const latestContact = contactHistory.reduce<ContactHistoryEntry | null>(
     (latest, entry) =>
       !latest || entry.createdAt > latest.createdAt ? entry : latest,
@@ -3575,6 +3580,12 @@ export default async function CustomerDetailPage({
                           src={`/api/voicemail/${entry.relatedId}`}
                           className="mt-2 h-9 w-full max-w-xs"
                         />
+                      ) : null}
+
+                      {entry.relatedType === "voicemail" && entry.relatedId && voicemailTranscripts.get(entry.relatedId) ? (
+                        <p className="mt-1.5 text-sm italic text-[#4b5043]">
+                          &ldquo;{voicemailTranscripts.get(entry.relatedId)}&rdquo;
+                        </p>
                       ) : null}
 
                       <p className="mt-1 text-xs font-semibold text-[#9c7a20]">
