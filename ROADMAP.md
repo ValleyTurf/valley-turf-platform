@@ -251,18 +251,22 @@ required photos, price increase tool).
 
 ## Top 10, sixth list (November 2026)
 
-Proposed 2026-11-28, not picked yet.
+Proposed 2026-11-28. Ryan: wants 2; interested in 1, 5 and 6; unsure
+about 4; 3 already exists (tiered quotes, migration 035); not now on 10.
 
-1. **One-time to recurring conversion queue.**
-2. **Measure the yard from the satellite map on a lead or quote.**
-3. **Good / better / best quote options chosen online.**
-4. **Prepaid annual plans at a discount.**
-5. **Marketing return dashboard (spend to leads to customers to revenue).**
-6. **Daily route order, drive time and an automatic mileage log.**
-7. **Weather and heat watch with one-click reschedule.**
-8. **Customer self-service in the portal (skip, reschedule, add service).**
-9. **Service agreements with e-signature.**
-10. **Data health screen (missing contact info, notes, lead source).**
+1. **One-time to recurring conversion queue.** Interested.
+2. **Measure the yard from the satellite map on a lead or quote.** Wanted.
+3. ~~**Good / better / best quote options.**~~ Already built (tiered quotes).
+4. **Prepaid annual plans at a discount.** Unsure.
+5. **Marketing return dashboard (spend to leads to customers to revenue).** Interested.
+6. **Suggested route order and an automatic mileage log.** Interested. My
+   Day already shows drive miles and time per stop (`lib/googleRoutes.ts`);
+   what is new is suggesting the best order and saving miles for taxes.
+10. **Data health screen.** Not now.
+
+**Never suggest again (Ryan, 2026-11-28):** weather/heat watch with
+reschedule, customer self-service skip/reschedule in the portal, and
+service agreements with e-signature.
 
 ## Fresh ideas (CRM + website)
 
