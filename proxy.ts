@@ -137,6 +137,8 @@ const CRON_PATHS = [
   // timeclock/job-timer entries.
   "/api/ops/send-daily-digest",
   // Weekly automatic data backup (lib/backup.ts) -- Sunday early morning.
+  // Nightly mileage log (lib/mileageLog.ts).
+  "/api/ops/log-mileage",
   "/api/ops/weekly-backup",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",

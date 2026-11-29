@@ -259,13 +259,13 @@ about 4; 3 already exists (tiered quotes, migration 035); not now on 10.
 3. ~~**Good / better / best quote options.**~~ Already built (tiered quotes).
 4. **Prepaid annual plans at a discount.** Unsure.
 5. **Marketing return dashboard (spend to leads to customers to revenue).** Interested.
-6. **Suggested route order and an automatic mileage log.** Interested. My
-   Day already shows drive miles and time per stop (`lib/googleRoutes.ts`);
-   what is new is suggesting the best order and saving miles for taxes.
+6. **Automatic mileage log.** Wanted. Company vehicle only; the day
+   starts and ends at the home/work address. (Route-order suggestions:
+   Ryan is not interested, do not bring up again.)
 10. **Data health screen.** Not now.
 
-**Never suggest again (Ryan, 2026-11-28):** weather/heat watch with
-reschedule, customer self-service skip/reschedule in the portal, and
+**Never suggest again (Ryan, 2026-11-28):** route order suggestions,
+weather/heat watch with reschedule, customer self-service skip/reschedule in the portal, and
 service agreements with e-signature.
 
 ## Fresh ideas (CRM + website)

@@ -197,6 +197,7 @@ export const JOB_REGISTRY: Record<string, { syncType: string; label: string }> =
   "/api/invoices/send-scheduled-migration-invites": { syncType: "migration-invites", label: "Scheduled migration invites" },
   "/api/quotes/send-followups": { syncType: "quote-followups", label: "Quote follow-ups" },
   "/api/ops/send-daily-digest": { syncType: "daily-digest", label: "Daily digest" },
+  "/api/ops/log-mileage": { syncType: "mileage-log", label: "Mileage log" },
   "/api/ops/weekly-backup": { syncType: "weekly-backup", label: "Weekly backup" },
   "/api/ops/check-scheduled-jobs": { syncType: "job-watchdog", label: "This watchdog" },
 };
