@@ -11,8 +11,8 @@ import { formatCurrency } from "@/lib/format";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { loadTruckServiceLog } from "@/lib/truckMaintenance";
 import { currentOdometer, describeDue, dueItems } from "@/lib/truckMaintenanceLogic";
-import { deleteTruckEntry } from "./actions";
 import TruckForm from "./TruckForm";
+import TruckHistoryItem from "./TruckHistoryItem";
 
 const STATUS_STYLE = {
   overdue: "bg-red-100 text-red-800",
@@ -143,29 +143,7 @@ export default async function TruckPage({
           ) : (
             <ul className="mt-3 divide-y divide-[#ece9dc]">
               {entries.map((e) => (
-                <li key={e.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-bold">
-                      {e.service_date} <span className="ml-2 font-semibold">{e.service_type}</span>
-                    </p>
-                    <p className="text-sm text-[#6b705c]">
-                      {[
-                        e.odometer_miles !== null ? `${e.odometer_miles.toLocaleString("en-US")} mi` : null,
-                        e.vendor,
-                        e.cost !== null ? formatCurrency(e.cost) : null,
-                      ]
-                        .filter(Boolean)
-                        .join("  |  ")}
-                    </p>
-                    {e.notes && <p className="break-words text-sm">{e.notes}</p>}
-                  </div>
-                  <form action={deleteTruckEntry}>
-                    <input type="hidden" name="id" value={e.id} />
-                    <button type="submit" className="text-sm font-semibold text-red-700 hover:underline">
-                      Delete
-                    </button>
-                  </form>
-                </li>
+                <TruckHistoryItem key={e.id} entry={e} />
               ))}
             </ul>
           )}

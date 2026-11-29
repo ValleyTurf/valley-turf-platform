@@ -75,3 +75,52 @@ export async function deleteTruckEntry(formData: FormData): Promise<void> {
   await supabaseServer.from("truck_service_log").delete().eq("id", id);
   revalidatePath("/equipment/truck");
 }
+
+// Edits an existing entry. The "next due" miles and date are entered
+// directly here (the add form works them out from "every N miles/months").
+export async function updateTruckEntry(
+  _previous: TruckActionResult,
+  formData: FormData
+): Promise<TruckActionResult> {
+  await requireManager();
+
+  const id = String(formData.get("id") ?? "");
+  const date = String(formData.get("service_date") ?? "");
+  const serviceType = String(formData.get("service_type") ?? "").trim();
+  const odometer = optionalNumber(formData.get("odometer_miles"));
+  const cost = optionalNumber(formData.get("cost"));
+  const nextMiles = optionalNumber(formData.get("next_due_miles"));
+  const nextDateRaw = String(formData.get("next_due_date") ?? "").trim();
+  const vendor = String(formData.get("vendor") ?? "").trim() || null;
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const today = toPhoenixDateString(new Date().toISOString()) ?? "";
+
+  if (!id) return { error: "Missing entry." };
+  if (!DATE_PATTERN.test(date)) return { error: "Pick the date." };
+  if (date > today) return { error: "That date is in the future." };
+  if (!serviceType) return { error: "Say what was done." };
+  if (nextDateRaw && !DATE_PATTERN.test(nextDateRaw)) return { error: "The next due date is not valid." };
+  for (const n of [odometer, cost, nextMiles]) {
+    if (n !== null && (Number.isNaN(n) || n < 0)) return { error: "Miles and cost must be positive numbers." };
+  }
+
+  const { error } = await supabaseServer
+    .from("truck_service_log")
+    .update({
+      service_date: date,
+      odometer_miles: odometer !== null ? Math.round(odometer) : null,
+      service_type: serviceType,
+      vendor,
+      cost: cost !== null ? Math.round(cost * 100) / 100 : null,
+      notes,
+      next_due_miles: nextMiles !== null ? Math.round(nextMiles) : null,
+      next_due_date: nextDateRaw || null,
+    })
+    .eq("id", id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/equipment/truck");
+  return { error: null, message: "Saved." };
+}
