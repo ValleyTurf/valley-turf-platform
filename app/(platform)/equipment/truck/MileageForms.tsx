@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addExtraTrip, recalculateMileage, type MileageActionResult } from "./actions";
+import { addExtraTrip, recalculateMileage, type MileageActionResult } from "./mileageActions";
 
 const initial: MileageActionResult = { error: null };
 

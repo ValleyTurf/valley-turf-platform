@@ -1,9 +1,12 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Maintenance log for the company truck. Entered by hand; the page shows
-// what is coming due or overdue from the latest entry of each service type.
+// Truck page: one place for the company truck. Maintenance tab = service
+// log entered by hand with what is coming due; Mileage tab = automatic
+// business mileage log (admin only, it is a tax record).
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/currentUser";
+import MileageSection from "./MileageSection";
 import { formatCurrency } from "@/lib/format";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { loadTruckServiceLog } from "@/lib/truckMaintenance";
@@ -19,7 +22,16 @@ const STATUS_STYLE = {
 
 const STATUS_LABEL = { overdue: "Overdue", soon: "Due soon", ok: "OK" } as const;
 
-export default async function TruckPage() {
+export default async function TruckPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; year?: string }>;
+}) {
+  const params = await searchParams;
+  const user = await getCurrentUser();
+  const isAdmin = user?.role === "admin";
+  const tab = params.tab === "mileage" && isAdmin ? "mileage" : "maintenance";
+
   const today = toPhoenixDateString(new Date().toISOString()) ?? "";
   const entries = await loadTruckServiceLog();
   const odometer = currentOdometer(entries);
@@ -37,19 +49,39 @@ export default async function TruckPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
               Valley Turf Revival OS
             </p>
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Truck Maintenance</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
+            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Truck</h1>
+          </div>
+        </header>
+
+        <nav className="flex flex-wrap gap-2">
+          <Link
+            href="/equipment/truck"
+            className={`rounded-full px-4 py-2 text-sm font-bold ${
+              tab === "maintenance" ? "bg-[#174734] text-white" : "border border-[#174734] hover:bg-white"
+            }`}
+          >
+            Maintenance
+          </Link>
+          {isAdmin && (
+            <Link
+              href="/equipment/truck?tab=mileage"
+              className={`rounded-full px-4 py-2 text-sm font-bold ${
+                tab === "mileage" ? "bg-[#174734] text-white" : "border border-[#174734] hover:bg-white"
+              }`}
+            >
+              Mileage Log
+            </Link>
+          )}
+        </nav>
+
+        {tab === "mileage" ? (
+          <MileageSection requestedYear={params.year} />
+        ) : (
+          <>
+            <p className="max-w-2xl text-[#6b705c]">
               Service history for the company truck. Add an entry whenever work is done or you note the
               odometer. Overdue items also show in your morning email.
             </p>
-          </div>
-          <Link
-            href="/revenue/mileage"
-            className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-          >
-            Mileage Log
-          </Link>
-        </header>
 
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl bg-white p-5 shadow">
@@ -138,6 +170,8 @@ export default async function TruckPage() {
             </ul>
           )}
         </section>
+          </>
+        )}
       </div>
     </main>
   );

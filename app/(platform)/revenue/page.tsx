@@ -1126,7 +1126,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
               Marketing Return
             </Link>
             <Link
-              href="/revenue/mileage"
+              href="/equipment/truck?tab=mileage"
               className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
             >
               Mileage Log

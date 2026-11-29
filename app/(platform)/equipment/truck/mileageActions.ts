@@ -41,7 +41,7 @@ export async function addExtraTrip(
 
   if (error) return { error: error.message };
 
-  revalidatePath("/revenue/mileage");
+  revalidatePath("/equipment/truck");
   return { error: null, message: "Trip added." };
 }
 
@@ -51,7 +51,7 @@ export async function deleteMileageEntry(formData: FormData): Promise<void> {
   if (!id) return;
 
   await supabaseServer.from("mileage_entries").delete().eq("id", id);
-  revalidatePath("/revenue/mileage");
+  revalidatePath("/equipment/truck");
 }
 
 // Works out one day, or a range of days, from the visits finished then.
@@ -99,7 +99,7 @@ export async function recalculateMileage(
     }
   }
 
-  revalidatePath("/revenue/mileage");
+  revalidatePath("/equipment/truck");
 
   const parts = [`${saved} day${saved === 1 ? "" : "s"} saved (${totalMiles.toFixed(1)} miles).`];
   if (unmeasured > 0) {

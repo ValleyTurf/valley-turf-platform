@@ -320,7 +320,7 @@ export type DailyDigestData = {
   // days (lib/autopayPrepay.ts).
   monthAheadChargesTomorrow: DailyDigestSection;
   skippedInvoicedVisits: DailyDigestSection;
-  // Truck service items overdue or coming due (Truck Maintenance page).
+  // Truck service items overdue or coming due (Truck page).
   truckService: DailyDigestSection;
 };
 
@@ -399,7 +399,7 @@ export async function sendDailyDigestEmail(
         "None."
       )}
       ${digestSectionHtml(
-        "Truck maintenance overdue or coming due (Truck Maintenance page)",
+        "Truck maintenance overdue or coming due (Truck page)",
         data.truckService,
         "Nothing due."
       )}
