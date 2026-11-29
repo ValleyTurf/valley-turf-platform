@@ -54,8 +54,9 @@ const knowledgeBaseItem: NavItem = {
   icon: "📚",
 };
 
-// Render order below is deliberate: Customers first, then Financial,
-// Operations, Marketing, Admin.
+// Render order below is deliberate: Customers first, then Marketing,
+// Financial, Equipment, and Operations last (day-to-day oversight plus
+// the admin pages: Team, Audit Log, Settings, Permissions).
 const groups: { title: string; icon: string; items: NavItem[] }[] = [
   {
     title: "Customers",
@@ -77,6 +78,14 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Marketing",
+    icon: "📣",
+    items: [
+      { name: "Leads", href: "/leads", icon: "🎯" },
+      { name: "Links & QR", href: "/codes", icon: "📱" },
+    ],
+  },
+  {
     // Combined "Job Costing" and "Financials" into a single Financial
     // section — Create Job moved out to Customers above. Transactions,
     // Visits, Profitability Alerts, Seasonal Trends, Job Costing
@@ -95,10 +104,16 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
       { name: "Revenue", href: "/revenue", icon: "💰" },
       { name: "Reports", href: "/reports", icon: "📊" },
       { name: "Log Job Costs", href: "/job-costs", icon: "🧾" },
-      { name: "Materials & Costs", href: "/materials", icon: "🧰" },
-      { name: "Truck", href: "/equipment/truck", icon: "🚚" },
       { name: "Expenses", href: "/expenses", icon: "💸" },
       { name: "Reconciliation", href: "/reconciliation", icon: "🏦" },
+    ],
+  },
+  {
+    title: "Equipment",
+    icon: "🧰",
+    items: [
+      { name: "Materials & Costs", href: "/materials", icon: "🧰" },
+      { name: "Truck", href: "/equipment/truck", icon: "🚚" },
     ],
   },
   {
@@ -113,20 +128,6 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
       // lib/copilotTools.ts are all still in the codebase and still work
       // (gated to manager+ in lib/permissionRules.ts); turning it back on
       // later is just re-adding this line plus setting ANTHROPIC_API_KEY.
-    ],
-  },
-  {
-    title: "Marketing",
-    icon: "📣",
-    items: [
-      { name: "Leads", href: "/leads", icon: "🎯" },
-      { name: "Links & QR", href: "/codes", icon: "📱" },
-    ],
-  },
-  {
-    title: "Admin",
-    icon: "⚙️",
-    items: [
       { name: "Team", href: "/team", icon: "🧑‍🤝‍🧑" },
       { name: "Audit Log", href: "/audit", icon: "🕵️" },
       { name: "Settings", href: "/settings", icon: "⚙️" },
