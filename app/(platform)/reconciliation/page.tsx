@@ -294,6 +294,7 @@ export default async function ReconciliationPage() {
                       accountId={account.id}
                       startingBalance={account.startingBalance}
                       startingBalanceDate={account.startingBalanceDate}
+                      isCreditCard={account.isCreditCard}
                     />
                   </div>
                 </div>

@@ -15,6 +15,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toNumber } from "@/lib/format";
 import { isLoanAccount, loanRowEffect } from "@/lib/loanPayments";
+import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
 
 export type TrackedAccountBalance = {
   id: string;
@@ -31,6 +32,10 @@ export type TrackedAccountBalance = {
   // Loan accounts move by the principal part of each payment only
   // (lib/loanPayments.ts).
   isLoan: boolean;
+  // Credit cards show the amount owed (positive, like the bank and the
+  // statement): purchases raise it, payments lower it. startingBalance and
+  // inAppBalance are already in that form for cards.
+  isCreditCard: boolean;
 };
 
 // Every tracked (include_in_expense_sync) account, with its computed
@@ -72,8 +77,17 @@ export async function getTrackedAccountsWithBalances(): Promise<
   const results: TrackedAccountBalance[] = [];
 
   for (const account of trackedAccounts) {
-    const startingBalance =
+    const isCreditCard = isCreditCardAccount({ name: account.name, subtype: account.subtype });
+
+    const storedStartingBalance =
       account.starting_balance !== null ? toNumber(account.starting_balance) : null;
+
+    // For a card the stored number has the opposite sign to what the bank
+    // shows, so flip it to "amount owed" here (and back when saving).
+    const startingBalance =
+      storedStartingBalance !== null && isCreditCard
+        ? flipForCard(storedStartingBalance)
+        : storedStartingBalance;
 
     const [ledgerResult, reviewResult] = await Promise.all([
       startingBalance !== null
@@ -111,7 +125,10 @@ export async function getTrackedAccountsWithBalances(): Promise<
       0
     );
 
-    const inAppBalance = startingBalance !== null ? startingBalance - movement : null;
+    const inAppBalance =
+      startingBalance !== null
+        ? Math.round((isCreditCard ? startingBalance + movement : startingBalance - movement) * 100) / 100
+        : null;
 
     const liveBalance = account.live_balance !== null ? toNumber(account.live_balance) : null;
 
@@ -133,6 +150,7 @@ export async function getTrackedAccountsWithBalances(): Promise<
       reviewCount: (reviewResult as { count: number | null }).count ?? 0,
       difference,
       isLoan,
+      isCreditCard,
     });
   }
 

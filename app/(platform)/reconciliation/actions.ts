@@ -5,6 +5,7 @@
 // a Reconciliation report...") -- setting/adjusting the balance anchor
 // is part of actually working a reconciliation, not connecting a bank
 // account, so it belongs with the report, not Settings.
+import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -45,13 +46,18 @@ export async function updateStartingBalance(
 
   const { data: before } = await supabaseServer
     .from("bank_accounts")
-    .select("name, mask, starting_balance, starting_balance_date")
+    .select("name, mask, subtype, starting_balance, starting_balance_date")
     .eq("id", accountId)
     .maybeSingle();
 
+  // On a credit card the person enters the amount owed (as on the
+  // statement); it is stored with the old sign so existing data still works.
+  const isCard = isCreditCardAccount({ name: before?.name, subtype: before?.subtype });
+  const storedBalance = isCard ? flipForCard(balance) : balance;
+
   const { error } = await supabaseServer
     .from("bank_accounts")
-    .update({ starting_balance: balance, starting_balance_date: date })
+    .update({ starting_balance: storedBalance, starting_balance_date: date })
     .eq("id", accountId);
 
   if (error) {
@@ -65,7 +71,7 @@ export async function updateStartingBalance(
     entityId: accountId,
     entityLabel: before?.name ?? before?.mask ?? "Bank account",
     before,
-    after: { starting_balance: balance, starting_balance_date: date },
+    after: { starting_balance: storedBalance, starting_balance_date: date },
   });
 
   revalidatePath("/reconciliation");

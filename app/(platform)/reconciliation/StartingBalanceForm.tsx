@@ -8,12 +8,15 @@ type Props = {
   accountId: string;
   startingBalance: number | null;
   startingBalanceDate: string;
+  // Credit card: enter the amount owed as a positive number.
+  isCreditCard?: boolean;
 };
 
 export default function StartingBalanceForm({
   accountId,
   startingBalance,
   startingBalanceDate,
+  isCreditCard,
 }: Props) {
   return (
     <details>
@@ -33,7 +36,7 @@ export default function StartingBalanceForm({
         style={{ display: "grid", gap: "8px", marginTop: "10px", maxWidth: "260px" }}
       >
         <label style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
-          Balance (from your bank statement)
+          {isCreditCard ? "Amount owed (from your statement)" : "Balance (from your bank statement)"}
           <input
             name="starting_balance"
             type="number"

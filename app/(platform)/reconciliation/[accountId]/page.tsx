@@ -90,7 +90,8 @@ export default async function ReconciliationAccountPage({
     const movement = account.isLoan
       ? loanRowEffect(toNumber(row.amount), [row.description, row.vendor]).effect
       : toNumber(row.amount);
-    acc.push({ row, balance: previousBalance - movement });
+    // A card shows the amount owed, so a purchase raises it.
+    acc.push({ row, balance: account.isCreditCard ? previousBalance + movement : previousBalance - movement });
     return acc;
   }, []);
 
@@ -208,6 +209,7 @@ export default async function ReconciliationAccountPage({
               accountId={account.id}
               startingBalance={account.startingBalance}
               startingBalanceDate={account.startingBalanceDate}
+              isCreditCard={account.isCreditCard}
             />
           </div>
         </section>
