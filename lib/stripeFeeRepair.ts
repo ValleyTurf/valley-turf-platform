@@ -38,6 +38,9 @@ export async function repairMissingStripeFees(): Promise<StripeFeeRepairResult> 
     .select("stripe_payment_intent_id, stripe_charge_id, paid_at")
     .eq("status", "succeeded")
     .is("fee_amount", null)
+    // Cash and check payments recorded by hand ("manual-...") never went
+    // through Stripe, so there is no fee to find.
+    .not("stripe_payment_intent_id", "like", "manual-%")
     .gte("paid_at", since)
     .order("paid_at", { ascending: false })
     .limit(MAX_PER_RUN);
@@ -103,6 +106,13 @@ export async function repairMissingStripeFees(): Promise<StripeFeeRepairResult> 
 
       result.repaired += 1;
     } catch (err) {
+      // Stripe has no record of this id (for example a payment made with
+      // test keys): nothing to repair, not worth an error every day.
+      if (err instanceof Error && /No such (payment_intent|charge)/i.test(err.message)) {
+        result.stillMissing += 1;
+        continue;
+      }
+
       result.errors.push(
         `${row.stripe_payment_intent_id}: ${err instanceof Error ? err.message : "unknown error"}`
       );
