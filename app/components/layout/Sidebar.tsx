@@ -54,8 +54,8 @@ const knowledgeBaseItem: NavItem = {
   icon: "📚",
 };
 
-// Render order below is deliberate: Customers first, then Marketing,
-// Financial, Equipment, and Operations last (day-to-day oversight plus
+// Render order below is deliberate: Customers first, then Financial,
+// Equipment, Marketing, and Operations last (day-to-day oversight plus
 // the admin pages: Team, Audit Log, Settings, Permissions).
 const groups: { title: string; icon: string; items: NavItem[] }[] = [
   {
@@ -75,14 +75,6 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
       { name: "Jobs", href: "/jobs", icon: "🧰" },
       { name: "Create Job", href: "/jobs/new", icon: "🆕" },
       { name: "Quotes", href: "/quotes", icon: "📝" },
-    ],
-  },
-  {
-    title: "Marketing",
-    icon: "📣",
-    items: [
-      { name: "Leads", href: "/leads", icon: "🎯" },
-      { name: "Links & QR", href: "/codes", icon: "📱" },
     ],
   },
   {
@@ -114,6 +106,14 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     items: [
       { name: "Materials & Costs", href: "/materials", icon: "🧰" },
       { name: "Truck", href: "/equipment/truck", icon: "🚚" },
+    ],
+  },
+  {
+    title: "Marketing",
+    icon: "📣",
+    items: [
+      { name: "Leads", href: "/leads", icon: "🎯" },
+      { name: "Links & QR", href: "/codes", icon: "📱" },
     ],
   },
   {
