@@ -1254,6 +1254,7 @@ type CustomerProfile = {
   referral_campaign_id: string | null;
   gallery_consent: boolean;
   notifications_opted_out: boolean;
+  native_invoicing_enabled: boolean | null;
 };
 
 async function getCustomerProfile(
@@ -1277,7 +1278,8 @@ async function getCustomerProfile(
         referred_by_customer_id,
         referral_campaign_id,
         gallery_consent,
-        notifications_opted_out
+        notifications_opted_out,
+        native_invoicing_enabled
       `
     )
     .eq("jobber_client_id", jobberClientId)
@@ -2444,7 +2446,13 @@ export default async function CustomerDetailPage({
         : { label: "No card on file", className: "bg-slate-100 text-slate-700" }
   );
   statusChips.push({
-    label: isNativeId(decodedId) || nativeInvoices.length > 0 ? "Native invoicing" : "Jobber invoicing",
+    // What actually decides how the next invoice is made is the routing
+    // setting (Invoices > Routing), not whether native invoices already
+    // exist, so the chip follows that setting.
+    label:
+      isNativeId(decodedId) || profile?.native_invoicing_enabled === true
+        ? "Native invoicing"
+        : "Jobber invoicing",
     className: "bg-slate-100 text-slate-700",
   });
   statusChips.push(
