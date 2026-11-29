@@ -320,6 +320,8 @@ export type DailyDigestData = {
   // days (lib/autopayPrepay.ts).
   monthAheadChargesTomorrow: DailyDigestSection;
   skippedInvoicedVisits: DailyDigestSection;
+  // Truck service items overdue or coming due (Truck Maintenance page).
+  truckService: DailyDigestSection;
 };
 
 function digestSectionHtml(title: string, section: DailyDigestSection, emptyLabel: string): string {
@@ -395,6 +397,11 @@ export async function sendDailyDigestEmail(
         "Skipped or cancelled visits that were already invoiced (last 7 days) -- refund or credit is your call",
         data.skippedInvoicedVisits,
         "None."
+      )}
+      ${digestSectionHtml(
+        "Truck maintenance overdue or coming due (Truck Maintenance page)",
+        data.truckService,
+        "Nothing due."
       )}
       ${digestSectionHtml(
         "Autopay charges that failed (last 24h)",

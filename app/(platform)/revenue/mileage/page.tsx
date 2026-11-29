@@ -57,12 +57,20 @@ export default async function MileagePage({
               that day, and back home, using Google driving distances. Add any other business trips below.
             </p>
           </div>
-          <Link
-            href="/revenue"
-            className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-          >
-            Back to Financials
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/equipment/truck"
+              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
+            >
+              Truck Maintenance
+            </Link>
+            <Link
+              href="/revenue"
+              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
+            >
+              Back to Financials
+            </Link>
+          </div>
         </header>
 
         <div className="flex flex-wrap items-center gap-2">

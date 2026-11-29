@@ -96,6 +96,7 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
       { name: "Reports", href: "/reports", icon: "📊" },
       { name: "Log Job Costs", href: "/job-costs", icon: "🧾" },
       { name: "Materials & Costs", href: "/materials", icon: "🧰" },
+      { name: "Truck Maintenance", href: "/equipment/truck", icon: "🚚" },
       { name: "Expenses", href: "/expenses", icon: "💸" },
       { name: "Reconciliation", href: "/reconciliation", icon: "🏦" },
     ],

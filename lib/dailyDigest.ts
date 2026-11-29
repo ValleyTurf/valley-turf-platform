@@ -24,6 +24,8 @@ import {
   type DailyDigestData,
   type UnpaidInvoicesSection,
 } from "@/lib/notifications";
+import { loadTruckServiceLog } from "@/lib/truckMaintenance";
+import { describeDue, dueItems } from "@/lib/truckMaintenanceLogic";
 import { previewPendingVisitReminders } from "@/lib/visitReminders";
 import { describeGap, findRecurringScheduleGaps } from "@/lib/recurringGaps";
 import { listRecentPageErrors } from "@/lib/pageErrors";
@@ -573,6 +575,27 @@ async function countFailedAutopayCharges(): Promise<{ count: number; sample: str
   }
 }
 
+// Truck service items that are overdue or due within 500 miles / 30 days
+// (lib/truckMaintenanceLogic.ts). Quiet until the first entry is logged.
+async function countTruckServiceDue(): Promise<{ count: number; sample: string[] }> {
+  try {
+    const entries = await loadTruckServiceLog();
+    const today = toPhoenixDateString(new Date().toISOString()) ?? "";
+    const flagged = dueItems(entries, today).filter((item) => item.status !== "ok");
+
+    return {
+      count: flagged.length,
+      sample: flagged
+        .slice(0, SAMPLE_LIMIT)
+        .map((item) => `${item.serviceType}: ${describeDue(item)}${item.status === "overdue" ? " (overdue)" : ""}`),
+    };
+  } catch (error) {
+    // The table may not exist yet (migration 130); never break the digest.
+    console.error("Truck service lookup failed:", error);
+    return { count: 0, sample: [] };
+  }
+}
+
 // Customer texts the carrier did not deliver (lib/twilioDelivery.ts fills
 // in contact_history.delivery_status from Twilio's callbacks). Before
 // this, a blocked invoice text went unnoticed.
@@ -820,6 +843,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     waitingLeads,
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
+    truckService,
   ] = await Promise.all([
     countUnloggedJobCosts(),
     countVisitsMissingPhotos(),
@@ -836,6 +860,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     countWaitingLeads(),
     countMonthAheadChargesTomorrow(),
     countSkippedInvoicedVisits(),
+    countTruckServiceDue(),
   ]);
 
   const data: DailyDigestData = {
@@ -855,6 +880,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     waitingLeads,
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
+    truckService,
   };
 
   // Reminders queued for today count toward "is there anything worth
@@ -876,7 +902,8 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     data.waitingReplies.count +
     data.waitingLeads.count +
     data.monthAheadChargesTomorrow.count +
-    data.skippedInvoicedVisits.count;
+    data.skippedInvoicedVisits.count +
+    data.truckService.count;
 
   if (totalFlagged === 0) {
     return { sent: false, reason: "Nothing to report today -- digest skipped." };
