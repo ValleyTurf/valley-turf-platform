@@ -77,6 +77,10 @@
       "schedule": "30 11 * * *"
     },
     {
+      "path": "/api/ops/repair-stripe-fees",
+      "schedule": "45 11 * * *"
+    },
+    {
       "path": "/api/ops/weekly-backup",
       "schedule": "20 10 * * 0"
     }

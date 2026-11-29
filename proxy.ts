@@ -139,6 +139,8 @@ const CRON_PATHS = [
   // Weekly automatic data backup (lib/backup.ts) -- Sunday early morning.
   // Nightly mileage log (lib/mileageLog.ts).
   "/api/ops/log-mileage",
+  // Fills in Stripe fees that were missing when a payment was saved.
+  "/api/ops/repair-stripe-fees",
   "/api/ops/weekly-backup",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",
