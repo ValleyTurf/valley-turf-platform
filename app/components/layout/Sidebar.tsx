@@ -22,26 +22,11 @@ type NavItem = {
 };
 
 const topLevelItems: NavItem[] = [
-  {
-    name: "Dashboard",
-    href: "/dashboard",
-    icon: "🏠",
-  },
-  {
-    name: "Schedule",
-    href: "/schedule",
-    icon: "📅",
-  },
-  {
-    name: "My Day",
-    href: "/my-day",
-    icon: "🚚",
-  },
-  {
-    name: "Timeclock",
-    href: "/timeclock",
-    icon: "⏰",
-  },
+  { name: "Dashboard", href: "/dashboard", icon: "🏠" },
+  { name: "My Day", href: "/my-day", icon: "🚚" },
+  { name: "Messages", href: "/messages", icon: "💬" },
+  { name: "Schedule", href: "/schedule", icon: "📅" },
+  { name: "Timeclock", href: "/timeclock", icon: "⏰" },
 ];
 
 // Rendered on its own, below the collapsible groups and just above the
@@ -54,27 +39,18 @@ const knowledgeBaseItem: NavItem = {
   icon: "📚",
 };
 
-// Render order below is deliberate: Customers first, then Financial,
+// Render order below is deliberate: Jobs, Financial, Customers,
 // Equipment, Marketing, and Operations last (day-to-day oversight plus
 // the admin pages: Team, Audit Log, Settings, Permissions).
 const groups: { title: string; icon: string; items: NavItem[] }[] = [
   {
-    title: "Customers",
-    icon: "👥",
+    title: "Jobs",
+    icon: "📋",
     items: [
-      { name: "Customers", href: "/customers", icon: "👥" },
-      {
-        name: "Customer Intelligence",
-        href: "/customers/intelligence",
-        icon: "🧠",
-      },
-      { name: "Messages", href: "/messages", icon: "💬" },
-      { name: "Reactivation", href: "/reactivation", icon: "📞" },
-      { name: "Customer Map", href: "/map", icon: "🗺️" },
-      { name: "Recurring Services", href: "/recurring-services", icon: "🔁" },
-      { name: "Jobs", href: "/jobs", icon: "🧰" },
-      { name: "Create Job", href: "/jobs/new", icon: "🆕" },
+      { name: "Leads", href: "/leads", icon: "🎯" },
       { name: "Quotes", href: "/quotes", icon: "📝" },
+      { name: "Jobs", href: "/jobs", icon: "🧰" },
+      { name: "Recurring Services", href: "/recurring-services", icon: "🔁" },
     ],
   },
   {
@@ -101,6 +77,20 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Customers",
+    icon: "👥",
+    items: [
+      { name: "Customers", href: "/customers", icon: "👥" },
+      {
+        name: "Customer Intelligence",
+        href: "/customers/intelligence",
+        icon: "🧠",
+      },
+      { name: "Reactivation", href: "/reactivation", icon: "📞" },
+      { name: "Customer Map", href: "/map", icon: "🗺️" },
+    ],
+  },
+  {
     title: "Equipment",
     icon: "🧰",
     items: [
@@ -112,8 +102,8 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     title: "Marketing",
     icon: "📣",
     items: [
-      { name: "Leads", href: "/leads", icon: "🎯" },
       { name: "Links & QR", href: "/codes", icon: "📱" },
+      { name: "Marketing Return", href: "/revenue/marketing-return", icon: "📈" },
     ],
   },
   {
@@ -146,6 +136,26 @@ function isItemActive(pathname: string, href: string): boolean {
       pathname === "/customers" ||
       (pathname.startsWith("/customers/") &&
         !pathname.startsWith("/customers/intelligence"))
+    );
+  }
+
+  // Permissions is a sub-page of Settings but has its own link, so only
+  // one of the two should light up.
+  if (href === "/settings") {
+    return (
+      pathname === "/settings" ||
+      (pathname.startsWith("/settings/") &&
+        !pathname.startsWith("/settings/permissions"))
+    );
+  }
+
+  // Marketing Return lives under /revenue but has its own link, so
+  // Revenue should not light up there.
+  if (href === "/revenue") {
+    return (
+      pathname === "/revenue" ||
+      (pathname.startsWith("/revenue/") &&
+        !pathname.startsWith("/revenue/marketing-return"))
     );
   }
 
@@ -346,6 +356,11 @@ export default function Sidebar({
             >
               <span className="text-xl">{item.icon}</span>
               <span>{item.name}</span>
+              {item.href === "/messages" && unreadMessageCount > 0 ? (
+                <span className="ml-auto shrink-0 rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold text-[#174734]">
+                  {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
+                </span>
+              ) : null}
             </Link>
           ))}
 
