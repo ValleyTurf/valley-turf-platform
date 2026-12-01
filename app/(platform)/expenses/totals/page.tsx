@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { expenseCategoryLabel } from "../constants";
 import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
 import {
@@ -82,15 +83,21 @@ export default async function ExpenseTotalsPage({
   // a loan payment or owner draw isn't "paid to a vendor" in the sense
   // this page means, and letting one in would also inflate a category's
   // total with a row that was deliberately kept out of the P&L.
-  const { data, error } = await supabaseServer
-    .from("expenses")
-    .select(
-      "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
-    )
-    .gte("expense_date", start)
-    .lte("expense_date", end)
-    .is("ledger_type", null)
-    .order("expense_date", { ascending: false });
+  // Read in pages: Supabase caps one request at 1000 rows, which cut this
+  // page off around mid-year once the bank feed had enough rows.
+  const { data, error } = await fetchAllRows<ExpenseRow>((from, to) =>
+    supabaseServer
+      .from("expenses")
+      .select(
+        "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
+      )
+      .gte("expense_date", start)
+      .lte("expense_date", end)
+      .is("ledger_type", null)
+      .order("expense_date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
 
   const expenses = (data ?? []) as ExpenseRow[];
   const groups = buildGroupTotals(expenses, groupBy);

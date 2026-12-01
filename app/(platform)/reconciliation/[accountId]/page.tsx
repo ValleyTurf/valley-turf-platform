@@ -13,6 +13,7 @@ export const revalidate = 0;
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
 import { toNumber, formatCurrencyPrecise as formatCurrency } from "@/lib/format";
 import ExpenseRowItem, { type ExpenseRow } from "../../expenses/ExpenseRowItem";
@@ -56,24 +57,30 @@ export default async function ReconciliationAccountPage({
     notFound();
   }
 
-  let query = supabaseServer
-    .from("expenses")
-    .select(
-      "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
-    )
-    .eq("bank_account_id", accountId);
+  // Paged: one request returns at most 1000 rows, and the running balance
+  // below needs every row since the starting balance.
+  const { data, error } = await fetchAllRows<ExpenseRow>((from, to) => {
+    let query = supabaseServer
+      .from("expenses")
+      .select(
+        "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
+      )
+      .eq("bank_account_id", accountId);
 
-  if (account.startingBalance !== null) {
-    query = query.gte("expense_date", account.startingBalanceDate);
-  }
+    if (account.startingBalance !== null) {
+      query = query.gte("expense_date", account.startingBalanceDate);
+    }
 
-  if (showingNeedsReview) {
-    query = query.eq("status", "needs_review");
-  }
+    if (showingNeedsReview) {
+      query = query.eq("status", "needs_review");
+    }
 
-  const { data, error } = await query
-    .order("expense_date", { ascending: true })
-    .order("created_at", { ascending: true });
+    return query
+      .order("expense_date", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+  });
 
   const rowsAscending = (data ?? []) as ExpenseRow[];
 

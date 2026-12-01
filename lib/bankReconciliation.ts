@@ -14,6 +14,7 @@ import "server-only";
 // drifting between a list view and a detail view.
 import { supabaseServer } from "@/lib/supabase-server";
 import { toNumber } from "@/lib/format";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { isLoanAccount, loanRowEffect } from "@/lib/loanPayments";
 import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
 
@@ -91,11 +92,18 @@ export async function getTrackedAccountsWithBalances(): Promise<
 
     const [ledgerResult, reviewResult] = await Promise.all([
       startingBalance !== null
-        ? supabaseServer
-            .from("expenses")
-            .select("amount, description, vendor")
-            .eq("bank_account_id", account.id)
-            .gte("expense_date", account.starting_balance_date)
+        ? // Paged: one request returns at most 1000 rows, and a busy
+          // account can have more than that since its starting date.
+          fetchAllRows<{ amount: number | string; description: string | null; vendor: string | null }>(
+            (from, to) =>
+              supabaseServer
+                .from("expenses")
+                .select("amount, description, vendor")
+                .eq("bank_account_id", account.id)
+                .gte("expense_date", account.starting_balance_date)
+                .order("id", { ascending: true })
+                .range(from, to)
+          )
         : Promise.resolve({
             data: [] as {
               amount: number | string;
