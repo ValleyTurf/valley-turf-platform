@@ -280,7 +280,8 @@ service agreements with e-signature.
 
 ## Top 10, seventh list (December 2026)
 
-Proposed 2026-12-02. Waiting on Ryan's picks.
+Proposed 2026-12-02. Ryan (2026-12-02): not interested in any of these at
+this point, so all ten are parked.
 
 1. **After-visit summary to the customer.** Text/email when a visit is
    completed: what was done, before/after photos, next visit date.
