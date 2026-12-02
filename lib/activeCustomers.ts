@@ -46,6 +46,7 @@ export async function fetchLastInvoiceDateByClient(): Promise<Map<string, string
       .select("jobber_client_id, issue_date")
       .not("jobber_client_id", "is", null)
       .not("issue_date", "is", null)
+      .order("jobber_invoice_id", { ascending: true })
       .range(from, from + pageSize - 1);
 
     if (error) throw new Error(`Failed reading invoice_financials: ${error.message}`);

@@ -16,6 +16,7 @@
 // JobStatusTypeEnum"), so this pulls a page of recent jobs and filters
 // client-side on jobStatus === "upcoming", which is the literal value
 // Jobber returned in every real response seen so far.
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import "server-only";
 import { jobberGraphQL } from "@/lib/jobber";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -126,17 +127,28 @@ export async function setInvoicingMode(
 }
 
 export async function listInvoicingModeRows(): Promise<InvoicingModeRow[]> {
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id, full_name, native_invoicing_enabled, invoicing_mode_source")
-    .not("jobber_client_id", "is", null)
-    .order("full_name", { ascending: true });
+  // Paged: one request returns at most 1000 rows, so with more customers
+  // than that the end of the alphabet silently went missing.
+  const { data, error } = await fetchAllRows<{
+    jobber_client_id: string;
+    full_name: string | null;
+    native_invoicing_enabled: boolean | null;
+    invoicing_mode_source: string | null;
+  }>((from, to) =>
+    supabaseServer
+      .from("customers")
+      .select("jobber_client_id, full_name, native_invoicing_enabled, invoicing_mode_source")
+      .not("jobber_client_id", "is", null)
+      .order("full_name", { ascending: true })
+      .order("jobber_client_id", { ascending: true })
+      .range(from, to)
+  );
 
   if (error) throw new Error(`Failed reading customers: ${error.message}`);
 
-  return (data ?? []).map((row) => ({
-    jobber_client_id: row.jobber_client_id as string,
-    full_name: row.full_name as string | null,
+  return data.map((row) => ({
+    jobber_client_id: row.jobber_client_id,
+    full_name: row.full_name,
     native_invoicing_enabled: Boolean(row.native_invoicing_enabled),
     invoicing_mode_source: (row.invoicing_mode_source as InvoicingModeSource | null) ?? null,
   }));

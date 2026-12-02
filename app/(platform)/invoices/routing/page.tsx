@@ -43,7 +43,7 @@ function sourceLabel(source: string | null): { text: string; color: string; bg: 
 }
 
 type InvoicingRoutingPageProps = {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; q?: string }>;
 };
 
 export default async function InvoicingRoutingPage({ searchParams }: InvoicingRoutingPageProps) {
@@ -51,6 +51,10 @@ export default async function InvoicingRoutingPage({ searchParams }: InvoicingRo
   // "active" is the default -- it's the whole point of the filter (cut
   // 1k+ customers down to the ones actually worth reviewing right now).
   const filter = params.filter === "all" ? "all" : "active";
+  // A name search looks through every customer, not just the active ones,
+  // so someone with no recurring service and no invoice in six months
+  // (a new customer, for example) can still be found and switched.
+  const search = (params.q ?? "").trim();
 
   const [rows, recurringIds, lastInvoiceByClient] = await Promise.all([
     listInvoicingModeRows(),
@@ -65,8 +69,11 @@ export default async function InvoicingRoutingPage({ searchParams }: InvoicingRo
   }
 
   const activeCount = rows.filter((r) => isActiveCustomer(r.jobber_client_id)).length;
-  const visibleRows =
-    filter === "active" ? rows.filter((r) => isActiveCustomer(r.jobber_client_id)) : rows;
+  const visibleRows = search
+    ? rows.filter((r) => (r.full_name ?? "").toLowerCase().includes(search.toLowerCase()))
+    : filter === "active"
+      ? rows.filter((r) => isActiveCustomer(r.jobber_client_id))
+      : rows;
 
   const checked = visibleRows.filter((r) => r.invoicing_mode_source !== null);
   const nativeCount = checked.filter((r) => r.native_invoicing_enabled).length;
@@ -92,6 +99,47 @@ export default async function InvoicingRoutingPage({ searchParams }: InvoicingRo
         </code>{" "}
         to auto-check anyone not yet evaluated.
       </p>
+
+      <form method="get" style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+        <input type="hidden" name="filter" value={filter} />
+        <input
+          type="search"
+          name="q"
+          defaultValue={search}
+          placeholder="Find a customer by name (searches everyone)"
+          style={{
+            flex: "1 1 260px",
+            maxWidth: 380,
+            padding: "8px 12px",
+            borderRadius: 8,
+            border: "1px solid #cbd5d0",
+            fontSize: 13.5,
+          }}
+        />
+        <button
+          type="submit"
+          style={{
+            padding: "8px 16px",
+            borderRadius: 8,
+            border: "none",
+            background: "#174734",
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          Search
+        </button>
+        {search ? (
+          <Link
+            href={`/invoices/routing?filter=${filter}`}
+            style={{ alignSelf: "center", fontSize: 13, color: "#2f8f5b", textDecoration: "none" }}
+          >
+            Clear
+          </Link>
+        ) : null}
+      </form>
 
       <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
         <Link
@@ -191,9 +239,11 @@ export default async function InvoicingRoutingPage({ searchParams }: InvoicingRo
 
       {visibleRows.length === 0 && (
         <p style={{ fontSize: 13.5, color: "#56655c", marginTop: 16 }}>
-          {filter === "active"
-            ? "No active customers (recurring or serviced in the last 6 months) found."
-            : "No customers found."}
+          {search
+            ? `No customers match "${search}".`
+            : filter === "active"
+              ? "No active customers (recurring or serviced in the last 6 months) found."
+              : "No customers found."}
         </p>
       )}
     </div>
