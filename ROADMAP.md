@@ -268,6 +268,43 @@ about 4; 3 already exists (tiered quotes, migration 035); not now on 10.
 weather/heat watch with reschedule, customer self-service skip/reschedule in the portal, and
 service agreements with e-signature.
 
+## Built since the sixth list (December 2026)
+
+- **Yard measuring tool** on the satellite map (migration 127) and the
+  "how did you hear about us" question plus Marketing Return (migration 128).
+- **Truck page**: automatic mileage log (migration 129) and maintenance log
+  with due reminders in the digest (migration 130).
+- **Stripe fee repair** (daily), credit card balances shown as amount owed
+  in Reconciliation, invoice issue date override (migration 131), expense
+  and customer lists no longer cut off at 1000 rows, sidebar reorganized.
+
+## Top 10, seventh list (December 2026)
+
+Proposed 2026-12-02. Waiting on Ryan's picks.
+
+1. **After-visit summary to the customer.** Text/email when a visit is
+   completed: what was done, before/after photos, next visit date.
+2. **Receipt photos on expenses.** Attach a receipt to any expense from the
+   phone; a "missing receipt" list; receipts included in the tax package.
+3. **Search bar on every page.** Customer name, phone, address, invoice or
+   quote number in one box.
+4. **Calendar feed for the crew.** Each person subscribes on their phone
+   (Google or Apple Calendar) to their assigned visits.
+5. **Monday owner scorecard email.** Last week vs the week before and last
+   year: billed, collected, new and lost customers, recurring count, quote
+   close rate, cash.
+6. **Capacity planner.** Booked hours per day for the next 6 weeks vs crew
+   hours, from real job times; shows when the schedule is full.
+7. **Gift certificates.** Sold on the website through Stripe, redeemed on an
+   invoice.
+8. **Supply tracking and reorder reminders.** Supplies on hand, estimated
+   use per visit, reminder when running low.
+9. **Quote win/loss reasons.** Pick a reason when a quote is declined or
+   goes stale; report by reason, source and price.
+10. **Tax and owner-pay set-aside tracker.** Profit so far this year, the
+    percentage Ryan chooses to set aside, and what has actually moved to
+    savings (from the bank feed).
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
