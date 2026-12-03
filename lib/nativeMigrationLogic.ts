@@ -115,8 +115,8 @@ export const MAX_TEMPLATE_LENGTH = 600;
 export function defaultInviteTemplate(businessName: string, phoneDisplay: string): string {
   return (
     `Hi {first_name}, this is ${businessName}. We're moving our billing to a new system. ` +
-    `Please save a card here so your invoices are paid automatically (takes about a minute): {link} ` +
-    `Your card is only charged when an invoice is ready. Questions? Call or text ${phoneDisplay}.`
+    `Please save a card or bank account here so your invoices are paid automatically (takes about a minute): {link} ` +
+    `You are only charged when an invoice is ready. Questions? Call or text ${phoneDisplay}.`
   );
 }
 
@@ -124,7 +124,7 @@ export function validateInviteTemplate(template: string): string | null {
   const trimmed = template.trim();
 
   if (!trimmed) return "Write the message first.";
-  if (!trimmed.includes("{link}")) return "The message must include {link} so each customer gets their own card link.";
+  if (!trimmed.includes("{link}")) return "The message must include {link} so each customer gets their own autopay link.";
   if (trimmed.length > MAX_TEMPLATE_LENGTH) return `Keep the message under ${MAX_TEMPLATE_LENGTH} characters.`;
 
   return null;
@@ -145,5 +145,5 @@ export function smsSegments(length: number): number {
 }
 
 export function inviteEmailSubject(businessName: string): string {
-  return `Save a card for automatic payment - ${businessName}`;
+  return `Save a card or bank account for automatic payment - ${businessName}`;
 }

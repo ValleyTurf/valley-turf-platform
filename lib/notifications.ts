@@ -884,7 +884,7 @@ export async function sendInvoiceSms(
   const autopaySuffix = scheduledChargeNote
     ? ` ${scheduledChargeNote}`
     : autopayUrl
-      ? ` Want us to just charge your card automatically next time? Set up Autopay: ${autopayUrl}`
+      ? ` Want us to pay it automatically next time? Set up Autopay with a card or bank account: ${autopayUrl}`
       : "";
   const body = `Hi ${greetingName}, this is ${biz.name}. Your invoice ${invoiceNumber} is ready: ${payUrl} Thank you for your business!${autopaySuffix}`;
 
@@ -1600,7 +1600,7 @@ export async function sendInvoiceEmail(
           <p style="margin: 12px 0 0; font-size: 12px;">
             <a href="${request.autopayUrl}" style="color: #6b705c; text-decoration: underline;">
               Set up Autopay
-            </a> so we can charge this automatically next time
+            </a> so we can pay this automatically next time, from a card or bank account
           </p>
           `
               : ""

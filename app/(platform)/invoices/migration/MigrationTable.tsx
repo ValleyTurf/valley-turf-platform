@@ -121,7 +121,7 @@ export default function MigrationTable({
           </label>
           <p className="mt-0.5 text-xs text-[#6b705c]">
             This is the text each customer gets. {"{first_name}"} becomes their first name and{" "}
-            {"{link}"} becomes their own secure link to save a card (keep it in the message).
+            {"{link}"} becomes their own secure link to save a card or bank account (keep it in the message).
             Customers with no phone number get the same words by email.
           </p>
           <textarea
@@ -206,12 +206,12 @@ export default function MigrationTable({
         <div className="mb-3 rounded-2xl border border-[#d9d4c6] bg-white p-4 text-sm">
           <p className="font-bold">
             {confirming === "now"
-              ? `Text ${selectedCount} customer${selectedCount === 1 ? "" : "s"} a link to save a card?`
+              ? `Text ${selectedCount} customer${selectedCount === 1 ? "" : "s"} a link to save a card or bank account?`
               : `Queue ${selectedCount} customer${selectedCount === 1 ? "" : "s"} to get the link ${nextOpeningLabel} (Phoenix time)?`}
           </p>
           <p className="mt-1 text-[#6b705c]">
             Each gets the message you wrote above, with their own name and link. Customers with no
-            phone number get it by email instead. Once they save a card, they switch to native
+            phone number get it by email instead. Once they save a card or bank account, they switch to native
             invoicing automatically.
             {confirming === "schedule"
               ? " Nothing is sent now. You can cancel the batch any time before it goes out, and anyone who saves a card, opts out or is invited by then is skipped."

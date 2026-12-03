@@ -106,7 +106,7 @@ export default async function NativeMigrationPage({
         </Link>
         <h1 className="mt-2 text-2xl font-bold">Move customers to native payments</h1>
         <p className="mt-1 max-w-2xl text-sm text-[#6b705c]">
-          Text customers a secure link to save a card. The moment they do, they switch to native
+          Text customers a secure link to save a card or bank account. The moment they do, they switch to native
           invoicing and autopay, so their next invoice is created and charged here instead of in
           Jobber. Showing customers who are on a recurring service or were invoiced in the last{" "}
           {Math.round(ACTIVE_WINDOW_DAYS / 30)} months.
