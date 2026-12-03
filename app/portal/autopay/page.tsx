@@ -5,6 +5,7 @@ export const revalidate = 0;
 // enrollment path from the autopay scoping decision (the other path,
 // a staff-shared link for customers who won't use the portal, lives at
 // app/autopay/[token]).
+import { methodLabel } from "@/lib/paymentMethodLabel";
 import { redirect } from "next/navigation";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
 import { getPaymentMethodByClientId } from "@/lib/autopay";
@@ -35,15 +36,18 @@ export default async function PortalAutopayPage({
       <section className="rounded-3xl bg-white p-6 shadow">
         <h2 className="text-lg font-bold">Autopay</h2>
         <p className="mt-1 text-sm text-[#6b705c]">
-          Save a card and we&apos;ll charge it automatically when a new
-          invoice is ready -- no more remembering to pay. If you have an
-          unpaid invoice right now, it will be charged to this card once
-          it&apos;s saved. You can turn this off any time.
+          Save a card or a bank account and we&apos;ll pay new invoices from
+          it automatically -- no more remembering to pay. If you have an
+          unpaid invoice right now, it will be paid from it once it&apos;s
+          saved. Bank payments take a few business days to clear. You can
+          turn this off any time.
         </p>
 
         {setup === "1" && (
           <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">
-            Card saved! It may take a minute to show below.
+            Saved! It may take a minute to show below. If your bank asks you
+            to confirm the account with two small deposits, autopay turns on
+            once you have confirmed them.
           </p>
         )}
 
@@ -57,10 +61,11 @@ export default async function PortalAutopayPage({
           {hasCard ? (
             <>
               <p className="font-bold">
-                {paymentMethod?.cardBrand
-                  ? `${paymentMethod.cardBrand.charAt(0).toUpperCase()}${paymentMethod.cardBrand.slice(1)}`
-                  : "Card"}{" "}
-                ending in {paymentMethod?.cardLast4 ?? "----"}
+                {methodLabel(
+                  paymentMethod?.methodType,
+                  paymentMethod?.cardBrand,
+                  paymentMethod?.cardLast4 ?? "----"
+                )}
               </p>
               <p className="mt-1 text-sm text-[#6b705c]">
                 Autopay is currently{" "}
@@ -102,7 +107,7 @@ export default async function PortalAutopayPage({
                     type="submit"
                     className="rounded-xl border border-[#d8d3c6] bg-white px-4 py-2 text-sm font-bold text-[#6b705c] transition hover:border-[#d4af37]"
                   >
-                    Update card
+                    Change card or bank
                   </button>
                 </form>
               </div>
@@ -110,14 +115,14 @@ export default async function PortalAutopayPage({
           ) : (
             <>
               <p className="text-sm text-[#6b705c]">
-                No card on file yet.
+                No card or bank account on file yet.
               </p>
               <form action={startPortalAutopaySetup} className="mt-4">
                 <button
                   type="submit"
                   className="rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#226246]"
                 >
-                  Add a card &amp; enable autopay
+                  Add a card or bank account &amp; enable autopay
                 </button>
               </form>
             </>
@@ -125,8 +130,8 @@ export default async function PortalAutopayPage({
         </div>
 
         <p className="mt-4 text-xs text-[#9c9990]">
-          Card details are handled entirely by Stripe -- we never see or
-          store your card number.
+          Card and bank details are handled entirely by Stripe -- we never
+          see or store your card or account number.
         </p>
       </section>
     </PortalShell>

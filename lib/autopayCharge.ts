@@ -61,6 +61,7 @@ export async function chargeInvoiceAndSendReceipt(
           invoiceNumber: invoice.invoiceNumber,
           total: invoice.total,
           cardLast4: paymentMethod?.cardLast4 ?? null,
+          methodType: paymentMethod?.methodType ?? null,
           pdfBuffer,
           jobberClientId: invoice.jobberClientId,
         });
@@ -74,7 +75,8 @@ export async function chargeInvoiceAndSendReceipt(
         invoice.invoiceNumber,
         invoice.total,
         paymentMethod?.cardLast4 ?? null,
-        invoice.jobberClientId
+        invoice.jobberClientId,
+        paymentMethod?.methodType ?? null
       );
     }
   } catch (deliveryError) {

@@ -19,6 +19,7 @@ import {
   deleteVisitNoteAction,
 } from "./actions";
 import { getPaymentMethodByClientId } from "@/lib/autopay";
+import { methodLabel } from "@/lib/paymentMethodLabel";
 import { CHURN_REASONS } from "@/lib/deactivation";
 import { PermanentlyCanceledForm } from "./PermanentlyCanceledForm";
 import { saveVisitCosts } from "../../materials/actions";
@@ -2382,12 +2383,11 @@ export default async function CustomerDetailPage({
   ).length;
 
   const cardLabel = autopayPaymentMethod?.stripePaymentMethodId
-    ? `${
-        autopayPaymentMethod.cardBrand
-          ? autopayPaymentMethod.cardBrand.charAt(0).toUpperCase() +
-            autopayPaymentMethod.cardBrand.slice(1)
-          : "Card"
-      } ending ${autopayPaymentMethod.cardLast4 ?? "----"}`
+    ? methodLabel(
+        autopayPaymentMethod.methodType,
+        autopayPaymentMethod.cardBrand,
+        autopayPaymentMethod.cardLast4 ?? "----"
+      )
     : null;
   const autopayOn = !!autopayPaymentMethod?.autopayEnabled && !!cardLabel;
 
@@ -2443,7 +2443,7 @@ export default async function CustomerDetailPage({
       ? { label: `Autopay on (${cardLabel})`, className: "bg-green-100 text-green-800" }
       : cardLabel
         ? { label: "Autopay off", className: "bg-slate-100 text-slate-700" }
-        : { label: "No card on file", className: "bg-slate-100 text-slate-700" }
+        : { label: "No card or bank on file", className: "bg-slate-100 text-slate-700" }
   );
   statusChips.push({
     // What actually decides how the next invoice is made is the routing
@@ -4350,10 +4350,11 @@ export default async function CustomerDetailPage({
                 {autopayPaymentMethod?.stripePaymentMethodId ? (
                   <>
                     <p className="text-sm font-bold">
-                      {autopayPaymentMethod.cardBrand
-                        ? `${autopayPaymentMethod.cardBrand.charAt(0).toUpperCase()}${autopayPaymentMethod.cardBrand.slice(1)}`
-                        : "Card"}{" "}
-                      ending in {autopayPaymentMethod.cardLast4 ?? "----"}
+                      {methodLabel(
+                        autopayPaymentMethod.methodType,
+                        autopayPaymentMethod.cardBrand,
+                        autopayPaymentMethod.cardLast4 ?? "----"
+                      )}
                     </p>
                     <p className="mt-1 text-xs text-[#6b705c]">
                       Autopay is{" "}
@@ -4616,6 +4617,7 @@ export default async function CustomerDetailPage({
                                   invoiceId={invoice.invoiceId}
                                   total={invoice.total}
                                   cardLast4={autopayPaymentMethod.cardLast4}
+                                  methodType={autopayPaymentMethod.methodType}
                                 />
                               )}
 

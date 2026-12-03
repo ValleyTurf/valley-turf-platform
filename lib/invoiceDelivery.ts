@@ -10,6 +10,7 @@
 // Deliberately does NOT touch invoice status, audit logging, or
 // revalidation -- those differ per caller (a person clicking Resend vs.
 // a cron job) and stay with the caller.
+import { methodPhrase } from "@/lib/paymentMethodLabel";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getInvoiceLineItems, type Invoice } from "@/lib/invoices";
@@ -102,9 +103,10 @@ export async function sendInvoiceCopy(
     );
 
     if (chargeDate > today) {
-      scheduledChargeNote = `Your card${
-        paymentMethod.cardLast4 ? ` ending in ${paymentMethod.cardLast4}` : ""
-      } will be charged automatically on ${formatChargeDate(chargeDate)}. No action needed.`;
+      scheduledChargeNote = `Your ${methodPhrase(
+        paymentMethod.methodType,
+        paymentMethod.cardLast4
+      )} will be charged automatically on ${formatChargeDate(chargeDate)}. No action needed.`;
     }
   }
 

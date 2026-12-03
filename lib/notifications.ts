@@ -24,6 +24,7 @@
 // a staff member's own one-off decision to reach out, not an automated
 // notification -- and neither are the internal staff alerts at the
 // bottom of this file, which were never customer-facing to begin with.
+import { isBankMethod } from "@/lib/paymentMethodLabel";
 import "server-only";
 import { getUnreadMessageCount, logContactHistory } from "@/lib/contactHistory";
 import { sendPush } from "@/lib/webPush";
@@ -1673,6 +1674,9 @@ export type AutopayReceiptEmail = {
   invoiceNumber: string;
   total: number;
   cardLast4: string | null;
+  // "us_bank_account" for a bank (ACH) debit, which is started but not yet
+  // cleared; anything else is a card, charged and final.
+  methodType?: string | null;
   pdfBuffer: Buffer;
   jobberClientId: string | null;
 };
@@ -1697,18 +1701,35 @@ export async function sendAutopayReceiptEmail(
   }
 
   const greetingName = firstNameOf(request.customerName);
+  const bank = isBankMethod(request.methodType);
   const cardSuffix = request.cardLast4 ? ` (card ending in ${request.cardLast4})` : "";
+  const bankSuffix = request.cardLast4 ? ` ending in ${request.cardLast4}` : "";
 
-  const html = `
+  const html = bank
+    ? `
+    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
+      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
+      <p>We have started your automatic payment of <strong>$${request.total.toFixed(
+        2
+      )}</strong> for invoice <strong>${escapeHtml(
+        request.invoiceNumber
+      )}</strong> from ${biz.name}, from your bank account${escapeHtml(
+        bankSuffix
+      )}.</p>
+      <p>Bank payments usually take 3 to 5 business days to clear. No action is needed, and we will only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
+      <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
+    </div>
+  `
+    : `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
       <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
       <p>Your invoice <strong>${escapeHtml(
         request.invoiceNumber
       )}</strong> from ${biz.name} has been paid automatically${escapeHtml(
-    cardSuffix
-  )} for <strong>$${request.total.toFixed(
-    2
-  )}</strong>, for your recent turf cleaning service.</p>
+        cardSuffix
+      )} for <strong>$${request.total.toFixed(
+        2
+      )}</strong>, for your recent turf cleaning service.</p>
       <p>Your receipt is attached. No action is needed.</p>
       <p style="color: #6b705c; font-size: 12px;">Questions about this charge? Just reply to this email.</p>
     </div>
@@ -1725,7 +1746,9 @@ export async function sendAutopayReceiptEmail(
         from: fromHeader(biz.name),
         to: request.toEmail,
         reply_to: replyToAddressFor(request.jobberClientId, biz.name),
-        subject: `Invoice ${request.invoiceNumber} paid automatically -- ${biz.name}`,
+        subject: bank
+          ? `Invoice ${request.invoiceNumber}: automatic bank payment started -- ${biz.name}`
+          : `Invoice ${request.invoiceNumber} paid automatically -- ${biz.name}`,
         html,
         attachments: [
           {
@@ -1750,10 +1773,16 @@ export async function sendAutopayReceiptEmail(
     await logContactHistory({
       jobberClientId: request.jobberClientId,
       channel: "email",
-      subject: `Invoice ${request.invoiceNumber} Autopay Receipt`,
-      summary: `Paid automatically for $${request.total.toFixed(2)}${
-        request.cardLast4 ? ` (card ending in ${request.cardLast4})` : ""
-      }.`,
+      subject: bank
+        ? `Invoice ${request.invoiceNumber} Autopay Bank Payment Started`
+        : `Invoice ${request.invoiceNumber} Autopay Receipt`,
+      summary: bank
+        ? `Automatic bank payment of $${request.total.toFixed(2)} started${
+            request.cardLast4 ? ` (bank account ending in ${request.cardLast4})` : ""
+          }; clears in 3 to 5 business days.`
+        : `Paid automatically for $${request.total.toFixed(2)}${
+            request.cardLast4 ? ` (card ending in ${request.cardLast4})` : ""
+          }.`,
       relatedType: "invoice",
       resendEmailId: data.id ?? null,
     });
@@ -1774,7 +1803,8 @@ export async function sendAutopayReceiptSms(
   invoiceNumber: string,
   total: number,
   cardLast4: string | null,
-  jobberClientId: string | null
+  jobberClientId: string | null,
+  methodType?: string | null
 ): Promise<boolean> {
   const biz = await getBusiness();
   if (await isOptedOutOfNotifications(jobberClientId)) {
@@ -1794,9 +1824,13 @@ export async function sendAutopayReceiptSms(
   const cardSuffix = cardLast4 ? ` (card ending in ${cardLast4})` : "";
   // Same wording as the email receipt, minus "Your receipt is attached" --
   // Twilio SMS can't carry a PDF, so that line would be false here.
-  const body = `Hi ${greetingName}, Your invoice ${invoiceNumber} from ${biz.name} has been paid automatically${cardSuffix} for $${total.toFixed(
-    2
-  )}, for your recent turf cleaning service. No action is needed.`;
+  const body = isBankMethod(methodType)
+    ? `Hi ${greetingName}, we have started your automatic bank payment${
+        cardLast4 ? ` (bank account ending in ${cardLast4})` : ""
+      } of $${total.toFixed(2)} for invoice ${invoiceNumber} from ${biz.name}. Bank payments usually clear in 3 to 5 business days. No action is needed.`
+    : `Hi ${greetingName}, Your invoice ${invoiceNumber} from ${biz.name} has been paid automatically${cardSuffix} for $${total.toFixed(
+        2
+      )}, for your recent turf cleaning service. No action is needed.`;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -1814,7 +1848,9 @@ export async function sendAutopayReceiptSms(
       twilioSid: await twilioSidOf(response),
       jobberClientId,
       channel: "sms",
-      subject: `Invoice ${invoiceNumber} Autopay Receipt`,
+      subject: isBankMethod(methodType)
+        ? `Invoice ${invoiceNumber} Autopay Bank Payment Started`
+        : `Invoice ${invoiceNumber} Autopay Receipt`,
       summary: body,
       relatedType: "invoice",
     });

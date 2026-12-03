@@ -17,6 +17,7 @@
 // Dashboard/Reactivation keep working unchanged, with an autopay charge
 // attempt + PDF/email/SMS delivery on send, matching /invoice-test's
 // proven flow exactly.
+import { methodPhrase } from "@/lib/paymentMethodLabel";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
@@ -286,9 +287,10 @@ async function createNativeInvoiceForVisit(
         );
       }
     } else if (autopayPlan.action === "hold") {
-      scheduledChargeNote = `Your card${
-        autopayPlan.cardLast4 ? ` ending in ${autopayPlan.cardLast4}` : ""
-      } will be charged automatically on ${formatChargeDate(
+      scheduledChargeNote = `Your ${methodPhrase(
+        autopayPlan.methodType,
+        autopayPlan.cardLast4
+      )} will be charged automatically on ${formatChargeDate(
         autopayPlan.chargeDate
       )}. No action needed.`;
     }
@@ -341,6 +343,7 @@ async function createNativeInvoiceForVisit(
                 invoiceNumber: invoice.invoiceNumber,
                 total: invoice.total,
                 cardLast4: paymentMethod?.cardLast4 ?? null,
+                methodType: paymentMethod?.methodType ?? null,
                 pdfBuffer,
                 jobberClientId: clientId,
               })) || delivered;
@@ -355,7 +358,8 @@ async function createNativeInvoiceForVisit(
               invoice.invoiceNumber,
               invoice.total,
               paymentMethod?.cardLast4 ?? null,
-              clientId
+              clientId,
+              paymentMethod?.methodType ?? null
             )) || delivered;
         }
       } else if (payUrl) {

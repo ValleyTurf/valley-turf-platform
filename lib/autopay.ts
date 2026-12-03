@@ -31,6 +31,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { getStripeClient } from "@/lib/stripe";
 import type { Invoice } from "@/lib/invoices";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
+import { isBankMethod, normalizeMethodType, type SavedMethodType } from "@/lib/paymentMethodLabel";
 import {
   DEFAULT_AUTOPAY_SCHEDULE,
   autopayChargeDate,
@@ -42,8 +43,13 @@ export type CustomerPaymentMethod = {
   jobberClientId: string;
   stripeCustomerId: string | null;
   stripePaymentMethodId: string | null;
+  // For a bank account these hold the bank name and the account's last
+  // four digits (see lib/paymentMethodLabel.ts).
   cardBrand: string | null;
   cardLast4: string | null;
+  // Card or bank account (ACH debit). Migration 132; reads as "card"
+  // until that has been run.
+  methodType: SavedMethodType;
   autopayEnabled: boolean;
   enrollmentToken: string | null;
   // When to charge (migration 105). Always present -- a row read before
@@ -63,12 +69,17 @@ type PaymentMethodRow = {
   autopay_timing?: string | null;
   autopay_day_of_month?: number | null;
   autopay_delay_days?: number | null;
+  method_type?: string | null;
 };
 
 const LEGACY_SELECT_COLUMNS =
   "jobber_client_id, stripe_customer_id, stripe_payment_method_id, card_brand, card_last4, autopay_enabled, enrollment_token";
 
 const SELECT_COLUMNS = `${LEGACY_SELECT_COLUMNS}, autopay_timing, autopay_day_of_month, autopay_delay_days`;
+
+// Migration 132 added method_type. Selected first; if that column is not
+// there yet, the lookup below falls back one level at a time.
+const SELECT_COLUMNS_WITH_TYPE = `${SELECT_COLUMNS}, method_type`;
 
 // Postgres "undefined column" -- what a select of the migration-105
 // columns returns if that migration hasn't been run yet. Card lookups
@@ -85,6 +96,7 @@ function toCustomerPaymentMethod(row: PaymentMethodRow): CustomerPaymentMethod {
     stripePaymentMethodId: row.stripe_payment_method_id,
     cardBrand: row.card_brand,
     cardLast4: row.card_last4,
+    methodType: normalizeMethodType(row.method_type),
     autopayEnabled: row.autopay_enabled,
     enrollmentToken: row.enrollment_token,
     schedule: isAutopayTiming(row.autopay_timing)
@@ -101,18 +113,21 @@ async function selectPaymentMethod(
   column: "jobber_client_id" | "enrollment_token",
   value: string
 ): Promise<CustomerPaymentMethod | null> {
-  let { data, error } = await supabaseServer
-    .from("customer_payment_methods")
-    .select(SELECT_COLUMNS)
-    .eq(column, value)
-    .maybeSingle<PaymentMethodRow>();
+  const lookup = (columns: string) =>
+    supabaseServer
+      .from("customer_payment_methods")
+      .select(columns)
+      .eq(column, value)
+      .maybeSingle<PaymentMethodRow>();
+
+  let { data, error } = await lookup(SELECT_COLUMNS_WITH_TYPE);
 
   if (error?.code === UNDEFINED_COLUMN) {
-    ({ data, error } = await supabaseServer
-      .from("customer_payment_methods")
-      .select(LEGACY_SELECT_COLUMNS)
-      .eq(column, value)
-      .maybeSingle<PaymentMethodRow>());
+    ({ data, error } = await lookup(SELECT_COLUMNS));
+  }
+
+  if (error?.code === UNDEFINED_COLUMN) {
+    ({ data, error } = await lookup(LEGACY_SELECT_COLUMNS));
   }
 
   if (error) {
@@ -225,19 +240,20 @@ export async function createAutopaySetupSession(
       customer: stripeCustomerId,
       success_url: successUrl,
       cancel_url: cancelUrl,
-      // Card only, unlike the payment-mode session in
-      // lib/stripeCheckout.ts (which also offers us_bank_account/ACH).
-      // Two reasons: (1) bank-debit payment methods are currency-scoped
-      // in Stripe's API, so a `setup` mode session that allows them
-      // requires an explicit top-level `currency` param -- with none
-      // specified, Checkout falls back to every payment method enabled
-      // in the Dashboard and errors with "Missing required param:
-      // currency" the moment ACH is one of them. (2) ACH debits need a
-      // micro-deposit/instant verification step and aren't a good fit
-      // for "save now, charge automatically and immediately later"
-      // anyway -- off-session autopay charging is a card-only feature
-      // here.
-      payment_method_types: ["card"],
+      // Card or bank account (ACH debit). A bank account takes a top-level
+      // currency here (bank-debit payment methods are currency-scoped, and
+      // Checkout errors with "Missing required param: currency" without
+      // it). The customer links the account with Stripe's own screens and
+      // agrees to the debit authorization there; if their bank needs
+      // micro-deposit verification the SetupIntent only succeeds once
+      // that is done, and setup_intent.succeeded is what saves it.
+      payment_method_types: ["card", "us_bank_account"],
+      currency: "usd",
+      payment_method_options: {
+        us_bank_account: {
+          financial_connections: { permissions: ["payment_method"] },
+        },
+      },
       // Not copied to the resulting SetupIntent automatically -- same
       // gotcha as payment_intent_data on the payment-mode session in
       // lib/stripeCheckout.ts. Without this, setup_intent.succeeded
@@ -288,11 +304,19 @@ export async function attachPaymentMethodFromSetupIntent(
 
   let cardBrand: string | null = null;
   let cardLast4: string | null = null;
+  let methodType: SavedMethodType = "card";
 
   try {
     const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
-    cardBrand = paymentMethod.card?.brand ?? null;
-    cardLast4 = paymentMethod.card?.last4 ?? null;
+
+    if (paymentMethod.type === "us_bank_account") {
+      methodType = "us_bank_account";
+      cardBrand = paymentMethod.us_bank_account?.bank_name ?? null;
+      cardLast4 = paymentMethod.us_bank_account?.last4 ?? null;
+    } else {
+      cardBrand = paymentMethod.card?.brand ?? null;
+      cardLast4 = paymentMethod.card?.last4 ?? null;
+    }
 
     await stripe.customers.update(stripeCustomerId, {
       invoice_settings: { default_payment_method: paymentMethodId },
@@ -307,18 +331,26 @@ export async function attachPaymentMethodFromSetupIntent(
     );
   }
 
-  const { error } = await supabaseServer.from("customer_payment_methods").upsert(
-    {
-      jobber_client_id: jobberClientId,
-      stripe_customer_id: stripeCustomerId,
-      stripe_payment_method_id: paymentMethodId,
-      card_brand: cardBrand,
-      card_last4: cardLast4,
-      autopay_enabled: true,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "jobber_client_id" }
-  );
+  const savedRow = {
+    jobber_client_id: jobberClientId,
+    stripe_customer_id: stripeCustomerId,
+    stripe_payment_method_id: paymentMethodId,
+    card_brand: cardBrand,
+    card_last4: cardLast4,
+    autopay_enabled: true,
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error } = await supabaseServer
+    .from("customer_payment_methods")
+    .upsert({ ...savedRow, method_type: methodType }, { onConflict: "jobber_client_id" });
+
+  // Migration 132 not run yet: save without the type (it reads as a card).
+  if (error?.code === UNDEFINED_COLUMN) {
+    ({ error } = await supabaseServer
+      .from("customer_payment_methods")
+      .upsert(savedRow, { onConflict: "jobber_client_id" }));
+  }
 
   if (error) {
     throw new Error(`Failed to save autopay payment method: ${error.message}`);
@@ -381,7 +413,7 @@ export type AutopayPlan =
   // Charge the card right now.
   | { action: "charge_now" }
   // Enrolled, but this customer's schedule says wait until chargeDate.
-  | { action: "hold"; chargeDate: string; cardLast4: string | null };
+  | { action: "hold"; chargeDate: string; cardLast4: string | null; methodType: SavedMethodType };
 
 // What should happen card-wise for an invoice being sent today.
 export async function planAutopayForInvoice(
@@ -406,7 +438,12 @@ export async function planAutopayForInvoice(
 
   return chargeDate <= todayPhoenix
     ? { action: "charge_now" }
-    : { action: "hold", chargeDate, cardLast4: paymentMethod.cardLast4 };
+    : {
+        action: "hold",
+        chargeDate,
+        cardLast4: paymentMethod.cardLast4,
+        methodType: paymentMethod.methodType,
+      };
 }
 
 // What caused a charge attempt -- recorded with each one (migration
@@ -470,7 +507,9 @@ async function getLastSuccessfulAttempt(invoiceId: string): Promise<string | nul
 }
 
 export type AttemptAutopayChargeResult =
-  | { charged: true }
+  // pending: a bank (ACH) debit was started but takes a few business days
+  // to clear (and can still be returned); a card charge is final at once.
+  | { charged: true; pending?: boolean }
   | { charged: false; reason: string };
 
 // Tries to charge an autopay-enabled client's saved card off-session
@@ -555,13 +594,17 @@ export async function attemptAutopayCharge(
 
   try {
     const stripe = getStripeClient();
+    const bank = isBankMethod(paymentMethod.methodType);
 
-    await stripe.paymentIntents.create(
+    const paymentIntent = await stripe.paymentIntents.create(
       {
         amount: amountCents,
         currency: "usd",
         customer: paymentMethod.stripeCustomerId,
         payment_method: paymentMethod.stripePaymentMethodId,
+        // A saved bank account has to be named explicitly; the mandate
+        // the customer agreed to when linking it is used automatically.
+        ...(bank ? { payment_method_types: ["us_bank_account"] } : {}),
         off_session: true,
         confirm: true,
         description: `Invoice ${invoice.invoiceNumber}`,
@@ -575,9 +618,14 @@ export async function attemptAutopayCharge(
       idempotencyKey ? { idempotencyKey } : undefined
     );
 
+    // A bank debit comes back "processing" and clears days later. It is
+    // recorded as a successful attempt (so nothing charges it a second
+    // time while it is in flight); if the bank returns it,
+    // markAutopayBankDebitFailed (lib/autopayBank.ts) turns that attempt
+    // back into a failure.
     await recordAutopayAttempt({ invoice, trigger, succeeded: true, error: null });
 
-    return { charged: true };
+    return { charged: true, pending: bank && paymentIntent.status !== "succeeded" };
   } catch (error) {
     // The common failure here is a Stripe.errors.StripeCardError with
     // code "authentication_required" (the bank wants 3D Secure, which

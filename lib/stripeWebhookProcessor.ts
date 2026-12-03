@@ -23,6 +23,7 @@ import {
 } from "@/lib/payments";
 import { recordStripeProcessingFeeExpense } from "@/lib/paymentFeeExpenses";
 import { attachPaymentMethodFromSetupIntent } from "@/lib/autopay";
+import { markAutopayBankDebitFailed } from "@/lib/autopayBank";
 import { chargeOpenInvoicesAfterEnrollment } from "@/lib/autopaySchedule";
 import { sendPush } from "@/lib/webPush";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
@@ -401,6 +402,14 @@ async function handlePaymentIntentFailed(
 
   if (!result.ok) {
     throw new Error(`Failed to record failed payment: ${result.error}`);
+  }
+
+  // A bank (ACH) autopay debit that the bank returned days after it was
+  // started: flip its attempt back to a failure and tell staff.
+  try {
+    await markAutopayBankDebitFailed(paymentIntent, invoiceId);
+  } catch (error) {
+    console.error("Failed to flag a returned autopay bank debit:", error);
   }
 }
 

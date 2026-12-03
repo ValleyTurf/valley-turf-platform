@@ -7,6 +7,7 @@ export const revalidate = 0;
 // customers who won't log into the customer portal. Mirrors
 // app/pay/[token]/page.tsx's shape and trust model (unguessable token,
 // no session/cookie check).
+import { methodLabel } from "@/lib/paymentMethodLabel";
 import type { ReactNode } from "react";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPaymentMethodByEnrollmentToken } from "@/lib/autopay";
@@ -66,23 +67,25 @@ export default async function PublicAutopayPage({
 
       <section className="mt-8 rounded-3xl bg-white p-6 shadow sm:p-8">
         <p className="text-sm text-[#6b705c]">
-          Save a card and we&apos;ll automatically charge it when a new
-          invoice is ready -- no need to remember to pay each time. If
-          you have an unpaid invoice right now, it will be charged to
-          this card once it&apos;s saved. You can turn this off any time
-          by contacting us.
+          Save a card or a bank account and we&apos;ll automatically pay new
+          invoices from it -- no need to remember to pay each time. If
+          you have an unpaid invoice right now, it will be paid from it
+          once it&apos;s saved. Bank payments take a few business days to
+          clear. You can turn this off any time by contacting us.
         </p>
 
         {setup === "1" && (
           <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">
-            Card saved! It may take a minute to show below.
+            Saved! It may take a minute to show below. If your bank asks you
+            to confirm the account with two small deposits, autopay turns on
+            once you have confirmed them.
           </p>
         )}
 
         {disabled === "1" && (
           <p className="mt-4 rounded-xl bg-[#f0eee6] p-4 text-sm font-semibold text-[#174734]">
-            Autopay is now off. Your card stays on file -- turn it back
-            on any time below.
+            Autopay is now off. Your card or bank account stays on file --
+            turn it back on any time below.
           </p>
         )}
 
@@ -94,10 +97,12 @@ export default async function PublicAutopayPage({
 
         {hasCard && (
           <p className="mt-4 rounded-xl bg-[#f0eee6] p-4 text-sm font-semibold text-[#174734]">
-            {paymentMethod.cardBrand
-              ? `${paymentMethod.cardBrand.charAt(0).toUpperCase()}${paymentMethod.cardBrand.slice(1)}`
-              : "Card"}{" "}
-            ending in {paymentMethod.cardLast4 ?? "----"} is on file.
+            {methodLabel(
+              paymentMethod.methodType,
+              paymentMethod.cardBrand,
+              paymentMethod.cardLast4 ?? "----"
+            )}{" "}
+            is on file.
             Autopay is currently{" "}
             {paymentMethod.autopayEnabled ? "on" : "off"}.
           </p>
@@ -108,7 +113,7 @@ export default async function PublicAutopayPage({
             type="submit"
             className="w-full rounded-xl bg-[#174734] px-5 py-4 text-center text-base font-bold text-white transition hover:bg-[#226246]"
           >
-            {hasCard ? "Update Card" : "Add Card & Enable Autopay"}
+            {hasCard ? "Change Card or Bank Account" : "Add Card or Bank Account & Enable Autopay"}
           </button>
         </form>
 
@@ -124,8 +129,8 @@ export default async function PublicAutopayPage({
         )}
 
         <p className="mt-4 text-xs text-[#9c9990]">
-          Card details are handled entirely by Stripe -- we never see or
-          store your card number.
+          Card and bank details are handled entirely by Stripe -- we never
+          see or store your card or account number.
         </p>
       </section>
     </Shell>

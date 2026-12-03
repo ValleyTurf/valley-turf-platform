@@ -278,6 +278,12 @@ service agreements with e-signature.
   in Reconciliation, invoice issue date override (migration 131), expense
   and customer lists no longer cut off at 1000 rows, sidebar reorganized.
 
+- **ACH bank accounts on Autopay** (migration 132). Customers can save a
+  bank account instead of a card; debits show as started (clears in a few
+  business days), a returned debit becomes a failed autopay charge with a
+  push to admins, and reminders wait while a debit is in flight
+  (`lib/autopayBank.ts`, `lib/paymentMethodLabel.ts`).
+
 ## Top 10, seventh list (December 2026)
 
 Proposed 2026-12-02. Ryan (2026-12-02): not interested in any of these at

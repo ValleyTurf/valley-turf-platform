@@ -10,17 +10,20 @@
 // Stripe charge on a single accidental click.
 import { useState, useTransition } from "react";
 import { chargeCustomerInvoiceManually } from "./actions";
+import { isBankMethod, methodNoun, methodPhrase } from "@/lib/paymentMethodLabel";
 
 export default function ChargeCardButton({
   jobberClientId,
   invoiceId,
   total,
   cardLast4,
+  methodType,
 }: {
   jobberClientId: string;
   invoiceId: string;
   total: number | null;
   cardLast4: string | null;
+  methodType?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -31,9 +34,16 @@ export default function ChargeCardButton({
       total !== null
         ? total.toLocaleString("en-US", { style: "currency", currency: "USD" })
         : "this invoice's total";
-    const card = cardLast4 ? `card ending in ${cardLast4}` : "the card on file";
+    const bank = isBankMethod(methodType);
+    const card = cardLast4 ? methodPhrase(methodType, cardLast4) : `the ${methodNoun(methodType)} on file`;
 
-    if (!window.confirm(`Charge ${amount} to ${card} right now?`)) {
+    if (
+      !window.confirm(
+        bank
+          ? `Debit ${amount} from ${card} right now? Bank payments take a few business days to clear.`
+          : `Charge ${amount} to ${card} right now?`
+      )
+    ) {
       return;
     }
 
@@ -62,7 +72,7 @@ export default function ChargeCardButton({
         disabled={isPending}
         className="rounded-lg border border-[#174734] bg-[#174734] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
       >
-        {isPending ? "Charging…" : "Charge Card on File"}
+        {isPending ? "Charging…" : isBankMethod(methodType) ? "Debit Bank Account" : "Charge Card on File"}
       </button>
       {error && (
         <p className="max-w-[220px] text-right text-[11px] font-semibold text-red-600">

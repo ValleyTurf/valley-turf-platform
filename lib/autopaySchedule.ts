@@ -249,10 +249,30 @@ export async function chargeOpenInvoicesAfterEnrollment(
 // lib/invoiceReminders.ts skips them. As soon as an attempt exists
 // (success or failure) the invoice stops being excused: a success marks
 // it paid, a failure hands it back to the normal reminders.
+const IN_FLIGHT_DAYS = 7;
+
 export async function findInvoicesAwaitingScheduledCharge(
   invoices: { invoiceId: string; jobberClientId: string | null }[]
 ): Promise<Set<string>> {
   const awaiting = new Set<string>();
+
+  // A bank (ACH) debit started in the last week is on its way, not an
+  // unpaid invoice being ignored: it takes a few business days to clear
+  // and the webhook marks the invoice paid then. If the bank returns it,
+  // the attempt is flipped to a failure (lib/autopayBank.ts) and the
+  // normal reminders resume.
+  if (invoices.length > 0) {
+    const since = new Date(Date.now() - IN_FLIGHT_DAYS * 86_400_000).toISOString();
+    const { data: inFlight } = await supabaseServer
+      .from("autopay_charge_attempts")
+      .select("invoice_id")
+      .in("invoice_id", invoices.map((i) => i.invoiceId))
+      .eq("succeeded", true)
+      .gte("created_at", since);
+
+    for (const row of inFlight ?? []) awaiting.add(row.invoice_id as string);
+  }
+
   const clientIds = Array.from(
     new Set(invoices.map((i) => i.jobberClientId).filter((id): id is string => Boolean(id)))
   );
