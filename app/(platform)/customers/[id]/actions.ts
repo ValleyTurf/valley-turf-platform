@@ -26,6 +26,7 @@ import {
 } from "@/lib/autopayTiming";
 import { syncSingleCustomer } from "@/lib/jobberWebhookProcessor";
 import { logContactHistory } from "@/lib/contactHistory";
+import { emailAutopayLink } from "@/lib/nativeMigration";
 import {
   addContact,
   deleteContact,
@@ -503,6 +504,32 @@ export async function generateAutopayLink(jobberClientId: string): Promise<void>
   });
 
   revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+}
+
+// Emails the customer their autopay setup link. A deliberate staff send,
+// so it goes out even when the customer is opted out of automated messages.
+export async function emailAutopayLinkToCustomer(
+  jobberClientId: string
+): Promise<{ error: string | null; email?: string }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+
+  const result = await emailAutopayLink({ jobberClientId, actorName: actor.name });
+
+  if (!result.ok) return { error: result.error };
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    entityType: "autopay_enrollment_link_email",
+    entityId: jobberClientId,
+    entityLabel: jobberClientId,
+  });
+
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+
+  return { error: null, email: result.email };
 }
 
 // Staff override -- turn a customer's autopay on/off without going

@@ -50,6 +50,7 @@ import ResendInvoiceButton from "./ResendInvoiceButton";
 import MarkPaidButton from "./MarkPaidButton";
 import ChargeCardButton from "./ChargeCardButton";
 import AutopayScheduleForm from "./AutopayScheduleForm";
+import EmailAutopayLinkButton from "./EmailAutopayLinkButton";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
 import Pagination from "./Pagination";
 import { LogCallForm } from "./LogCallForm";
@@ -4404,6 +4405,7 @@ export default async function CustomerDetailPage({
                     <p className="mt-2 break-all rounded-lg bg-white px-3 py-2 text-xs font-mono text-[#174734]">
                       /autopay/{autopayPaymentMethod.enrollmentToken}
                     </p>
+                    <EmailAutopayLinkButton jobberClientId={decodedId} />
                   </>
                 ) : (
                   <>
@@ -4418,6 +4420,7 @@ export default async function CustomerDetailPage({
                         Get autopay link
                       </button>
                     </form>
+                    <EmailAutopayLinkButton jobberClientId={decodedId} />
                   </>
                 )}
               </div>

@@ -8,6 +8,7 @@ import { sendManualEmail, sendManualSms } from "@/lib/notifications";
 import { setInvoicingMode } from "@/lib/invoicingMode";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
+  defaultInviteTemplate,
   firstNameFor,
   inviteEmailSubject,
   inviteSkipReason,
@@ -225,6 +226,57 @@ export async function sendMigrationInvites(params: {
   }
 
   return results;
+}
+
+// Staff-initiated: email one customer their autopay setup link, even if
+// they are marked opted out of automated messages. This is a deliberate
+// one-off send by a person (same standing as sendManualEmail), so the
+// opt-out is not checked. It is recorded as a migration invite so that
+// saving a card switches the customer to native invoicing.
+export async function emailAutopayLink(params: {
+  jobberClientId: string;
+  actorName: string;
+}): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+  const { data: customer } = await supabaseServer
+    .from("customers")
+    .select("full_name, first_name, company_name, email")
+    .eq("jobber_client_id", params.jobberClientId)
+    .maybeSingle();
+
+  if (!customer) return { ok: false, error: "Couldn't find this customer's record." };
+  if (!customer.email) return { ok: false, error: "This customer has no email address on file." };
+
+  const token = await getOrCreateEnrollmentToken(params.jobberClientId);
+  if (!token.ok) return { ok: false, error: token.error };
+
+  const biz = await getBusiness();
+  const baseUrl = await getBaseUrl();
+  const name = customer.full_name || customer.company_name || null;
+  const body = renderInviteMessage(defaultInviteTemplate(biz.name, biz.phoneDisplay), {
+    firstName: firstNameFor(customer.first_name || name),
+    link: `${baseUrl}/autopay/${token.token}`,
+  });
+
+  const sent = await sendManualEmail({
+    toEmail: customer.email,
+    customerName: name,
+    subject: inviteEmailSubject(biz.name),
+    body,
+    jobberClientId: params.jobberClientId,
+    createdByName: params.actorName,
+  });
+
+  if (!sent) return { ok: false, error: "The email couldn't be sent. Check the Resend configuration and try again." };
+
+  const { error } = await supabaseServer.from("native_migration_invites").insert({
+    jobber_client_id: params.jobberClientId,
+    channel: "email",
+    sent_by_name: params.actorName,
+  });
+
+  if (error) console.error(`Failed to record autopay email invite for ${params.jobberClientId}:`, error.message);
+
+  return { ok: true, email: customer.email };
 }
 
 // Called when a customer saves a card (Stripe setup_intent.succeeded). If
