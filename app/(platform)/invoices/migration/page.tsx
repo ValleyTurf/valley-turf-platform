@@ -21,12 +21,16 @@ import {
   nextInviteOpening,
   MAX_INVITES_PER_BATCH,
 } from "@/lib/nativeMigrationLogic";
+import { getJobberBillingState } from "@/lib/jobberBillingOff";
+import { buildTodoList } from "@/lib/jobberBillingOffLogic";
 import MigrationTable from "./MigrationTable";
+import JobberOffList from "./JobberOffList";
 import ScheduledBatches, { type ScheduledBatchView } from "./ScheduledBatches";
 
-type View = "jobber_card" | "all_active" | "ready" | "invited" | "switched";
+type View = "jobber_off" | "jobber_card" | "all_active" | "ready" | "invited" | "switched";
 
 const VIEWS: { value: View; label: string }[] = [
+  { value: "jobber_off", label: "Turn off in Jobber" },
   { value: "jobber_card", label: "Card in Jobber" },
   { value: "all_active", label: "All active, still on Jobber" },
   { value: "invited", label: "Invited" },
@@ -46,12 +50,38 @@ export default async function NativeMigrationPage({
   const params = await searchParams;
   const view: View = isView(params.view) ? params.view : "jobber_card";
 
-  const [rows, recurringIds, lastInvoiceByClient, pendingBatches] = await Promise.all([
+  const [rows, recurringIds, lastInvoiceByClient, pendingBatches, billingState] = await Promise.all([
     listMigrationRows(),
     fetchRecurringClientIds(),
     fetchLastInvoiceDateByClient(),
     listPendingBatches(),
+    getJobberBillingState(),
   ]);
+
+  // Customers on native payments whose Jobber billing is not yet marked off,
+  // newest switch first. Not limited to "active" customers on purpose: anyone
+  // native still needs Jobber turned off.
+  const doneIds = new Set(billingState.doneAt.keys());
+  const jobberTodo = buildTodoList(
+    rows
+      .filter((row) => row.stage === "switched")
+      .map((row) => ({
+        jobberClientId: row.jobberClientId,
+        name: row.name,
+        switchedAt: billingState.switchedAt.get(row.jobberClientId) ?? null,
+        cardLast4: row.cardLast4,
+      })),
+    doneIds
+  );
+  const recentlyDone = rows
+    .filter((row) => doneIds.has(row.jobberClientId))
+    .map((row) => ({
+      jobberClientId: row.jobberClientId,
+      name: row.name,
+      doneAt: billingState.doneAt.get(row.jobberClientId) as string,
+    }))
+    .sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1))
+    .slice(0, 15);
 
   const nameById = new Map(rows.map((row) => [row.jobberClientId, row.name]));
   const scheduledIds = Array.from(new Set(pendingBatches.flatMap((batch) => batch.clientIds)));
@@ -79,6 +109,8 @@ export default async function NativeMigrationPage({
 
   const visible = activeRows.filter((row) => {
     switch (view) {
+      case "jobber_off":
+        return false;
       case "jobber_card":
         return row.stage !== "switched" && row.cardInJobber;
       case "all_active":
@@ -129,6 +161,9 @@ export default async function NativeMigrationPage({
               }`}
             >
               {option.label}
+              {option.value === "jobber_off" && billingState.available && jobberTodo.length > 0
+                ? ` (${jobberTodo.length})`
+                : ""}
             </Link>
           ))}
         </div>
@@ -153,6 +188,11 @@ export default async function NativeMigrationPage({
 
         <ScheduledBatches batches={batchViews} />
 
+        {view === "jobber_off" && (
+          <JobberOffList todo={jobberTodo} recentlyDone={recentlyDone} available={billingState.available} />
+        )}
+
+        {view !== "jobber_off" && (
         <MigrationTable
           rows={visible}
           scheduledIds={scheduledIds}
@@ -162,6 +202,7 @@ export default async function NativeMigrationPage({
           maxPerBatch={MAX_INVITES_PER_BATCH}
           defaultTemplate={defaultTemplate}
         />
+        )}
       </div>
     </main>
   );
