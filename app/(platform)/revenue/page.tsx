@@ -62,8 +62,7 @@ type RankMetric =
   | "revenue"
   | "invoices"
   | "average-ticket"
-  | "customers"
-  | "revenue-per-customer";
+  | "customers";
 
 type MarketSummary = {
   market: string;
@@ -160,7 +159,6 @@ function isRankMetric(value: string | undefined): value is RankMetric {
     "invoices",
     "average-ticket",
     "customers",
-    "revenue-per-customer",
   ].includes(value ?? "");
 }
 
@@ -365,7 +363,6 @@ function marketMetricValue(market: MarketSummary, metric: RankMetric): number {
   if (metric === "invoices") return market.invoiceCount;
   if (metric === "average-ticket") return market.averageTicket;
   if (metric === "customers") return market.customerIds.size;
-  if (metric === "revenue-per-customer") return market.revenuePerCustomer;
 
   return market.revenue;
 }
@@ -1102,7 +1099,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     { value: "revenue", label: "Revenue" },
     { value: "average-ticket", label: "Average Ticket" },
     { value: "customers", label: "Customers" },
-    { value: "revenue-per-customer", label: "Revenue / Customer" },
   ];
 
   const primaryCards = [
