@@ -341,15 +341,21 @@ export async function attachPaymentMethodFromSetupIntent(
     updated_at: new Date().toISOString(),
   };
 
-  let { error } = await supabaseServer
-    .from("customer_payment_methods")
-    .upsert({ ...savedRow, method_type: methodType }, { onConflict: "jobber_client_id" });
+  // Newest schema first; each missing column (migration 132 method_type,
+  // migration 134 card_saved_at) drops out and the save is retried.
+  const attempts: Record<string, unknown>[] = [
+    { ...savedRow, method_type: methodType, card_saved_at: savedRow.updated_at },
+    { ...savedRow, method_type: methodType },
+    savedRow,
+  ];
+  let error: { code?: string; message: string } | null = null;
 
-  // Migration 132 not run yet: save without the type (it reads as a card).
-  if (error?.code === UNDEFINED_COLUMN) {
+  for (const row of attempts) {
     ({ error } = await supabaseServer
       .from("customer_payment_methods")
-      .upsert(savedRow, { onConflict: "jobber_client_id" }));
+      .upsert(row, { onConflict: "jobber_client_id" }));
+
+    if (error?.code !== UNDEFINED_COLUMN) break;
   }
 
   if (error) {

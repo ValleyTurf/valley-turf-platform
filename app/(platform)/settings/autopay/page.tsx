@@ -24,6 +24,7 @@ type PaymentMethodRow = {
   autopay_enabled: boolean;
   enrollment_token: string | null;
   created_at: string | null;
+  card_saved_at?: string | null;
   autopay_timing: string | null;
   autopay_day_of_month: number | null;
   autopay_delay_days: number | null;
@@ -173,13 +174,18 @@ function AutopaySection({
 }
 
 export default async function AutopaySettingsPage() {
-  const { data: rows } = await supabaseServer
-    .from("customer_payment_methods")
-    .select(
-      "jobber_client_id, stripe_payment_method_id, card_brand, card_last4, autopay_enabled, enrollment_token, created_at, autopay_timing, autopay_day_of_month, autopay_delay_days"
-    );
+  const baseColumns =
+    "jobber_client_id, stripe_payment_method_id, card_brand, card_last4, autopay_enabled, enrollment_token, created_at, autopay_timing, autopay_day_of_month, autopay_delay_days";
 
-  const paymentRows = (rows as PaymentMethodRow[] | null) ?? [];
+  // card_saved_at is migration 134; read without it until that has been run.
+  const withDate = await supabaseServer
+    .from("customer_payment_methods")
+    .select(`${baseColumns}, card_saved_at`);
+  const rows = withDate.error
+    ? (await supabaseServer.from("customer_payment_methods").select(baseColumns)).data
+    : withDate.data;
+
+  const paymentRows = (rows as unknown as PaymentMethodRow[] | null) ?? [];
 
   // Everyone with an active recurring job (same definition the visit
   // generator uses), so the page can also answer "who ISN'T on autopay
@@ -219,7 +225,7 @@ export default async function AutopaySettingsPage() {
     name: nameByClientId.get(r.jobber_client_id) ?? "(unknown customer)",
     cardBrand: r.card_brand,
     cardLast4: r.card_last4,
-    createdAt: r.created_at,
+    createdAt: r.stripe_payment_method_id ? (r.card_saved_at ?? r.created_at) : r.created_at,
     scheduleLabel: r.stripe_payment_method_id
       ? describeAutopaySchedule(
           isAutopayTiming(r.autopay_timing)
@@ -264,17 +270,17 @@ export default async function AutopaySettingsPage() {
   const autopayOn = paymentRows
     .filter((r) => r.stripe_payment_method_id && r.autopay_enabled)
     .map(toDisplayRow)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || a.name.localeCompare(b.name));
 
   const cardOnFileAutopayOff = paymentRows
     .filter((r) => r.stripe_payment_method_id && !r.autopay_enabled)
     .map(toDisplayRow)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || a.name.localeCompare(b.name));
 
   const enrollmentStartedNotCompleted = paymentRows
     .filter((r) => !r.stripe_payment_method_id && r.enrollment_token)
     .map(toDisplayRow)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || a.name.localeCompare(b.name));
 
   return (
     <main
@@ -313,7 +319,7 @@ export default async function AutopaySettingsPage() {
 
         <AutopaySection
           title="Autopay On"
-          description="Card on file, autopay actually enabled -- invoices for these customers get charged automatically."
+          description="Card or bank account on file, autopay actually enabled -- invoices for these customers get charged automatically. Newest sign-ups first."
           pillBackground="#dcfce7"
           pillColor="#166534"
           rows={autopayOn}
