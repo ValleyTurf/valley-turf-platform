@@ -1109,7 +1109,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     {
       title: "Revenue",
       value: formatCurrency(dashboardRevenue),
-      subtitle: `Invoices issued · ${marketDateLabel}`,
+      subtitle: "Invoices issued",
       icon: "📈",
     },
     {
@@ -1123,7 +1123,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     {
       title: "Jobs Completed",
       value: formatNumber(jobsCompleted),
-      subtitle: `Invoiced service visits · ${marketDateLabel}`,
+      subtitle: "Invoiced service visits",
       icon: "✅",
     },
     {
@@ -1135,19 +1135,19 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     {
       title: "Tips Collected",
       value: formatCurrency(totalTips),
-      subtitle: `Payments received · ${marketDateLabel}`,
+      subtitle: "Payments received",
       icon: "🙌",
     },
     {
       title: "Processing Fees",
       value: formatCurrency(totalProcessingFees),
-      subtitle: `Credit card / ACH fees · ${formatNumber(totalChargedPayments)} charged payments · ${marketDateLabel}`,
+      subtitle: `Credit card / ACH fees · ${formatNumber(totalChargedPayments)} charged payments`,
       icon: "🏦",
     },
     {
       title: "Net Profit",
       value: formatCurrency(netProfit),
-      subtitle: `Revenue minus ${formatCurrency(totalCostsForRange)} in expenses · ${marketDateLabel}`,
+      subtitle: `Revenue minus ${formatCurrency(totalCostsForRange)} in expenses`,
       icon: "💰",
     },
     {
@@ -1155,7 +1155,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       value: profitMargin !== null ? formatPercent(profitMargin) : "N/A",
       subtitle:
         profitMargin !== null
-          ? `Net profit as a share of revenue · ${marketDateLabel}`
+          ? "Net profit as a share of revenue"
           : "No revenue in this period yet",
       icon: "📊",
     },
