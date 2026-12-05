@@ -5,6 +5,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
 import { rescheduleJobberVisit, skipJobberVisit } from "@/lib/jobberVisit";
+import { fetchScheduleVisits } from "@/lib/scheduleData";
+import type { ScheduleVisit } from "./types";
 
 // Arizona doesn't observe DST, so Phoenix local time is always UTC-7 —
 // same fixed-offset assumption schedule/page.tsx already makes. Used to
@@ -245,4 +247,29 @@ export async function skipVisit(
   revalidateVisitPaths();
 
   return { error: null };
+}
+
+// One whole calendar month of visits, for the phone Schedule list that
+// loads the next (or previous) month as you scroll. monthKey is "YYYY-MM".
+export async function loadScheduleMonth(
+  monthKey: string
+): Promise<{ visits: ScheduleVisit[]; error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { visits: [], error: "You must be signed in." };
+
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+
+  if (!match) return { visits: [], error: "Bad month." };
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+
+  if (month < 1 || month > 12) return { visits: [], error: "Bad month." };
+
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 0));
+  const result = await fetchScheduleVisits(start, end);
+
+  return { visits: result.enrichedVisits, error: result.errorMessage };
 }

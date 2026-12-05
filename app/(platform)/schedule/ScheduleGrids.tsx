@@ -142,7 +142,7 @@ export default function ScheduleGrids({
   const weekdayHeaders = dates.slice(0, 7);
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl bg-white shadow">
+    <section className="mt-6 hidden overflow-hidden rounded-2xl bg-white shadow md:block">
       <div className="overflow-x-auto">
         <div className="min-w-[840px]">
           <div className="grid grid-cols-7 border-b border-[#eee9dc] bg-[#f7f6f1]">

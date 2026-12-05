@@ -4,6 +4,7 @@ import BusinessCallButton from "@/app/components/BusinessCallButton";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import ScheduleGrids from "./ScheduleGrids";
+import ScheduleMobileMonth from "./ScheduleMobileMonth";
 import ScheduleMapPanel from "./ScheduleMapPanel";
 import VisitDetailModal from "./VisitDetailModal";
 import { phoenixDateTimeParts } from "./timeHelpers";
@@ -26,6 +27,7 @@ export default function ScheduleInteractive({
   visits,
   weekDates,
   monthDates,
+  todayStr,
   visitsByDate,
   dailyTotals,
   pins,
@@ -38,6 +40,7 @@ export default function ScheduleInteractive({
   visits: ScheduleVisit[];
   weekDates: GridDate[];
   monthDates: GridDate[];
+  todayStr: string;
   visitsByDate: Record<string, ScheduleVisit[]>;
   dailyTotals: Record<string, number>;
   pins: SchedulePin[];
@@ -49,6 +52,9 @@ export default function ScheduleInteractive({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // A visit picked from a month the phone list loaded on its own (not part
+  // of `visits`), so the detail modal can still open it.
+  const [pickedVisit, setPickedVisit] = useState<ScheduleVisit | null>(null);
   const [, startTransition] = useTransition();
   const [dragError, setDragError] = useState<string | null>(null);
 
@@ -57,7 +63,9 @@ export default function ScheduleInteractive({
     [visits]
   );
 
-  const selectedVisit = selectedId ? visitById.get(selectedId) ?? null : null;
+  const selectedVisit = selectedId
+    ? visitById.get(selectedId) ?? (pickedVisit?.id === selectedId ? pickedVisit : null)
+    : null;
   const highlightedId = hoveredId ?? selectedId;
 
   function selectOnly(id: string) {
@@ -65,6 +73,7 @@ export default function ScheduleInteractive({
   }
 
   function selectAndOpen(visit: ScheduleVisit) {
+    setPickedVisit(visit);
     setSelectedId(visit.id);
     setModalOpen(true);
   }
@@ -240,6 +249,20 @@ export default function ScheduleInteractive({
               ))}
             </section>
           ))}
+
+        {view === "month" && (
+          <div className="md:hidden">
+            <ScheduleMobileMonth
+              key={visits
+                .map((v) => `${v.id}|${v.startAtIso}|${v.statusLabel}|${v.assignedUsers.length}`)
+                .join(",")}
+              initialMonth={monthDates.find((d) => d.inMonth)?.dateStr.slice(0, 7) ?? todayStr.slice(0, 7)}
+              initialVisits={visits}
+              todayStr={todayStr}
+              onSelectVisit={selectAndOpen}
+            />
+          </div>
+        )}
 
         {view !== "day" && (
           <ScheduleGrids
