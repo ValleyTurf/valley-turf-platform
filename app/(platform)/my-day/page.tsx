@@ -35,6 +35,7 @@ import JobCostQuickEntryForm from "./JobCostQuickEntryForm";
 // correctly here). Native-invoicing customers only -- see the
 // nativeInvoicingClientIds comment below for why.
 import InvoiceCard from "../invoices/InvoiceCard";
+import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
 
 // Fixed, curated subset of materials/equipment shown right on the crew
 // card — not the full Materials & Costs list (that stays on the
@@ -43,7 +44,6 @@ import InvoiceCard from "../invoices/InvoiceCard";
 // breaks if these get recreated with a new point-in-time row (see
 // /materials' end_date rollover) — a name just has to keep matching.
 const QUICK_ENTRY_MATERIALS = ["Infill", "OxyTurf"];
-const QUICK_ENTRY_EQUIPMENT = ["Blower", "Power Broom", "Turf Vacuum"];
 
 type MyDayPageProps = {
   searchParams: Promise<{ date?: string }>;
@@ -477,12 +477,13 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
       supabaseServer
         .from("equipment")
         .select("id, name")
-        .in("name", QUICK_ENTRY_EQUIPMENT)
         .or(`retired_date.is.null,retired_date.gt.${dateStr}`),
     ]);
 
   const quickMaterials = (quickMaterialsData ?? []) as QuickEntryMaterial[];
-  const quickEquipment = (quickEquipmentData ?? []) as QuickEntryEquipment[];
+  const quickEquipment = matchQuickEntryEquipment(
+    (quickEquipmentData ?? []) as QuickEntryEquipment[]
+  );
 
   const quickMaterialIds = quickMaterials.map((m) => m.id);
   const quickEquipmentIds = quickEquipment.map((e) => e.id);

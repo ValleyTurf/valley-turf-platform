@@ -7,6 +7,7 @@
 // looked identical (nothing happened). This adds a "Saved" confirmation
 // and surfaces an actual error message instead of a silent
 // server-only console.error.
+import { quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
 import { useState, useTransition } from "react";
 import { saveVisitJobCostQuickEntry } from "./actions";
 
@@ -107,7 +108,7 @@ export default function JobCostQuickEntryForm({
             >
               <input
                 type="checkbox"
-                name={quickEntryFieldKey(item.name)}
+                name={quickEquipmentFieldName(item.id)}
                 value="1"
                 defaultChecked={checkedEquipmentSet.has(item.id)}
                 className="h-4 w-4 rounded border-[#174734]/30"

@@ -1,5 +1,6 @@
 "use server";
 
+import { matchQuickEntryEquipment, quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
@@ -16,7 +17,6 @@ import { getNotificationRecipients } from "@/lib/customerContacts";
 // there's no way to share one constant between the two without a third
 // file just for this. If the curated list ever changes, update both.
 const QUICK_ENTRY_MATERIALS = ["Infill", "OxyTurf"];
-const QUICK_ENTRY_EQUIPMENT = ["Blower", "Power Broom", "Turf Vacuum"];
 
 // Marks a stop done from the field — see lib/jobberVisit.ts's
 // completeJobberVisit for the mutation itself. A plain <form action>
@@ -230,11 +230,6 @@ export async function saveVisitJobCostQuickEntry(
     materialName,
   }));
 
-  const equipmentFields = QUICK_ENTRY_EQUIPMENT.map((equipmentName) => ({
-    formKey: fieldKey(equipmentName),
-    equipmentName,
-  }));
-
   const [materialsResult, equipmentResult] = await Promise.all([
     supabaseServer
       .from("materials")
@@ -243,14 +238,14 @@ export async function saveVisitJobCostQuickEntry(
         "name",
         materialFields.map((field) => field.materialName)
       ),
-    supabaseServer
-      .from("equipment")
-      .select("id, name")
-      .in(
-        "name",
-        equipmentFields.map((field) => field.equipmentName)
-      ),
+    supabaseServer.from("equipment").select("id, name"),
   ]);
+
+  // Same loose name match the My Day page uses to decide which equipment
+  // shows as a checkbox (lib/quickEntryEquipment.ts).
+  const quickEquipment = matchQuickEntryEquipment(
+    (equipmentResult.data ?? []) as { id: string; name: string }[]
+  );
 
   const materialByName = new Map<
     string,
@@ -261,11 +256,6 @@ export async function saveVisitJobCostQuickEntry(
       id: row.id as string,
       unit_cost: Number(row.unit_cost ?? 0),
     });
-  }
-
-  const equipmentByName = new Map<string, string>();
-  for (const row of equipmentResult.data ?? []) {
-    equipmentByName.set(row.name as string, row.id as string);
   }
 
   const usageRows: {
@@ -307,15 +297,12 @@ export async function saveVisitJobCostQuickEntry(
     }
   }
 
-  const knownEquipmentIds = equipmentFields
-    .map((field) => equipmentByName.get(field.equipmentName))
-    .filter((id): id is string => Boolean(id));
+  const knownEquipmentIds = quickEquipment.map((item) => item.id);
 
   if (knownEquipmentIds.length > 0) {
-    const checkedEquipmentIds = equipmentFields
-      .filter((field) => formData.get(field.formKey) === "1")
-      .map((field) => equipmentByName.get(field.equipmentName))
-      .filter((id): id is string => Boolean(id));
+    const checkedEquipmentIds = quickEquipment
+      .filter((item) => formData.get(quickEquipmentFieldName(item.id)) === "1")
+      .map((item) => item.id);
 
     const { error: deleteError } = await supabaseServer
       .from("visit_equipment_usage")
