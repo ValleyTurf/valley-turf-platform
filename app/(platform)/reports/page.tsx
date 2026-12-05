@@ -33,6 +33,41 @@ const REPORT_CARDS: ReportCard[] = [
     icon: "💳",
   },
   {
+    title: "Invoices",
+    description:
+      "Every invoice created, its payment status, and a way to create new ones.",
+    href: "/invoices",
+    icon: "🧾",
+  },
+  {
+    title: "Profit & Loss",
+    description:
+      "Revenue minus fixed overhead minus logged expenses, by month.",
+    href: "/revenue/profit-loss",
+    icon: "📒",
+  },
+  {
+    title: "Job Costing Analytics",
+    description:
+      "Profit by service category for any date range, with a per-job drill-down.",
+    href: "/job-costing-analytics",
+    icon: "📈",
+  },
+  {
+    title: "Recurring Revenue",
+    description:
+      "Current MRR, plus new and lost recurring revenue by month.",
+    href: "/revenue/recurring",
+    icon: "🔁",
+  },
+  {
+    title: "Seasonal Trends",
+    description:
+      "Year-over-year and month-over-month performance by service category.",
+    href: "/job-costing-analytics/trends",
+    icon: "📆",
+  },
+  {
     title: "Visits",
     description:
       "Every completed visit with the revenue and service category attributed to it.",
@@ -47,46 +82,11 @@ const REPORT_CARDS: ReportCard[] = [
     icon: "🚨",
   },
   {
-    title: "Seasonal Trends",
-    description:
-      "Year-over-year and month-over-month performance by service category.",
-    href: "/job-costing-analytics/trends",
-    icon: "📆",
-  },
-  {
-    title: "Recurring Revenue",
-    description:
-      "Current MRR, plus new and lost recurring revenue by month.",
-    href: "/revenue/recurring",
-    icon: "🔁",
-  },
-  {
-    title: "Profit & Loss",
-    description:
-      "Revenue minus fixed overhead minus logged expenses, by month.",
-    href: "/revenue/profit-loss",
-    icon: "📒",
-  },
-  {
     title: "Team Performance",
     description:
       "Avg time per visit and tips per crew member, for any date range.",
     href: "/reports/team-performance",
     icon: "🏅",
-  },
-  {
-    title: "Job Costing Analytics",
-    description:
-      "Profit by service category for any date range, with a per-job drill-down.",
-    href: "/job-costing-analytics",
-    icon: "📈",
-  },
-  {
-    title: "Invoices",
-    description:
-      "Every invoice created, its payment status, and a way to create new ones.",
-    href: "/invoices",
-    icon: "🧾",
   },
   {
     title: "Timecards",
@@ -130,7 +130,7 @@ export default async function ReportsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-7xl">
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
           Valley Turf Revival OS
         </p>
@@ -149,12 +149,12 @@ export default async function ReportsPage() {
             </p>
           </section>
         ) : (
-          <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {visibleCards.map((card) => (
               <Link
                 key={card.href}
                 href={card.href}
-                className="rounded-3xl bg-white p-6 shadow transition hover:-translate-y-0.5 hover:shadow-md"
+                className="rounded-3xl bg-white p-5 shadow transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 <span className="text-3xl">{card.icon}</span>
 
