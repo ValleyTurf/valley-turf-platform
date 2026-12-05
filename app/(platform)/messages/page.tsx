@@ -342,7 +342,7 @@ export default async function MessagesInboxPage({
 
   // Each column scrolls on its own, so the page itself never turns into
   // one long list.
-  const columnBody = "mt-3 max-h-[70vh] overflow-y-auto lg:max-h-[calc(100vh-13rem)]";
+  const columnBody = "mt-3 max-h-[70vh] overflow-y-auto overflow-x-hidden lg:max-h-[calc(100vh-13rem)]";
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-5 text-[#174734] sm:px-6 sm:py-6">
@@ -358,9 +358,9 @@ export default async function MessagesInboxPage({
           <NewMessageButton />
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Phone */}
-          <section className="rounded-2xl bg-white p-4 shadow">
+          <section className="min-w-0 rounded-2xl bg-white p-4 shadow">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">
                 Phone
@@ -380,7 +380,7 @@ export default async function MessagesInboxPage({
           </section>
 
           {/* Text & Email */}
-          <section className="rounded-2xl bg-white p-4 shadow">
+          <section className="min-w-0 rounded-2xl bg-white p-4 shadow">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">Text &amp; Email</h2>
 
