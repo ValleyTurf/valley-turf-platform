@@ -117,7 +117,7 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "Cash Flow Forecast",
     description:
-      "Projected cash coming in and going out over the next several months.",
+      "A 9-week forecast of cash coming in and going out.",
     href: "/revenue/cash-flow",
     icon: "🌊",
   },
