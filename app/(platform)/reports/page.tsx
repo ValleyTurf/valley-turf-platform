@@ -114,6 +114,13 @@ const REPORT_CARDS: ReportCard[] = [
     href: "/reports/reviews",
     icon: "⭐",
   },
+  {
+    title: "Cash Flow Forecast",
+    description:
+      "Projected cash coming in and going out over the next several months.",
+    href: "/revenue/cash-flow",
+    icon: "🌊",
+  },
 ];
 
 export default async function ReportsPage() {

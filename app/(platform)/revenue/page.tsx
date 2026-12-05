@@ -707,6 +707,38 @@ async function fetchNativeProcessingFees(
   return rows;
 }
 
+// Everything logged as a real business expense in the period (bank feed,
+// processing fees, manual entries) -- same rule as the Profit & Loss page:
+// journal entries (owner draws, loan payments, transfers) are not
+// expenses, so they are left out with ledger_type null.
+async function fetchExpenseTotal(
+  startDate: string,
+  endDate: string,
+): Promise<number> {
+  const pageSize = 1000;
+  let total = 0;
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabaseServer
+      .from("expenses")
+      .select("amount")
+      .gte("expense_date", startDate)
+      .lte("expense_date", endDate)
+      .is("ledger_type", null)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (error) throw error;
+
+    const batch = (data ?? []) as { amount: number | string }[];
+    for (const row of batch) total += toNumber(row.amount);
+
+    if (batch.length < pageSize) break;
+  }
+
+  return total;
+}
+
 async function fetchMarketCustomers(): Promise<MarketCustomer[]> {
   const pageSize = 1000;
   const rows: MarketCustomer[] = [];
@@ -800,6 +832,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     dashboardPaymentFees,
     previousServiceCategoryRevenue,
     nativeProcessingFees,
+    totalLoggedExpenses,
   ] = await Promise.all([
     supabaseServer
       .from("customer_financials")
@@ -858,6 +891,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     fetchDashboardPaymentFees(startDate, endDate),
     fetchServiceCategoryRevenue(previousStartDate, previousEndDate),
     fetchNativeProcessingFees(startDate, endDate),
+    fetchExpenseTotal(startDate, endDate),
   ]);
 
   const queryErrors = [
@@ -914,8 +948,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     endDate,
   );
 
-  const overheadPerJob =
-    jobsCompleted > 0 ? totalOverheadForRange / jobsCompleted : null;
 
   const maxForecastValue = Math.max(
     1,
@@ -936,6 +968,14 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     (sum, invoice) => sum + toNumber(invoice.invoice_total),
     0,
   );
+
+  // Same math as the Profit & Loss page: revenue (invoices issued) minus
+  // fixed overhead minus everything logged as an expense. Expenses are
+  // dated by when they hit the bank and revenue by invoice date, so a
+  // short period (a week) can swing; a month or more is the real picture.
+  const totalCostsForRange = totalOverheadForRange + totalLoggedExpenses;
+  const netProfit = dashboardRevenue - totalCostsForRange;
+  const profitMargin = dashboardRevenue > 0 ? netProfit / dashboardRevenue : null;
 
   const dashboardOutstandingInvoices = marketInvoices.filter(
     (invoice) => toNumber(invoice.outstanding_balance) > 0,
@@ -1104,6 +1144,21 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       subtitle: `Credit card / ACH fees · ${formatNumber(totalChargedPayments)} charged payments · ${marketDateLabel}`,
       icon: "🏦",
     },
+    {
+      title: "Net Profit",
+      value: formatCurrency(netProfit),
+      subtitle: `Revenue minus ${formatCurrency(totalCostsForRange)} in expenses · ${marketDateLabel}`,
+      icon: "💰",
+    },
+    {
+      title: "Profit Margin",
+      value: profitMargin !== null ? formatPercent(profitMargin) : "N/A",
+      subtitle:
+        profitMargin !== null
+          ? `Net profit as a share of revenue · ${marketDateLabel}`
+          : "No revenue in this period yet",
+      icon: "📊",
+    },
   ];
 
   return (
@@ -1118,44 +1173,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Financial Dashboard</h1>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/revenue/marketing-return"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Marketing Return
-            </Link>
-            <Link
-              href="/equipment/truck?tab=mileage"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Mileage Log
-            </Link>
-            <Link
-              href="/revenue/cash-flow"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Cash Flow Forecast
-            </Link>
-            <Link
-              href="/revenue/recurring"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Recurring Revenue
-            </Link>
-            <Link
-              href="/transactions"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              View Transactions
-            </Link>
-            <Link
-              href="/materials"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Manage Costs
-            </Link>
-          </div>
         </header>
 
         <section
@@ -1263,52 +1280,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
               </div>
             </article>
           ))}
-
-          <article className="rounded-3xl bg-white p-6 shadow sm:col-span-2">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
-                  Job Costing
-                </p>
-
-                <h2 className="mt-1 text-xl font-bold">
-                  Overhead Cost Per Job
-                </h2>
-
-                <p className="mt-1 text-sm text-[#6b705c]">
-                  Overhead for {marketDateLabel}, prorated by day and divided
-                  across {formatNumber(jobsCompleted)} invoiced service visit
-                  {jobsCompleted === 1 ? "" : "s"} in that period.{" "}
-                  <Link
-                    href="/materials"
-                    className="font-semibold text-[#9c7a20] hover:underline"
-                  >
-                    Manage costs →
-                  </Link>
-                </p>
-              </div>
-
-              {overheadPerJob !== null ? (
-                <div className="shrink-0 sm:text-right">
-                  <p className="text-3xl font-bold">
-                    {formatCurrency(overheadPerJob)}
-                    <span className="ml-1 text-base font-normal text-[#6b705c]">
-                      / job
-                    </span>
-                  </p>
-
-                  <p className="mt-1 text-sm text-[#6b705c]">
-                    {formatCurrency(totalOverheadForRange)} total ÷{" "}
-                    {formatNumber(jobsCompleted)} jobs
-                  </p>
-                </div>
-              ) : (
-                <p className="shrink-0 text-sm text-[#6b705c]">
-                  No invoiced service visits in this period yet.
-                </p>
-              )}
-            </div>
-          </article>
         </section>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
