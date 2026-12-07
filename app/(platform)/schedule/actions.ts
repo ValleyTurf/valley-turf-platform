@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { rescheduleJobberVisit, skipJobberVisit } from "@/lib/jobberVisit";
 import { fetchScheduleVisits } from "@/lib/scheduleData";
 import type { ScheduleVisit } from "./types";
@@ -56,6 +57,14 @@ export async function rescheduleVisit(
     return { error: "Missing visit or date." };
   }
 
+  // The visit's current date, so a move to a different day can reset its
+  // reminders below.
+  const { data: before } = await supabaseServer
+    .from("jobber_visits")
+    .select("start_at")
+    .eq("jobber_visit_id", visitId)
+    .maybeSingle();
+
   const result = await rescheduleJobberVisit({
     visitId,
     date,
@@ -93,6 +102,25 @@ export async function rescheduleVisit(
     .from("jobber_visits")
     .update(updates)
     .eq("jobber_visit_id", visitId);
+
+  // Moved to a different day: the 4-day and 2-day reminders already sent
+  // were for the old date, so forget them and the customer gets them
+  // again for the new date (Ryan, 2026-12-07: Tina Aghassi, Miranda Rocha
+  // and Amy Quinn stopped getting reminders after rescheduling). The
+  // confirmation was cleared above, so confirming the new date's 4-day
+  // reminder still skips the 2-day one, same as always.
+  const oldDate = before?.start_at ? toPhoenixDateString(before.start_at as string) : null;
+
+  if (updates.start_at && oldDate !== date) {
+    const { error: resetError } = await supabaseServer
+      .from("visit_reminders_sent")
+      .delete()
+      .eq("jobber_visit_id", visitId);
+
+    if (resetError) {
+      console.error(`Couldn't reset reminders for rescheduled visit ${visitId}:`, resetError.message);
+    }
+  }
 
   await recordAuditLog({
     actor,

@@ -320,7 +320,7 @@ sq ft, infill and add-on due list, team time off, one-time to recurring
 conversion queue).
 
 1. ~~**Tip link on autopay receipts.**~~ **Done.** Autopay receipt emails
-   and texts link to /tip/[token] ($5/$10/$20 or any amount, Stripe
+   and texts link to /tip/[token] ($10/$20/$25 or any amount, Stripe
    Checkout). Recorded as an all-tip payment on the invoice, so it shows in
    Tips Collected and crew tip attribution (`lib/tipLogic.ts`,
    `recordTipPayment` in `lib/payments.ts`).

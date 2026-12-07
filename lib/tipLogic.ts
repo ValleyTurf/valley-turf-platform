@@ -1,7 +1,7 @@
 // Pure helpers for the "leave a tip for your crew" page (app/tip/[token]),
 // linked from autopay receipts. Autopay customers never see the Pay Now
 // page, which is where tipping happens, so this is their way to tip.
-export const TIP_PRESETS_DOLLARS = [5, 10, 20];
+export const TIP_PRESETS_DOLLARS = [10, 20, 25];
 export const MAX_TIP_CENTS = 50_000;
 
 // "12", "12.5", "$12.50" -> 1250. Returns an error for anything that is not
