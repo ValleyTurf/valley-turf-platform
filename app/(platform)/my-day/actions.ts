@@ -2,6 +2,7 @@
 
 import { matchQuickEntryEquipment, quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
 import { revalidatePath } from "next/cache";
+import { resolveQueuedTime, stopTimeAfterStart } from "@/lib/offlineTime";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
@@ -25,14 +26,11 @@ const QUICK_ENTRY_MATERIALS = ["Infill", "OxyTurf"];
 // modal that stays open) — My Day is otherwise a fully server-rendered
 // page, and revalidatePath here is enough to make the completed stop's
 // badge flip to "Done" on the next render.
-export async function completeVisit(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
-  const visitId = formData.get("visit_id");
-
-  if (!actor || typeof visitId !== "string" || !visitId) {
-    return;
-  }
-
+async function completeVisitCore(
+  actor: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>,
+  visitId: string,
+  completedAtOverride: string | null
+): Promise<{ error: string | null }> {
   const result = await completeJobberVisit(visitId);
 
   if (!result.ok) {
@@ -42,14 +40,15 @@ export async function completeVisit(formData: FormData): Promise<void> {
     // swallowed. Worth adding an inline error surface if this turns out
     // to fail often in practice.
     console.error(`completeVisit failed for ${visitId}:`, result.error);
-    return;
+    return { error: result.error };
   }
 
   const { data: visitRow } = await supabaseServer
     .from("jobber_visits")
     .update({
       visit_status: "COMPLETED",
-      completed_at: result.value.completedAt ?? new Date().toISOString(),
+      completed_at:
+        completedAtOverride ?? result.value.completedAt ?? new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
     .eq("jobber_visit_id", visitId)
@@ -87,6 +86,45 @@ export async function completeVisit(formData: FormData): Promise<void> {
   revalidatePath("/job-costs");
   revalidatePath("/recurring-services");
   revalidatePath("/jobs");
+
+  return { error: null };
+}
+
+export async function completeVisit(formData: FormData): Promise<void> {
+  const actor = await getCurrentUser();
+  const visitId = formData.get("visit_id");
+
+  if (!actor || typeof visitId !== "string" || !visitId) {
+    return;
+  }
+
+  await completeVisitCore(actor, visitId, null);
+}
+
+// Mark Complete from My Day, used both right away and when the phone sends
+// a completion it saved while it had no signal (atIso = when it was
+// tapped). Safe to send twice: an already-completed visit is left alone.
+export async function completeVisitFromPhone(
+  visitId: string,
+  atIso: string | null
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+  if (!visitId) return { error: "Missing visit." };
+
+  const { data: visit } = await supabaseServer
+    .from("jobber_visits")
+    .select("visit_status")
+    .eq("jobber_visit_id", visitId)
+    .maybeSingle();
+
+  if (!visit) return { error: "That visit no longer exists." };
+  if (((visit.visit_status as string | null) ?? "").toUpperCase() === "COMPLETED") {
+    return { error: null };
+  }
+
+  return completeVisitCore(actor, visitId, resolveQueuedTime(atIso));
 }
 
 // Job timer — entirely local (see 019_add_visit_time_logs.sql's header
@@ -189,6 +227,81 @@ export async function stopVisitTimer(
 
   return { error: null };
 }
+
+// Start a visit timer that was tapped on a phone with no signal, at the
+// time it was tapped. Safe to send twice. If the person still had another
+// visit's timer running, that one is stopped at the moment this one
+// started, so the time is not lost or double counted.
+export async function startVisitTimerFromPhone(
+  visitId: string,
+  atIso: string | null
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+  if (!visitId) return { error: "Missing visit." };
+
+  const startedAt = resolveQueuedTime(atIso);
+
+  const { data: open } = await supabaseServer
+    .from("visit_time_logs")
+    .select("id, jobber_visit_id, started_at")
+    .eq("user_id", actor.id)
+    .is("stopped_at", null);
+
+  for (const row of open ?? []) {
+    if (row.jobber_visit_id === visitId) return { error: null };
+
+    await supabaseServer
+      .from("visit_time_logs")
+      .update({ stopped_at: stopTimeAfterStart(row.started_at as string, startedAt) })
+      .eq("id", row.id);
+  }
+
+  const { error } = await supabaseServer
+    .from("visit_time_logs")
+    .insert({ jobber_visit_id: visitId, user_id: actor.id, started_at: startedAt });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/my-day");
+  return { error: null };
+}
+
+// Stop this person's running timer on a visit, at the time it was tapped on
+// the phone. Nothing running (already stopped) counts as done.
+export async function stopVisitTimerFromPhone(
+  visitId: string,
+  atIso: string | null
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+  if (!visitId) return { error: "Missing visit." };
+
+  const stoppedAt = resolveQueuedTime(atIso);
+
+  const { data: open } = await supabaseServer
+    .from("visit_time_logs")
+    .select("id, started_at")
+    .eq("user_id", actor.id)
+    .eq("jobber_visit_id", visitId)
+    .is("stopped_at", null);
+
+  for (const row of open ?? []) {
+    const { error } = await supabaseServer
+      .from("visit_time_logs")
+      .update({ stopped_at: stopTimeAfterStart(row.started_at as string, stoppedAt) })
+      .eq("id", row.id)
+      .is("stopped_at", null);
+
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/my-day");
+  return { error: null };
+}
+
 
 // Quick job-cost entry for the crew: Infill/OxyTurf usage and
 // Blower/Power Broom/Vacuum equipment, right on the My Day card, instead
@@ -489,4 +602,65 @@ export async function sendOnWay(
   revalidatePath("/my-day");
 
   return { error: null, sentAt };
+}
+
+// A note saved on a phone with no signal, sent once it has signal again
+// (its photos are already uploaded; photoPaths are their storage paths).
+// If the same note already arrived (the phone lost signal before it heard
+// back), it is not added a second time.
+export async function addVisitNoteFromPhone(
+  visitId: string,
+  clientId: string,
+  note: string | null,
+  photoPaths: string[]
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor || !visitId || !clientId) {
+    return { error: "You must be signed in." };
+  }
+
+  const cleanNote = note && note.trim() ? note.trim() : null;
+  const paths = photoPaths.filter((path) => typeof path === "string" && path.length > 0);
+
+  const { data: existing } = await supabaseServer
+    .from("visit_notes")
+    .select("note, photo_paths")
+    .eq("jobber_visit_id", visitId)
+    .eq("author_user_id", actor.id);
+
+  const duplicate = (existing ?? []).some((row) => {
+    const rowPaths = (row.photo_paths as string[] | null) ?? [];
+    return (
+      ((row.note as string | null) ?? null) === cleanNote &&
+      rowPaths.length === paths.length &&
+      rowPaths.every((path, index) => path === paths[index])
+    );
+  });
+
+  if (duplicate) return { error: null };
+
+  const result = await insertVisitNote({
+    jobberVisitId: visitId,
+    jobberClientId: clientId,
+    authorUserId: actor.id,
+    note: cleanNote,
+    photoPaths: paths,
+  });
+
+  if (result.error) return { error: result.error };
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    entityType: "visit_note",
+    entityId: visitId,
+    entityLabel: cleanNote ?? `${paths.length} photo(s)`,
+    after: { note: cleanNote, photo_count: paths.length, saved_offline: true },
+  });
+
+  revalidatePath("/my-day");
+  revalidatePath(`/customers/${encodeURIComponent(clientId)}`);
+
+  return { error: null };
 }

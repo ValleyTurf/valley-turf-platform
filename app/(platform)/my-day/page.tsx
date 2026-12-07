@@ -23,7 +23,8 @@ import {
   type RouteWaypoint,
 } from "@/lib/googleRoutes";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
-import { completeVisit } from "./actions";
+import CompleteVisitButton from "./CompleteVisitButton";
+import MyDayOfflineNotice from "./MyDayOfflineNotice";
 import VisitTimer from "./VisitTimer";
 import VisitNoteForm from "./VisitNoteForm";
 import OnWayButton from "./OnWayButton";
@@ -808,6 +809,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
         </p>
 
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">My Day</h1>
+        <MyDayOfflineNotice loadedAt={new Date().toISOString()} />
         {isCrewOnly && (
           <p className="text-xs font-semibold text-[#9c7a20]">
             Showing your assigned stops
@@ -1104,6 +1106,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                   {(quickMaterials.length > 0 || quickEquipment.length > 0) && (
                     <JobCostQuickEntryForm
                       visitId={visit.jobber_visit_id}
+                      customerName={visit.customer_name}
                       materials={quickMaterials}
                       equipment={quickEquipment}
                       defaultQuantities={quickEntryDefaultQuantities}
@@ -1120,6 +1123,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                       <VisitNoteForm
                         visitId={visit.jobber_visit_id}
                         clientId={visit.jobber_client_id}
+                        customerName={visit.customer_name}
                       />
                     </details>
                   )}
@@ -1127,6 +1131,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                   {(visit.visit_status ?? "").toUpperCase() !== "COMPLETED" && (
                     <VisitTimer
                       visitId={visit.jobber_visit_id}
+                      customerName={visit.customer_name}
                       activeTimeLogId={isThisVisitActive ? activeTimer!.id : null}
                       activeStartedAt={isThisVisitActive ? activeTimer!.started_at : null}
                       loggedMinutes={loggedMinutesByVisit.get(visit.jobber_visit_id) ?? 0}
@@ -1134,19 +1139,10 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                   )}
 
                   {(visit.visit_status ?? "").toUpperCase() !== "COMPLETED" && (
-                    <form action={completeVisit} className="mt-2">
-                      <input
-                        type="hidden"
-                        name="visit_id"
-                        value={visit.jobber_visit_id}
-                      />
-                      <button
-                        type="submit"
-                        className="w-full rounded-xl bg-[#d4af37] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#c49f2f]"
-                      >
-                        Mark Complete
-                      </button>
-                    </form>
+                    <CompleteVisitButton
+                      visitId={visit.jobber_visit_id}
+                      customerName={visit.customer_name}
+                    />
                   )}
 
                   {readyToInvoice && (

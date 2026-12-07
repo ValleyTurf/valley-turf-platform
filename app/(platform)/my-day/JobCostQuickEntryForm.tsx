@@ -10,6 +10,8 @@
 import { quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
 import { useState, useTransition } from "react";
 import { saveVisitJobCostQuickEntry } from "./actions";
+import { enqueueAction, pendingForCurrentUser } from "@/lib/offlineQueue";
+import { definitelyOffline, isNetworkFailure, withNetworkTimeout } from "@/lib/offlineCall";
 
 type QuickEntryMaterial = {
   id: string;
@@ -28,12 +30,14 @@ function quickEntryFieldKey(name: string): string {
 
 export default function JobCostQuickEntryForm({
   visitId,
+  customerName,
   materials,
   equipment,
   defaultQuantities,
   defaultCheckedEquipmentIds,
 }: {
   visitId: string;
+  customerName?: string | null;
   materials: QuickEntryMaterial[];
   equipment: QuickEntryEquipment[];
   defaultQuantities: Record<string, number>;
@@ -42,6 +46,7 @@ export default function JobCostQuickEntryForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedOnPhone, setSavedOnPhone] = useState(false);
   const checkedEquipmentSet = new Set(defaultCheckedEquipmentIds);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -50,9 +55,37 @@ export default function JobCostQuickEntryForm({
     setSaved(false);
 
     const formData = new FormData(event.currentTarget);
+    setSavedOnPhone(false);
+
+    async function saveOnPhone() {
+      const fields: [string, string][] = [];
+      formData.forEach((value, key) => {
+        if (typeof value === "string") fields.push([key, value]);
+      });
+      await enqueueAction(
+        { kind: "job_cost", visitId, fields, at: new Date().toISOString() },
+        `Job costs${customerName ? `, ${customerName}` : ""}`
+      );
+      setSavedOnPhone(true);
+    }
 
     startTransition(async () => {
-      const result = await saveVisitJobCostQuickEntry(visitId, formData);
+      const waiting = (await pendingForCurrentUser()).some((item) => !item.failed);
+
+      if (definitelyOffline() || waiting) {
+        await saveOnPhone();
+        return;
+      }
+
+      let result: { error: string | null };
+
+      try {
+        result = await withNetworkTimeout(saveVisitJobCostQuickEntry(visitId, formData));
+      } catch (caught) {
+        if (isNetworkFailure(caught)) await saveOnPhone();
+        else setError("Couldn't save job costs. Try again.");
+        return;
+      }
 
       if (result.error) {
         setError(result.error);
@@ -131,6 +164,11 @@ export default function JobCostQuickEntryForm({
       {saved && !error && (
         <p className="text-xs font-semibold text-green-700">
           ✓ Job Costs Saved
+        </p>
+      )}
+      {savedOnPhone && !error && (
+        <p className="text-xs font-semibold text-[#9c7a20]">
+          No signal: saved on this phone. Sends when you have signal.
         </p>
       )}
     </form>

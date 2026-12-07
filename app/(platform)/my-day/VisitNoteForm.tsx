@@ -15,19 +15,29 @@
 import { useRef, useState, useTransition } from "react";
 import { addVisitNoteFromMyDay } from "./actions";
 import { uploadVisitPhotosFromBrowser } from "@/lib/uploadVisitPhotosClient";
+import { enqueueAction, pendingForCurrentUser } from "@/lib/offlineQueue";
+import {
+  definitelyOffline,
+  isNetworkFailure,
+  isNetworkMessage,
+  withNetworkTimeout,
+} from "@/lib/offlineCall";
 
 export default function VisitNoteForm({
   visitId,
   clientId,
+  customerName,
 }: {
   visitId: string;
   clientId: string;
+  customerName?: string | null;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedOnPhone, setSavedOnPhone] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -35,6 +45,7 @@ export default function VisitNoteForm({
     setError(null);
     setWarning(null);
     setSaved(false);
+    setSavedOnPhone(false);
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -47,7 +58,44 @@ export default function VisitNoteForm({
 
     formData.delete("photos");
 
+    const rawNote = formData.get("note");
+    const noteText = typeof rawNote === "string" && rawNote.trim() ? rawNote.trim() : null;
+
+    // No signal: keep the note and the photos themselves on the phone and
+    // send them later (app/components/OfflineSync.tsx).
+    async function saveOnPhone() {
+      await enqueueAction(
+        {
+          kind: "note",
+          visitId,
+          clientId,
+          note: noteText,
+          photos: files.map((file) => ({ name: file.name, type: file.type, blob: file })),
+          uploadedPaths: null,
+          at: new Date().toISOString(),
+        },
+        `Note${files.length > 0 ? ` with ${files.length} photo${files.length === 1 ? "" : "s"}` : ""}${
+          customerName ? `, ${customerName}` : ""
+        }`
+      );
+      formRef.current?.reset();
+      setSavedOnPhone(true);
+    }
+
     startTransition(async () => {
+      if (!noteText && files.length === 0) {
+        setError("Add a note or at least one photo.");
+        return;
+      }
+
+      const waiting = (await pendingForCurrentUser()).some((item) => !item.failed);
+
+      if (definitelyOffline() || waiting) {
+        await saveOnPhone();
+        return;
+      }
+
+      try {
       if (files.length > 0) {
         setUploadStatus(
           files.length === 1
@@ -58,6 +106,11 @@ export default function VisitNoteForm({
         const upload = await uploadVisitPhotosFromBrowser(visitId, files);
 
         setUploadStatus(null);
+
+        if (upload.error && (definitelyOffline() || isNetworkMessage(upload.error))) {
+          await saveOnPhone();
+          return;
+        }
 
         if (upload.paths.length === 0 && upload.error) {
           setError(`Photo upload failed: ${upload.error}`);
@@ -73,7 +126,7 @@ export default function VisitNoteForm({
         }
       }
 
-      const result = await addVisitNoteFromMyDay(visitId, clientId, formData);
+      const result = await withNetworkTimeout(addVisitNoteFromMyDay(visitId, clientId, formData));
 
       if (result.error) {
         setError(result.error);
@@ -82,6 +135,10 @@ export default function VisitNoteForm({
 
       formRef.current?.reset();
       setSaved(true);
+      } catch (caught) {
+        if (isNetworkFailure(caught)) await saveOnPhone();
+        else setError("Couldn't save the note. Try again.");
+      }
     });
   }
 
@@ -116,6 +173,11 @@ export default function VisitNoteForm({
       )}
       {saved && !error && (
         <p className="text-xs font-semibold text-green-700">Note saved.</p>
+      )}
+      {savedOnPhone && !error && (
+        <p className="text-xs font-semibold text-[#9c7a20]">
+          No signal: note saved on this phone. It sends with its photos when you have signal.
+        </p>
       )}
     </form>
   );

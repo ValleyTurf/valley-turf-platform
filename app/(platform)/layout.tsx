@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Sidebar from "@/app/components/layout/Sidebar";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
 import InstallPrompt from "@/app/components/InstallPrompt";
+import OfflineSync from "@/app/components/OfflineSync";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
@@ -45,6 +46,7 @@ export default async function PlatformLayout({
     <div className="flex min-h-screen flex-col bg-[#f5f4ef] md:flex-row">
       <ServiceWorkerRegister unreadMessageCount={unreadMessageCount} />
       <InstallPrompt />
+      {user && <OfflineSync userId={user.id} />}
 
       <Sidebar
         user={user}

@@ -1,8 +1,16 @@
 // Minimal service worker for Valley Turf Revival OS.
 //
+// One exception to the rule below (Ryan, 2026-12-07: My Day showing the
+// offline screen with no signal at a job): the last successfully loaded
+// My Day page is kept on the phone (PAGES_CACHE) and shown, with a "No
+// signal, showing My Day as of ..." banner, when a full page load has no
+// connection. The app code it needs (/_next/static, hashed and never
+// changed in place) is cached too. Changes made on it are saved on the
+// phone and sent later (lib/offlineQueue.ts). Signing out clears it.
+//
 // This is a business app with live financial/customer data, not a
-// content site — so this deliberately does NOT cache pages or API
-// responses. Caching a stale invoice list or job schedule and serving
+// content site — so apart from My Day this deliberately does NOT cache
+// pages or API responses. Caching a stale invoice list or job schedule and serving
 // it back with no indication it's stale would be actively misleading
 // for the crews using this in the field. What it DOES do:
 //
@@ -18,7 +26,11 @@
 //
 // Bump CACHE_NAME whenever APP_SHELL changes so old caches get cleaned
 // up in the activate handler below.
-const CACHE_NAME = "vtr-shell-v2";
+const CACHE_NAME = "vtr-shell-v3";
+const STATIC_CACHE = "vtr-static-v1";
+const PAGES_CACHE = "vtr-pages-v1";
+const KEEP_CACHES = [CACHE_NAME, STATIC_CACHE, PAGES_CACHE];
+const OFFLINE_PAGES = ["/my-day"];
 
 const APP_SHELL = [
   "/offline.html",
@@ -52,7 +64,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => !KEEP_CACHES.includes(key))
             .map((key) => caches.delete(key))
         )
       )
@@ -75,8 +87,55 @@ self.addEventListener("fetch", (event) => {
   // server-rendered and data changes constantly), and only fall back to
   // the offline page when there's truly no connection to reach it.
   if (request.mode === "navigate") {
+    if (OFFLINE_PAGES.includes(url.pathname)) {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            // Only a real page (not a redirect to sign-in) is worth keeping.
+            if (response.ok && !response.redirected && response.type === "basic") {
+              const forExact = response.clone();
+              const forBase = response.clone();
+              caches.open(PAGES_CACHE).then((cache) => {
+                cache.put(url.pathname + url.search, forExact);
+                if (url.search) cache.put(url.pathname, forBase);
+              });
+            }
+            return response;
+          })
+          .catch(async () => {
+            const cache = await caches.open(PAGES_CACHE);
+            return (
+              (await cache.match(url.pathname + url.search)) ||
+              (await cache.match(url.pathname)) ||
+              (await caches.match("/offline.html"))
+            );
+          })
+      );
+      return;
+    }
+
     event.respondWith(
       fetch(request).catch(() => caches.match("/offline.html"))
+    );
+    return;
+  }
+
+  // Next.js build files: named by content hash and never changed in place,
+  // so cache-first is always correct. Needed so a saved My Day page can run
+  // with no signal.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+      )
     );
     return;
   }

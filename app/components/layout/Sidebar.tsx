@@ -274,6 +274,13 @@ export default function Sidebar({
   }
 
   async function handleLogout() {
+    // The saved offline copy of My Day (public/sw.js) holds the day's
+    // customers and gate codes; it goes when the person signs out.
+    try {
+      if ("caches" in window) await caches.delete("vtr-pages-v1");
+    } catch {
+      // Nothing to clear, or the browser blocks it.
+    }
     await fetch("/api/logout", { method: "POST" });
     router.push("/login");
     router.refresh();
