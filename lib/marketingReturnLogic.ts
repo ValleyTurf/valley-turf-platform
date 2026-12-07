@@ -33,8 +33,15 @@ export function channelForSpend(vendor: string | null, description: string | nul
 
 // A lead's channel: what they said on the form, else QR scans count as QR
 // code, else not recorded.
-export function channelForLead(howHeard: string | null, source: string | null): string {
+// What the lead told us first; otherwise where the website saw them come
+// from (leads.auto_channel, migration 138); otherwise QR scans by source.
+export function channelForLead(
+  howHeard: string | null,
+  source: string | null,
+  autoChannel: string | null = null
+): string {
   if (howHeard) return howHeard;
+  if (autoChannel) return autoChannel;
   if ((source ?? "").toLowerCase().includes("qr")) return "qr_code";
   return NOT_RECORDED;
 }

@@ -73,17 +73,27 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
   // Leads in the window. how_heard exists only after migration 128, so
   // try with it and fall back without.
   let hasHowHeard = true;
-  let leads: Array<{ how_heard?: string | null; source: string | null }> = [];
+  let leads: Array<{ how_heard?: string | null; source: string | null; auto_channel?: string | null }> = [];
 
   try {
     leads = await pageAll((from, to) =>
       supabaseServer
         .from("leads")
-        .select("how_heard, source")
+        .select("how_heard, source, auto_channel")
         .gte("created_at", `${startDate}T00:00:00-07:00`)
         .range(from, to)
     );
   } catch {
+    // auto_channel is migration 138; how_heard is 128.
+    try {
+      leads = await pageAll((from, to) =>
+        supabaseServer
+          .from("leads")
+          .select("how_heard, source")
+          .gte("created_at", `${startDate}T00:00:00-07:00`)
+          .range(from, to)
+      );
+    } catch {
     hasHowHeard = false;
     leads = await pageAll((from, to) =>
       supabaseServer
@@ -92,6 +102,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
         .gte("created_at", `${startDate}T00:00:00-07:00`)
         .range(from, to)
     );
+    }
   }
 
   // Invoices from both systems, to find each customer's first invoice and
@@ -122,7 +133,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
 
   const { rows, total } = buildChannelRows({
     spend: spend.map((s) => ({ channel: s.channel, amount: s.amount })),
-    leads: leads.map((l) => ({ channel: channelForLead(l.how_heard ?? null, l.source) })),
+    leads: leads.map((l) => ({ channel: channelForLead(l.how_heard ?? null, l.source, l.auto_channel ?? null) })),
     customers: newCustomers.map((c) => ({
       channel: sourceById.get(c.clientId) || NOT_RECORDED,
       revenue: c.revenue,

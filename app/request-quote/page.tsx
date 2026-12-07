@@ -12,10 +12,12 @@ export const revalidate = 0;
 // transactional-only opt-in, and that checkbox can't be removed from
 // Jobber's side.
 import RequestQuoteForm from "./RequestQuoteForm";
+import AttributionCapture from "@/app/components/AttributionCapture";
 
 export default function RequestQuotePage() {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-10 text-[#174734] sm:px-6">
+      <AttributionCapture />
       <div className="mx-auto max-w-xl">
         {/* Plain <img>, not next/image — this SVG doesn't need the image
             optimizer (nothing to resize/compress on a vector logo), and

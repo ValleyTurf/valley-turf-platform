@@ -13,6 +13,7 @@
 // known until after submit) — same "upload first, attach after" shape as
 // the visit-notes flow, just with a client-generated id instead of an
 // existing visit id standing in for the folder name.
+import { readAttributionCookie } from "@/lib/attributionCookie";
 import { useState, useTransition } from "react";
 import { submitQuoteRequest } from "./actions";
 import { uploadLeadPhotosFromBrowser } from "@/lib/uploadLeadPhotosClient";
@@ -90,6 +91,7 @@ export default function RequestQuoteForm() {
         photoPaths,
         smsConsent: formData.get("smsConsent") === "on",
         howHeard: String(formData.get("howHeard") || ""),
+        attribution: readAttributionCookie(),
       });
 
       if (!result.ok) {

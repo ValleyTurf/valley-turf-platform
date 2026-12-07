@@ -25,6 +25,8 @@ describe("channelForSpend", () => {
 describe("channelForLead", () => {
   it("prefers what they said, then QR, then not recorded", () => {
     expect(channelForLead("google", "Website Form")).toBe("google");
+    expect(channelForLead(null, "Website Form", "facebook")).toBe("facebook");
+    expect(channelForLead("referral", "Website Form", "google")).toBe("referral");
     expect(channelForLead(null, "QR Scan")).toBe("qr_code");
     expect(channelForLead(null, "Website Form")).toBe(NOT_RECORDED);
   });

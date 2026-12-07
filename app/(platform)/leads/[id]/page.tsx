@@ -10,6 +10,7 @@ export const revalidate = 0;
 // visible anywhere in the app once submitted, even though it's sitting
 // on the leads row the whole time. This is that missing "click a lead,
 // see the whole form" view, reached from LeadsTable's Name column.
+import { describeAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -139,6 +140,17 @@ export default async function LeadDetailPage({
   const howHeardLabel = HOW_HEARD_OPTIONS.find(
     (option) => option.value === (heardData as { how_heard?: string | null } | null)?.how_heard
   )?.label;
+
+  // Where the website saw them come from (migration 138), read on its own
+  // for the same reason.
+  const { data: attributionData } = await supabaseServer
+    .from("leads")
+    .select("attribution")
+    .eq("id", leadId)
+    .maybeSingle();
+  const cameFrom = describeAttribution(
+    sanitizeAttribution((attributionData as { attribution?: unknown } | null)?.attribution)
+  );
 
   if (error) {
     return (
@@ -392,6 +404,13 @@ export default async function LeadDetailPage({
             <p className={fieldLabel}>How They Heard About Us</p>
             <p className={fieldValue}>{howHeardLabel ?? "Not asked"}</p>
           </div>
+
+          {cameFrom && (
+            <div>
+              <p className={fieldLabel}>Came To The Website From</p>
+              <p className={fieldValue}>{cameFrom}</p>
+            </div>
+          )}
 
           <div>
             <p className={fieldLabel}>SMS Consent</p>

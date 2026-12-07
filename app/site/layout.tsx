@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { SITE_URL } from "./config";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "./testimonials";
+import AttributionCapture from "@/app/components/AttributionCapture";
 
 // Jobber Independence Roadmap -- public marketing site, served on
 // valleyturfrevival.com / www.valleyturfrevival.com only (see proxy.ts's
@@ -106,6 +107,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_SCHEMA) }}
       />
       <SiteHeader />
+      <AttributionCapture />
       <main>{children}</main>
       <SiteFooter />
     </div>

@@ -13,6 +13,7 @@ import { ensureCustomerForLead } from "@/lib/leadCustomers";
 import { sendNewLeadAlerts } from "@/lib/notifications";
 import { sendLeadAcknowledgement } from "@/lib/leadAck";
 import { cleanHowHeard } from "@/lib/howHeardOptions";
+import { channelFromAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
 
 export type SubmitQuoteRequestInput = {
   fullName: string;
@@ -27,6 +28,8 @@ export type SubmitQuoteRequestInput = {
   photoPaths: string[];
   smsConsent: boolean;
   howHeard?: string;
+  // Where the visitor came from, recorded by the site (lib/attributionCookie.ts).
+  attribution?: unknown;
 };
 
 export type SubmitQuoteRequestResult =
@@ -97,15 +100,27 @@ export async function submitQuoteRequest(
   };
 
   const howHeard = cleanHowHeard(input.howHeard);
+  const attribution = sanitizeAttribution(input.attribution);
+  const autoChannel = channelFromAttribution(attribution);
+  const tracking = attribution ? { attribution, auto_channel: autoChannel } : {};
 
   let { data: insertedLead, error: insertError } = await supabaseServer
     .from("leads")
-    .insert({ ...leadRow, ...(howHeard ? { how_heard: howHeard } : {}) } as typeof leadRow)
+    .insert({ ...leadRow, ...(howHeard ? { how_heard: howHeard } : {}), ...tracking } as typeof leadRow)
     .select("id")
     .single();
 
-  // A lead is never worth losing over the optional "how did you hear"
-  // answer (e.g. migration 128 not run yet): save it without that field.
+  // A lead is never worth losing over the optional extras (the "how did
+  // you hear" answer, or where they came from) if a migration (128, 138)
+  // hasn't been run yet: save it with less.
+  if ((insertError || !insertedLead) && attribution) {
+    ({ data: insertedLead, error: insertError } = await supabaseServer
+      .from("leads")
+      .insert({ ...leadRow, ...(howHeard ? { how_heard: howHeard } : {}) } as typeof leadRow)
+      .select("id")
+      .single());
+  }
+
   if ((insertError || !insertedLead) && howHeard) {
     ({ data: insertedLead, error: insertError } = await supabaseServer
       .from("leads")
