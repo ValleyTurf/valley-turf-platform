@@ -26,11 +26,11 @@
 //
 // Bump CACHE_NAME whenever APP_SHELL changes so old caches get cleaned
 // up in the activate handler below.
-const CACHE_NAME = "vtr-shell-v4";
+const CACHE_NAME = "vtr-shell-v5";
 const STATIC_CACHE = "vtr-static-v1";
 const PAGES_CACHE = "vtr-pages-v1";
 const KEEP_CACHES = [CACHE_NAME, STATIC_CACHE, PAGES_CACHE];
-const OFFLINE_PAGES = ["/my-day"];
+const OFFLINE_PAGES = ["/my-day", "/timeclock"];
 
 const APP_SHELL = [
   "/offline.html",

@@ -22,7 +22,9 @@ export type QueuedAction =
       uploadedPaths: string[] | null;
       at: string;
     }
-  | { kind: "job_cost"; visitId: string; fields: [string, string][]; at: string };
+  | { kind: "job_cost"; visitId: string; fields: [string, string][]; at: string }
+  | { kind: "clock_in"; at: string }
+  | { kind: "clock_out"; at: string };
 
 export type QueueItem = {
   id?: number;
@@ -136,5 +138,15 @@ export async function pendingForCurrentUser(): Promise<QueueItem[]> {
 
 export async function pendingForVisit(visitId: string): Promise<QueueItem[]> {
   const items = await pendingForCurrentUser();
-  return items.filter((item) => item.action.visitId === visitId && !item.failed);
+  return items.filter(
+    (item) => "visitId" in item.action && item.action.visitId === visitId && !item.failed
+  );
+}
+
+// Clock in/out taps still waiting on this phone (Timeclock page).
+export async function pendingClockActions(): Promise<QueueItem[]> {
+  const items = await pendingForCurrentUser();
+  return items.filter(
+    (item) => (item.action.kind === "clock_in" || item.action.kind === "clock_out") && !item.failed
+  );
 }

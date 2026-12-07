@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
+import { resolveQueuedTime, stopTimeAfterStart } from "@/lib/offlineTime";
 
 export async function clockIn(): Promise<{
   error: string | null;
@@ -87,5 +88,64 @@ export async function clockOut(shiftId: string): Promise<{ error: string | null 
   revalidatePath("/timeclock");
   revalidatePath("/timecards");
 
+  return { error: null };
+}
+
+// Clock in/out tapped on a phone with no signal, sent later with the time
+// it was tapped (lib/offlineQueue.ts). Safe to send twice: already
+// clocked in, or nothing to clock out of, counts as done.
+export async function clockInFromPhone(atIso: string | null): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+
+  const { data: existing } = await supabaseServer
+    .from("shift_time_logs")
+    .select("id")
+    .eq("user_id", actor.id)
+    .is("clocked_out_at", null)
+    .maybeSingle();
+
+  if (existing) return { error: null };
+
+  const { error } = await supabaseServer
+    .from("shift_time_logs")
+    .insert({ user_id: actor.id, clocked_in_at: resolveQueuedTime(atIso) });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/timeclock");
+  revalidatePath("/timecards");
+  return { error: null };
+}
+
+export async function clockOutFromPhone(atIso: string | null): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+
+  const { data: open } = await supabaseServer
+    .from("shift_time_logs")
+    .select("id, clocked_in_at")
+    .eq("user_id", actor.id)
+    .is("clocked_out_at", null);
+
+  const at = resolveQueuedTime(atIso);
+
+  for (const shift of open ?? []) {
+    const { error } = await supabaseServer
+      .from("shift_time_logs")
+      .update({
+        clocked_out_at: stopTimeAfterStart(shift.clocked_in_at as string, at),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", shift.id)
+      .is("clocked_out_at", null);
+
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/timeclock");
+  revalidatePath("/timecards");
   return { error: null };
 }

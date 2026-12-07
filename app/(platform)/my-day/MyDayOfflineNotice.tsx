@@ -12,30 +12,7 @@
 // (saved copy)" did nothing in airplane mode).
 import { useEffect, useState } from "react";
 
-const PAGES_CACHE = "vtr-pages-v1";
-const REFRESH_AFTER_MS = 30 * 60 * 1000;
-
-// path is "/my-day" (today) or "/my-day?date=YYYY-MM-DD" (another day).
-async function saveMyDayCopy(path: string): Promise<void> {
-  if (!("caches" in window) || navigator.onLine === false) return;
-
-  const cache = await caches.open(PAGES_CACHE);
-  const existing = await cache.match(path);
-  const savedAt = existing?.headers.get("x-vtr-saved-at");
-
-  if (savedAt && Date.now() - Number(savedAt) < REFRESH_AFTER_MS) return;
-
-  const response = await fetch(path, { credentials: "same-origin", cache: "no-store" });
-  const type = response.headers.get("content-type") ?? "";
-
-  if (!response.ok || response.redirected || !type.includes("text/html")) return;
-
-  const body = await response.blob();
-  const headers = new Headers(response.headers);
-  headers.set("x-vtr-saved-at", String(Date.now()));
-
-  await cache.put(path, new Response(body, { status: 200, headers }));
-}
+import { savePageCopy as saveMyDayCopy } from "@/lib/offlinePageCopy";
 
 function formatLoadedAt(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {

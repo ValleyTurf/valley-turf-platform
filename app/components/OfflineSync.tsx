@@ -23,6 +23,7 @@ import {
   startVisitTimerFromPhone,
   stopVisitTimerFromPhone,
 } from "@/app/(platform)/my-day/actions";
+import { clockInFromPhone, clockOutFromPhone } from "@/app/(platform)/timeclock/actions";
 
 // A server error (not a signal problem) is retried this many times before
 // the item is set aside for a person to look at.
@@ -37,6 +38,10 @@ async function sendItem(item: QueueItem): Promise<{ error: string | null }> {
       return withNetworkTimeout(startVisitTimerFromPhone(action.visitId, action.at));
     case "timer_stop":
       return withNetworkTimeout(stopVisitTimerFromPhone(action.visitId, action.at));
+    case "clock_in":
+      return withNetworkTimeout(clockInFromPhone(action.at));
+    case "clock_out":
+      return withNetworkTimeout(clockOutFromPhone(action.at));
     case "complete":
       return withNetworkTimeout(completeVisitFromPhone(action.visitId, action.at));
     case "job_cost": {
