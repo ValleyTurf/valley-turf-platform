@@ -1679,6 +1679,9 @@ export type AutopayReceiptEmail = {
   methodType?: string | null;
   pdfBuffer: Buffer;
   jobberClientId: string | null;
+  // Optional "leave a tip for your crew" link (app/tip/[token]). Autopay
+  // customers never see the Pay Now page, which is where tipping happens.
+  tipUrl?: string | null;
 };
 
 // Sent instead of sendInvoiceEmail when lib/autopay.ts's
@@ -1702,6 +1705,10 @@ export async function sendAutopayReceiptEmail(
 
   const greetingName = firstNameOf(request.customerName);
   const bank = isBankMethod(request.methodType);
+  const tipBlock = request.tipUrl
+    ? `<p style="margin-top: 18px;">Happy with your service? You can leave a tip for your crew:</p>
+      <p><a href="${escapeHtml(request.tipUrl)}" style="display: inline-block; background: #174734; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold;">Leave a tip</a></p>`
+    : "";
   const cardSuffix = request.cardLast4 ? ` (card ending in ${request.cardLast4})` : "";
   const bankSuffix = request.cardLast4 ? ` ending in ${request.cardLast4}` : "";
 
@@ -1717,6 +1724,7 @@ export async function sendAutopayReceiptEmail(
         bankSuffix
       )}.</p>
       <p>Bank payments usually take 3 to 5 business days to clear. No action is needed, and we will only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
+      ${tipBlock}
       <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
     </div>
   `
@@ -1731,6 +1739,7 @@ export async function sendAutopayReceiptEmail(
         2
       )}</strong>, for your recent turf cleaning service.</p>
       <p>Your receipt is attached. No action is needed.</p>
+      ${tipBlock}
       <p style="color: #6b705c; font-size: 12px;">Questions about this charge? Just reply to this email.</p>
     </div>
   `;
@@ -1804,7 +1813,8 @@ export async function sendAutopayReceiptSms(
   total: number,
   cardLast4: string | null,
   jobberClientId: string | null,
-  methodType?: string | null
+  methodType?: string | null,
+  tipUrl?: string | null
 ): Promise<boolean> {
   const biz = await getBusiness();
   if (await isOptedOutOfNotifications(jobberClientId)) {
@@ -1831,9 +1841,10 @@ export async function sendAutopayReceiptSms(
     : `Hi ${greetingName}, Your invoice ${invoiceNumber} from ${biz.name} has been paid automatically${cardSuffix} for $${total.toFixed(
         2
       )}, for your recent turf cleaning service. No action is needed.`;
+  const fullBody = tipUrl ? `${body} Want to thank your crew? Leave a tip: ${tipUrl}` : body;
 
   try {
-    const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
+    const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: fullBody });
 
     if (!response.ok) {
       console.error(

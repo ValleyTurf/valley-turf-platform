@@ -270,6 +270,9 @@ export async function proxy(request: NextRequest) {
   // model as /pay/ and /q/ above (customer_payment_methods.enrollment_token,
   // migration 047). Covers both the page and its Server Action.
   const isPublicAutopay = pathname.startsWith("/autopay/");
+  // "Leave a tip for your crew" link on autopay receipts -- same
+  // invoice public_token trust model as /pay/. Page and its Server Action.
+  const isPublicTip = pathname.startsWith("/tip/");
   // Public visit-confirmation link sent in the 4-day/2-day reminder
   // text/email -- same unguessable-token trust model as /pay/ and /q/
   // above (jobber_visits.confirmation_token, migration 061). Covers both
@@ -287,6 +290,7 @@ export async function proxy(request: NextRequest) {
     isPublicQuote ||
     isPublicInvoicePay ||
     isPublicAutopay ||
+    isPublicTip ||
     isPublicRequestQuote ||
     isPublicConfirm
   ) {

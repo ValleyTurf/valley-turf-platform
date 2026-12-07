@@ -20,6 +20,7 @@ import {
   markInvoicePaid,
   findInvoiceIdByCheckoutSessionId,
   findInvoiceIdByPaymentIntentId,
+  recordTipPayment,
 } from "@/lib/payments";
 import { recordStripeProcessingFeeExpense } from "@/lib/paymentFeeExpenses";
 import { attachPaymentMethodFromSetupIntent } from "@/lib/autopay";
@@ -108,6 +109,10 @@ async function handleCheckoutSessionCompleted(
     );
     return;
   }
+
+  // A tip left later from an autopay receipt (app/tip/[token]) is handled
+  // entirely by payment_intent.succeeded below.
+  if (session.metadata?.kind === "tip") return;
 
   const invoiceId =
     extractInvoiceId(session.metadata) ??
@@ -332,6 +337,47 @@ async function handlePaymentIntentSucceeded(
       feeAmount,
       expenseDate: paidAt.slice(0, 10),
     });
+  }
+
+  // A tip left later from an autopay receipt (app/tip/[token]). Recorded
+  // as its own payment (not linked to the invoice in the payments table,
+  // so the already-paid invoice is untouched) plus an all-tip payment on
+  // that invoice for reports and crew tip attribution.
+  if (paymentIntent.metadata?.kind === "tip") {
+    const tipInvoiceId = paymentIntent.metadata?.tip_invoice_id ?? null;
+
+    const tipPayment = await upsertPaymentByIntentId({
+      invoiceId: null,
+      stripePaymentIntentId: paymentIntent.id,
+      stripeChargeId: chargeId,
+      amount,
+      method,
+      status: "succeeded",
+      paidAt,
+      feeAmount,
+      netAmount,
+    });
+
+    if (!tipPayment.ok) {
+      throw new Error(`Failed to record tip payment: ${tipPayment.error}`);
+    }
+
+    if (tipInvoiceId) {
+      const tip = await recordTipPayment({
+        invoiceId: tipInvoiceId,
+        stripePaymentIntentId: paymentIntent.id,
+        amount,
+        paidAt,
+      });
+
+      if (!tip.ok) {
+        throw new Error(`Failed to record tip on invoice ${tipInvoiceId}: ${tip.error}`);
+      }
+
+      await notifyStaffOfPayment(tipInvoiceId, amount, method, false, amount);
+    }
+
+    return;
   }
 
   const result = await upsertPaymentByIntentId({

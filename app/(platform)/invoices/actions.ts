@@ -50,6 +50,7 @@ import { formatChargeDate } from "@/lib/autopayTiming";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { sendInvoiceCopy } from "@/lib/invoiceDelivery";
+import { tipUrlFor } from "@/lib/tipLogic";
 import { getNotificationRecipients } from "@/lib/customerContacts";
 
 export type InvoiceLineItemParam = {
@@ -346,6 +347,7 @@ async function createNativeInvoiceForVisit(
                 methodType: paymentMethod?.methodType ?? null,
                 pdfBuffer,
                 jobberClientId: clientId,
+                tipUrl: tipUrlFor(baseUrl, invoice.publicToken),
               })) || delivered;
           }
         }
@@ -359,7 +361,8 @@ async function createNativeInvoiceForVisit(
               invoice.total,
               paymentMethod?.cardLast4 ?? null,
               clientId,
-              paymentMethod?.methodType ?? null
+              paymentMethod?.methodType ?? null,
+              tipUrlFor(baseUrl, invoice.publicToken)
             )) || delivered;
         }
       } else if (payUrl) {

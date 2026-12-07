@@ -518,3 +518,45 @@ export async function upsertStripePayout(
 
   return { ok: true };
 }
+
+// A tip left after the fact from the "tip your crew" link on an autopay
+// receipt (app/tip/[token]): its own Stripe payment, recorded as a payment
+// on that invoice that is all tip, so it shows in Tips Collected and in
+// the crew's tip attribution (lib/tips.ts) like a tip added at Pay Now.
+// Keyed by the payment intent, so a redelivered webhook is harmless.
+export async function recordTipPayment(params: {
+  invoiceId: string;
+  stripePaymentIntentId: string;
+  amount: number;
+  paidAt: string;
+}): Promise<{ ok: boolean; error: string | null; jobberClientId: string | null }> {
+  const { data: invoice, error: invoiceError } = await supabaseServer
+    .from("invoices")
+    .select("jobber_client_id")
+    .eq("id", params.invoiceId)
+    .maybeSingle();
+
+  if (invoiceError || !invoice) {
+    return { ok: false, error: invoiceError?.message ?? "Invoice not found", jobberClientId: null };
+  }
+
+  const jobberClientId = (invoice.jobber_client_id as string | null) ?? null;
+
+  const { error } = await supabaseServer.from("jobber_payments").upsert(
+    {
+      jobber_payment_id: `native-tip-${params.stripePaymentIntentId}`,
+      jobber_invoice_id: nativeMirrorInvoiceId(params.invoiceId),
+      jobber_client_id: jobberClientId,
+      amount: params.amount,
+      payment_date: params.paidAt.slice(0, 10),
+      payment_method: "Stripe",
+      adjustment_type: null,
+      transaction_status: "succeeded",
+      tip_amount: params.amount,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "jobber_payment_id" }
+  );
+
+  return { ok: !error, error: error?.message ?? null, jobberClientId };
+}

@@ -9,6 +9,8 @@
 //
 // Never marks the invoice paid -- Stripe's payment_intent.succeeded
 // webhook does that, same as every other autopay charge.
+import { getBaseUrl } from "@/lib/baseUrl";
+import { tipUrlFor } from "@/lib/tipLogic";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getInvoiceLineItems, type Invoice } from "@/lib/invoices";
@@ -50,6 +52,7 @@ export async function chargeInvoiceAndSendReceipt(
     );
 
     const lineItems = await getInvoiceLineItems(invoice.id);
+    const tipUrl = tipUrlFor(await getBaseUrl(), invoice.publicToken);
     const pdfBuffer =
       recipients.emails.length > 0 ? await generateInvoicePdf(invoice, lineItems) : null;
 
@@ -64,6 +67,7 @@ export async function chargeInvoiceAndSendReceipt(
           methodType: paymentMethod?.methodType ?? null,
           pdfBuffer,
           jobberClientId: invoice.jobberClientId,
+          tipUrl,
         });
       }
     }
@@ -76,7 +80,8 @@ export async function chargeInvoiceAndSendReceipt(
         invoice.total,
         paymentMethod?.cardLast4 ?? null,
         invoice.jobberClientId,
-        paymentMethod?.methodType ?? null
+        paymentMethod?.methodType ?? null,
+        tipUrl
       );
     }
   } catch (deliveryError) {
