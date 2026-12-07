@@ -323,6 +323,10 @@ export type DailyDigestData = {
   skippedInvoicedVisits: DailyDigestSection;
   // Truck service items overdue or coming due (Truck page).
   truckService: DailyDigestSection;
+  // Automatic invoicing in the last 24h (lib/autoInvoice.ts): what went
+  // out, and what was left on Ready to Invoice and why.
+  autoInvoiced: DailyDigestSection;
+  autoInvoiceSkipped: DailyDigestSection;
 };
 
 function digestSectionHtml(title: string, section: DailyDigestSection, emptyLabel: string): string {
@@ -403,6 +407,16 @@ export async function sendDailyDigestEmail(
         "Truck maintenance overdue or coming due (Truck page)",
         data.truckService,
         "Nothing due."
+      )}
+      ${digestSectionHtml(
+        "Invoiced automatically when visits were completed (last 24h)",
+        data.autoInvoiced,
+        "None."
+      )}
+      ${digestSectionHtml(
+        "Completed visits NOT invoiced automatically (last 24h) -- invoice them from Ready to Invoice",
+        data.autoInvoiceSkipped,
+        "None."
       )}
       ${digestSectionHtml(
         "Autopay charges that failed (last 24h)",

@@ -3,6 +3,7 @@
 import { matchQuickEntryEquipment, quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
 import { revalidatePath } from "next/cache";
 import { resolveQueuedTime, stopTimeAfterStart } from "@/lib/offlineTime";
+import { autoInvoiceVisit } from "@/lib/autoInvoice";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
@@ -81,11 +82,21 @@ async function completeVisitCore(
     }
   }
 
+  // Invoice automatically when that's turned on (lib/autoInvoice.ts).
+  // Best-effort: the visit is already complete, and anything that can't be
+  // invoiced automatically stays on Ready to Invoice as before.
+  try {
+    await autoInvoiceVisit(visitId, actor);
+  } catch (error) {
+    console.error(`Automatic invoicing failed for visit ${visitId}:`, error);
+  }
+
   revalidatePath("/my-day");
   revalidatePath("/schedule");
   revalidatePath("/job-costs");
   revalidatePath("/recurring-services");
   revalidatePath("/jobs");
+  revalidatePath("/invoices");
 
   return { error: null };
 }

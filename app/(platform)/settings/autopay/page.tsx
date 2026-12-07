@@ -10,6 +10,7 @@ export const revalidate = 0;
 // convention (direct sibling within Settings).
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { setAutoInvoice } from "./actions";
 import {
   DEFAULT_AUTOPAY_SCHEDULE,
   describeAutopaySchedule,
@@ -173,7 +174,21 @@ function AutopaySection({
   );
 }
 
-export default async function AutopaySettingsPage() {
+export default async function AutopaySettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error: pageError } = await searchParams;
+
+  // Automatic invoicing (lib/autoInvoice.ts, migration 137).
+  const { data: autoInvoiceRow, error: autoInvoiceError } = await supabaseServer
+    .from("auto_invoice_settings")
+    .select("enabled")
+    .eq("id", 1)
+    .maybeSingle();
+  const autoInvoiceOn = autoInvoiceRow?.enabled === true;
+
   const baseColumns =
     "jobber_client_id, stripe_payment_method_id, card_brand, card_last4, autopay_enabled, enrollment_token, created_at, autopay_timing, autopay_day_of_month, autopay_delay_days";
 
@@ -315,6 +330,60 @@ export default async function AutopaySettingsPage() {
             autopay enrollment through this app. Doesn&apos;t include
             anything set up on the Jobber side.
           </p>
+        </div>
+
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            borderRadius: "16px",
+            padding: "24px",
+            marginBottom: "24px",
+          }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <div style={{ maxWidth: "560px" }}>
+              <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+                Invoice automatically when a visit is completed{" "}
+                <span style={{ color: autoInvoiceOn ? "#166534" : "#64748b", fontSize: "14px" }}>
+                  ({autoInvoiceOn ? "on" : "off"})
+                </span>
+              </h2>
+              <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: "13px" }}>
+                For customers billed natively: the moment a visit is marked complete, its invoice is created
+                from the job&apos;s price (plus any one-time charges) and either charged to the card or bank
+                account on file or sent, same as pressing Create &amp; Send. A visit with no price, no email or
+                phone, or a paid Jobber invoice the same month stays on Ready to Invoice. The daily email lists
+                what was invoiced and what wasn&apos;t.
+              </p>
+              {autoInvoiceError && (
+                <p style={{ margin: "6px 0 0", color: "#b45309", fontSize: "13px", fontWeight: 700 }}>
+                  Run migration 137 in Supabase to use this.
+                </p>
+              )}
+              {pageError && (
+                <p style={{ margin: "6px 0 0", color: "#b91c1c", fontSize: "13px", fontWeight: 700 }}>{pageError}</p>
+              )}
+            </div>
+            <form action={setAutoInvoice}>
+              <input type="hidden" name="enabled" value={autoInvoiceOn ? "false" : "true"} />
+              <button
+                type="submit"
+                style={{
+                  border: "1px solid #174734",
+                  background: autoInvoiceOn ? "#ffffff" : "#174734",
+                  color: autoInvoiceOn ? "#174734" : "#ffffff",
+                  padding: "10px 16px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                }}
+              >
+                {autoInvoiceOn ? "Turn off" : "Turn on"}
+              </button>
+            </form>
+          </div>
         </div>
 
         <AutopaySection

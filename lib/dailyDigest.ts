@@ -647,6 +647,37 @@ async function countFailedAutopayCharges(): Promise<{ count: number; sample: str
 
 // Truck service items that are overdue or due within 500 miles / 30 days
 // (lib/truckMaintenanceLogic.ts). Quiet until the first entry is logged.
+// Automatic invoicing results in the last 24h, from the audit log rows
+// lib/autoInvoice.ts writes (entity_type auto_invoice).
+async function countAutoInvoices(): Promise<{
+  invoiced: { count: number; sample: string[] };
+  skipped: { count: number; sample: string[] };
+}> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data } = await supabaseServer
+    .from("audit_log")
+    .select("entity_label, created_at")
+    .eq("entity_type", "auto_invoice")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  const labels = (data ?? []).map((row) => (row.entity_label as string | null) ?? "");
+  const invoiced = labels.filter((label) => label.startsWith("Invoiced automatically: "));
+  const skipped = labels.filter((label) => label.startsWith("Not invoiced automatically: "));
+
+  return {
+    invoiced: {
+      count: invoiced.length,
+      sample: invoiced.slice(0, SAMPLE_LIMIT).map((label) => label.replace("Invoiced automatically: ", "")),
+    },
+    skipped: {
+      count: skipped.length,
+      sample: skipped.slice(0, SAMPLE_LIMIT).map((label) => label.replace("Not invoiced automatically: ", "")),
+    },
+  };
+}
+
 async function countTruckServiceDue(): Promise<{ count: number; sample: string[] }> {
   try {
     const entries = await loadTruckServiceLog();
@@ -914,6 +945,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
     truckService,
+    autoInvoices,
   ] = await Promise.all([
     countUnloggedJobCosts(),
     countVisitsMissingPhotos(),
@@ -931,6 +963,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     countMonthAheadChargesTomorrow(),
     countSkippedInvoicedVisits(),
     countTruckServiceDue(),
+    countAutoInvoices(),
   ]);
 
   const data: DailyDigestData = {
@@ -951,6 +984,8 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
     truckService,
+    autoInvoiced: autoInvoices.invoiced,
+    autoInvoiceSkipped: autoInvoices.skipped,
   };
 
   // Reminders queued for today count toward "is there anything worth
@@ -973,7 +1008,9 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     data.waitingLeads.count +
     data.monthAheadChargesTomorrow.count +
     data.skippedInvoicedVisits.count +
-    data.truckService.count;
+    data.truckService.count +
+    data.autoInvoiced.count +
+    data.autoInvoiceSkipped.count;
 
   if (totalFlagged === 0) {
     return { sent: false, reason: "Nothing to report today -- digest skipped." };
