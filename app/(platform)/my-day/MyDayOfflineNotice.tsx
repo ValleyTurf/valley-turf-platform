@@ -15,16 +15,17 @@ import { useEffect, useState } from "react";
 const PAGES_CACHE = "vtr-pages-v1";
 const REFRESH_AFTER_MS = 30 * 60 * 1000;
 
-async function saveMyDayCopy(): Promise<void> {
+// path is "/my-day" (today) or "/my-day?date=YYYY-MM-DD" (another day).
+async function saveMyDayCopy(path: string): Promise<void> {
   if (!("caches" in window) || navigator.onLine === false) return;
 
   const cache = await caches.open(PAGES_CACHE);
-  const existing = await cache.match("/my-day");
+  const existing = await cache.match(path);
   const savedAt = existing?.headers.get("x-vtr-saved-at");
 
   if (savedAt && Date.now() - Number(savedAt) < REFRESH_AFTER_MS) return;
 
-  const response = await fetch("/my-day", { credentials: "same-origin", cache: "no-store" });
+  const response = await fetch(path, { credentials: "same-origin", cache: "no-store" });
   const type = response.headers.get("content-type") ?? "";
 
   if (!response.ok || response.redirected || !type.includes("text/html")) return;
@@ -33,7 +34,7 @@ async function saveMyDayCopy(): Promise<void> {
   const headers = new Headers(response.headers);
   headers.set("x-vtr-saved-at", String(Date.now()));
 
-  await cache.put("/my-day", new Response(body, { status: 200, headers }));
+  await cache.put(path, new Response(body, { status: 200, headers }));
 }
 
 function formatLoadedAt(iso: string): string {
@@ -52,8 +53,15 @@ export default function MyDayOfflineNotice({ loadedAt }: { loadedAt: string }) {
     const update = () => setOffline(navigator.onLine === false);
     update();
     // A moment after the page settles, so it never competes with it.
+    // Today's copy always, plus whichever other day is open, so a day
+    // looked at with signal (tomorrow's stops, say) also opens without it.
     const save = setTimeout(() => {
-      saveMyDayCopy().catch(() => {
+      const date = new URLSearchParams(window.location.search).get("date");
+      const paths = ["/my-day", ...(date ? [`/my-day?date=${encodeURIComponent(date)}`] : [])];
+
+      (async () => {
+        for (const path of paths) await saveMyDayCopy(path);
+      })().catch(() => {
         // No cache support or the save failed; the page still works.
       });
     }, 3000);
