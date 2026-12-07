@@ -101,6 +101,18 @@ export async function ensureCustomerForLead(
         .maybeSingle();
       const howHeard = (heardRow as { how_heard?: string | null } | null)?.how_heard ?? null;
 
+      // Not answered: fall back to where the website saw them come from
+      // (migration 138), read the same tolerant way.
+      let autoChannel: string | null = null;
+      if (!howHeard) {
+        const { data: autoRow } = await supabaseServer
+          .from("leads")
+          .select("auto_channel")
+          .eq("id", leadId)
+          .maybeSingle();
+        autoChannel = (autoRow as { auto_channel?: string | null } | null)?.auto_channel ?? null;
+      }
+
       const result = await createNativeCustomer({
         fullName,
         email: lead.email,
@@ -111,7 +123,7 @@ export async function ensureCustomerForLead(
         zip: lead.zip,
         knownLatitude: lead.address_lat ?? null,
         knownLongitude: lead.address_lng ?? null,
-        referralSource: howHeard,
+        referralSource: howHeard ?? autoChannel,
       });
 
       if (!result.ok) {
