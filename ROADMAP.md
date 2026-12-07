@@ -312,6 +312,33 @@ this point, so all ten are parked.
     percentage Ryan chooses to set aside, and what has actually moved to
     savings (from the bank feed).
 
+## Top 10, eighth list (December 2026)
+
+Proposed 2026-12-07. Ryan picked 1, 2, 3 and 6; the rest are parked
+(statement of account, learn real visit lengths, quote price check per
+sq ft, infill and add-on due list, team time off, one-time to recurring
+conversion queue).
+
+1. ~~**Tip link on autopay receipts.**~~ **Done.** Autopay receipt emails
+   and texts link to /tip/[token] ($5/$10/$20 or any amount, Stripe
+   Checkout). Recorded as an all-tip payment on the invoice, so it shows in
+   Tips Collected and crew tip attribution (`lib/tipLogic.ts`,
+   `recordTipPayment` in `lib/payments.ts`).
+2. ~~**Double-billing guard during the move off Jobber.**~~ **Done.** A paid
+   Jobber invoice issued in the same month stops "Create & Send" with a
+   warning (send anyway / save as draft / cancel) and holds automatic
+   autopay charges with a push (`lib/doubleBilling.ts`).
+3. ~~**Stripe and Jobber payout matching.**~~ **Done.** Match Deposits
+   suggests the payout a bank deposit is (exact net amount, within 5 days),
+   shows what's in a Stripe payout from Stripe, and files the deposit as
+   already-counted revenue (`lib/payoutMatches.ts`, migration 135).
+6. ~~**My Day works with no signal.**~~ **Done.** The last loaded My Day is
+   kept on the phone; timers, Mark Complete, notes with photos and job
+   costs done offline are saved on the phone and sent in order, with the
+   time they were tapped (`lib/offlineQueue.ts`,
+   `app/components/OfflineSync.tsx`, `public/sw.js`). Timeclock clock in/out
+   is not covered yet.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying

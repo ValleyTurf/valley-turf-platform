@@ -8,9 +8,10 @@ export const revalidate = 0;
 // lib/depositMatching.ts for how suggestions are picked (exact amount
 // only; a customer's name in the bank's text ranks it first).
 //
-// Deposits that aren't customer payments at all (a Stripe payout, a
-// transfer in) simply have no suggestion here and are still handled
-// where they always were, on the Journal page.
+// A Stripe or Jobber payout (many payments bundled, fees taken out) is
+// matched to its payout instead (lib/payoutMatches.ts, migration 135),
+// with what was in it shown from Stripe. Anything else that isn't a
+// customer payment (a transfer in) is still handled on the Journal page.
 import Link from "next/link";
 import {
   formatCurrencyPrecise as formatCurrency,
@@ -22,7 +23,18 @@ import {
   listInvoicesAwaitingPayment,
 } from "@/lib/depositMatches";
 import { suggestInvoicesForDeposit, type MatchableInvoice } from "@/lib/depositMatching";
-import { matchDeposit } from "./actions";
+import { matchDeposit, matchPayout } from "./actions";
+import {
+  getStripePayoutBreakdown,
+  listMatchedPayoutIds,
+  listPayoutsForMatching,
+  type PayoutBreakdown,
+} from "@/lib/payoutMatches";
+import { suggestPayoutsForDeposit } from "@/lib/payoutMatching";
+
+// Each Stripe breakdown is a live call to Stripe, so only this many are
+// loaded per page view.
+const MAX_BREAKDOWNS = 8;
 
 function guessMethod(text: string): string {
   const lower = text.toLowerCase();
@@ -69,9 +81,11 @@ export default async function MatchDepositsPage({
 }) {
   const { matched, error } = await searchParams;
 
-  const [deposits, invoices] = await Promise.all([
+  const [deposits, invoices, payouts, matchedPayouts] = await Promise.all([
     listDepositsToMatch(),
     listInvoicesAwaitingPayment(),
+    listPayoutsForMatching(),
+    listMatchedPayoutIds(),
   ]);
 
   const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
@@ -87,10 +101,36 @@ export default async function MatchDepositsPage({
         },
         invoices
       ),
+      payoutSuggestions: suggestPayoutsForDeposit(
+        {
+          amount: deposit.amount,
+          date: deposit.date,
+          text: `${deposit.vendor ?? ""} ${deposit.description ?? ""}`,
+        },
+        payouts,
+        matchedPayouts.ids
+      ),
     }))
     // Deposits with a suggestion first (best suggestion first), then
     // the rest newest-first as loaded.
-    .sort((a, b) => (b.suggestions[0]?.score ?? 0) - (a.suggestions[0]?.score ?? 0));
+    .sort(
+      (a, b) =>
+        (b.payoutSuggestions.length > 0 ? 1 : 0) - (a.payoutSuggestions.length > 0 ? 1 : 0) ||
+        (b.suggestions[0]?.score ?? 0) - (a.suggestions[0]?.score ?? 0)
+    );
+
+  // What's inside each suggested Stripe payout, from Stripe.
+  const breakdowns = new Map<string, PayoutBreakdown>();
+  const stripeIds = Array.from(
+    new Set(
+      rows.flatMap((row) =>
+        row.payoutSuggestions.filter((p) => p.source === "stripe").map((p) => p.payoutId)
+      )
+    )
+  ).slice(0, MAX_BREAKDOWNS);
+  await Promise.all(
+    stripeIds.map(async (id) => breakdowns.set(id, await getStripePayoutBreakdown(id)))
+  );
 
   const withSuggestion = rows.filter((row) => row.suggestions.length > 0).length;
 
@@ -112,7 +152,7 @@ export default async function MatchDepositsPage({
 
         {matched && (
           <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">
-            Matched and marked paid: {matched}
+            Matched: {matched}
           </p>
         )}
 
@@ -136,7 +176,13 @@ export default async function MatchDepositsPage({
             </p>
           )}
 
-          {rows.map(({ deposit, text, suggestions }) => (
+          {!matchedPayouts.available && payouts.length > 0 && (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+              Run migration 135 in Supabase to match Stripe and Jobber payouts here.
+            </p>
+          )}
+
+          {rows.map(({ deposit, text, suggestions, payoutSuggestions }) => (
             <section key={deposit.id} className="rounded-2xl bg-white p-5 shadow">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -150,7 +196,65 @@ export default async function MatchDepositsPage({
               </div>
 
               <div className="mt-3 space-y-2 border-t border-[#eee9dc] pt-3">
-                {suggestions.length === 0 && (
+                {payoutSuggestions.map((payout) => {
+                  const breakdown = breakdowns.get(payout.payoutId);
+                  const sourceName = payout.source === "stripe" ? "Stripe" : "Jobber";
+                  const gross = breakdown ? breakdown.grossAmount : payout.grossAmount;
+                  const fees = breakdown ? breakdown.feeAmount : payout.feeAmount;
+
+                  return (
+                    <form
+                      key={payout.payoutId}
+                      action={matchPayout}
+                      className="rounded-xl bg-[#eef4ee] px-3 py-2"
+                    >
+                      <input type="hidden" name="expense_id" value={deposit.id} />
+                      <input type="hidden" name="source" value={payout.source} />
+                      <input type="hidden" name="payout_id" value={payout.payoutId} />
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="min-w-0 text-sm">
+                          <span className="font-bold">{sourceName} payout</span>
+                          {payout.arrivalDate ? ` arriving ${formatDate(payout.arrivalDate)}` : ""}
+                          {gross != null && fees != null && gross > 0
+                            ? ` · ${formatCurrency(gross)} in payments minus ${formatCurrency(fees)} in fees`
+                            : ""}
+                        </p>
+                        <button
+                          type="submit"
+                          disabled={!matchedPayouts.available}
+                          className="shrink-0 rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246] disabled:opacity-40"
+                        >
+                          Match payout
+                        </button>
+                      </div>
+
+                      {breakdown && breakdown.lines.length > 0 && (
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer text-xs font-semibold text-[#174734]">
+                            What&apos;s in it ({breakdown.lines.length})
+                          </summary>
+                          <ul className="mt-1 space-y-0.5 text-xs text-[#4b5043]">
+                            {breakdown.lines.map((line, index) => (
+                              <li key={index} className="flex justify-between gap-3">
+                                <span className="min-w-0 truncate">{line.label}</span>
+                                <span className="shrink-0 tabular-nums">
+                                  {formatCurrency(line.amount)}
+                                  {line.fee ? ` (fee ${formatCurrency(line.fee)})` : ""}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                      {breakdown?.error && (
+                        <p className="mt-1 text-xs text-[#9c7a20]">{breakdown.error}</p>
+                      )}
+                    </form>
+                  );
+                })}
+
+                {suggestions.length === 0 && payoutSuggestions.length === 0 && (
                   <p className="text-xs text-[#6b705c]">
                     No unpaid invoice for exactly this amount. If it isn&apos;t a
                     customer payment, categorize it on the{" "}
