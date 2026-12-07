@@ -21,6 +21,16 @@ function formatTimestamp(iso: string): string {
   }).format(date);
 }
 
+// "+14808734123" -> "(480) 873-4123". Anything else is shown as it came.
+function formatPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+
+  if (ten.length !== 10) return raw;
+
+  return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`;
+}
+
 const KIND_STYLE: Record<string, string> = {
   voicemail: "bg-[#faf4e3] text-[#9c7a20]",
   missed: "bg-[#fbe9e7] text-[#9a2f22]",
@@ -45,18 +55,22 @@ export default function CallLogList({ entries }: { entries: CallLogEntry[] }) {
         return (
           <div key={entry.id} className="py-2.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="min-w-0 flex-1 truncate text-sm font-bold">
-                {entry.jobberClientId ? (
+              {entry.jobberClientId ? (
+                <p className="min-w-0 flex-1 truncate text-sm font-bold">
                   <Link
                     href={`/customers/${encodeURIComponent(entry.jobberClientId)}`}
                     className="hover:underline"
                   >
                     {entry.name}
                   </Link>
-                ) : (
-                  entry.phone ?? "Unknown caller"
-                )}
-              </p>
+                </p>
+              ) : (
+                // An unknown caller's number is never cut off, so it can be
+                // read (or selected and copied) to look them up.
+                <p className="flex-1 whitespace-nowrap text-sm font-bold select-all">
+                  {entry.phone ? formatPhone(entry.phone) : "Unknown caller"}
+                </p>
+              )}
 
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${KIND_STYLE[entry.kind]}`}>
                 {callKindLabel(entry.kind)}
