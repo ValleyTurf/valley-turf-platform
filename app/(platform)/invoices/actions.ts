@@ -51,6 +51,8 @@ import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { sendInvoiceCopy } from "@/lib/invoiceDelivery";
 import { tipUrlFor } from "@/lib/tipLogic";
+import { checkJobberOverlap } from "@/lib/doubleBilling";
+import { describeOverlap } from "@/lib/doubleBillingLogic";
 import { getNotificationRecipients } from "@/lib/customerContacts";
 
 export type InvoiceLineItemParam = {
@@ -76,6 +78,9 @@ type CreateInvoiceParams = {
   subject: string;
   dueNetDays: number;
   markSent: boolean;
+  // Set after staff have seen the double-billing warning (a paid Jobber
+  // invoice the same month, lib/doubleBilling.ts) and chose to go ahead.
+  allowJobberOverlap?: boolean;
 };
 
 function lineItemsTotal(lineItems: InvoiceLineItemParam[]): number {
@@ -101,6 +106,9 @@ type CreateInvoiceResult = {
   // the Jobber-path result shape (above) doesn't need to change at all.
   autopayCharged?: boolean;
   delivered?: boolean;
+  // Nothing was created: this customer already paid Jobber this month, and
+  // staff need to confirm (allowJobberOverlap) before billing them here.
+  jobberOverlap?: { message: string };
 };
 
 async function createNativeInvoiceForVisit(
@@ -149,6 +157,20 @@ async function createNativeInvoiceForVisit(
     .join(" ");
   const serviceAddress =
     [streetLine, cityStateZipLine].filter(Boolean).join("\n") || null;
+
+  if (markSent && !params.allowJobberOverlap) {
+    const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
+    const overlap = await checkJobberOverlap(clientId, today);
+
+    if (overlap) {
+      return {
+        error: null,
+        invoiceNumber: null,
+        jobberWebUri: null,
+        jobberOverlap: { message: describeOverlap(customerName, overlap) },
+      };
+    }
+  }
 
   if (markSent && !customerEmail && !customerPhone) {
     return {
@@ -504,6 +526,7 @@ export async function createInvoice(
     subject,
     dueNetDays,
     markSent,
+    allowJobberOverlap,
   } = params;
 
   if (!visitId || !clientId) {
@@ -565,6 +588,7 @@ export async function createInvoice(
         subject: trimmedSubject,
         dueNetDays,
         markSent,
+        allowJobberOverlap,
       },
       actor
     );

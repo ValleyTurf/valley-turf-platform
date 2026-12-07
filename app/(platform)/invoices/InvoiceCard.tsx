@@ -93,6 +93,8 @@ export default function InvoiceCard({
   const [isPending, startTransition] = useTransition();
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Double-billing guard: this customer already paid Jobber this month.
+  const [overlapWarning, setOverlapWarning] = useState<string | null>(null);
   const [success, setSuccess] = useState<{
     invoiceNumber: string | null;
     jobberWebUri: string | null;
@@ -187,8 +189,9 @@ export default function InvoiceCard({
     setLineItems((prev) => prev.filter((_, i) => i !== index));
   }
 
-  function submit(markSent: boolean) {
+  function submit(markSent: boolean, allowJobberOverlap = false) {
     setError(null);
+    setOverlapWarning(null);
 
     const parsedLineItems = lineItems.map((item) => ({
       description: item.description.trim(),
@@ -227,10 +230,16 @@ export default function InvoiceCard({
         subject,
         dueNetDays,
         markSent,
+        allowJobberOverlap,
       });
 
       if (result.error) {
         setError(result.error);
+        return;
+      }
+
+      if (result.jobberOverlap) {
+        setOverlapWarning(result.jobberOverlap.message);
         return;
       }
 
@@ -444,6 +453,39 @@ export default function InvoiceCard({
 
           {error && (
             <p className="text-xs font-semibold text-red-600">{error}</p>
+          )}
+
+          {overlapWarning && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-bold">Possible double billing</p>
+              <p className="mt-1">{overlapWarning}</p>
+              <p className="mt-1 text-xs">Nothing has been created or charged yet.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => submit(true, true)}
+                  className="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                >
+                  Create &amp; send anyway
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => submit(false)}
+                  className="rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+                >
+                  Save as draft instead
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverlapWarning(null)}
+                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#6b705c]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
 
           <div className="flex gap-2">

@@ -26,6 +26,10 @@
 // those functions' autopayUrl/getOrCreateEnrollmentToken usage), not
 // just via a separately-shared link.
 import "server-only";
+import { getUnreadMessageCount } from "@/lib/contactHistory";
+import { sendPush } from "@/lib/webPush";
+import { checkJobberOverlap } from "@/lib/doubleBilling";
+import { describeOverlap } from "@/lib/doubleBillingLogic";
 import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getStripeClient } from "@/lib/stripe";
@@ -556,6 +560,35 @@ export async function attemptAutopayCharge(
 
   if (!Number.isFinite(amountCents) || amountCents <= 0) {
     return { charged: false, reason: "Invoice has no valid amount to charge." };
+  }
+
+  // Double-billing guard (lib/doubleBilling.ts): an automatic charge
+  // (scheduled day, or right after a card is saved) waits for a person if
+  // this customer already paid Jobber in the invoice's month. A person
+  // creating the invoice sees the same warning there; pressing "Charge
+  // Card on File" (manual) is their explicit decision.
+  if (trigger === "scheduled" || trigger === "enrollment") {
+    const overlap = await checkJobberOverlap(invoice.jobberClientId, invoice.issueDate);
+
+    if (overlap) {
+      const reason = `Held: ${describeOverlap(invoice.customerName, overlap)} Use "Charge Card on File" on the customer page if it is right, or void the invoice.`;
+
+      // Recorded as a failed attempt so it shows wherever failed autopay
+      // charges show and is not retried every day; the scheduled cron
+      // sends its own "Autopay failed" push with this reason.
+      await recordAutopayAttempt({ invoice, trigger, succeeded: false, error: reason });
+
+      if (trigger === "enrollment") {
+        await sendPush("autopay_failed", {
+          title: `Autopay held: ${invoice.customerName ?? "Customer"}`,
+          body: `Invoice ${invoice.invoiceNumber} may already be paid in Jobber. Not charged.`,
+          url: `/customers/${encodeURIComponent(invoice.jobberClientId)}`,
+          badgeCount: await getUnreadMessageCount().catch(() => 0),
+        });
+      }
+
+      return { charged: false, reason };
+    }
   }
 
   // Never charge twice for one invoice (see getLastSuccessfulAttempt).
