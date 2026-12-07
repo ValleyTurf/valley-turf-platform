@@ -309,6 +309,15 @@ export default async function SchedulePage({
 
               <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Schedule</h1>
             </div>
+
+            {canAssign && (
+              <Link
+                href="/schedule/visit-lengths"
+                className="self-start rounded-xl border border-[#174734] px-4 py-2 text-sm font-bold transition hover:bg-white"
+              >
+                Visit Lengths
+              </Link>
+            )}
           </header>
 
           <div className="mt-5 flex flex-wrap gap-2">

@@ -142,11 +142,14 @@ const DEFAULT_VISIT_DURATION_MINUTES = 60;
 // bounded to roughly one year's worth at any point in time.
 export const RECURRING_WINDOW_DAYS = 365;
 
-function toUtcRange(date: string): { startAt: string; endAt: string } {
+function toUtcRange(
+  date: string,
+  durationMinutes: number = DEFAULT_VISIT_DURATION_MINUTES
+): { startAt: string; endAt: string } {
   const start = new Date(
     `${date}T${DEFAULT_VISIT_START_TIME}:00${BUSINESS_UTC_OFFSET}`
   );
-  const end = new Date(start.getTime() + DEFAULT_VISIT_DURATION_MINUTES * 60000);
+  const end = new Date(start.getTime() + durationMinutes * 60000);
 
   return { startAt: start.toISOString(), endAt: end.toISOString() };
 }
@@ -273,8 +276,12 @@ function buildVisitRow(params: {
   title: string;
   date: string;
   isLast: boolean;
+  // jobber_jobs.visit_duration_minutes (migration 136), learned from real
+  // job timer history on Schedule > Visit Lengths. Default 60.
+  durationMinutes?: number | null;
 }): VisitInsertRow {
-  const { startAt, endAt } = toUtcRange(params.date);
+  const durationMinutes = params.durationMinutes ?? DEFAULT_VISIT_DURATION_MINUTES;
+  const { startAt, endAt } = toUtcRange(params.date, durationMinutes);
 
   return {
     jobber_visit_id: generateNativeId(),
@@ -289,11 +296,36 @@ function buildVisitRow(params: {
     start_at: startAt,
     end_at: endAt,
     completed_at: null,
-    duration_minutes: DEFAULT_VISIT_DURATION_MINUTES,
+    duration_minutes: durationMinutes,
     is_last_scheduled_visit: params.isLast,
     source: "native",
     updated_at: new Date().toISOString(),
   };
+}
+
+// Each job's learned visit length (migration 136), for generating its
+// future visits. Empty until that migration has been run.
+export async function fetchJobVisitDurations(jobIds: string[]): Promise<Map<string, number>> {
+  const durations = new Map<string, number>();
+  if (jobIds.length === 0) return durations;
+
+  for (let i = 0; i < jobIds.length; i += 200) {
+    const { data, error } = await supabaseServer
+      .from("jobber_jobs")
+      .select("jobber_job_id, visit_duration_minutes")
+      .in("jobber_job_id", jobIds.slice(i, i + 200));
+
+    if (error) return durations;
+
+    for (const row of data ?? []) {
+      const minutes = Number(row.visit_duration_minutes);
+      if (row.visit_duration_minutes != null && Number.isFinite(minutes)) {
+        durations.set(row.jobber_job_id as string, minutes);
+      }
+    }
+  }
+
+  return durations;
 }
 
 // Wraps the next_native_job_number() Postgres function (migration 054) —
@@ -596,6 +628,10 @@ export async function generateUpcomingNativeVisits(): Promise<{
   let visitsCreated = 0;
   const errors: string[] = [];
 
+  const durationByJobId = await fetchJobVisitDurations(
+    (jobs ?? []).map((j) => j.jobber_job_id as string)
+  );
+
   for (const job of jobs ?? []) {
     if (!job.recurrence_frequency || !job.recurrence_anchor_date) {
       continue;
@@ -643,6 +679,7 @@ export async function generateUpcomingNativeVisits(): Promise<{
         ),
         date,
         isLast: false,
+        durationMinutes: durationByJobId.get(job.jobber_job_id) ?? null,
       })
     );
 
@@ -920,6 +957,7 @@ export async function editNativeJob(params: {
         jobRow.jobber_client_id
       );
       const baseTitle = jobRow.title ?? title ?? "Service";
+      const jobDuration = (await fetchJobVisitDurations([jobId])).get(jobId) ?? null;
 
       const visitRows = newDates.map((date, index) =>
         buildVisitRow({
@@ -930,6 +968,7 @@ export async function editNativeJob(params: {
           title: resolveMonthlyVisitTitle(date, baseTitle, fullCleaningMonths, lastName),
           date,
           isLast: !isRecurring && index === newDates.length - 1,
+          durationMinutes: jobDuration,
         })
       );
 

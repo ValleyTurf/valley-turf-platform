@@ -314,8 +314,8 @@ this point, so all ten are parked.
 
 ## Top 10, eighth list (December 2026)
 
-Proposed 2026-12-07. Ryan picked 1, 2, 3 and 6; the rest are parked
-(statement of account, learn real visit lengths, quote price check per
+Proposed 2026-12-07. Ryan picked 1, 2, 3, 5 and 6; the rest are parked
+(statement of account, quote price check per
 sq ft, infill and add-on due list, team time off, one-time to recurring
 conversion queue).
 
@@ -338,6 +338,13 @@ conversion queue).
    time they were tapped (`lib/offlineQueue.ts`,
    `app/components/OfflineSync.tsx`, `public/sw.js`). Timeclock clock in/out
    is not covered yet.
+
+5. ~~**Learn real visit lengths.**~~ **Done.** Schedule > Visit Lengths
+   compares each recurring job's scheduled length with real time on site
+   from the job timers (union of crew timer segments, middle of the last 6
+   timed visits, nearest 15 min) and applies it to upcoming visits and to
+   visits generated later (`lib/visitLengthLogic.ts`, `lib/visitLengths.ts`,
+   migration 136).
 
 ## Fresh ideas (CRM + website)
 
