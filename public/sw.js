@@ -26,7 +26,7 @@
 //
 // Bump CACHE_NAME whenever APP_SHELL changes so old caches get cleaned
 // up in the activate handler below.
-const CACHE_NAME = "vtr-shell-v3";
+const CACHE_NAME = "vtr-shell-v4";
 const STATIC_CACHE = "vtr-static-v1";
 const PAGES_CACHE = "vtr-pages-v1";
 const KEEP_CACHES = [CACHE_NAME, STATIC_CACHE, PAGES_CACHE];
@@ -93,11 +93,19 @@ self.addEventListener("fetch", (event) => {
           .then((response) => {
             // Only a real page (not a redirect to sign-in) is worth keeping.
             if (response.ok && !response.redirected && response.type === "basic") {
-              const forExact = response.clone();
-              const forBase = response.clone();
-              caches.open(PAGES_CACHE).then((cache) => {
-                cache.put(url.pathname + url.search, forExact);
-                if (url.search) cache.put(url.pathname, forBase);
+              const copy = response.clone();
+              // Stamped so My Day's own background save
+              // (app/(platform)/my-day/MyDayOfflineNotice.tsx) knows this
+              // copy is fresh and doesn't fetch the page again.
+              copy.blob().then((body) => {
+                const headers = new Headers(copy.headers);
+                headers.set("x-vtr-saved-at", String(Date.now()));
+                caches.open(PAGES_CACHE).then((cache) => {
+                  cache.put(url.pathname + url.search, new Response(body, { status: 200, headers }));
+                  if (url.search) {
+                    cache.put(url.pathname, new Response(body, { status: 200, headers }));
+                  }
+                });
               });
             }
             return response;

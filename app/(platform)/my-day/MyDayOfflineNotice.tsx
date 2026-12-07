@@ -2,7 +2,39 @@
 
 // With no signal, My Day opens from the copy the phone saved the last time
 // it loaded (public/sw.js). This says so, and how old that copy is.
+//
+// It also makes sure that copy exists. The service worker only saves My
+// Day on a full page load, but opening it from the menu is an in-app
+// navigation that never reaches that code, and the very first load after
+// an app update still runs the old service worker. So while there is
+// signal, this saves a fresh copy in the background when the saved one is
+// missing or more than 30 minutes old (Ryan, 2026-12-07: "Open My Day
+// (saved copy)" did nothing in airplane mode).
 import { useEffect, useState } from "react";
+
+const PAGES_CACHE = "vtr-pages-v1";
+const REFRESH_AFTER_MS = 30 * 60 * 1000;
+
+async function saveMyDayCopy(): Promise<void> {
+  if (!("caches" in window) || navigator.onLine === false) return;
+
+  const cache = await caches.open(PAGES_CACHE);
+  const existing = await cache.match("/my-day");
+  const savedAt = existing?.headers.get("x-vtr-saved-at");
+
+  if (savedAt && Date.now() - Number(savedAt) < REFRESH_AFTER_MS) return;
+
+  const response = await fetch("/my-day", { credentials: "same-origin", cache: "no-store" });
+  const type = response.headers.get("content-type") ?? "";
+
+  if (!response.ok || response.redirected || !type.includes("text/html")) return;
+
+  const body = await response.blob();
+  const headers = new Headers(response.headers);
+  headers.set("x-vtr-saved-at", String(Date.now()));
+
+  await cache.put("/my-day", new Response(body, { status: 200, headers }));
+}
 
 function formatLoadedAt(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -19,9 +51,16 @@ export default function MyDayOfflineNotice({ loadedAt }: { loadedAt: string }) {
   useEffect(() => {
     const update = () => setOffline(navigator.onLine === false);
     update();
+    // A moment after the page settles, so it never competes with it.
+    const save = setTimeout(() => {
+      saveMyDayCopy().catch(() => {
+        // No cache support or the save failed; the page still works.
+      });
+    }, 3000);
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
     return () => {
+      clearTimeout(save);
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
     };
