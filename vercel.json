@@ -81,6 +81,10 @@
       "schedule": "45 11 * * *"
     },
     {
+      "path": "/api/ops/send-load-out",
+      "schedule": "20 1 * * *"
+    },
+    {
       "path": "/api/ops/weekly-backup",
       "schedule": "20 10 * * 0"
     }

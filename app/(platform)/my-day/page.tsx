@@ -47,6 +47,11 @@ import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
 // /materials' end_date rollover) — a name just has to keep matching.
 const QUICK_ENTRY_MATERIALS = ["Infill", "OxyTurf"];
 
+function addOneDay(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 type MyDayPageProps = {
   searchParams: Promise<{ date?: string }>;
 };
@@ -874,6 +879,12 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
 
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">My Day</h1>
         <MyDayOfflineNotice loadedAt={new Date().toISOString()} />
+        <Link
+          href={`/my-day/load-out?date=${encodeURIComponent(addOneDay(dateStr))}`}
+          className="mt-2 inline-block text-xs font-bold text-[#9c7a20] underline"
+        >
+          Load-out list for the next day
+        </Link>
         {isCrewOnly && (
           <p className="text-xs font-semibold text-[#9c7a20]">
             Showing your assigned stops

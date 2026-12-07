@@ -346,6 +346,34 @@ conversion queue).
    visits generated later (`lib/visitLengthLogic.ts`, `lib/visitLengths.ts`,
    migration 136).
 
+## Top 10, ninth list (December 2026)
+
+Proposed 2026-12-07. Ryan picked 1, 2, 3, 8 and 10. Thinking about 6
+(arrival windows in reminders); 5 ("running late" text) is not a no, but
+he doesn't want the clutter yet. Not interested: past-due flag on visits,
+bank feed alerts for new or changed charges, low cash alert.
+
+1. ~~**Invoice automatically when a visit is completed.**~~ **Done.** Off
+   until turned on in Settings > Autopay (migration 137). Uses the visit's
+   price override or the job's priced line items plus one-time charges,
+   then sends or charges autopay like Create & Send. Visits it can't do
+   stay on Ready to Invoice; the daily email lists both
+   (`lib/autoInvoice.ts`, `lib/visitInvoiceLines.ts`).
+2. ~~**Timeclock works without signal.**~~ **Done.** Same phone queue as My
+   Day; the Timeclock page is kept on the phone too.
+3. ~~**"Last time" on My Day cards.**~~ **Done.** The last visit date and the
+   latest notes and photos for that customer.
+8. ~~**Website lead source captured automatically.**~~ **Done.** Ad click ids,
+   campaign tags, referring site and landing page in a 90-day cookie, saved
+   on the lead with the channel it points to (migration 138); used by
+   Marketing Return and new customers when "how did you hear" is blank
+   (`lib/leadAttributionLogic.ts`, `lib/attributionCookie.ts`).
+10. ~~**Daily load-out list.**~~ **Done.** My Day > Load-out list (any day)
+    and an email at 6:20pm for tomorrow: infill and OxyTurf per stop from the
+    customer's history (same service first) or turf size, totals with 10%
+    extra rounded up, and usual equipment (`lib/loadOut.ts`,
+    `/api/ops/send-load-out`).
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying

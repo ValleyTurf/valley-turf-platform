@@ -141,6 +141,8 @@ const CRON_PATHS = [
   "/api/ops/log-mileage",
   // Fills in Stripe fees that were missing when a payment was saved.
   "/api/ops/repair-stripe-fees",
+  // Evening load-out email for tomorrow's stops (lib/loadOutEmail.ts).
+  "/api/ops/send-load-out",
   "/api/ops/weekly-backup",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",
