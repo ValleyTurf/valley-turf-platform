@@ -26,6 +26,7 @@ import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import CompleteVisitButton from "./CompleteVisitButton";
 import MyDayOfflineNotice from "./MyDayOfflineNotice";
 import VisitTimer from "./VisitTimer";
+import { visitNotePhotoUrl } from "@/lib/visitNotes";
 import VisitNoteForm from "./VisitNoteForm";
 import OnWayButton from "./OnWayButton";
 import CallButton from "./CallButton";
@@ -418,6 +419,69 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   const contactMap = new Map<string, CustomerContact>(
     ((contactsData ?? []) as CustomerContact[]).map((c) => [c.jobber_client_id, c])
   );
+
+  // "Last time" on each card (Ryan, 2026-12-07): the customer's most recent
+  // earlier visit, and the notes/photos from the latest visit that had any,
+  // so the crew sees what was going on before they arrive.
+  const [{ data: priorVisitsData }, { data: priorNotesData }] = await Promise.all([
+    clientIds.length > 0
+      ? supabaseServer
+          .from("jobber_visits")
+          .select("jobber_visit_id, jobber_client_id, start_at")
+          .in("jobber_client_id", clientIds)
+          .not("completed_at", "is", null)
+          .lt("start_at", queryStart)
+          .order("start_at", { ascending: false })
+          .limit(Math.min(1000, clientIds.length * 15))
+      : Promise.resolve({ data: [] as { jobber_visit_id: string; jobber_client_id: string; start_at: string }[] }),
+    clientIds.length > 0
+      ? supabaseServer
+          .from("visit_notes")
+          .select("jobber_visit_id, jobber_client_id, note, photo_paths, created_at")
+          .in("jobber_client_id", clientIds)
+          .lt("created_at", queryStart)
+          .order("created_at", { ascending: false })
+          .limit(Math.min(1000, clientIds.length * 20))
+      : Promise.resolve({
+          data: [] as {
+            jobber_visit_id: string;
+            jobber_client_id: string;
+            note: string | null;
+            photo_paths: string[] | null;
+            created_at: string;
+          }[],
+        }),
+  ]);
+
+  const visitDateById = new Map<string, string>();
+  const lastVisitDateByClient = new Map<string, string>();
+  for (const row of priorVisitsData ?? []) {
+    visitDateById.set(row.jobber_visit_id as string, row.start_at as string);
+    if (!lastVisitDateByClient.has(row.jobber_client_id as string)) {
+      lastVisitDateByClient.set(row.jobber_client_id as string, row.start_at as string);
+    }
+  }
+
+  type LastNotes = { date: string; notes: string[]; photoUrls: string[] };
+  const lastNotesByClient = new Map<string, LastNotes>();
+  const lastNotesVisitByClient = new Map<string, string>();
+  for (const row of priorNotesData ?? []) {
+    const clientId = row.jobber_client_id as string;
+    const visitId = row.jobber_visit_id as string;
+    const chosenVisit = lastNotesVisitByClient.get(clientId);
+
+    if (chosenVisit && chosenVisit !== visitId) continue;
+    if (!chosenVisit) lastNotesVisitByClient.set(clientId, visitId);
+
+    const entry = lastNotesByClient.get(clientId) ?? {
+      date: visitDateById.get(visitId) ?? (row.created_at as string),
+      notes: [],
+      photoUrls: [],
+    };
+    if (row.note && (row.note as string).trim()) entry.notes.push((row.note as string).trim());
+    for (const path of ((row.photo_paths as string[] | null) ?? [])) entry.photoUrls.push(visitNotePhotoUrl(path));
+    lastNotesByClient.set(clientId, entry);
+  }
 
   const visitCostMap = new Map<string, number>();
   for (const row of (visitCostData ?? []) as VisitCostRow[]) {
@@ -1038,6 +1102,59 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                       <p className="text-sm">{contact.service_instructions}</p>
                     </div>
                   )}
+
+                  {visit.jobber_client_id &&
+                    (lastVisitDateByClient.has(visit.jobber_client_id) ||
+                      lastNotesByClient.has(visit.jobber_client_id)) &&
+                    (() => {
+                      const lastDate = lastVisitDateByClient.get(visit.jobber_client_id);
+                      const lastNotes = lastNotesByClient.get(visit.jobber_client_id);
+                      const shortDate = (iso: string) =>
+                        new Intl.DateTimeFormat("en-US", {
+                          timeZone: "America/Phoenix",
+                          month: "short",
+                          day: "numeric",
+                        }).format(new Date(iso));
+
+                      return (
+                        <div className="mt-3 rounded-lg bg-[#eef4ee] px-3 py-2">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#174734]">
+                            Last time{lastDate ? ` · ${shortDate(lastDate)}` : ""}
+                          </p>
+                          {lastNotes ? (
+                            <>
+                              {lastDate && shortDate(lastNotes.date) !== shortDate(lastDate) && (
+                                <p className="text-[11px] text-[#6b705c]">
+                                  No notes that visit. Latest notes are from {shortDate(lastNotes.date)}:
+                                </p>
+                              )}
+                              {lastNotes.notes.map((note, index) => (
+                                <p key={index} className="mt-0.5 whitespace-pre-wrap text-sm">
+                                  {note}
+                                </p>
+                              ))}
+                              {lastNotes.photoUrls.length > 0 && (
+                                <div className="mt-1.5 flex gap-1.5 overflow-x-auto">
+                                  {lastNotes.photoUrls.slice(0, 6).map((url) => (
+                                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={url}
+                                        alt="Photo from an earlier visit"
+                                        loading="lazy"
+                                        className="h-16 w-16 rounded-md object-cover"
+                                      />
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-sm text-[#6b705c]">No notes or photos from earlier visits.</p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                   {navLinks && (
                     <div className="mt-4 grid grid-cols-3 gap-2">
