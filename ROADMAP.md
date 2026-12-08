@@ -374,6 +374,21 @@ bank feed alerts for new or changed charges, low cash alert.
     extra rounded up, and usual equipment (`lib/loadOut.ts`,
     `/api/ops/send-load-out`).
 
+## Top 10, tenth list (December 2026)
+
+Proposed 2026-12-08. Ryan: interested in 5 and 9 for later (bring them
+back the next time he asks for a list); not interested in the rest (add-on
+charges from My Day, "couldn't service" button, default crew per recurring
+job, schedule by crew member, turf condition rating, mileage in the tax
+package, end-of-day wrap-up, text a photo from My Day).
+
+5. **Voice notes on My Day.** Interested, later. A microphone button on the
+   note box so the crew can talk instead of type; the phone turns it into
+   text.
+9. **Access info link for new customers.** Interested, later. Before the
+   first visit, text a link to a short form for gate code, pets, where the
+   turf is and crew notes; it fills in the Property Profile.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
