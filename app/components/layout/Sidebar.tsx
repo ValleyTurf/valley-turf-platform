@@ -51,6 +51,7 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
       { name: "Quotes", href: "/quotes", icon: "📝" },
       { name: "Jobs", href: "/jobs", icon: "🧰" },
       { name: "Recurring Services", href: "/recurring-services", icon: "🔁" },
+      { name: "Log Job Costs", href: "/job-costs", icon: "🧾" },
     ],
   },
   {
@@ -71,7 +72,6 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     items: [
       { name: "Revenue", href: "/revenue", icon: "💰" },
       { name: "Reports", href: "/reports", icon: "📊" },
-      { name: "Log Job Costs", href: "/job-costs", icon: "🧾" },
       { name: "Expenses", href: "/expenses", icon: "💸" },
       { name: "Reconciliation", href: "/reconciliation", icon: "🏦" },
     ],
