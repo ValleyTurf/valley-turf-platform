@@ -27,6 +27,7 @@ import CompleteVisitButton from "./CompleteVisitButton";
 import MyDayOfflineNotice from "./MyDayOfflineNotice";
 import VisitTimer from "./VisitTimer";
 import { visitNotePhotoUrl } from "@/lib/visitNotes";
+import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";
 import VisitNoteForm from "./VisitNoteForm";
 import OnWayButton from "./OnWayButton";
 import CallButton from "./CallButton";
@@ -71,6 +72,7 @@ type VisitRow = {
   confirmed_at: string | null;
   jobber_invoice_id: string | null;
   invoice_dismissed_at: string | null;
+  price_override: number | string | null;
 };
 
 type CustomerContact = {
@@ -292,7 +294,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
     supabaseServer
       .from("jobber_visits")
       .select(
-        "jobber_visit_id, jobber_client_id, jobber_job_id, customer_name, job_number, title, visit_status, start_at, end_at, completed_at, on_way_sent_at, confirmed_at, jobber_invoice_id, invoice_dismissed_at"
+        "jobber_visit_id, jobber_client_id, jobber_job_id, customer_name, job_number, title, visit_status, start_at, end_at, completed_at, on_way_sent_at, confirmed_at, jobber_invoice_id, invoice_dismissed_at, price_override"
       )
       // Exclude visits whose job was canceled/archived directly in
       // Jobber's own UI — see 051_add_job_status_to_visits.sql for why
@@ -487,6 +489,12 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
     for (const path of ((row.photo_paths as string[] | null) ?? [])) entry.photoUrls.push(visitNotePhotoUrl(path));
     lastNotesByClient.set(clientId, entry);
   }
+
+  // One-time charges on these visits (lib/visitCharges.ts), so the Ready to
+  // Invoice card fills in the same lines as the Create Invoice page and
+  // automatic invoicing: the visit's own price if set, else the job's,
+  // plus its one-time charges.
+  const oneTimeChargesByVisit = await fetchVisitOneTimeChargesForVisits(visitIds);
 
   const visitCostMap = new Map<string, number>();
   for (const row of (visitCostData ?? []) as VisitCostRow[]) {
@@ -1289,11 +1297,26 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                           completed_at: visit.completed_at,
                         }}
                         directCost={visitCostMap.get(visit.jobber_visit_id) ?? 0}
-                        suggestedLineItems={
-                          visit.jobber_job_id
-                            ? jobInvoiceLineItemsMap.get(visit.jobber_job_id) ?? []
-                            : []
-                        }
+                        suggestedLineItems={[
+                          ...(visit.price_override != null && Number.isFinite(Number(visit.price_override))
+                            ? [
+                                {
+                                  description: visitServiceLabel(visit.title) || "Service",
+                                  quantity: 1,
+                                  unitPrice: Number(visit.price_override),
+                                  details: null,
+                                },
+                              ]
+                            : visit.jobber_job_id
+                              ? jobInvoiceLineItemsMap.get(visit.jobber_job_id) ?? []
+                              : []),
+                          ...(oneTimeChargesByVisit.get(visit.jobber_visit_id) ?? []).map((charge) => ({
+                            description: charge.name,
+                            quantity: 1,
+                            unitPrice: charge.unitPrice,
+                            details: null,
+                          })),
+                        ]}
                       />
                     </div>
                   )}
