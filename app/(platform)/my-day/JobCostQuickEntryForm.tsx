@@ -132,6 +132,8 @@ export default function JobCostQuickEntryForm({
         </div>
       )}
 
+      <input type="hidden" name="quick_equipment_ids" value={equipment.map((item) => item.id).join(",")} />
+
       {equipment.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {equipment.map((item) => (

@@ -357,25 +357,49 @@ export async function saveVisitJobCostQuickEntry(
   const [materialsResult, equipmentResult] = await Promise.all([
     supabaseServer
       .from("materials")
-      .select("id, name, unit_cost")
+      .select("id, name, unit_cost, end_date")
       .in(
         "name",
         materialFields.map((field) => field.materialName)
       ),
-    supabaseServer.from("equipment").select("id, name"),
+    supabaseServer.from("equipment").select("id, name, retired_date"),
   ]);
 
   // Same loose name match the My Day page uses to decide which equipment
   // shows as a checkbox (lib/quickEntryEquipment.ts).
-  const quickEquipment = matchQuickEntryEquipment(
-    (equipmentResult.data ?? []) as { id: string; name: string }[]
-  );
+  // The checkboxes the card actually showed (JobCostQuickEntryForm sends
+  // their ids), so the save always lines up with what the crew saw. Ryan,
+  // 2026-12-08: Power Broom ticked on My Day never showed on Log Job
+  // Costs -- this used to re-match equipment by name here WITHOUT the
+  // page's "not retired" filter, so it could pick an old, retired Power
+  // Broom row whose checkbox wasn't on the card, read it as unticked, and
+  // save nothing. Falls back to that match (now limited to equipment that
+  // isn't retired) for anything sent without the list.
+  const allEquipment = (equipmentResult.data ?? []) as { id: string; name: string; retired_date: string | null }[];
+  const shownIds = String(formData.get("quick_equipment_ids") ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const today = new Date().toISOString().slice(0, 10);
+  const quickEquipment =
+    shownIds.length > 0
+      ? allEquipment.filter((item) => shownIds.includes(item.id))
+      : matchQuickEntryEquipment(
+          allEquipment.filter((item) => !item.retired_date || item.retired_date > today)
+        );
 
   const materialByName = new Map<
     string,
     { id: string; unit_cost: number }
   >();
+  // Only the current row for each material (a price change starts a new
+  // row and ends the old one) -- the same rows My Day and Log Job Costs
+  // show. Taking whichever came back last could save the amount against an
+  // old row those pages no longer list.
+  const todayIso = new Date().toISOString().slice(0, 10);
   for (const row of materialsResult.data ?? []) {
+    const endDate = row.end_date as string | null;
+    if (endDate && endDate <= todayIso) continue;
     materialByName.set(row.name as string, {
       id: row.id as string,
       unit_cost: Number(row.unit_cost ?? 0),
