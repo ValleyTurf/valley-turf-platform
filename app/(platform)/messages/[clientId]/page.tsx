@@ -441,6 +441,7 @@ export default async function CustomerMessageThreadPage({
             onSubmitSms={replyToCustomerBySmsWithId}
             savedReplies={savedReplies}
             firstName={customer?.full_name?.trim().split(/\s+/)[0] ?? null}
+            defaultChannel={!customer?.phone && customer?.email ? "email" : "sms"}
           />
           <p className="mt-2 text-xs text-[#9c9887]">
             Sends a real email or text to the customer and logs here.

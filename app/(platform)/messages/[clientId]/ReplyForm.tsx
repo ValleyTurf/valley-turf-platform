@@ -27,6 +27,7 @@ export function ReplyForm({
   onSubmitSms,
   savedReplies = [],
   firstName = null,
+  defaultChannel = "sms",
 }: {
   // Both already bound to jobberClientId via .bind() in page.tsx -- this
   // component only ever supplies the FormData argument.
@@ -34,11 +35,14 @@ export function ReplyForm({
   onSubmitSms: (formData: FormData) => Promise<{ error: string | null }>;
   savedReplies?: SavedReply[];
   firstName?: string | null;
+  // Text by default (Ryan, 2026-12-10); email when the customer has no
+  // phone number on file.
+  defaultChannel?: ReplyChannel;
 }) {
   const router = useRouter();
   const [body, setBody] = useState("");
   const [managing, setManaging] = useState(false);
-  const [channel, setChannel] = useState<ReplyChannel>("email");
+  const [channel, setChannel] = useState<ReplyChannel>(defaultChannel);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<ReplyChannel | null>(null);
   const [isPending, startTransition] = useTransition();
