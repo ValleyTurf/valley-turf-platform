@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AUTOPAY_SCHEDULE, autopayChargeDate, isAutopayChargeDue, hasPrepayDay, prepayPeriod, daysBetween, addDays, formatPrepayPeriod, describeAutopaySchedule, type AutopaySchedule } from "./autopayTiming";
+import { formatPrepayMonth, DEFAULT_AUTOPAY_SCHEDULE, autopayChargeDate, isAutopayChargeDue, hasPrepayDay, prepayPeriod, daysBetween, addDays, formatPrepayPeriod, describeAutopaySchedule, type AutopaySchedule } from "./autopayTiming";
 
 describe("autopayTiming", () => {
   // Each check reads as one test. The expected value is compared with
@@ -34,4 +34,11 @@ describe("autopayTiming", () => {
   t("addDays", addDays("2026-12-31", 1), "2027-01-01");
   t("hasPrepayDay", [hasPrepayDay(dom(1)), hasPrepayDay(dom(null)), hasPrepayDay(dom(31)), hasPrepayDay(after(3))], [true, false, false, false]);
   t("describe", describeAutopaySchedule(dom(1)), "on the 1st of each month, for the month ahead");
+});
+
+describe("formatPrepayMonth", () => {
+  it("names the month when paying on the 1st, and the range otherwise", () => {
+    expect(formatPrepayMonth({ start: "2027-01-01", endExclusive: "2027-02-01" })).toBe("January 2027");
+    expect(formatPrepayMonth({ start: "2026-12-15", endExclusive: "2027-01-15" })).toBe("Dec 15 - Jan 14");
+  });
 });

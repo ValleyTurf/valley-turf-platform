@@ -141,6 +141,20 @@ export function formatPrepayPeriod(period: PrepayPeriod): string {
   return `${formatChargeDate(period.start)} - ${formatChargeDate(addDays(period.endExclusive, -1))}`;
 }
 
+// What a pay-ahead payment covers, in words for the customer: "January
+// 2027" when it pays on the 1st (the period is exactly that month), or
+// "Dec 15 - Jan 14" for any other day. Never individual visit dates,
+// which can still move after the charge.
+export function formatPrepayMonth(period: PrepayPeriod): string {
+  if (period.start.endsWith("-01")) {
+    const [year, month] = period.start.split("-").map(Number);
+    return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      new Date(Date.UTC(year, month - 1, 1))
+    );
+  }
+  return formatPrepayPeriod(period);
+}
+
 // Staff-facing description of a schedule ("on the 1st of each month").
 export function describeAutopaySchedule(schedule: AutopaySchedule): string {
   if (schedule.timing === "day_of_month" && schedule.dayOfMonth) {

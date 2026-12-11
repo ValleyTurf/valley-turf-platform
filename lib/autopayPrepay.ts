@@ -54,6 +54,7 @@ import {
   addDays,
   daysBetween,
   formatChargeDate,
+  formatPrepayMonth,
   formatPrepayPeriod,
   hasPrepayDay,
   prepayPeriod,
@@ -270,24 +271,50 @@ export async function planMonthAhead(
       visits.map((visit) => visit.jobber_visit_id)
     );
 
+    // A flat monthly price per recurring job (Ryan, 2026-12-11: Karen
+    // Contreras's $75 and Melissa Domblisky's $70 biweekly jobs are $75
+    // and $70 a month, not per visit). The job's price is charged once
+    // for the period however many of its visits fall in it, on a line
+    // with no visit dates (they can still move after the charge). A
+    // visit's own price, when set, replaces the job's price for that
+    // period. One-time add-ons on any visit are their own lines. Every
+    // visit in the period is still attached to the invoice, so none of
+    // them is billed again.
+    const monthLabel = formatPrepayMonth(period);
+    const billedJobs = new Set<string>();
+
     for (const visit of visits) {
       const date = toPhoenixDateString(visit.start_at) ?? period.start;
-      const dateLabel = formatChargeDate(date);
+      const jobId = visit.jobber_job_id as string;
 
-      // Identical to what Create Invoices suggests for this visit: a
-      // per-visit price override wins, otherwise the job's own line
-      // items, plus any one-time add-ons already on the visit.
-      const base: PlanLine[] =
-        visit.price_override != null
+      let base: PlanLine[] = [];
+
+      if (!billedJobs.has(jobId)) {
+        const jobVisits = visits.filter((v) => v.jobber_job_id === jobId);
+        const override = jobVisits.find((v) => v.price_override != null);
+
+        const priceLines: PlanLine[] = override
           ? [
               {
-                description: visitServiceLabel(visit.title) || "Service",
+                description: visitServiceLabel(override.title) || "Service",
                 quantity: 1,
-                unitPrice: toNumber(visit.price_override),
+                unitPrice: toNumber(override.price_override),
                 details: null,
               },
             ]
-          : jobLines.get(visit.jobber_job_id as string) ?? [];
+          : jobLines.get(jobId) ?? [];
+
+        if (!priceLines.some((line) => line.unitPrice > 0)) {
+          plan.problems.push(
+            `${visitServiceLabel(visit.title) || "The recurring service"} has no price on file (set the job's price or a visit price).`
+          );
+          billedJobs.add(jobId);
+          continue;
+        }
+
+        base = priceLines.map((line) => ({ ...line, description: `${line.description} - ${monthLabel}` }));
+        billedJobs.add(jobId);
+      }
 
       const addOns: PlanLine[] = (oneTimeCharges.get(visit.jobber_visit_id) ?? []).map(
         (charge) => ({
@@ -298,25 +325,7 @@ export async function planMonthAhead(
         })
       );
 
-      const basePriced = base.some((line) => line.unitPrice > 0);
-
-      if (!basePriced) {
-        plan.problems.push(
-          `The ${dateLabel} visit has no price on file (set the job's price or a visit price).`
-        );
-        continue;
-      }
-
-      plan.visits.push({
-        visitId: visit.jobber_visit_id,
-        date,
-        // The visit date goes on every line so the customer can see
-        // exactly which visits this month's payment covers.
-        lines: [...base, ...addOns].map((line) => ({
-          ...line,
-          description: `${line.description} (${dateLabel} visit)`,
-        })),
-      });
+      plan.visits.push({ visitId: visit.jobber_visit_id, date, lines: [...base, ...addOns] });
     }
 
     plan.total = plan.visits.reduce(
@@ -386,7 +395,7 @@ export type PrepayResult = {
 // visits. Does not charge.
 async function createPrepayInvoice(plan: PrepayPlan): Promise<Invoice | { error: string }> {
   const { serviceAddress, email, phone } = await buildServiceAddress(plan.clientId);
-  const subject = `Service for ${formatPrepayPeriod(plan.period)} (paid ahead)`;
+  const subject = `Service for ${formatPrepayMonth(plan.period)} (paid ahead)`;
 
   const lineItems = plan.visits.flatMap((visit) =>
     visit.lines.map((line) => ({
