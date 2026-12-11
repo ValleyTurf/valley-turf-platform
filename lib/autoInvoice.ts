@@ -15,6 +15,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog, type AuditActor } from "@/lib/auditLog";
 import { createInvoice } from "@/app/(platform)/invoices/actions";
 import { serviceLabelFromTitle, suggestedLineItemsForVisit } from "@/lib/visitInvoiceLines";
+import { getPaymentMethodByClientId } from "@/lib/autopay";
+import { hasPrepayDay } from "@/lib/autopayTiming";
 
 export async function autoInvoiceEnabled(): Promise<boolean> {
   const { data, error } = await supabaseServer
@@ -63,6 +65,34 @@ export async function autoInvoiceVisit(visitId: string, actor: AuditActor): Prom
   if (customer?.native_invoicing_enabled !== true) return { status: "not_native" };
 
   const name = (visit.customer_name as string | null) ?? "Customer";
+
+  // Pay-ahead customers (autopay on a day of the month) pay for their
+  // recurring visits on that day, for the month starting then
+  // (lib/autopayPrepay.ts). A recurring visit that wasn't on a month-ahead
+  // invoice -- e.g. December for someone who signed up mid-December and
+  // already paid that month another way -- is not billed here; it stays
+  // on Ready to Invoice for a person to decide. Extras (one-off jobs) are
+  // still invoiced and charged right away, same as before.
+  if (visit.jobber_job_id) {
+    const paymentMethod = await getPaymentMethodByClientId(visit.jobber_client_id as string);
+
+    if (paymentMethod?.autopayEnabled && hasPrepayDay(paymentMethod.schedule)) {
+      const { data: job } = await supabaseServer
+        .from("jobber_jobs")
+        .select("recurrence_frequency")
+        .eq("jobber_job_id", visit.jobber_job_id as string)
+        .maybeSingle();
+
+      if (job?.recurrence_frequency) {
+        const reason = `Pays ahead on the ${paymentMethod.schedule.dayOfMonth}${
+          [1, 21].includes(paymentMethod.schedule.dayOfMonth) ? "st" : [2, 22].includes(paymentMethod.schedule.dayOfMonth) ? "nd" : [3, 23].includes(paymentMethod.schedule.dayOfMonth) ? "rd" : "th"
+        }; recurring visits are billed on that day, not when completed.`;
+        await log(actor, visitId, `Not invoiced automatically: ${name}. ${reason}`, { outcome: "skipped", reason });
+        return { status: "skipped", reason };
+      }
+    }
+  }
+
   const lineItems = await suggestedLineItemsForVisit({
     jobber_visit_id: visit.jobber_visit_id as string,
     jobber_job_id: (visit.jobber_job_id as string | null) ?? null,
