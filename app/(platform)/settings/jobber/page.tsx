@@ -70,7 +70,22 @@ const SYNC_CONFIG: Record<
     endpoint:
       "/api/jobber/sync-payments",
   },
+  payouts: {
+    label: "Payouts",
+    endpoint: "/api/jobber/sync-payouts",
+  },
+  "payment-fees": {
+    label: "Payment Fees",
+    endpoint: "/api/jobber/sync-payment-fees",
+  },
 };
+
+// Only the syncs that still run are shown (Ryan, 2026-12-11: the rest had
+// not run in months). The retired ones -- customers, jobs, visits, job
+// history, job notes, visit labor, turf size, customer coordinates, and
+// the one-time migration audit -- were deleted along with their routes;
+// their old run history stays in the database.
+const ACTIVE_SYNC_TYPES = new Set(Object.keys(SYNC_CONFIG));
 
 function formatDate(
   value: string | null
@@ -211,10 +226,11 @@ export default async function JobberSyncPage() {
       .maybeSingle(),
   ]);
 
-  const syncStatuses =
+  const syncStatuses = (
     (syncStatusResult.data as
       | SyncStatus[]
-      | null) ?? [];
+      | null) ?? []
+  ).filter((sync) => ACTIVE_SYNC_TYPES.has(sync.sync_type));
 
   const syncRuns =
     (syncRunsResult.data as
