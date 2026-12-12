@@ -89,6 +89,62 @@ async function awaitingScheduledCharge(
   }
 }
 
+// Bank (ACH) payments the customer already made that haven't cleared yet
+// (Ryan, 2026-12-12: Sarah Tuckett and others who pay by ACH shouldn't get
+// "your invoice is due" while their bank is still moving the money). Two
+// kinds, besides an autopay bank debit (covered by
+// findInvoicesAwaitingScheduledCharge):
+//   - a bank payment made from the Pay Now page: a `payments` row still
+//     "processing" until Stripe confirms it, days later;
+//   - a bank payment made through Jobber: a Jobber payment whose status is
+//     still pending/processing.
+// If the bank payment fails, those rows stop being pending and the normal
+// reminders resume. Unknown is treated as "not clearing", same as above.
+async function paymentsStillClearing(
+  invoices: { jobber_invoice_id: string }[]
+): Promise<Set<string>> {
+  const clearing = new Set<string>();
+  if (invoices.length === 0) return clearing;
+
+  try {
+    const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
+    const nativeIds = invoices
+      .map((invoice) => invoice.jobber_invoice_id)
+      .filter((id) => id.startsWith(NATIVE_PREFIX))
+      .map((id) => id.slice(NATIVE_PREFIX.length));
+
+    for (let i = 0; i < nativeIds.length; i += 150) {
+      const { data } = await supabaseServer
+        .from("payments")
+        .select("invoice_id")
+        .in("invoice_id", nativeIds.slice(i, i + 150))
+        .eq("status", "processing")
+        .gte("created_at", since);
+
+      for (const row of data ?? []) clearing.add(`${NATIVE_PREFIX}${row.invoice_id as string}`);
+    }
+
+    const allIds = invoices.map((invoice) => invoice.jobber_invoice_id);
+
+    for (let i = 0; i < allIds.length; i += 150) {
+      const { data: jobberRows } = await supabaseServer
+        .from("jobber_payments")
+        .select("jobber_invoice_id, transaction_status")
+        .in("jobber_invoice_id", allIds.slice(i, i + 150));
+
+      for (const row of jobberRows ?? []) {
+        if (/pend|process|initiat/i.test((row.transaction_status as string | null) ?? "")) {
+          clearing.add(row.jobber_invoice_id as string);
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Couldn't check bank payments still clearing:", error);
+  }
+
+  return clearing;
+}
+
 // Matches Supabase/PostgREST's default response max-rows cap (confirmed
 // 2026-09-20 against this same jobber_invoices table via a one-off
 // diagnostic -- see lib/dailyDigest.ts's countUnpaidInvoices for the full
@@ -225,6 +281,7 @@ async function processReminderBatch(
   );
 
   const awaitingCharge = await awaitingScheduledCharge(pending.map((p) => p.invoice));
+  for (const id of await paymentsStillClearing(pending.map((p) => p.invoice))) awaitingCharge.add(id);
 
   const unsnoozed = pending.filter(
     (p) =>
@@ -422,6 +479,7 @@ async function resendOverdueInvoices(
     );
 
     const awaitingCharge = await awaitingScheduledCharge(sendable);
+    for (const id of await paymentsStillClearing(sendable)) awaitingCharge.add(id);
     const candidates = sendable.filter(
       (invoice) => !awaitingCharge.has(invoice.jobber_invoice_id)
     );

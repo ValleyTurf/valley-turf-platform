@@ -249,7 +249,9 @@ export async function chargeOpenInvoicesAfterEnrollment(
 // lib/invoiceReminders.ts skips them. As soon as an attempt exists
 // (success or failure) the invoice stops being excused: a success marks
 // it paid, a failure hands it back to the normal reminders.
-const IN_FLIGHT_DAYS = 7;
+// 10 calendar days: a bank debit takes 3-5 business days, more over a
+// holiday weekend.
+const IN_FLIGHT_DAYS = 10;
 
 export async function findInvoicesAwaitingScheduledCharge(
   invoices: { invoiceId: string; jobberClientId: string | null }[]
