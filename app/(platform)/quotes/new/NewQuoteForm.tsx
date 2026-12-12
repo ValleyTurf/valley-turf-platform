@@ -273,13 +273,38 @@ export default function NewQuoteForm({
         <p className="text-sm font-semibold text-red-600">{state.error}</p>
       )}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-xl bg-[#174734] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
-      >
-        {isPending ? "Creating…" : "Create Quote"}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          name="intent"
+          value="send"
+          disabled={isPending}
+          className="rounded-xl bg-[#174734] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
+        >
+          {isPending ? "Working…" : "Create & Send"}
+        </button>
+        <label className="flex items-center gap-1.5 text-sm text-[#6b705c]">
+          by
+          <select
+            name="send_channel"
+            defaultValue="text"
+            className="rounded-lg border border-[#d9d4c6] bg-white px-2 py-2 text-sm text-[#174734]"
+          >
+            <option value="text">Text</option>
+            <option value="email">Email</option>
+            <option value="both">Text and email</option>
+          </select>
+        </label>
+        <button
+          type="submit"
+          name="intent"
+          value="draft"
+          disabled={isPending}
+          className="rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold text-[#174734] transition hover:bg-[#f7f6f1] disabled:opacity-60"
+        >
+          Save as Draft
+        </button>
+      </div>
     </form>
   );
 }

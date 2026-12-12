@@ -4,6 +4,7 @@
 // app/api/invoices/send-overdue-reminders/route.ts).
 import { NextResponse } from "next/server";
 import { sendDailyDigest } from "@/lib/dailyDigest";
+import { pushUnsentQuotesReminder } from "@/lib/draftQuotes";
 import {
   checkNotAlreadyRunning,
   completeSyncRun,
@@ -36,6 +37,9 @@ export async function GET() {
     syncRunId = await startSyncRun(SYNC_TYPE);
 
     const result = await sendDailyDigest();
+
+    // Also the morning nudge for quotes left in draft (lib/draftQuotes.ts).
+    await pushUnsentQuotesReminder();
 
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: 1,

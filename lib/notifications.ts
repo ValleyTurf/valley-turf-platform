@@ -327,6 +327,8 @@ export type DailyDigestData = {
   // out, and what was left on Ready to Invoice and why.
   autoInvoiced: DailyDigestSection;
   autoInvoiceSkipped: DailyDigestSection;
+  // Quotes created but never sent (lib/draftQuotes.ts).
+  unsentQuotes: DailyDigestSection;
 };
 
 function digestSectionHtml(title: string, section: DailyDigestSection, emptyLabel: string): string {
@@ -407,6 +409,11 @@ export async function sendDailyDigestEmail(
         "Truck maintenance overdue or coming due (Truck page)",
         data.truckService,
         "Nothing due."
+      )}
+      ${digestSectionHtml(
+        "Quotes still in draft -- never sent (Quotes page)",
+        data.unsentQuotes,
+        "Every quote has been sent."
       )}
       ${digestSectionHtml(
         "Invoiced automatically when visits were completed (last 24h)",

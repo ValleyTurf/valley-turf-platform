@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatCurrency, formatDateOnly } from "@/lib/format";
@@ -54,7 +55,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
     query = query.ilike("recipient_name", `%${escapeSearchValue(search)}%`);
   }
 
-  const { data, error } = await query;
+  const [{ data, error }, unsentDrafts] = await Promise.all([query, listUnsentDraftQuotes()]);
   const allQuotes = (data ?? []) as QuoteRow[];
 
   const quotes = allQuotes.filter((quote) => {
@@ -92,6 +93,17 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
               Valley Turf Revival OS
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Quotes</h1>
+            {unsentDrafts.length > 0 && (
+              <Link
+                href="/quotes?status=draft"
+                className="mt-3 inline-block rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"
+              >
+                {unsentDrafts.length} quote{unsentDrafts.length === 1 ? " is" : "s are"} still in draft and
+                {unsentDrafts.length === 1 ? " hasn't" : " haven't"} been sent:{" "}
+                {unsentDrafts.slice(0, 3).map((d) => d.recipientName).join(", ")}
+                {unsentDrafts.length > 3 ? ` and ${unsentDrafts.length - 3} more` : ""} &rarr;
+              </Link>
+            )}
             <p className="mt-2 max-w-2xl text-[#6b705c]">
               Flat-price or good/better/best quotes for customers and
               leads, each with a shareable link they can accept or

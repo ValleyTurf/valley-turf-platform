@@ -249,6 +249,30 @@ export async function createQuote(
   });
 
   revalidatePath("/quotes");
+
+  // "Create & Send" (Ryan, 2026-12-12: quotes kept sitting in draft
+  // because sending was a second step on another page). Sends right away
+  // the chosen way; if it can't, the quote is still saved as a draft and
+  // the quote page says why.
+  if (formData.get("intent") === "send") {
+    const requested = String(formData.get("send_channel") ?? "text");
+    const channel: QuoteSendChannel =
+      requested === "email" || requested === "both" ? requested : "text";
+
+    let sendError: string | null = null;
+    try {
+      await sendQuote(data.id as string, channel);
+    } catch (caught) {
+      sendError = caught instanceof Error ? caught.message : "The quote couldn't be sent.";
+    }
+
+    redirect(
+      sendError
+        ? `/quotes/${data.id}?send_error=${encodeURIComponent(sendError)}`
+        : `/quotes/${data.id}?sent=1`
+    );
+  }
+
   redirect(`/quotes/${data.id}`);
 }
 

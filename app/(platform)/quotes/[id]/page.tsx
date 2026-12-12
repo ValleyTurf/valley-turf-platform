@@ -83,10 +83,13 @@ const STATUS_BUTTON_LABEL: Record<QuoteStatus, string> = {
 
 export default async function QuoteDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ sent?: string; send_error?: string }>;
 }) {
   const { id } = await params;
+  const { sent: justSent, send_error: sendError } = await searchParams;
 
   const { data, error } = await supabaseServer
     .from("quotes")
@@ -339,6 +342,18 @@ export default async function QuoteDetailPage({
             />
           </div>
         </section>
+
+        {justSent && quote.status === "sent" && (
+          <p className="mt-6 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
+            Quote created and sent.
+          </p>
+        )}
+
+        {sendError && quote.status === "draft" && (
+          <p className="mt-6 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+            Saved as a draft, but it wasn&apos;t sent: {sendError}
+          </p>
+        )}
 
         {quote.status === "draft" && (
           <section className="mt-6 rounded-2xl bg-white p-5 shadow">

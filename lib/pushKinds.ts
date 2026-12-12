@@ -18,7 +18,8 @@ export type PushKind =
   | "payment_received"
   | "autopay_failed"
   | "low_rating"
-  | "job_problem";
+  | "job_problem"
+  | "unsent_quotes";
 
 export type PushRole = "admin" | "manager" | "staff";
 
@@ -81,6 +82,12 @@ export const PUSH_KINDS: {
     label: "Scheduled job problems",
     description: "A background job (autopay charges, reminders, invoice sends, backups) did not run or failed.",
     roles: ["admin"],
+  },
+  {
+    kind: "unsent_quotes",
+    label: "Unsent quotes",
+    description: "Each morning, if any quotes are still sitting in draft.",
+    roles: ["admin", "manager"],
   },
 ];
 

@@ -10,6 +10,7 @@
 // Pure data-gathering lives here; lib/notifications.ts's
 // sendDailyDigestEmail() owns the actual HTML rendering, same split as
 // every other automated send in this app.
+import { draftAgeLabel, listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import { describeTwilioError } from "@/lib/textDeliveryStatus";
 import { loadNeedsReply } from "@/lib/needsReply";
 import { formatWaiting } from "@/lib/needsReplyLogic";
@@ -678,6 +679,16 @@ async function countAutoInvoices(): Promise<{
   };
 }
 
+async function countUnsentQuotes(): Promise<{ count: number; sample: string[] }> {
+  const drafts = await listUnsentDraftQuotes();
+  return {
+    count: drafts.length,
+    sample: drafts
+      .slice(0, SAMPLE_LIMIT)
+      .map((d) => `${d.recipientName} -- $${d.total.toFixed(2)}, in draft ${draftAgeLabel(d.createdAt)}`),
+  };
+}
+
 async function countTruckServiceDue(): Promise<{ count: number; sample: string[] }> {
   try {
     const entries = await loadTruckServiceLog();
@@ -946,6 +957,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     skippedInvoicedVisits,
     truckService,
     autoInvoices,
+    unsentQuotes,
   ] = await Promise.all([
     countUnloggedJobCosts(),
     countVisitsMissingPhotos(),
@@ -964,6 +976,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     countSkippedInvoicedVisits(),
     countTruckServiceDue(),
     countAutoInvoices(),
+    countUnsentQuotes(),
   ]);
 
   const data: DailyDigestData = {
@@ -986,6 +999,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     truckService,
     autoInvoiced: autoInvoices.invoiced,
     autoInvoiceSkipped: autoInvoices.skipped,
+    unsentQuotes,
   };
 
   // Reminders queued for today count toward "is there anything worth
@@ -1010,7 +1024,8 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     data.skippedInvoicedVisits.count +
     data.truckService.count +
     data.autoInvoiced.count +
-    data.autoInvoiceSkipped.count;
+    data.autoInvoiceSkipped.count +
+    data.unsentQuotes.count;
 
   if (totalFlagged === 0) {
     return { sent: false, reason: "Nothing to report today -- digest skipped." };
