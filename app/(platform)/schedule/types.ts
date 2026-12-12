@@ -27,6 +27,8 @@ export type ScheduleVisit = {
   // (migration 061) -- shown as a small checkmark on the schedule and
   // My Day. Cleared automatically if the visit gets rescheduled.
   confirmed: boolean;
+  // Customer tags (migration 139), e.g. "Dog in yard".
+  tags: string[];
   gateCode: string | null;
   specialInstructions: string | null;
   latitude: number | null;

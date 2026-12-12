@@ -279,6 +279,7 @@ export default function ScheduleMobileMonth({
                               <span className="mt-0.5 block truncate text-xs font-normal opacity-80">
                                 {visit.serviceLabel}
                                 {visit.confirmed ? " · Confirmed" : ""}
+                                {visit.tags.length > 0 ? ` · ${visit.tags.join(", ")}` : ""}
                               </span>
                             </button>
                           );

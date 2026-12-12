@@ -1,5 +1,6 @@
 "use client";
 
+import { tagClass } from "@/lib/customerTagsLogic";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -128,6 +129,16 @@ export default function VisitDetailModal({
               <span className="ml-2 mt-2 inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
                 ✓ Confirmed
               </span>
+            )}
+
+            {visit.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {visit.tags.map((tag) => (
+                  <span key={tag} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass(tag)}`}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 

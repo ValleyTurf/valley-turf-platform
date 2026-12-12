@@ -27,6 +27,7 @@ import {
 import { syncSingleCustomer } from "@/lib/jobberWebhookProcessor";
 import { logContactHistory } from "@/lib/contactHistory";
 import { emailAutopayLink } from "@/lib/nativeMigration";
+import { saveCustomerTags } from "@/lib/customerTags";
 import {
   addContact,
   deleteContact,
@@ -1103,4 +1104,37 @@ export async function refundCustomerPayment(
     refundedAmount: result.refundedAmount,
     fullyRefunded: result.fullyRefunded,
   };
+}
+
+
+// Tags on the customer (migration 139). Anyone but crew-only staff can
+// change them.
+export async function updateCustomerTags(
+  jobberClientId: string,
+  tags: string[]
+): Promise<{ error: string | null; tags: string[] }> {
+  const actor = await getCurrentUser();
+
+  if (!actor || actor.role === "staff") {
+    return { error: "Only an admin or manager can change tags.", tags };
+  }
+
+  const result = await saveCustomerTags(jobberClientId, tags);
+
+  if (!result.ok) return { error: result.error, tags };
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "customer_tags",
+    entityId: jobberClientId,
+    entityLabel: result.tags.length ? `Tags: ${result.tags.join(", ")}` : "Tags cleared",
+    after: { tags: result.tags.join(", ") },
+  });
+
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+  revalidatePath("/customers");
+  revalidatePath("/my-day");
+
+  return { error: null, tags: result.tags };
 }

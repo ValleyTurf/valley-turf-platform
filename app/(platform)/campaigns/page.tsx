@@ -14,6 +14,8 @@ export const maxDuration = 300;
 // searchParams-driven links, same pattern as app/(platform)/customers),
 // write a message once, hit Send (CampaignComposeForm.tsx). Nothing here
 // runs on a schedule -- see lib/promoCampaigns.ts's header comment.
+import { listAllTags } from "@/lib/customerTags";
+import { tagClass } from "@/lib/customerTagsLogic";
 import Link from "next/link";
 import {
   RECURRING_STATUS_OPTIONS,
@@ -32,10 +34,11 @@ type CampaignsPageProps = {
     recurringStatus?: string;
     category?: string;
     city?: string;
+    tag?: string;
   }>;
 };
 
-type UrlState = { recurringStatus: string; category: string; city: string };
+type UrlState = { recurringStatus: string; category: string; city: string; tag: string };
 
 function buildCampaignsUrl(
   overrides: Partial<UrlState>,
@@ -54,6 +57,10 @@ function buildCampaignsUrl(
 
   if (merged.city) {
     params.set("city", merged.city);
+  }
+
+  if (merged.tag) {
+    params.set("tag", merged.tag);
   }
 
   const query = params.toString();
@@ -85,19 +92,22 @@ export default async function CampaignsPage({
       : null;
 
   const city = params.city || null;
+  const tag = params.tag ? params.tag.slice(0, 30) : null;
 
-  const filters: CampaignFilters = { recurringStatus, category, city };
+  const filters: CampaignFilters = { recurringStatus, category, city, tag };
 
-  const [audience, cities, recentCampaigns] = await Promise.all([
+  const [audience, cities, recentCampaigns, usedTags] = await Promise.all([
     resolveAudience(filters, ["email", "sms"]),
     getDistinctCustomerCities(),
     getRecentCampaigns(),
+    listAllTags({ includeSuggestions: false }),
   ]);
 
   const currentForUrl: UrlState = {
     recurringStatus,
     category: category ?? "",
     city: city ?? "",
+    tag: tag ?? "",
   };
 
   return (
@@ -206,6 +216,33 @@ export default async function CampaignsPage({
                   }`}
                 >
                   {c}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {usedTags.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-sm font-semibold text-[#6b705c]">Tag:</span>
+              <Link
+                href={buildCampaignsUrl({ tag: "" }, currentForUrl)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  !tag
+                    ? "bg-[#174734] text-white"
+                    : "border border-[#d9d4c6] bg-white text-[#174734] hover:bg-[#f7f6f1]"
+                }`}
+              >
+                Any Tag
+              </Link>
+              {usedTags.map((t) => (
+                <Link
+                  key={t}
+                  href={buildCampaignsUrl({ tag: t }, currentForUrl)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold ${tagClass(t)} ${
+                    tag === t ? "ring-2 ring-[#174734]" : ""
+                  }`}
+                >
+                  {t}
                 </Link>
               ))}
             </div>

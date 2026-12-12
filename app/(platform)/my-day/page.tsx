@@ -27,6 +27,8 @@ import CompleteVisitButton from "./CompleteVisitButton";
 import MyDayOfflineNotice from "./MyDayOfflineNotice";
 import VisitTimer from "./VisitTimer";
 import { visitNotePhotoUrl } from "@/lib/visitNotes";
+import { fetchTagsByClient } from "@/lib/customerTags";
+import { tagClass } from "@/lib/customerTagsLogic";
 import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";
 import VisitNoteForm from "./VisitNoteForm";
 import OnWayButton from "./OnWayButton";
@@ -495,6 +497,9 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   // automatic invoicing: the visit's own price if set, else the job's,
   // plus its one-time charges.
   const oneTimeChargesByVisit = await fetchVisitOneTimeChargesForVisits(visitIds);
+
+  // Customer tags (migration 139): "Dog in yard", "Call before arriving".
+  const tagsByClient = await fetchTagsByClient(clientIds);
 
   const visitCostMap = new Map<string, number>();
   for (const row of (visitCostData ?? []) as VisitCostRow[]) {
@@ -1065,6 +1070,15 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                       </p>
                       {service && (
                         <p className="text-sm font-bold text-[#174734]">{service}</p>
+                      )}
+                      {visit.jobber_client_id && (tagsByClient.get(visit.jobber_client_id) ?? []).length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {(tagsByClient.get(visit.jobber_client_id) ?? []).map((tag) => (
+                            <span key={tag} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass(tag)}`}>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       )}
                       {addOnNames && addOnNames.length > 0 && (
                         <p className="mt-0.5 text-xs font-semibold text-[#9c7a20]">

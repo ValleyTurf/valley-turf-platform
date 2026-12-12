@@ -1,6 +1,8 @@
 ﻿export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
+import { tagClass } from "@/lib/customerTagsLogic";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
@@ -11,6 +13,7 @@ type CustomersPageProps = {
     search?: string;
     page?: string;
     filter?: string;
+    tag?: string;
   }>;
 };
 
@@ -172,12 +175,17 @@ function formatDate(value: string | null): string {
 function buildCustomersUrl(
   page: number,
   search: string,
-  filter: RecurringFilter
+  filter: RecurringFilter,
+  tag = ""
 ): string {
   const params = new URLSearchParams();
 
   if (search) {
     params.set("search", search);
+  }
+
+  if (tag) {
+    params.set("tag", tag);
   }
 
   if (filter !== "all") {
@@ -211,6 +219,8 @@ export default async function CustomersPage({
   const params = await searchParams;
 
   const search = String(params.search ?? "").trim();
+  // Customer tag filter (migration 139).
+  const tag = String(params.tag ?? "").trim().slice(0, 30);
 
   const filter = (VALID_FILTER_KEYS.includes(params.filter ?? "")
     ? params.filter
@@ -312,6 +322,10 @@ export default async function CustomersPage({
 
   let noResultsForFilter = false;
 
+  if (tag) {
+    query = query.contains("tags", [tag]);
+  }
+
   if (filter === "recurring") {
     if (recurringIds.length === 0) {
       noResultsForFilter = true;
@@ -348,6 +362,10 @@ export default async function CustomersPage({
     : await query.range(from, to);
 
   const customers = (data ?? []) as Customer[];
+  const [tagsByClient, usedTags] = await Promise.all([
+    fetchTagsByClient(customers.map((c) => c.jobber_client_id)),
+    listAllTags({ includeSuggestions: false }),
+  ]);
   const totalCustomers = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCustomers / PAGE_SIZE));
 
@@ -371,13 +389,15 @@ export default async function CustomersPage({
   const previousPageUrl = buildCustomersUrl(
     Math.max(1, currentPage - 1),
     search,
-    filter
+    filter,
+    tag
   );
 
   const nextPageUrl = buildCustomersUrl(
     Math.min(totalPages, currentPage + 1),
     search,
-    filter
+    filter,
+    tag
   );
 
   return (
@@ -481,7 +501,7 @@ export default async function CustomersPage({
           {BASE_FILTER_OPTIONS.map((option) => (
             <Link
               key={option.key}
-              href={buildCustomersUrl(1, search, option.key)}
+              href={buildCustomersUrl(1, search, option.key, tag)}
               className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 filter === option.key
                   ? "bg-[#174734] text-white"
@@ -501,7 +521,7 @@ export default async function CustomersPage({
           {CATEGORY_FILTER_OPTIONS.map((option) => (
             <Link
               key={option.key}
-              href={buildCustomersUrl(1, search, option.key)}
+              href={buildCustomersUrl(1, search, option.key, tag)}
               className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 filter === option.key
                   ? "bg-[#9c7a20] text-white"
@@ -513,9 +533,26 @@ export default async function CustomersPage({
           ))}
         </section>
 
+        {usedTags.length > 0 && (
+          <section className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm font-semibold text-[#6b705c]">By tag:</span>
+            {usedTags.map((t) => (
+              <Link
+                key={t}
+                href={buildCustomersUrl(1, search, filter, tag === t ? "" : t)}
+                className={`rounded-full px-3 py-1 text-xs font-bold ${tagClass(t)} ${
+                  tag === t ? "ring-2 ring-[#174734]" : ""
+                }`}
+              >
+                {t}
+              </Link>
+            ))}
+          </section>
+        )}
+
         <section className="mt-3">
           <Link
-            href={buildCustomersUrl(1, search, "canceled")}
+            href={buildCustomersUrl(1, search, "canceled", tag)}
             className={`text-xs font-semibold underline ${
               filter === "canceled" ? "text-red-700" : "text-[#9c9684] hover:text-[#6b705c]"
             }`}
@@ -610,6 +647,16 @@ export default async function CustomersPage({
                             {customer.company_name}
                           </p>
                         )}
+
+                      {(tagsByClient.get(customer.jobber_client_id) ?? []).length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {(tagsByClient.get(customer.jobber_client_id) ?? []).map((t) => (
+                            <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass(t)}`}>
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-3 space-y-2 text-xs">

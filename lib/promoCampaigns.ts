@@ -61,6 +61,8 @@ export type CampaignFilters = {
   recurringStatus: RecurringStatusFilter;
   category: string | null;
   city: string | null;
+  // Customer tag (migration 139). Optional so older callers still work.
+  tag?: string | null;
 };
 
 export type CampaignRecipient = {
@@ -160,6 +162,10 @@ export async function resolveAudience(
 
   if (filters.city) {
     query = query.eq("city", filters.city);
+  }
+
+  if (filters.tag) {
+    query = query.contains("tags", [filters.tag]);
   }
 
   const { data, error } = await query;

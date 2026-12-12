@@ -4,6 +4,7 @@
 // loadScheduleMonth). Phoenix is UTC-7 all year, so dates are
 // Phoenix-local calendar days.
 import "server-only";
+import { fetchTagsByClient } from "@/lib/customerTags";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
   fetchVisitOneTimeChargesForVisits,
@@ -309,6 +310,7 @@ export function buildScheduleVisit(
     statusClasses: meta.classes,
     statusDotClass: meta.dot,
     confirmed: Boolean(visit.confirmed_at),
+    tags: [],
     gateCode: contact?.gate_code ?? null,
     specialInstructions: contact?.service_instructions ?? null,
     latitude: Number.isFinite(latitude) ? latitude : null,
@@ -570,6 +572,13 @@ export async function fetchScheduleVisits(
     );
   });
 
+
+  // Customer tags (migration 139), read on their own so the schedule
+  // still loads before that migration is run.
+  const tagsByClient = await fetchTagsByClient(clientIds);
+  for (const visit of enrichedVisits) {
+    if (visit.clientId) visit.tags = tagsByClient.get(visit.clientId) ?? [];
+  }
 
   return { enrichedVisits, assignableUsers, errorMessage: error?.message ?? null };
 }

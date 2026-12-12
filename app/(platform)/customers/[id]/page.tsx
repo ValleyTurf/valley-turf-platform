@@ -50,6 +50,8 @@ import ResendInvoiceButton from "./ResendInvoiceButton";
 import MarkPaidButton from "./MarkPaidButton";
 import ChargeCardButton from "./ChargeCardButton";
 import AutopayScheduleForm from "./AutopayScheduleForm";
+import CustomerTagsEditor from "./CustomerTagsEditor";
+import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
 import EmailAutopayLinkButton from "./EmailAutopayLinkButton";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
 import Pagination from "./Pagination";
@@ -2429,6 +2431,11 @@ export default async function CustomerDetailPage({
     { k: "Failed charges", v: failedCharges > 0 ? String(failedCharges) : "None" },
   ];
 
+  // Tags (migration 139), read on their own so the page works before
+  // the migration is run.
+  const [tagsByClient, allTags] = await Promise.all([fetchTagsByClient([decodedId]), listAllTags()]);
+  const customerTags = tagsByClient.get(decodedId) ?? [];
+
   const statusChips: { label: string; className: string }[] = [];
   if (cancellationStatus.permanentlyCanceledAt) {
     statusChips.push({ label: "Permanently canceled", className: "bg-red-100 text-red-800" });
@@ -2672,6 +2679,13 @@ export default async function CustomerDetailPage({
                 Customer since {formatDate(client.createdAt)}
               </span>
             </div>
+
+            <CustomerTagsEditor
+              jobberClientId={decodedId}
+              initialTags={customerTags}
+              suggestions={allTags}
+              canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+            />
           </div>
 
           <div className="flex flex-wrap items-start gap-2 lg:max-w-md lg:justify-end">
