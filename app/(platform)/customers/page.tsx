@@ -2,6 +2,9 @@
 export const revalidate = 0;
 
 import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
+import { fetchHoldsByClient } from "@/lib/vacationHoldData";
+import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { tagClass } from "@/lib/customerTagsLogic";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -362,10 +365,18 @@ export default async function CustomersPage({
     : await query.range(from, to);
 
   const customers = (data ?? []) as Customer[];
-  const [tagsByClient, usedTags] = await Promise.all([
+  const holdToday = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
+  const [tagsByClient, usedTags, holdsByClient] = await Promise.all([
     fetchTagsByClient(customers.map((c) => c.jobber_client_id)),
     listAllTags({ includeSuggestions: false }),
+    fetchHoldsByClient(holdToday, customers.map((c) => c.jobber_client_id)),
   ]);
+  // Vacation hold (migration 140): "On hold Dec 20 - Jan 5" on the card
+  // while it's running.
+  const activeHoldLabel = (clientId: string): string | null => {
+    const hold = (holdsByClient.get(clientId) ?? []).find((h) => holdStatus(h, holdToday) === "active");
+    return hold ? `On hold ${formatHoldRange(hold, holdToday)}` : null;
+  };
   const totalCustomers = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCustomers / PAGE_SIZE));
 
@@ -647,6 +658,12 @@ export default async function CustomersPage({
                             {customer.company_name}
                           </p>
                         )}
+
+                      {activeHoldLabel(customer.jobber_client_id) && (
+                        <p className="mt-1.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                          {activeHoldLabel(customer.jobber_client_id)}
+                        </p>
+                      )}
 
                       {(tagsByClient.get(customer.jobber_client_id) ?? []).length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">

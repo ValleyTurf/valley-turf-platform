@@ -19,6 +19,8 @@ import {
   occurrencesInWindow,
   type RecurrenceFrequency,
 } from "@/lib/nativeRecurrence";
+import { fetchHoldsByClient } from "@/lib/vacationHoldData";
+import { isDateHeld } from "@/lib/vacationHoldLogic";
 
 export type { RecurrenceFrequency } from "@/lib/nativeRecurrence";
 
@@ -632,6 +634,14 @@ export async function generateUpcomingNativeVisits(): Promise<{
     (jobs ?? []).map((j) => j.jobber_job_id as string)
   );
 
+  // Vacation holds (migration 140): dates inside a customer's hold are
+  // skipped here, but the cursor still moves past them so they aren't
+  // generated later either.
+  const holdsByClient = await fetchHoldsByClient(
+    new Date().toISOString().slice(0, 10),
+    clientIds as string[]
+  );
+
   for (const job of jobs ?? []) {
     if (!job.recurrence_frequency || !job.recurrence_anchor_date) {
       continue;
@@ -649,14 +659,25 @@ export async function generateUpcomingNativeVisits(): Promise<{
     // header comment on this column for the full reasoning.
     const afterDate = job.recurrence_generated_through ?? job.recurrence_anchor_date;
 
-    const newDates = occurrencesInWindow(
+    const allNewDates = occurrencesInWindow(
       job.recurrence_anchor_date,
       job.recurrence_frequency as RecurrenceFrequency,
       afterDate,
       windowEnd
     );
 
+    if (allNewDates.length === 0) {
+      continue;
+    }
+
+    const clientHolds = holdsByClient.get(job.jobber_client_id) ?? [];
+    const newDates = allNewDates.filter((date) => !isDateHeld(date, clientHolds));
+
     if (newDates.length === 0) {
+      await supabaseServer
+        .from("jobber_jobs")
+        .update({ recurrence_generated_through: allNewDates[allNewDates.length - 1] })
+        .eq("jobber_job_id", job.jobber_job_id);
       continue;
     }
 
@@ -700,11 +721,122 @@ export async function generateUpcomingNativeVisits(): Promise<{
     // don't actually exist.
     await supabaseServer
       .from("jobber_jobs")
-      .update({ recurrence_generated_through: newDates[newDates.length - 1] })
+      .update({ recurrence_generated_through: allNewDates[allNewDates.length - 1] })
       .eq("jobber_job_id", job.jobber_job_id);
   }
 
   return { jobsProcessed: (jobs ?? []).length, visitsCreated, errors };
+}
+
+// Vacation hold (migration 140): a customer's active recurring native
+// jobs -- the ones a hold pauses.
+export async function listRecurringNativeJobsForClient(jobberClientId: string): Promise<
+  MutationOutcome<
+    {
+      jobId: string;
+      customerName: string | null;
+      title: string | null;
+      jobNumber: string | null;
+      frequency: RecurrenceFrequency;
+      anchorDate: string;
+      generatedThrough: string | null;
+    }[]
+  >
+> {
+  const { data, error } = await supabaseServer
+    .from("jobber_jobs")
+    .select(
+      "jobber_job_id, customer_name, title, job_number, recurrence_frequency, recurrence_anchor_date, recurrence_generated_through"
+    )
+    .eq("jobber_client_id", jobberClientId)
+    .eq("source", "native")
+    .not("job_status", "in", "(archived,completed)")
+    .not("recurrence_frequency", "is", null);
+
+  if (error) return { ok: false, error: error.message };
+
+  return {
+    ok: true,
+    value: (data ?? [])
+      .filter((row) => row.recurrence_frequency && row.recurrence_anchor_date)
+      .map((row) => ({
+        jobId: row.jobber_job_id as string,
+        customerName: (row.customer_name as string | null) ?? null,
+        title: (row.title as string | null) ?? null,
+        jobNumber: (row.job_number as string | null) ?? null,
+        frequency: row.recurrence_frequency as RecurrenceFrequency,
+        anchorDate: row.recurrence_anchor_date as string,
+        generatedThrough: (row.recurrence_generated_through as string | null) ?? null,
+      })),
+  };
+}
+
+// Puts a recurring job's visits back on its normal cadence between two
+// days (inclusive) -- used when a vacation hold is ended early or
+// deleted. Only dates the generator has already reached are filled
+// (later ones it will make on its own), and a day that already has a
+// visit for the job is left alone.
+export async function restoreRecurringVisits(
+  jobberClientId: string,
+  fromDate: string,
+  toDate: string
+): Promise<MutationOutcome<number>> {
+  const jobs = await listRecurringNativeJobsForClient(jobberClientId);
+  if (!jobs.ok) return jobs;
+  if (jobs.value.length === 0 || toDate < fromDate) return { ok: true, value: 0 };
+
+  const fullCleaningInfo = await fetchCustomerFullCleaningInfo(jobberClientId);
+  const durationByJobId = await fetchJobVisitDurations(jobs.value.map((job) => job.jobId));
+  let created = 0;
+
+  for (const job of jobs.value) {
+    const through = job.generatedThrough && job.generatedThrough < toDate ? job.generatedThrough : toDate;
+    const dates = occurrencesInWindow(job.anchorDate, job.frequency, addDays(fromDate, -1), through);
+    if (dates.length === 0) continue;
+
+    const { data: existing, error: existingError } = await supabaseServer
+      .from("jobber_visits")
+      .select("start_at")
+      .eq("jobber_job_id", job.jobId)
+      .gte("start_at", `${dates[0]}T00:00:00${BUSINESS_UTC_OFFSET}`)
+      .lt("start_at", `${addDays(dates[dates.length - 1], 1)}T00:00:00${BUSINESS_UTC_OFFSET}`);
+
+    if (existingError) return { ok: false, error: existingError.message };
+
+    const taken = new Set(
+      (existing ?? []).map((row) =>
+        new Date(new Date(row.start_at as string).getTime() - 7 * 3600000).toISOString().slice(0, 10)
+      )
+    );
+
+    const rows = dates
+      .filter((date) => !taken.has(date))
+      .map((date) =>
+        buildVisitRow({
+          jobId: job.jobId,
+          jobberClientId,
+          customerName: job.customerName,
+          jobNumber: job.jobNumber ?? "",
+          title: resolveMonthlyVisitTitle(
+            date,
+            job.title ?? "Service",
+            fullCleaningInfo.fullCleaningMonths,
+            fullCleaningInfo.lastName
+          ),
+          date,
+          isLast: false,
+          durationMinutes: durationByJobId.get(job.jobId) ?? null,
+        })
+      );
+
+    if (rows.length === 0) continue;
+
+    const { error: insertError } = await supabaseServer.from("jobber_visits").insert(rows);
+    if (insertError) return { ok: false, error: insertError.message };
+    created += rows.length;
+  }
+
+  return { ok: true, value: created };
 }
 
 // ---------------------------------------------------------------------

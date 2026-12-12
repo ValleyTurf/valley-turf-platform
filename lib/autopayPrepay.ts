@@ -50,6 +50,9 @@ import { chargeInvoiceAndSendReceipt } from "@/lib/autopayCharge";
 import { loadEnrolledSchedules } from "@/lib/autopaySchedule";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
 import { sendPush } from "@/lib/webPush";
+import { occurrencesInWindow, type RecurrenceFrequency } from "@/lib/nativeRecurrence";
+import { fetchHoldsByClient } from "@/lib/vacationHoldData";
+import { addDaysTo, heldShare, roundMoney } from "@/lib/vacationHoldLogic";
 import {
   addDays,
   daysBetween,
@@ -224,7 +227,7 @@ export async function planMonthAhead(
     const { data: jobRows, error: jobsError } = jobIds.length
       ? await supabaseServer
           .from("jobber_jobs")
-          .select("jobber_job_id")
+          .select("jobber_job_id, recurrence_frequency, recurrence_anchor_date")
           .in("jobber_job_id", jobIds)
           .eq("source", "native")
           .not("job_status", "in", "(archived,completed)")
@@ -283,6 +286,39 @@ export async function planMonthAhead(
     const monthLabel = formatPrepayMonth(period);
     const billedJobs = new Set<string>();
 
+    // Vacation hold (migration 140): when part of the period is on hold,
+    // the job's monthly price is cut to the share of its normal visits
+    // that are left (2 normal, 1 held -> half). A whole month on hold has
+    // no visits left and is skipped above.
+    const holds = (await fetchHoldsByClient(period.start, [clientId])).get(clientId) ?? [];
+    const periodHolds = holds.filter(
+      (hold) => hold.startDate < period.endExclusive && hold.endDate >= period.start
+    );
+    const jobCadence = new Map(
+      (jobRows ?? []).map((row) => [
+        row.jobber_job_id as string,
+        {
+          frequency: row.recurrence_frequency as RecurrenceFrequency | null,
+          anchor: row.recurrence_anchor_date as string | null,
+        },
+      ])
+    );
+
+    function holdShareFor(jobId: string): { share: number; note: string } {
+      if (periodHolds.length === 0) return { share: 1, note: "" };
+      const cadence = jobCadence.get(jobId);
+      if (!cadence?.frequency || !cadence.anchor) return { share: 1, note: "" };
+      const normalDates = occurrencesInWindow(
+        cadence.anchor,
+        cadence.frequency,
+        addDaysTo(period.start, -1),
+        addDaysTo(period.endExclusive, -1)
+      );
+      const { normal, kept, share } = heldShare(normalDates, periodHolds);
+      if (share >= 1) return { share: 1, note: "" };
+      return { share, note: ` (${kept} of ${normal} visits, vacation hold)` };
+    }
+
     for (const visit of visits) {
       const date = toPhoenixDateString(visit.start_at) ?? period.start;
       const jobId = visit.jobber_job_id as string;
@@ -312,7 +348,12 @@ export async function planMonthAhead(
           continue;
         }
 
-        base = priceLines.map((line) => ({ ...line, description: `${line.description} - ${monthLabel}` }));
+        const held = holdShareFor(jobId);
+        base = priceLines.map((line) => ({
+          ...line,
+          unitPrice: held.share < 1 ? roundMoney(line.unitPrice * held.share) : line.unitPrice,
+          description: `${line.description} - ${monthLabel}${held.note}`,
+        }));
         billedJobs.add(jobId);
       }
 
@@ -717,7 +758,13 @@ export async function listSkippedInvoicedVisits(): Promise<string[]> {
     lines.push(
       `${typeof who === "string" && who ? who : "Customer"} -- ${
         day ? `${formatChargeDate(day)} visit` : "a visit"
-      } was ${row.entity_label === "Job cancelled" ? "removed when the job was cancelled" : "skipped"}, but it's on invoice ${
+      } was ${
+        row.entity_label === "Job cancelled"
+          ? "removed when the job was cancelled"
+          : row.entity_label === "Vacation hold"
+            ? "removed by a vacation hold"
+            : "skipped"
+      }, but it's on invoice ${
         invoiceRow.invoice_number as string
       } (${invoiceRow.status as string})`
     );

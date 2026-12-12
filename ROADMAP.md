@@ -389,6 +389,26 @@ package, end-of-day wrap-up, text a photo from My Day).
    first visit, text a link to a short form for gate code, pets, where the
    turf is and crew notes; it fills in the Property Profile.
 
+## Top 10, eleventh list (December 2026)
+
+Proposed 2026-12-12. Ryan picked 2 and 1. Not interested at all in 5
+(Thumbtack/Angi/Yelp lead import), 8 (after-hours auto-reply) or 10
+(holiday check). No answer yet on 3 (to-dos), 4 (customer map), 6
+(timecard approval), 7 (quote templates), 9 (photo markup).
+
+1. ~~**Vacation hold.**~~ **Done.** Customer page > Vacation hold: pick the
+   days away; the recurring visits in that window come off the schedule,
+   the generator skips those dates, pay-ahead bills only the share of
+   visits left (2 normal, 1 held = half), and service resumes on its own
+   after the end date. "End hold now" puts the remaining visits back.
+   Migration 140.
+2. ~~**Customer tags.**~~ **Done.** Tags like Gate code, Dog, HOA on the
+   customer page; filter Customers and Campaigns by tag; chips on My Day
+   and the schedule. Migration 139.
+4. **Customer map.** Asked how it differs from today's maps: those only
+   show one day or week of stops; this would be every customer (and open
+   leads) on one map, colored by plan or tag.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying

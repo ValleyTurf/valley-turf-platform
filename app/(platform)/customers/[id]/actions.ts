@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser, requireAdmin } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
+import { createVacationHold, endVacationHold } from "@/lib/vacationHolds";
 import { issueRefund } from "@/lib/refunds";
 import type { RefundReason } from "@/lib/refundLogic";
 import {
@@ -1137,4 +1138,88 @@ export async function updateCustomerTags(
   revalidatePath("/my-day");
 
   return { error: null, tags: result.tags };
+}
+
+// Vacation hold (migration 140): see lib/vacationHolds.ts.
+export async function addVacationHold(
+  jobberClientId: string,
+  input: { startDate: string; endDate: string; reason: string }
+): Promise<{ error: string | null; message: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor || actor.role === "staff") {
+    return { error: "Only an admin or manager can put a customer on hold.", message: null };
+  }
+
+  const result = await createVacationHold({
+    jobberClientId,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    reason: input.reason,
+    createdByName: actor.name,
+  });
+
+  if (!result.ok) return { error: result.error, message: null };
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    entityType: "customer_hold",
+    entityId: result.value.id,
+    entityLabel: `Vacation hold ${result.value.startDate} to ${result.value.endDate}`,
+    after: {
+      jobber_client_id: jobberClientId,
+      start_date: result.value.startDate,
+      end_date: result.value.endDate,
+      reason: result.value.reason,
+      visits_removed: result.value.visitsRemoved,
+    },
+  });
+
+  revalidateHoldPages(jobberClientId);
+
+  const n = result.value.visitsRemoved;
+  return {
+    error: null,
+    message: n === 0 ? "Hold saved. No visits were scheduled in that window." : `Hold saved. ${n} visit${n === 1 ? "" : "s"} removed.`,
+  };
+}
+
+export async function endVacationHoldAction(
+  jobberClientId: string,
+  holdId: string
+): Promise<{ error: string | null; message: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor || actor.role === "staff") {
+    return { error: "Only an admin or manager can end a hold.", message: null };
+  }
+
+  const result = await endVacationHold(holdId);
+  if (!result.ok) return { error: result.error, message: null };
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "customer_hold",
+    entityId: holdId,
+    entityLabel: "Vacation hold ended early",
+    before: { start_date: result.value.hold.startDate, end_date: result.value.hold.endDate },
+    after: { visits_restored: result.value.visitsRestored },
+  });
+
+  revalidateHoldPages(jobberClientId);
+
+  const n = result.value.visitsRestored;
+  return {
+    error: null,
+    message: n === 0 ? "Hold ended." : `Hold ended. ${n} visit${n === 1 ? "" : "s"} put back on the schedule.`,
+  };
+}
+
+function revalidateHoldPages(jobberClientId: string) {
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+  revalidatePath("/customers");
+  revalidatePath("/schedule");
+  revalidatePath("/my-day");
 }

@@ -53,6 +53,10 @@ import AutopayScheduleForm from "./AutopayScheduleForm";
 import CustomerTagsEditor from "./CustomerTagsEditor";
 import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
 import EmailAutopayLinkButton from "./EmailAutopayLinkButton";
+import VacationHoldCard, { type VacationHoldView } from "./VacationHoldCard";
+import { listHoldsForClient, phoenixToday } from "@/lib/vacationHolds";
+import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
+import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
 import Pagination from "./Pagination";
 import { LogCallForm } from "./LogCallForm";
@@ -2436,9 +2440,27 @@ export default async function CustomerDetailPage({
   const [tagsByClient, allTags] = await Promise.all([fetchTagsByClient([decodedId]), listAllTags()]);
   const customerTags = tagsByClient.get(decodedId) ?? [];
 
+  // Vacation hold (migration 140), also read on its own.
+  const holdToday = phoenixToday();
+  const [customerHolds, recurringJobsForHold] = await Promise.all([
+    listHoldsForClient(decodedId),
+    listRecurringNativeJobsForClient(decodedId),
+  ]);
+  const holdViews: VacationHoldView[] = customerHolds.map((hold) => ({
+    id: hold.id,
+    range: formatHoldRange(hold, holdToday),
+    status: holdStatus(hold, holdToday) === "active" ? "active" : "upcoming",
+    reason: hold.reason,
+    visitsRemoved: hold.visitsRemoved,
+  }));
+  const activeHold = holdViews.find((hold) => hold.status === "active");
+
   const statusChips: { label: string; className: string }[] = [];
   if (cancellationStatus.permanentlyCanceledAt) {
     statusChips.push({ label: "Permanently canceled", className: "bg-red-100 text-red-800" });
+  }
+  if (activeHold) {
+    statusChips.push({ label: `On vacation hold (${activeHold.range})`, className: "bg-amber-100 text-amber-800" });
   }
   if (profile?.subscription_plan?.trim()) {
     statusChips.push({
@@ -3067,6 +3089,14 @@ export default async function CustomerDetailPage({
                       Edit plan notes, turf size and gate code
                     </Link>
                   </section>
+
+                  <VacationHoldCard
+                    jobberClientId={decodedId}
+                    holds={holdViews}
+                    today={holdToday}
+                    canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+                    hasRecurringJob={recurringJobsForHold.ok && recurringJobsForHold.value.length > 0}
+                  />
 
                   <section className="rounded-2xl bg-white p-5 shadow">
                     <h2 className="text-lg font-bold">Money snapshot</h2>
