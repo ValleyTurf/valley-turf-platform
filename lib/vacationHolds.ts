@@ -3,7 +3,8 @@
 // job. Saving a hold removes the not-done visits of the customer's
 // recurring jobs inside the window (reminders, My Day, schedule and
 // auto-invoice all follow from the visits being gone), the generator
-// skips those dates, pay-ahead bills only the share of visits left, and
+// skips those dates, a pay-ahead month that touches a hold is NOT
+// charged automatically (Ryan is alerted and bills by hand), and
 // service resumes by itself after the end date because the visits after
 // it are untouched. Ending a hold early puts the remaining visits back.
 import "server-only";

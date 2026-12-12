@@ -48,23 +48,6 @@ export function overlapsAny(window: HoldWindow, holds: HoldWindow[]): boolean {
   return holds.some((hold) => window.startDate <= hold.endDate && window.endDate >= hold.startDate);
 }
 
-// Pay-ahead share of a flat monthly price when part of the month is on
-// hold: the month's normal visits minus the held ones, over the normal
-// visits. 1 when nothing is held (or the month has no normal visits).
-export function heldShare(
-  normalDates: string[],
-  holds: HoldWindow[]
-): { normal: number; kept: number; share: number } {
-  const normal = normalDates.length;
-  if (normal === 0) return { normal, kept: 0, share: 1 };
-  const kept = normalDates.filter((date) => !isDateHeld(date, holds)).length;
-  return { normal, kept, share: kept / normal };
-}
-
-export function roundMoney(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 // "Dec 20 - Jan 5" (adds the year when it differs from `today`'s).
 export function formatHoldRange(hold: HoldWindow, today: string): string {
   const fmt = (date: string) => {

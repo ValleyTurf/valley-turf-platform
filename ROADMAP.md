@@ -398,16 +398,15 @@ Proposed 2026-12-12. Ryan picked 2 and 1. Not interested at all in 5
 
 1. ~~**Vacation hold.**~~ **Done.** Customer page > Vacation hold: pick the
    days away; the recurring visits in that window come off the schedule,
-   the generator skips those dates, pay-ahead bills only the share of
-   visits left (2 normal, 1 held = half), and service resumes on its own
-   after the end date. "End hold now" puts the remaining visits back.
+   the generator skips those dates, and service resumes on its own after
+   the end date. Billing (Ryan's call): a pay-ahead month that touches a
+   hold is not charged automatically; he gets one alert and bills by hand. "End hold now" puts the remaining visits back.
    Migration 140.
 2. ~~**Customer tags.**~~ **Done.** Tags like Gate code, Dog, HOA on the
    customer page; filter Customers and Campaigns by tag; chips on My Day
    and the schedule. Migration 139.
-4. **Customer map.** Asked how it differs from today's maps: those only
-   show one day or week of stops; this would be every customer (and open
-   leads) on one map, colored by plan or tag.
+4. ~~**Customer map.**~~ Dropped: Customers > Customer Map (/map)
+   already does this.
 
 ## Fresh ideas (CRM + website)
 

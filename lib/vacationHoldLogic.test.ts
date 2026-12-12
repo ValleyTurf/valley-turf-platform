@@ -4,7 +4,6 @@ import {
   holdStatus,
   isDateHeld,
   overlapsAny,
-  heldShare,
   formatHoldRange,
   addDaysTo,
 } from "./vacationHoldLogic";
@@ -30,15 +29,6 @@ describe("holdStatus / isDateHeld / overlapsAny", () => {
     expect(isDateHeld("2027-01-06", [hold])).toBe(false);
     expect(overlapsAny({ startDate: "2027-01-05", endDate: "2027-01-09" }, [hold])).toBe(true);
     expect(overlapsAny({ startDate: "2027-01-06", endDate: "2027-01-09" }, [hold])).toBe(false);
-  });
-});
-
-describe("heldShare", () => {
-  it("bills the visits left out of the month's normal visits", () => {
-    const hold = { startDate: "2027-01-01", endDate: "2027-01-15" };
-    expect(heldShare(["2027-01-12", "2027-01-26"], [hold])).toEqual({ normal: 2, kept: 1, share: 0.5 });
-    expect(heldShare(["2027-01-20"], [hold]).share).toBe(1);
-    expect(heldShare([], [hold]).share).toBe(1);
   });
 });
 

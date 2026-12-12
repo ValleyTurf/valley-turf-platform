@@ -50,9 +50,8 @@ import { chargeInvoiceAndSendReceipt } from "@/lib/autopayCharge";
 import { loadEnrolledSchedules } from "@/lib/autopaySchedule";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
 import { sendPush } from "@/lib/webPush";
-import { occurrencesInWindow, type RecurrenceFrequency } from "@/lib/nativeRecurrence";
 import { fetchHoldsByClient } from "@/lib/vacationHoldData";
-import { addDaysTo, heldShare, roundMoney } from "@/lib/vacationHoldLogic";
+import { formatHoldRange } from "@/lib/vacationHoldLogic";
 import {
   addDays,
   daysBetween,
@@ -95,6 +94,11 @@ export type PrepayPlan = {
   // (a visit with no price on file). A plan with problems is reported
   // and NOT charged.
   problems: string[];
+  // Vacation hold (migration 140; Ryan, 2026-12-12): when any part of
+  // the period is on hold, nothing is charged automatically -- Ryan is
+  // alerted once and bills by hand. The hold's dates, e.g. "Dec 20 -
+  // Jan 5".
+  onHold: string | null;
 };
 
 type VisitRow = {
@@ -198,6 +202,7 @@ export async function planMonthAhead(
       visits: [],
       total: 0,
       problems: [],
+      onHold: null,
     };
 
     const { data: visitRows, error: visitsError } = await supabaseServer
@@ -227,7 +232,7 @@ export async function planMonthAhead(
     const { data: jobRows, error: jobsError } = jobIds.length
       ? await supabaseServer
           .from("jobber_jobs")
-          .select("jobber_job_id, recurrence_frequency, recurrence_anchor_date")
+          .select("jobber_job_id")
           .in("jobber_job_id", jobIds)
           .eq("source", "native")
           .not("job_status", "in", "(archived,completed)")
@@ -246,6 +251,19 @@ export async function planMonthAhead(
     );
 
     plan.customerName = visits[0]?.customer_name ?? candidateVisits[0]?.customer_name ?? null;
+
+    // Checked before "no visits" on purpose: a whole month on hold has no
+    // visits left, and Ryan still wants to hear about it, not have it
+    // quietly skipped.
+    const periodHolds = ((await fetchHoldsByClient(period.start, [clientId])).get(clientId) ?? []).filter(
+      (hold) => hold.startDate < period.endExclusive && hold.endDate >= period.start
+    );
+
+    if (periodHolds.length > 0) {
+      plan.onHold = periodHolds.map((hold) => formatHoldRange(hold, period.start)).join(", ");
+      plans.push(plan);
+      continue;
+    }
 
     if (visits.length === 0) {
       plans.push(plan);
@@ -286,39 +304,6 @@ export async function planMonthAhead(
     const monthLabel = formatPrepayMonth(period);
     const billedJobs = new Set<string>();
 
-    // Vacation hold (migration 140): when part of the period is on hold,
-    // the job's monthly price is cut to the share of its normal visits
-    // that are left (2 normal, 1 held -> half). A whole month on hold has
-    // no visits left and is skipped above.
-    const holds = (await fetchHoldsByClient(period.start, [clientId])).get(clientId) ?? [];
-    const periodHolds = holds.filter(
-      (hold) => hold.startDate < period.endExclusive && hold.endDate >= period.start
-    );
-    const jobCadence = new Map(
-      (jobRows ?? []).map((row) => [
-        row.jobber_job_id as string,
-        {
-          frequency: row.recurrence_frequency as RecurrenceFrequency | null,
-          anchor: row.recurrence_anchor_date as string | null,
-        },
-      ])
-    );
-
-    function holdShareFor(jobId: string): { share: number; note: string } {
-      if (periodHolds.length === 0) return { share: 1, note: "" };
-      const cadence = jobCadence.get(jobId);
-      if (!cadence?.frequency || !cadence.anchor) return { share: 1, note: "" };
-      const normalDates = occurrencesInWindow(
-        cadence.anchor,
-        cadence.frequency,
-        addDaysTo(period.start, -1),
-        addDaysTo(period.endExclusive, -1)
-      );
-      const { normal, kept, share } = heldShare(normalDates, periodHolds);
-      if (share >= 1) return { share: 1, note: "" };
-      return { share, note: ` (${kept} of ${normal} visits, vacation hold)` };
-    }
-
     for (const visit of visits) {
       const date = toPhoenixDateString(visit.start_at) ?? period.start;
       const jobId = visit.jobber_job_id as string;
@@ -348,12 +333,7 @@ export async function planMonthAhead(
           continue;
         }
 
-        const held = holdShareFor(jobId);
-        base = priceLines.map((line) => ({
-          ...line,
-          unitPrice: held.share < 1 ? roundMoney(line.unitPrice * held.share) : line.unitPrice,
-          description: `${line.description} - ${monthLabel}${held.note}`,
-        }));
+        base = priceLines.map((line) => ({ ...line, description: `${line.description} - ${monthLabel}` }));
         billedJobs.add(jobId);
       }
 
@@ -386,6 +366,10 @@ export function describePrepayPlan(plan: PrepayPlan): string {
 
   if (plan.problems.length > 0) {
     return `${who} -- NOT charging automatically: ${plan.problems.join(" ")}`;
+  }
+
+  if (plan.onHold) {
+    return `${who} -- NOT charging automatically: on vacation hold ${plan.onHold}. Bill by hand if needed.`;
   }
 
   return `${who} -- $${plan.total.toFixed(2)} for ${plan.visits.length} visit${
@@ -681,6 +665,24 @@ export async function chargeMonthAheadCustomers(): Promise<PrepayResult> {
       continue;
     }
 
+    if (plan.onHold) {
+      // Recorded (unlike a problem) so the alert goes out once, not on
+      // every catch-up day. The month's visits stay un-invoiced, and
+      // auto-invoice doesn't bill pay-ahead visits, so nothing is charged
+      // until Ryan makes an invoice himself.
+      result.errors.push(describePrepayPlan(plan));
+
+      await sendPush("autopay_failed", {
+        title: `${plan.customerName ?? "A customer"} not billed ahead (vacation hold)`,
+        body: `On hold ${plan.onHold}. Nothing was charged for ${formatPrepayPeriod(plan.period)}. Bill by hand if needed.`.slice(0, 180),
+        url: `/customers/${encodeURIComponent(plan.clientId)}`,
+        badgeCount: await getUnreadMessageCount().catch(() => 0),
+      });
+
+      await recordRun(plan, { invoice_number: null, total: 0, visits: 0, held: plan.onHold });
+      continue;
+    }
+
     if (plan.visits.length === 0) {
       result.nothingScheduled += 1;
       await recordRun(plan, { invoice_number: null, total: 0, visits: 0 });
@@ -711,7 +713,7 @@ export async function previewTomorrowsMonthAheadCharges(): Promise<string[]> {
   const plans = await planMonthAhead(addDays(today, 1), { catchUp: false });
 
   return plans
-    .filter((plan) => plan.visits.length > 0 || plan.problems.length > 0)
+    .filter((plan) => plan.visits.length > 0 || plan.problems.length > 0 || plan.onHold)
     .map(describePrepayPlan);
 }
 

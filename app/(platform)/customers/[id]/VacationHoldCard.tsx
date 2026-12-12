@@ -93,7 +93,7 @@ export default function VacationHoldCard({
               </div>
               {hold.reason && <p className="mt-1 text-[#5c614f]">{hold.reason}</p>}
               <p className="mt-1 text-xs text-[#6b705c]">
-                {hold.visitsRemoved} visit{hold.visitsRemoved === 1 ? "" : "s"} taken off. Pay-ahead bills only the visits left.
+                {hold.visitsRemoved} visit{hold.visitsRemoved === 1 ? "" : "s"} taken off. Pay-ahead autopay will not charge that month on its own; you get an alert instead.
               </p>
               {canEdit && (
                 <button
