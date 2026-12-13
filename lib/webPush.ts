@@ -172,3 +172,50 @@ async function sendPushUnsafe(kind: PushKind, payload: PushPayload): Promise<voi
     })
   );
 }
+
+// Account > Notifications "Send me a test": every device the server has
+// for this user, no role or preference filtering. Dead subscriptions
+// are removed the same way sendPush removes them.
+export async function sendTestPushToUser(
+  userId: string
+): Promise<{ devices: number; delivered: number; removed: number; error: string | null }> {
+  if (!ensureVapidConfigured()) {
+    return { devices: 0, delivered: 0, removed: 0, error: "Push isn't set up on the server (VAPID keys)." };
+  }
+
+  const { data, error } = await supabaseServer
+    .from("push_subscriptions")
+    .select("id, user_id, endpoint, p256dh, auth")
+    .eq("user_id", userId);
+
+  if (error) return { devices: 0, delivered: 0, removed: 0, error: error.message };
+
+  const subs = (data ?? []) as SubscriptionRow[];
+  let delivered = 0;
+  let removed = 0;
+  const body = JSON.stringify({
+    title: "Test notification",
+    body: "Notifications are working on this device.",
+    url: "/account",
+    badgeCount: 0,
+  } satisfies PushPayload);
+
+  await Promise.allSettled(
+    subs.map(async (sub) => {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, body);
+        delivered += 1;
+      } catch (err) {
+        const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+        if (statusCode === 404 || statusCode === 410) {
+          await supabaseServer.from("push_subscriptions").delete().eq("id", sub.id);
+          removed += 1;
+          return;
+        }
+        console.error("Test push failed:", sub.endpoint, err);
+      }
+    })
+  );
+
+  return { devices: subs.length, delivered, removed, error: null };
+}

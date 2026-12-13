@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { VAPID_PUBLIC_KEY, isStandalone, syncPushSubscription, urlBase64ToUint8Array } from "@/lib/pushClient";
 
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+const PUBLIC_KEY = VAPID_PUBLIC_KEY;
 
 type Status =
   | "checking"
@@ -13,44 +14,13 @@ type Status =
   | "on"
   | "busy";
 
-// Safari/iOS only exposes PushManager to a web app that's actually been
-// added to the home screen and opened from there -- same
-// isRunningStandalone() check app/components/InstallPrompt.tsx uses.
-function isStandalone(): boolean {
-  const nav = navigator as Navigator & { standalone?: boolean };
-
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    nav.standalone === true
-  );
-}
-
-// PushManager wants the VAPID public key as a raw Uint8Array backed by a
-// concrete ArrayBuffer (not the base64url string lib/webPush.ts
-// generates it as) -- explicitly allocating the ArrayBuffer first, rather
-// than letting `new Uint8Array(length)` infer one, keeps this typed as
-// Uint8Array<ArrayBuffer> rather than the wider Uint8Array<ArrayBufferLike>
-// that subscribe()'s BufferSource param rejects.
-function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const base64Safe = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64Safe);
-  const buffer = new ArrayBuffer(raw.length);
-  const output = new Uint8Array(buffer);
-
-  for (let i = 0; i < raw.length; i++) {
-    output[i] = raw.charCodeAt(i);
-  }
-
-  return output;
-}
-
 // Per-device opt-in for the home-screen badge (Ryan + Brittanie,
 // 2026-10-25). Lives on Account rather than a global Settings page --
 // unlike referral sources, this is tied to the specific phone/browser
 // it's enabled from, not a business-wide setting.
 export default function NotificationsSection() {
   const [status, setStatus] = useState<Status>("checking");
+  const [testMessage, setTestMessage] = useState<string | null>(null);
 
   // Every branch below only ever sets state from inside a .then()
   // callback, never synchronously in the effect body itself (even the
@@ -80,9 +50,10 @@ export default function NotificationsSection() {
           return "denied";
         }
 
-        return navigator.serviceWorker.ready
-          .then((registration) => registration.pushManager.getSubscription())
-          .then((subscription): Status => (subscription ? "on" : "off"))
+        // "On" only once the server has this device too (re-sent here),
+        // not just because the phone still holds a subscription.
+        return syncPushSubscription()
+          .then((ok): Status => (ok ? "on" : "off"))
           .catch((): Status => "off");
       })
       .then((nextStatus) => {
@@ -123,6 +94,30 @@ export default function NotificationsSection() {
     } catch (error) {
       console.error("Enabling notifications failed:", error);
       setStatus("off");
+    }
+  }
+
+  async function handleTest() {
+    setTestMessage("Sending...");
+    try {
+      await syncPushSubscription().catch(() => false);
+      const response = await fetch("/api/push/test", { method: "POST" });
+      const result = (await response.json()) as {
+        devices?: number;
+        delivered?: number;
+        error?: string | null;
+      };
+      if (result.error) {
+        setTestMessage(`Couldn't send: ${result.error}`);
+      } else if (!result.devices) {
+        setTestMessage("The server has no devices for you. Tap Turn off, then Enable on this device again.");
+      } else {
+        setTestMessage(
+          `Sent to ${result.delivered ?? 0} of ${result.devices} device${result.devices === 1 ? "" : "s"}. It should show up in a few seconds.`
+        );
+      }
+    } catch {
+      setTestMessage("Couldn't send the test.");
     }
   }
 
@@ -205,8 +200,17 @@ export default function NotificationsSection() {
           >
             Turn off
           </button>
+          <button
+            type="button"
+            onClick={handleTest}
+            className="rounded-xl border border-[#174734]/20 px-3 py-1.5 text-sm font-bold text-[#174734] transition hover:bg-[#f5f4ef]"
+          >
+            Send me a test
+          </button>
         </div>
       )}
+
+      {testMessage && <p className="mt-2 text-sm text-[#174734]/80">{testMessage}</p>}
 
       {status === "busy" && (
         <p className="mt-3 text-sm text-[#174734]/70">Working…</p>

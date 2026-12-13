@@ -5,6 +5,7 @@ import Sidebar from "@/app/components/layout/Sidebar";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
 import InstallPrompt from "@/app/components/InstallPrompt";
 import OfflineSync from "@/app/components/OfflineSync";
+import PushResync from "@/app/components/PushResync";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
@@ -47,6 +48,7 @@ export default async function PlatformLayout({
       <ServiceWorkerRegister unreadMessageCount={unreadMessageCount} />
       <InstallPrompt />
       {user && <OfflineSync userId={user.id} />}
+      {user && <PushResync userId={user.id} />}
 
       <Sidebar
         user={user}
