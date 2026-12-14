@@ -408,6 +408,32 @@ Proposed 2026-12-12. Ryan picked 2 and 1. Not interested at all in 5
 4. ~~**Customer map.**~~ Dropped: Customers > Customer Map (/map)
    already does this.
 
+## Top 10, twelfth list (December 2026)
+
+Proposed 2026-12-14. Held from the tenth list and brought back with it:
+voice notes on My Day, access info link for new customers.
+
+1. **Save Jobber history before cancelling Jobber.** Copy every old Jobber
+   invoice and quote PDF and visit photo into the CRM so nothing points at
+   Jobber once the subscription ends.
+2. **Account credits.** Overpayments and goodwill credits sit on the
+   customer and are applied to the next invoice (or autopay charge)
+   automatically.
+3. **HOA / multi-property accounts.** One billing contact over several
+   properties; one combined monthly invoice.
+4. **Channel preference per customer.** Text, email or both, per message
+   type (reminders, invoices, receipts) instead of all-or-nothing opt-out.
+5. **Deposit and card on file when a one-time quote is approved.**
+6. **Restore button.** Undo a deleted visit or cancelled job from the
+   audit log.
+7. **Clock-in reminder.** Push when the crew reaches the first stop
+   without clocking in.
+8. **Balance sheet and owner draws by owner.** For the S corp return and
+   keeping the two 50/50 owners' draws even.
+9. **Speed pass on the slowest phone pages.**
+10. **Late fees on overdue invoices.** Optional, with per-customer
+    exemptions.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
