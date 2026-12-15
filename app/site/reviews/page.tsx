@@ -83,14 +83,19 @@ export default async function ReviewsPage() {
         </a>
       )}
 
-      <div className="mt-14 grid gap-6 text-left sm:grid-cols-3">
+      {/* One per row, same as the homepage (Ryan, 2026-12-15): three
+          across made long Google reviews tall, narrow columns. */}
+      <div className="mx-auto mt-14 flex max-w-3xl flex-col gap-5 text-left">
         {testimonials.map((testimonial, index) => (
           <div key={`${testimonial.name}-${index}`} className="rounded-3xl bg-white p-6 shadow-sm">
-            <p className="text-sm" style={{ color: MUTED_GRAY }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold" style={{ color: BRAND_GREEN }}>
+                {testimonial.name}
+              </p>
+              <span className="text-[#f1b900]">★★★★★</span>
+            </div>
+            <p className="mt-3 text-sm leading-6" style={{ color: MUTED_GRAY }}>
               &ldquo;{testimonial.quote}&rdquo;
-            </p>
-            <p className="mt-4 text-sm font-bold" style={{ color: BRAND_GREEN }}>
-              {testimonial.name}
             </p>
           </div>
         ))}
