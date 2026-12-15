@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { loadAllCustomerContacts } from "@/lib/leadCustomers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -24,6 +25,7 @@ import {
   markQuoteStatus,
   deleteDraftQuote,
   retryQuoteJobConversion,
+  linkQuoteToCustomer,
   sendQuote,
 } from "../actions";
 
@@ -108,6 +110,14 @@ export default async function QuoteDetailPage({
   if (!isQuoteStatus(quote.status)) {
     notFound();
   }
+
+  // Only needed when the quote has no customer yet (the "Link to a
+  // customer" box below).
+  const linkableCustomers = quote.customer_id
+    ? []
+    : (await loadAllCustomerContacts())
+        .map((c) => ({ id: c.jobber_client_id, name: c.full_name?.trim() || c.email || c.phone || "Unnamed" }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 
   let tiers: QuoteTier[] = [];
   if (quote.pricing_mode === "tiered") {
@@ -206,13 +216,38 @@ export default async function QuoteDetailPage({
               <p className="text-xs font-bold text-[#9c7a20]">Contact</p>
               <p className="mt-1">{quote.recipient_email || "—"}</p>
               <p>{quote.recipient_phone || "—"}</p>
-              {quote.customer_id && (
+              {quote.customer_id ? (
                 <Link
                   href={`/customers/${encodeURIComponent(quote.customer_id)}`}
                   className="mt-1 inline-block text-xs font-semibold text-[#9c7a20] hover:underline"
                 >
                   View customer record →
                 </Link>
+              ) : (
+                <form action={linkQuoteToCustomer.bind(null, quote.id)} className="mt-2 space-y-1">
+                  <p className="text-xs font-semibold text-amber-700">Not linked to a customer yet</p>
+                  <select
+                    name="customer_id"
+                    required
+                    defaultValue=""
+                    className="w-full rounded-lg border border-[#d9d4c6] px-2 py-1.5 text-xs"
+                  >
+                    <option value="" disabled>
+                      Pick a customer...
+                    </option>
+                    {linkableCustomers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#226246]"
+                  >
+                    Link to customer
+                  </button>
+                </form>
               )}
             </div>
             <div>

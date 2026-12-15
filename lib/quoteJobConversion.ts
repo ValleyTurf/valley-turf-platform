@@ -11,26 +11,16 @@
 //   so accepting twice (double-click, retry after a partial failure)
 //   can't create two jobs.
 //
-// As of Tier 2 (Jobber Independence Roadmap), the job itself is created
-// natively via lib/nativeJobs.ts's createNativeJob — straight into this
-// app's own jobber_jobs/jobber_visits tables, no Jobber round-trip, no
-// property required. As of Tier 4, the client record for a lead-based
-// quote is now also created natively (createNativeCustomer below, from
-// lib/nativeCustomers.ts) rather than via Jobber's clientCreate mutation
-// — nothing downstream (jobs, invoicing, payments) needs the customer to
-// actually exist in Jobber anymore.
-//
-// createNativeCustomer only runs for a lead-based quote with no customer
-// record yet. quotes.recipient_address is only ever a flat string (see
-// 013_add_quotes.sql), so it's passed through as the new customer's
-// street line as-is — there's no reliable way to split it into
-// street/city/state/zip here. Staff can clean up the individual address
-// fields on the Customer page afterward, same as this app has always
-// done for lead-sourced addresses elsewhere.
+// The job is created natively (lib/nativeJobs.ts's createNativeJob). A
+// quote with no customer yet gets one first through
+// lib/quoteCustomer.ts's ensureCustomerForQuote: matched to an existing
+// customer by phone/email, or created (2026-12-15 -- before that only a
+// lead-based quote could get a customer here, so a quote typed in for a
+// new person could never become a job).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { createNativeJob } from "@/lib/nativeJobs";
-import { createNativeCustomer } from "@/lib/nativeCustomers";
+import { ensureCustomerForQuote } from "@/lib/quoteCustomer";
 
 type QuoteForConversion = {
   id: string;
@@ -86,50 +76,26 @@ export async function attemptQuoteJobConversion(
     }
 
     const typedQuote = quote as QuoteForConversion;
-    let clientId = typedQuote.customer_id;
 
-    // As of Tier 4, a lead accepting a quote gets a native customer
-    // record created directly (see the module comment) instead of a real
-    // Jobber client — nothing downstream needs Jobber to know this
-    // customer exists.
-    if (!clientId && typedQuote.lead_id) {
-      const clientResult = await createNativeCustomer({
-        fullName: typedQuote.recipient_name || "Customer",
-        email: typedQuote.recipient_email,
-        phone: typedQuote.recipient_phone,
-        street: typedQuote.recipient_address,
-        city: null,
-        state: null,
-        zip: null,
-      });
+    // Any quote still missing a customer (an older quote typed in for a
+    // new person, or a lead not linked yet) gets one here: an existing
+    // customer with the same phone/email is used (so a customer added by
+    // hand afterwards is picked up), otherwise one is created
+    // (lib/quoteCustomer.ts).
+    const customer = await ensureCustomerForQuote(typedQuote);
 
-      if (!clientResult.ok) {
-        await recordConversionFailure(
-          quoteId,
-          `Couldn't create the customer: ${clientResult.error}`
-        );
-        return;
-      }
+    if (!customer.ok) {
+      await recordConversionFailure(quoteId, `Couldn't link a customer: ${customer.error}`);
+      return;
+    }
 
-      clientId = clientResult.value.clientId;
+    const clientId = customer.value;
 
-      await supabaseServer
-        .from("quotes")
-        .update({ customer_id: clientId })
-        .eq("id", quoteId);
-
+    if (typedQuote.lead_id) {
       await supabaseServer
         .from("leads")
         .update({ jobber_client_id: clientId, status: "converted" })
         .eq("id", typedQuote.lead_id);
-    }
-
-    if (!clientId) {
-      await recordConversionFailure(
-        quoteId,
-        "Quote has no linked customer or lead to create a job for."
-      );
-      return;
     }
 
     // Matches the "{Customer} - {Service}" title convention the whole

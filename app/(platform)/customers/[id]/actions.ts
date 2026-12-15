@@ -36,6 +36,7 @@ import {
 } from "@/lib/customerContacts";
 import { addAddress, deleteAddress } from "@/lib/customerAddresses";
 import { validateAddress } from "@/lib/addressValidation";
+import { normalizePhone } from "@/lib/matching";
 import {
   resendInvoice,
   type ResendInvoiceResult,
@@ -1222,4 +1223,85 @@ function revalidateHoldPages(jobberClientId: string) {
   revalidatePath("/customers");
   revalidatePath("/schedule");
   revalidatePath("/my-day");
+}
+
+// Contact Information > "Edit Name, Email & Phone" (Ryan, 2026-12-15:
+// there was no way to fix or add a customer's main phone, email or name
+// after the record was made -- only extra contacts). Email and phone
+// are checked loosely; either can be cleared.
+export async function updateCustomerContactBasics(
+  jobberClientId: string,
+  params: {
+    firstName: string;
+    lastName: string | null;
+    companyName: string | null;
+    email: string | null;
+    phone: string | null;
+  }
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) {
+    return { error: "You must be signed in." };
+  }
+
+  const firstName = params.firstName.trim();
+  const lastName = params.lastName?.trim() || null;
+  const companyName = params.companyName?.trim() || null;
+  const email = params.email?.trim().toLowerCase() || null;
+  const phone = params.phone?.trim() || null;
+
+  if (!firstName && !companyName) {
+    return { error: "Enter a first name or a company name." };
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "That email doesn't look right." };
+  }
+
+  if (phone && !normalizePhone(phone)) {
+    return { error: "Enter a 10-digit phone number." };
+  }
+
+  const fullName = [firstName, lastName].filter(Boolean).join(" ") || companyName;
+
+  const { data: before } = await supabaseServer
+    .from("customers")
+    .select("first_name, last_name, full_name, company_name, email, phone")
+    .eq("jobber_client_id", jobberClientId)
+    .maybeSingle();
+
+  const updates = {
+    first_name: firstName || null,
+    last_name: lastName,
+    full_name: fullName,
+    company_name: companyName,
+    email,
+    phone,
+  };
+
+  const { error } = await supabaseServer
+    .from("customers")
+    .update(updates)
+    .eq("jobber_client_id", jobberClientId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "customer",
+    entityId: jobberClientId,
+    entityLabel: fullName,
+    before,
+    after: updates,
+  });
+
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+  revalidatePath("/customers");
+  revalidatePath("/my-day");
+
+  return { error: null };
 }

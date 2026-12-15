@@ -28,6 +28,7 @@ import {
   deleteCustomerAddress,
   updateCustomerPrimaryAddress,
   setCurrentProperty,
+  updateCustomerContactBasics,
 } from "./actions";
 import { formatCurrency } from "@/lib/format";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
@@ -119,6 +120,9 @@ function formatCustomAddress(address: AdditionalAddress): string {
 
 export default function CustomerContactsSection({
   jobberClientId,
+  firstName,
+  lastName,
+  companyName,
   email,
   phone,
   lifetimeCollected,
@@ -128,6 +132,9 @@ export default function CustomerContactsSection({
   addresses,
 }: {
   jobberClientId: string;
+  firstName: string | null;
+  lastName: string | null;
+  companyName: string | null;
   email: string | null;
   phone: string | null;
   lifetimeCollected: number;
@@ -166,6 +173,15 @@ export default function CustomerContactsSection({
   // correct across a revalidated re-render rather than freezing at
   // whatever this component first mounted with.
   const primaryProperty = properties[0] ?? null;
+
+  // "Edit Name, Email & Phone" (the customer's main details).
+  const [editingBasics, setEditingBasics] = useState(false);
+  const [basicsError, setBasicsError] = useState<string | null>(null);
+  const [basicsFirstName, setBasicsFirstName] = useState("");
+  const [basicsLastName, setBasicsLastName] = useState("");
+  const [basicsCompany, setBasicsCompany] = useState("");
+  const [basicsEmail, setBasicsEmail] = useState("");
+  const [basicsPhone, setBasicsPhone] = useState("");
   const [editingPrimaryAddress, setEditingPrimaryAddress] = useState(false);
   const [primaryAddressError, setPrimaryAddressError] = useState<string | null>(null);
   const [primaryAddressLine1, setPrimaryAddressLine1] = useState("");
@@ -289,6 +305,34 @@ export default function CustomerContactsSection({
     });
   }
 
+  function openBasicsEditor() {
+    setBasicsError(null);
+    setBasicsFirstName(firstName ?? "");
+    setBasicsLastName(lastName ?? "");
+    setBasicsCompany(companyName ?? "");
+    setBasicsEmail(email ?? "");
+    setBasicsPhone(phone ?? "");
+    setEditingBasics(true);
+  }
+
+  function handleSaveBasics() {
+    setBasicsError(null);
+    startTransition(async () => {
+      const result = await updateCustomerContactBasics(jobberClientId, {
+        firstName: basicsFirstName,
+        lastName: basicsLastName || null,
+        companyName: basicsCompany || null,
+        email: basicsEmail || null,
+        phone: basicsPhone || null,
+      });
+      if (result.error) {
+        setBasicsError(result.error);
+        return;
+      }
+      setEditingBasics(false);
+    });
+  }
+
   function openPrimaryAddressEditor() {
     setPrimaryAddressError(null);
     setPrimaryAddressLine1(primaryProperty?.address?.street1 ?? "");
@@ -331,6 +375,15 @@ export default function CustomerContactsSection({
         <h2 className="text-lg font-bold">Contact Information</h2>
 
         <div className="flex flex-wrap gap-2">
+          {!editingBasics && (
+            <button
+              type="button"
+              onClick={openBasicsEditor}
+              className="rounded-xl border border-[#174734] px-3 py-1.5 text-xs font-bold transition hover:bg-[#f7f6f1]"
+            >
+              Edit Name, Email &amp; Phone
+            </button>
+          )}
           {!addingContact && (
             <button
               type="button"
@@ -402,6 +455,39 @@ export default function CustomerContactsSection({
           </p>
         </div>
       </div>
+
+      {editingBasics && (
+        <div className="mt-4 space-y-2 rounded-xl border border-[#e7e2d5] p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
+            Name, Email &amp; Phone
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input type="text" value={basicsFirstName} onChange={(e) => setBasicsFirstName(e.target.value)} placeholder="First name" className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20" />
+            <input type="text" value={basicsLastName} onChange={(e) => setBasicsLastName(e.target.value)} placeholder="Last name" className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20" />
+            <input type="email" value={basicsEmail} onChange={(e) => setBasicsEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20" />
+            <input type="tel" value={basicsPhone} onChange={(e) => setBasicsPhone(e.target.value)} placeholder="Phone (10 digits)" className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20" />
+            <input type="text" value={basicsCompany} onChange={(e) => setBasicsCompany(e.target.value)} placeholder="Company (optional)" className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20" />
+          </div>
+          {basicsError && <p className="text-sm font-semibold text-red-700">{basicsError}</p>}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleSaveBasics}
+              disabled={isPending}
+              className="rounded-xl bg-[#174734] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
+            >
+              {isPending ? "Saving..." : "Save"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingBasics(false)}
+              className="rounded-xl px-3 py-2 text-xs font-bold text-[#6b705c]"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {addingContact && (
         <div className="mt-4 space-y-2 rounded-xl border border-[#e7e2d5] p-3">

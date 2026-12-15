@@ -3122,6 +3122,9 @@ export default async function CustomerDetailPage({
             {tab === "property" && (
             <CustomerContactsSection
               jobberClientId={decodedId}
+              firstName={client.firstName ?? null}
+              lastName={client.lastName ?? null}
+              companyName={client.companyName ?? null}
               email={email}
               phone={phone}
               lifetimeCollected={lifetimeCollected}

@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveCustomerForNewQuote } from "@/lib/quoteCustomer";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -166,28 +167,34 @@ export async function createQuote(
   }
 
   const postedCustomerId = cleanText(formData.get("customer_id"));
-  const leadId = cleanText(formData.get("lead_id"));
+  const postedLeadId = cleanText(formData.get("lead_id"));
 
-  // Ryan (2026-09-22): a lead picked in QuoteRecipientPicker never has a
-  // customer_id to post -- the /quotes/new page's lead query doesn't even
-  // fetch it (see LeadRow there). But a "Website Form" lead already gets
-  // a native customer created for it at intake (request-quote/actions.ts's
-  // createNativeCustomer call, which backfills leads.jobber_client_id) --
-  // so without this lookup, a quote created for one of those leads sat
-  // with customer_id: null forever and never showed up in Past Quotes on
-  // that customer's page, even though the customer record existed the
-  // whole time. Falls back to null (today's behavior) for a lead that
-  // hasn't been linked to a customer yet.
+  // Every quote gets a customer behind it (lib/quoteCustomer.ts; Ryan,
+  // 2026-12-15, after Carlie Robinson's quote for a "new" person had no
+  // customer and her approved job couldn't be made): an existing
+  // customer is used as-is, a lead is linked to (or gets) a customer, and
+  // someone new is matched to an existing customer by phone/email or else
+  // added as a lead with a customer record created right away. If that
+  // fails the quote is still saved; approving it tries again.
   let customerId = postedCustomerId;
+  let leadId = postedLeadId;
 
-  if (!customerId && leadId) {
-    const { data: leadRow } = await supabaseServer
-      .from("leads")
-      .select("jobber_client_id")
-      .eq("id", leadId)
-      .maybeSingle();
+  const resolved = await resolveCustomerForNewQuote({
+    customerId,
+    leadId,
+    recipient: {
+      name: recipientName,
+      email: cleanText(formData.get("recipient_email")),
+      phone: cleanText(formData.get("recipient_phone")),
+      address: cleanText(formData.get("recipient_address")),
+    },
+  });
 
-    customerId = leadRow?.jobber_client_id ?? null;
+  if (resolved.ok) {
+    customerId = resolved.value.customerId;
+    leadId = resolved.value.leadId;
+  } else {
+    console.error("createQuote: couldn't link a customer:", resolved.error);
   }
 
   const row = {
@@ -547,4 +554,50 @@ export async function retryQuoteJobConversion(id: string): Promise<void> {
   await attemptQuoteJobConversion(id);
 
   revalidatePath(`/quotes/${id}`);
+}
+
+// Quote page: tie a quote to an existing customer by hand (e.g. the
+// customer was added separately with different contact details). If the
+// quote is already approved and has no job yet, the job is made now.
+export async function linkQuoteToCustomer(id: string, formData: FormData): Promise<void> {
+  const actor = await getCurrentUser();
+
+  if (!actor) {
+    throw new Error("You must be signed in to link a quote.");
+  }
+
+  const customerId = cleanText(formData.get("customer_id"));
+  if (!customerId) return;
+
+  const { data: existing } = await supabaseServer
+    .from("quotes")
+    .select("id, status, customer_id, jobber_job_id")
+    .eq("id", id)
+    .single();
+
+  if (!existing) {
+    throw new Error("Quote not found.");
+  }
+
+  const { error } = await supabaseServer.from("quotes").update({ customer_id: customerId }).eq("id", id);
+  if (error) {
+    throw new Error(`Couldn't link the customer: ${error.message}`);
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "quote",
+    entityId: id,
+    entityLabel: "Quote linked to customer",
+    before: { customer_id: existing.customer_id },
+    after: { customer_id: customerId },
+  });
+
+  if (existing.status === "accepted" && !existing.jobber_job_id) {
+    await attemptQuoteJobConversion(id);
+  }
+
+  revalidatePath(`/quotes/${id}`);
+  revalidatePath(`/customers/${encodeURIComponent(customerId)}`);
 }
