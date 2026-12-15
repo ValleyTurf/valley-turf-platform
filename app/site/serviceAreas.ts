@@ -20,23 +20,30 @@ export type ServiceArea = {
   // review of the first pass, do not re-add.
   heroImage?: string;
   seoEnhanced?: boolean;
+  // SEO cleanup (Ryan, 2026-12-15): only the core East Valley / Pinal
+  // County cities keep their own page. ~30 near-identical city pages
+  // plus 60+ service x city pages read as thin "doorway" pages to
+  // Google and can hold the whole site down. Every city is still listed
+  // (by name) on /service-areas so customers anywhere in the Valley see
+  // they're covered; cities without a page redirect there.
+  hasPage?: boolean;
 };
 
 export const SERVICE_AREAS: ServiceArea[] = [
   // East Valley
-  { slug: "queen-creek", name: "Queen Creek", region: "East Valley", seoEnhanced: true, heroImage: "/images/hero/hero-1.jpg" },
-  { slug: "san-tan-valley", name: "San Tan Valley", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-2.jpg" },
-  { slug: "gilbert", name: "Gilbert", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-1.jpg" },
-  { slug: "chandler", name: "Chandler", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-4.jpg" },
-  { slug: "mesa", name: "Mesa", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-6.jpg" },
-  { slug: "tempe", name: "Tempe", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-8.jpg" },
-  { slug: "apache-junction", name: "Apache Junction", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-9.jpg" },
+  { slug: "queen-creek", hasPage: true, name: "Queen Creek", region: "East Valley", seoEnhanced: true, heroImage: "/images/hero/hero-1.jpg" },
+  { slug: "san-tan-valley", hasPage: true, name: "San Tan Valley", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-2.jpg" },
+  { slug: "gilbert", hasPage: true, name: "Gilbert", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-1.jpg" },
+  { slug: "chandler", hasPage: true, name: "Chandler", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-4.jpg" },
+  { slug: "mesa", hasPage: true, name: "Mesa", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-6.jpg" },
+  { slug: "tempe", hasPage: true, name: "Tempe", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-8.jpg" },
+  { slug: "apache-junction", hasPage: true, name: "Apache Junction", region: "East Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-9.jpg" },
 
   // Southeast Valley & Pinal County
-  { slug: "maricopa", name: "Maricopa", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-1.jpg" },
-  { slug: "casa-grande", name: "Casa Grande", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-3.jpg" },
-  { slug: "coolidge", name: "Coolidge", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-2.jpg" },
-  { slug: "florence", name: "Florence", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-4.jpg" },
+  { slug: "maricopa", hasPage: true, name: "Maricopa", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-1.jpg" },
+  { slug: "casa-grande", hasPage: true, name: "Casa Grande", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-3.jpg" },
+  { slug: "coolidge", hasPage: true, name: "Coolidge", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-2.jpg" },
+  { slug: "florence", hasPage: true, name: "Florence", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-4.jpg" },
 
   // Central Phoenix
   { slug: "phoenix", name: "Phoenix", region: "Central Phoenix", seoEnhanced: true, heroImage: "/images/hero/hero-1.jpg" },
@@ -67,6 +74,13 @@ export const SERVICE_AREAS: ServiceArea[] = [
 
 export function getServiceArea(slug: string): ServiceArea | undefined {
   return SERVICE_AREAS.find((area) => area.slug === slug);
+}
+
+// Cities with their own page (see hasPage above).
+export const PAGE_AREAS: ServiceArea[] = SERVICE_AREAS.filter((area) => area.hasPage);
+
+export function getPageArea(slug: string): ServiceArea | undefined {
+  return PAGE_AREAS.find((area) => area.slug === slug);
 }
 
 export const SERVICE_AREA_REGIONS = Array.from(

@@ -1,6 +1,7 @@
 import { SITE_URL } from "../config";
 import { SERVICES } from "../services";
-import { SERVICE_AREAS } from "../serviceAreas";
+import { PAGE_AREAS } from "../serviceAreas";
+import { ARTICLES } from "../turf-care-guide/articles";
 
 // Same host-routing reasoning as ../robots.txt/route.ts -- Next's
 // built-in sitemap() convention has no host context, so this is a plain
@@ -23,16 +24,15 @@ export const dynamic = "force-static";
 const LAST_MOD = new Date().toISOString().slice(0, 10);
 
 export async function GET() {
-  const staticPaths = ["/", "/services", "/about", "/reviews", "/service-areas"];
+  const staticPaths = ["/", "/services", "/about", "/reviews", "/service-areas", "/turf-care-guide"];
   const servicePaths = SERVICES.map((service) => `/services/${service.slug}`);
-  const cityPaths = SERVICE_AREAS.map((area) => `/service-areas/${area.slug}`);
-  // Service x city combination pages (app/site/services/[service]/[city]/
-  // page.tsx) -- 2 services x 29 cities.
-  const comboPaths = SERVICES.flatMap((service) =>
-    SERVICE_AREAS.map((area) => `/services/${service.slug}/${area.slug}`)
-  );
+  // Only cities with their own page (serviceAreas.ts hasPage). The
+  // service x city combo pages were retired 2026-12-15 (thin, near-
+  // duplicate content) and now redirect to the service page.
+  const cityPaths = PAGE_AREAS.map((area) => `/service-areas/${area.slug}`);
+  const guidePaths = ARTICLES.map((article) => `/turf-care-guide/${article.slug}`);
 
-  const urls = [...staticPaths, ...servicePaths, ...cityPaths, ...comboPaths];
+  const urls = [...staticPaths, ...servicePaths, ...cityPaths, ...guidePaths];
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

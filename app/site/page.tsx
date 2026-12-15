@@ -8,15 +8,18 @@ import {
   GOOGLE_REVIEW_COUNT,
 } from "./testimonials";
 
-import { SERVICE_AREAS } from "./serviceAreas";
+import { PAGE_AREAS } from "./serviceAreas";
 
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
 import { getFeaturedGalleryPhotos } from "@/lib/featuredGalleryPhotos";
 
 export const metadata: Metadata = {
-  title: "Artificial Turf Cleaning Phoenix AZ | Valley Turf Revival",
+  // Aimed at Queen Creek and the East Valley rather than "Phoenix"
+  // (2026-12-15): that's where the business is and where it can rank;
+  // "Phoenix" puts it up against companies with 900+ reviews.
+  title: "Artificial Turf Cleaning Queen Creek & East Valley AZ | Valley Turf Revival",
   description:
-    "Professional artificial turf cleaning, pet odor removal, power brushing, and turf revival throughout Queen Creek, Gilbert, Chandler, Mesa, and the Phoenix Metro Area.",
+    "Artificial turf cleaning and pet odor removal in Queen Creek, San Tan Valley, Gilbert, Chandler, Mesa and the East Valley. Family owned, 5-star rated. Free quotes.",
   alternates: {
     canonical: "/",
   },
@@ -243,13 +246,13 @@ export default async function MarketingHomePage() {
           <div className="max-w-3xl">
 
             <p className="text-sm font-extrabold uppercase tracking-[0.18em] text-[#f1c343] sm:text-base">
-              Phoenix Metro Area Turf Specialists
+              East Valley Turf Specialists
             </p>
 
             <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
               Professional Artificial Turf Cleaning{" "}
               <span className="text-[#f1c343]">
-                in Phoenix
+                in Queen Creek &amp; the East Valley
               </span>
             </h1>
 
@@ -259,8 +262,8 @@ export default async function MarketingHomePage() {
 
             <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-white/90 sm:text-lg">
               Expert artificial turf cleaning, pet odor removal and turf
-              revival for homeowners throughout Queen Creek, Gilbert,
-              Chandler, Mesa and the Phoenix Metro Area.
+              revival for homeowners throughout Queen Creek, San Tan Valley,
+              Gilbert, Chandler, Mesa and the rest of the Valley.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -780,8 +783,9 @@ export default async function MarketingHomePage() {
               </h2>
 
               <p className="mt-5 max-w-md leading-7 text-[#5e7068]">
-                See what homeowners throughout the Phoenix Metro Area
-                have to say about Valley Turf Revival.
+                See what homeowners throughout the Valley have to say
+                about Valley Turf Revival. Some reviews mention Golden Turf
+                Care, our name before we became Valley Turf Revival.
               </p>
 
               <div className="mt-5">
@@ -888,7 +892,7 @@ export default async function MarketingHomePage() {
 
             <div className="flex flex-wrap gap-2">
 
-              {SERVICE_AREAS.slice(0, 16).map((area) => (
+              {PAGE_AREAS.map((area) => (
 
                 <Link
                   key={area.slug}

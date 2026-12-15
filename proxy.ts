@@ -174,7 +174,7 @@ const MARKETING_HOSTS = ["valleyturfrevival.com", "www.valleyturfrevival.com"];
 // PWA assets, etc. keep resolving to their existing pages unchanged
 // regardless of which domain they're hit from (they already work fine on
 // both, and are already public/shared).
-const MARKETING_PATH_PREFIXES = ["/services", "/about", "/reviews", "/service-areas"];
+const MARKETING_PATH_PREFIXES = ["/services", "/about", "/reviews", "/service-areas", "/turf-care-guide"];
 
 // "/" is special-cased separately below since app/page.tsx (the CRM's
 // own root) unconditionally redirects to /my-day -- a marketing-domain
@@ -218,6 +218,13 @@ export async function proxy(request: NextRequest) {
   // ahead of every other branch below (portal, cron, staff session).
   // These are public-by-definition pages that need no auth of any kind,
   // same reasoning as the token-based public paths further down.
+  // Vercel Web Analytics' script and beacon (app/site/layout.tsx) -- the
+  // platform's own endpoints, never a page; must never hit the login
+  // redirect below.
+  if (pathname.startsWith("/_vercel/")) {
+    return NextResponse.next();
+  }
+
   const hostname = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   if (MARKETING_HOSTS.includes(hostname)) {
     const rewritePath = marketingRewritePath(pathname);

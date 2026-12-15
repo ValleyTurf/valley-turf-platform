@@ -205,3 +205,49 @@ export async function getFeaturedGalleryPhotos(
       alt: "Artificial turf cleaned by Valley Turf Revival",
     }));
 }
+
+// City pages on the marketing site (app/site/service-areas/[city]):
+// featured photos from consenting customers whose address is in that
+// city -- real local work, same consent re-check as above.
+export async function getFeaturedGalleryPhotosForCity(
+  cityName: string,
+  limit = 4
+): Promise<FeaturedSitePhoto[]> {
+  const { data: cityCustomers, error: cityError } = await supabaseServer
+    .from("customers")
+    .select("jobber_client_id")
+    .eq("gallery_consent", true)
+    .ilike("city", cityName.trim());
+
+  if (cityError || !cityCustomers || cityCustomers.length === 0) return [];
+
+  const ids = (cityCustomers as { jobber_client_id: string }[]).map((row) => row.jobber_client_id);
+
+  const { data, error } = await supabaseServer
+    .from("featured_gallery_photos")
+    .select("jobber_client_id, photo_path, created_at")
+    .in("jobber_client_id", ids)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+
+  return (data as FeaturedGalleryPhotoRow[]).map((row) => ({
+    url: visitNotePhotoUrl(row.photo_path),
+    alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ`,
+  }));
+}
+
+// How many homes in a city Valley Turf Revival has actually serviced
+// (customers with at least one completed job). Null when it can't be
+// read. Shown on city pages only above a small floor (see the page).
+export async function countServicedHomesInCity(cityName: string): Promise<number | null> {
+  const { count, error } = await supabaseServer
+    .from("customers")
+    .select("jobber_client_id", { count: "exact", head: true })
+    .ilike("city", cityName.trim())
+    .gt("total_completed_jobs", 0);
+
+  if (error) return null;
+  return count ?? 0;
+}

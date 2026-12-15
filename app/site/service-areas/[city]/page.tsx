@@ -1,17 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { SERVICE_AREAS, getServiceArea, type ServiceArea } from "../../serviceAreas";
+import { PAGE_AREAS, getPageArea, getServiceArea, type ServiceArea } from "../../serviceAreas";
 import { SERVICES } from "../../services";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
 import { SITE_URL } from "../../config";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
+import { countServicedHomesInCity, getFeaturedGalleryPhotosForCity } from "@/lib/featuredGalleryPhotos";
 import { Breadcrumbs, type BreadcrumbItem } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
 
 export function generateStaticParams() {
-  return SERVICE_AREAS.map((area) => ({ city: area.slug }));
+  return PAGE_AREAS.map((area) => ({ city: area.slug }));
 }
 
 export async function generateMetadata({
@@ -20,14 +21,21 @@ export async function generateMetadata({
   params: Promise<{ city: string }>;
 }): Promise<Metadata> {
   const { city: slug } = await params;
-  const area = getServiceArea(slug);
+  const area = getPageArea(slug);
 
   if (!area) return {};
 
+  const title = `Artificial Turf Cleaning & Pet Odor Removal in ${area.name}, AZ`;
+  const description = `Valley Turf Revival provides artificial turf cleaning and pet odor removal for homes in ${area.name}, AZ. Free quotes, usually a response within one business day.`;
+
+  // openGraph/twitter set per city -- otherwise they inherit the site
+  // layout's Queen Creek wording on every city page.
   return {
-    title: `Artificial Turf Cleaning & Pet Odor Removal in ${area.name}, AZ`,
-    description: `Valley Turf Revival provides artificial turf cleaning and pet odor removal for homes in ${area.name}, AZ. Free quotes, usually a response within one business day.`,
+    title,
+    description,
     alternates: { canonical: `/service-areas/${area.slug}` },
+    openGraph: { title, description, url: `${SITE_URL}/service-areas/${area.slug}` },
+    twitter: { title, description },
   };
 }
 
@@ -82,11 +90,24 @@ export default async function ServiceAreaCityPage({
   params: Promise<{ city: string }>;
 }) {
   const { city: slug } = await params;
-  const area = getServiceArea(slug);
+  const area = getPageArea(slug);
 
-  if (!area) notFound();
+  if (!area) {
+    // A city we serve but that no longer has its own page (SEO cleanup,
+    // 2026-12-15): send old links and indexed URLs to the full list.
+    if (getServiceArea(slug)) permanentRedirect("/service-areas");
+    notFound();
+  }
 
-  const nearby = SERVICE_AREAS.filter((a) => a.region === area.region && a.slug !== area.slug).slice(0, 6);
+  const nearby = PAGE_AREAS.filter((a) => a.slug !== area.slug).slice(0, 8);
+
+  // Real local proof: photos from consenting customers in this city and
+  // how many homes here have actually been serviced.
+  const [cityPhotos, servicedHomes] = await Promise.all([
+    getFeaturedGalleryPhotosForCity(area.name),
+    countServicedHomesInCity(area.name),
+  ]);
+  const workImages = cityPhotos.length > 0 ? cityPhotos.map((p) => ({ src: p.url, alt: p.alt })) : null;
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { name: "Home", path: "/" },
@@ -194,7 +215,7 @@ export default async function ServiceAreaCityPage({
             {SERVICES.map((service) => (
               <Link
                 key={service.slug}
-                href={`/services/${service.slug}/${area.slug}`}
+                href={`/services/${service.slug}`}
                 className="rounded-3xl bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
               >
                 <h2 className="text-lg font-bold" style={{ color: BRAND_GREEN }}>
@@ -287,6 +308,11 @@ export default async function ServiceAreaCityPage({
                 {rating.toFixed(1)} ({reviewCount} Google reviews)
               </span>
             </div>
+            {servicedHomes != null && servicedHomes >= 5 && (
+              <p className="mt-3 text-sm font-semibold" style={{ color: GOLD }}>
+                {servicedHomes} {area.name} homes serviced so far
+              </p>
+            )}
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 href="/request-quote"
@@ -323,7 +349,7 @@ export default async function ServiceAreaCityPage({
           {SERVICES.map((service) => (
             <Link
               key={service.slug}
-              href={`/services/${service.slug}/${area.slug}`}
+              href={`/services/${service.slug}`}
               className="rounded-3xl bg-white p-8 shadow-sm transition-shadow hover:shadow-md"
             >
               <h3 className="text-xl font-bold" style={{ color: BRAND_GREEN }}>
@@ -347,8 +373,22 @@ export default async function ServiceAreaCityPage({
             See the difference
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center" style={{ color: MUTED_GRAY }}>
-            Real yards, real results &mdash; no filters, just a deep clean.
+            {workImages ? (
+              <>Real {area.name} yards we&apos;ve cleaned, shared with the homeowners&apos; permission.</>
+            ) : (
+              <>Real yards, real results &mdash; no filters, just a deep clean.</>
+            )}
           </p>
+          {workImages ? (
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {workImages.map((image) => (
+                <div key={image.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={image.src} alt={image.alt} className="h-full w-full object-cover" />
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
             {SAMPLE_WORK_IMAGES.map((image) => (
               <div key={image.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-sm">
@@ -362,6 +402,7 @@ export default async function ServiceAreaCityPage({
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 

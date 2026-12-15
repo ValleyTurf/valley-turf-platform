@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { SITE_URL } from "./config";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "./testimonials";
+import Script from "next/script";
 import AttributionCapture from "@/app/components/AttributionCapture";
+import { SERVICE_AREAS } from "./serviceAreas";
 
 // Jobber Independence Roadmap -- public marketing site, served on
 // valleyturfrevival.com / www.valleyturfrevival.com only (see proxy.ts's
@@ -26,6 +28,12 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  // Google Search Console ownership check (HTML tag method). Set
+  // NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel to the code Search
+  // Console gives you; not needed if the domain is verified by DNS.
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
   openGraph: {
     siteName: "Valley Turf Revival",
     type: "website",
@@ -76,10 +84,16 @@ const ORGANIZATION_SCHEMA = {
     addressRegion: "AZ",
     addressCountry: "US",
   },
-  areaServed: {
-    "@type": "AdministrativeArea",
-    name: "Phoenix Metro Area, Arizona",
-  },
+  // Every city served (pages or not), so Google sees the real coverage.
+  areaServed: SERVICE_AREAS.map((area) => ({
+    "@type": "City",
+    name: `${area.name}, AZ`,
+  })),
+  // Ties the site to the same business on Google Maps and Yelp.
+  sameAs: [
+    "https://www.google.com/maps/place/?q=place_id:ChIJ03w7iTERXycRBAofGAnr1b8",
+    "https://www.yelp.com/biz/valley-turf-revival-queen-creek",
+  ],
   aggregateRating: {
     "@type": "AggregateRating",
     ratingValue: GOOGLE_RATING,
@@ -90,6 +104,7 @@ const ORGANIZATION_SCHEMA = {
 const NAV_LINKS = [
   { href: "/services", label: "Services" },
   { href: "/service-areas", label: "Service areas" },
+  { href: "/turf-care-guide", label: "Turf care guide" },
   { href: "/reviews", label: "Reviews" },
   { href: "/about", label: "About" },
 ];
@@ -110,6 +125,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <AttributionCapture />
       <main>{children}</main>
       <SiteFooter />
+      <SiteAnalytics />
     </div>
   );
 }
@@ -271,3 +287,27 @@ function SiteFooter() {
   );
 }
 
+
+// Visit tracking for the marketing site only (the CRM is never tracked).
+// Vercel Web Analytics needs no package: it serves this script itself
+// once Analytics is enabled on the Vercel project. Google Analytics 4
+// loads too when NEXT_PUBLIC_GA_MEASUREMENT_ID (G-XXXXXXX) is set.
+function SiteAnalytics() {
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  return (
+    <>
+      <Script id="vercel-analytics-init" strategy="afterInteractive">
+        {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
+      </Script>
+      <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+      {gaId && (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+          <Script id="ga4-init" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}');`}
+          </Script>
+        </>
+      )}
+    </>
+  );
+}

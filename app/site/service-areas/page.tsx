@@ -48,16 +48,27 @@ export default function ServiceAreasPage() {
               {region}
             </h2>
             <div className="mt-4 flex flex-wrap gap-2">
-              {SERVICE_AREAS.filter((area) => area.region === region).map((area) => (
-                <Link
-                  key={area.slug}
-                  href={`/service-areas/${area.slug}`}
-                  className="rounded-full border bg-white px-4 py-1.5 text-sm font-semibold"
-                  style={{ borderColor: "#d8ddd3", color: BRAND_GREEN }}
-                >
-                  {area.name}
-                </Link>
-              ))}
+              {SERVICE_AREAS.filter((area) => area.region === region).map((area) =>
+                area.hasPage ? (
+                  <Link
+                    key={area.slug}
+                    href={`/service-areas/${area.slug}`}
+                    className="rounded-full border bg-white px-4 py-1.5 text-sm font-semibold"
+                    style={{ borderColor: "#d8ddd3", color: BRAND_GREEN }}
+                  >
+                    {area.name}
+                  </Link>
+                ) : (
+                  // Served, but no page of its own (serviceAreas.ts hasPage).
+                  <span
+                    key={area.slug}
+                    className="rounded-full border bg-white px-4 py-1.5 text-sm font-semibold"
+                    style={{ borderColor: "#d8ddd3", color: MUTED_GRAY }}
+                  >
+                    {area.name}
+                  </span>
+                )
+              )}
             </div>
           </div>
         ))}

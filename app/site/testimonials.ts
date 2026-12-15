@@ -11,7 +11,10 @@ export type Testimonial = {
 };
 
 export const GOOGLE_RATING = 5.0;
-export const GOOGLE_REVIEW_COUNT = 58;
+// Fallback only -- the live count comes from Google once
+// GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID are set (lib/googleReviews.ts).
+// Updated 2026-12-15 from the Google listing.
+export const GOOGLE_REVIEW_COUNT = 64;
 
 export const TESTIMONIALS: Testimonial[] = [
   {

@@ -61,7 +61,7 @@ export default async function ReviewsPage() {
       <p className="mt-6 text-lg" style={{ color: MUTED_GRAY }}>
         {googleReviewUrl
           ? "Read our latest reviews directly on Google, or leave one of your own if you've worked with us."
-          : "We're building out our review presence — check back soon, or reach out directly and we're happy to share references."}
+          : "We're building out our review presence — check back soon, or reach out directly and we're happy to share references."} Some reviews mention Golden Turf Care, our name before we became Valley Turf Revival.
       </p>
 
       {googleReviewUrl && (

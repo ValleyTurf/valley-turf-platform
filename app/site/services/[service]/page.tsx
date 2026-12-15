@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SERVICES, getService } from "../../services";
 import { SERVICE_DETAILS } from "../../serviceDetails";
-import { SERVICE_AREAS } from "../../serviceAreas";
+import { PAGE_AREAS } from "../../serviceAreas";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
@@ -202,10 +202,10 @@ export default async function ServiceDetailPage({
             .
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {SERVICE_AREAS.map((area) => (
+            {PAGE_AREAS.map((area) => (
               <Link
                 key={area.slug}
-                href={`/services/${service.slug}/${area.slug}`}
+                href={`/service-areas/${area.slug}`}
                 className="rounded-full border bg-white px-4 py-1.5 text-sm font-semibold"
                 style={{ borderColor: "#d8ddd3", color: BRAND_GREEN }}
               >
