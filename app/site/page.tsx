@@ -11,6 +11,7 @@ import {
 import { PAGE_AREAS } from "./serviceAreas";
 
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
+import { listFeaturedReviews } from "@/lib/websiteReviews";
 import { getFeaturedGalleryPhotos } from "@/lib/featuredGalleryPhotos";
 
 export const metadata: Metadata = {
@@ -116,12 +117,19 @@ const HOME_FAQ = [
 */
 
 export default async function MarketingHomePage() {
-  const liveReviews = await fetchLatestGoogleReviews(3);
+  const [liveReviews, featuredReviews] = await Promise.all([
+    fetchLatestGoogleReviews(3),
+    listFeaturedReviews(),
+  ]);
 
+  // Reviews Ryan picks in Settings > Website Reviews come first; then
+  // whatever Google sends; then the saved quotes.
   const testimonials =
-    liveReviews?.reviews?.length
-      ? liveReviews.reviews
-      : TESTIMONIALS;
+    featuredReviews.length
+      ? featuredReviews.map((review) => ({ quote: review.quote, name: review.name }))
+      : liveReviews?.reviews?.length
+        ? liveReviews.reviews
+        : TESTIMONIALS;
 
   const rating =
     liveReviews?.rating || GOOGLE_RATING;

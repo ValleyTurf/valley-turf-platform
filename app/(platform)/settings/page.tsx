@@ -94,6 +94,14 @@ const settingsSections: SettingsSection[] = [
     status: "Manage",
   },
   {
+    title: "Website Reviews",
+    description:
+      "Pick which Google reviews show on valleyturfrevival.com and in what order.",
+    href: "/settings/website-reviews",
+    icon: "⭐",
+    status: "Manage",
+  },
+  {
     title: "Schedule Colors",
     description:
       "Manage which color each service type shows as on the Schedule -- add, recolor, reorder, or remove a rule any time, no code change needed.",

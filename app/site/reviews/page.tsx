@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { supabaseServer } from "@/lib/supabase-server";
 import { TESTIMONIALS, GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../testimonials";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
+import { listFeaturedReviews } from "@/lib/websiteReviews";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -38,7 +39,13 @@ export default async function ReviewsPage() {
     fetchLatestGoogleReviews(3),
   ]);
 
-  const testimonials = liveReviews?.reviews.length ? liveReviews.reviews : TESTIMONIALS;
+  // Settings > Website Reviews picks come first (all of them here).
+  const featuredReviews = await listFeaturedReviews();
+  const testimonials = featuredReviews.length
+    ? featuredReviews.map((review) => ({ quote: review.quote, name: review.name }))
+    : liveReviews?.reviews.length
+      ? liveReviews.reviews
+      : TESTIMONIALS;
   const rating = liveReviews?.rating || GOOGLE_RATING;
   const reviewCount = liveReviews?.reviewCount || GOOGLE_REVIEW_COUNT;
 
