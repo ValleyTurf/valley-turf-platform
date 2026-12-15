@@ -807,7 +807,9 @@ export default async function MarketingHomePage() {
 
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            {/* Stacked one per row (Ryan, 2026-12-15): side by side made
+                the live Google reviews tall, narrow columns. */}
+            <div className="flex flex-col gap-4">
 
               {testimonials.slice(0, 3).map((testimonial, index) => (
 
@@ -816,16 +818,17 @@ export default async function MarketingHomePage() {
                   className="rounded-xl border border-[#e6e9e4] bg-[#f8f9f5] p-6"
                 >
 
-                  <div className="text-[#f1b900]">
-                    ★★★★★
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-black text-[#174734]">
+                      {testimonial.name}
+                    </p>
+                    <div className="text-[#f1b900]">
+                      ★★★★★
+                    </div>
                   </div>
 
-                  <p className="mt-4 text-sm leading-6 text-[#4e6159]">
+                  <p className="mt-3 text-sm leading-6 text-[#4e6159]">
                     “{testimonial.quote}”
-                  </p>
-
-                  <p className="mt-5 text-sm font-black text-[#174734]">
-                    {testimonial.name}
                   </p>
 
                 </div>
