@@ -1,25 +1,20 @@
-// Live Google reviews for the marketing site (Ryan's request: always show
-// the 3 *newest* Google reviews, not a hand-picked/static set). Requires
-// two env vars, neither set yet as of this writing:
+// Live Google reviews for the marketing site (Ryan's request: show the
+// newest Google reviews and the live rating/count, not a static set).
+// Requires two env vars in Vercel:
 //
-//   GOOGLE_PLACES_API_KEY -- a key with the (legacy) "Places API" enabled
-//     on the same Google Cloud project as GOOGLE_ADDRESS_VALIDATION_API_KEY
-//     / GOOGLE_ROUTES_API_KEY (lib/addressValidation.ts, lib/googleRoutes.ts).
-//     Deliberately the legacy Places API, not "Places API (New)" -- only
-//     the legacy Place Details endpoint supports reviews_sort=newest.
-//     Google's newer API always returns whatever it considers "most
-//     relevant," with no way to ask for newest-first, which doesn't fit
-//     what Ryan asked for.
-//   GOOGLE_PLACE_ID -- Valley Turf Revival's Google Business Profile
-//     Place ID. Find it with Google's own Place ID Finder:
-//     https://developers.google.com/maps/documentation/places/web-service/place-id
-//     (search the business name/address, copy the Place ID shown).
+//   GOOGLE_PLACES_API_KEY -- a key with "Places API (New)" enabled.
+//     (Rewritten 2026-12-15: the legacy Places API can no longer be
+//     turned on for newer Google Cloud projects.) Places API (New) has
+//     no "newest first" option -- it returns up to 5 reviews Google picks
+//     as most relevant -- so the newest of those 5 are shown.
+//   GOOGLE_PLACE_ID -- Valley Turf Revival's Google Maps place id,
+//     ChIJ03w7iTERXycRBAofGAnr1b8 (from the Maps listing, 2026-12-15).
 //
-// Until both are set this always returns null and callers fall back to
-// the static TESTIMONIALS in app/site/testimonials.ts -- same
-// "gracefully degrade until configured" pattern as the other two Google
-// integrations above, so a missing key never breaks the build or the
-// page, it just means the site shows the old static quotes.
+// Until both are set this returns null and callers fall back to the
+// static TESTIMONIALS and count in app/site/testimonials.ts, so a missing
+// key never breaks a page. Responses are cached for an hour (one call an
+// hour across every page that asks), well inside Google's free monthly
+// allowance for this request type.
 import "server-only";
 
 export type GoogleReview = {
@@ -33,23 +28,21 @@ export type GoogleReviewsResult = {
   reviewCount: number;
 };
 
-const PLACE_DETAILS_URL = "https://maps.googleapis.com/maps/api/place/details/json";
+const PLACE_DETAILS_URL = "https://places.googleapis.com/v1/places/";
 
-type PlaceDetailsReview = {
-  author_name: string;
-  rating: number;
-  text: string;
-  time: number;
+type NewPlaceReview = {
+  rating?: number;
+  publishTime?: string;
+  text?: { text?: string };
+  originalText?: { text?: string };
+  authorAttribution?: { displayName?: string };
 };
 
-type PlaceDetailsResponse = {
-  status: string;
-  error_message?: string;
-  result?: {
-    rating?: number;
-    user_ratings_total?: number;
-    reviews?: PlaceDetailsReview[];
-  };
+type NewPlaceDetails = {
+  rating?: number;
+  userRatingCount?: number;
+  reviews?: NewPlaceReview[];
+  error?: { message?: string; status?: string };
 };
 
 // count caps at 5 -- Google's Place Details endpoint never returns more
@@ -64,57 +57,42 @@ export async function fetchLatestGoogleReviews(
     return null;
   }
 
-  const url = new URL(PLACE_DETAILS_URL);
-  url.searchParams.set("place_id", placeId);
-  url.searchParams.set("fields", "rating,user_ratings_total,reviews");
-  url.searchParams.set("reviews_sort", "newest");
-  url.searchParams.set("key", apiKey);
-
   try {
-    // Revalidated hourly rather than fetched on every homepage visit --
-    // review content doesn't change minute to minute, and Google's ToS
-    // caps how long review content may be cached, so this stays well
-    // inside that window while still sparing API quota.
-    const response = await fetch(url.toString(), {
+    // Cached for an hour rather than fetched on every page view --
+    // reviews don't change minute to minute, and Google's terms cap how
+    // long review content may be cached.
+    const response = await fetch(`${PLACE_DETAILS_URL}${encodeURIComponent(placeId)}`, {
+      headers: {
+        "X-Goog-Api-Key": apiKey,
+        "X-Goog-FieldMask": "rating,userRatingCount,reviews",
+      },
       next: { revalidate: 3600 },
     });
 
-    if (!response.ok) {
-      console.error("Google Places Details request failed:", response.status);
+    const data = (await response.json().catch(() => ({}))) as NewPlaceDetails;
+
+    if (!response.ok || data.error) {
+      console.error("Google Places (New) details failed:", response.status, data.error?.message);
       return null;
     }
 
-    const data = (await response.json()) as PlaceDetailsResponse;
-
-    if (data.status !== "OK" || !data.result) {
-      console.error(
-        "Google Places Details returned a non-OK status:",
-        data.status,
-        data.error_message
-      );
-      return null;
-    }
-
-    const reviews = (data.result.reviews ?? [])
-      // Belt-and-suspenders -- reviews_sort=newest should already do
-      // this, but sorting client-side too means a future Google API
-      // change silently degrading the sort order doesn't un-do "always
-      // the newest 3."
+    const reviews = (data.reviews ?? [])
+      .filter((review) => (review.originalText?.text ?? review.text?.text ?? "").trim())
       .slice()
-      .sort((a, b) => b.time - a.time)
+      .sort((a, b) => (b.publishTime ?? "").localeCompare(a.publishTime ?? ""))
       .slice(0, count)
       .map((review) => ({
-        quote: review.text,
-        name: review.author_name,
+        quote: (review.originalText?.text ?? review.text?.text ?? "").trim(),
+        name: review.authorAttribution?.displayName?.trim() || "Google reviewer",
       }));
 
     return {
       reviews,
-      rating: data.result.rating ?? 0,
-      reviewCount: data.result.user_ratings_total ?? 0,
+      rating: data.rating ?? 0,
+      reviewCount: data.userRatingCount ?? 0,
     };
   } catch (error) {
-    console.error("Google Places Details fetch error:", error);
+    console.error("Google Places (New) details error:", error);
     return null;
   }
 }
