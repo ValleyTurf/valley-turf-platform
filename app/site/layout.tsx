@@ -220,6 +220,16 @@ function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/commercial-turf-cleaning" className="hover:underline" style={{ color: MUTED_GRAY }}>
+                HOA &amp; commercial
+              </Link>
+            </li>
+            <li>
+              <Link href="/turf-cleaning-cost" className="hover:underline" style={{ color: MUTED_GRAY }}>
+                Turf cleaning cost
+              </Link>
+            </li>
+            <li>
               <Link href="/service-areas" className="hover:underline" style={{ color: MUTED_GRAY }}>
                 All service areas
               </Link>
@@ -240,6 +250,11 @@ function SiteFooter() {
             <li>
               <Link href="/reviews" className="hover:underline" style={{ color: MUTED_GRAY }}>
                 Reviews
+              </Link>
+            </li>
+            <li>
+              <Link href="/turf-care-guide" className="hover:underline" style={{ color: MUTED_GRAY }}>
+                Turf care guide
               </Link>
             </li>
             <li>

@@ -174,7 +174,15 @@ const MARKETING_HOSTS = ["valleyturfrevival.com", "www.valleyturfrevival.com"];
 // PWA assets, etc. keep resolving to their existing pages unchanged
 // regardless of which domain they're hit from (they already work fine on
 // both, and are already public/shared).
-const MARKETING_PATH_PREFIXES = ["/services", "/about", "/reviews", "/service-areas", "/turf-care-guide"];
+const MARKETING_PATH_PREFIXES = [
+  "/services",
+  "/about",
+  "/reviews",
+  "/service-areas",
+  "/turf-care-guide",
+  "/turf-cleaning-cost",
+  "/commercial-turf-cleaning",
+];
 
 // "/" is special-cased separately below since app/page.tsx (the CRM's
 // own root) unconditionally redirects to /my-day -- a marketing-domain

@@ -334,6 +334,227 @@ export const ARTICLES: Article[] = [
       },
     ],
   },
+
+  {
+    slug: "cleaning-artificial-turf-after-monsoon-storms",
+    title: "Cleaning Artificial Turf After a Monsoon Storm",
+    shortTitle: "Cleaning Artificial Turf After a Monsoon Storm",
+    description:
+      "How Arizona homeowners can clean up artificial turf after monsoon dust storms and heavy rain, what to check, and when a professional cleaning makes sense.",
+    category: "Seasonal Care",
+    readTime: "5 min read",
+    datePublished: "2026-12-16",
+    dateModified: "2026-12-16",
+    image: "/images/gallery/gallery-5.jpg",
+    imageAlt: "Artificial turf backyard in the East Valley after cleaning",
+    featured: true,
+
+    sections: [
+      {
+        heading: "Why monsoon season is hard on turf",
+        paragraphs: [
+          "Arizona's monsoon season officially runs from June 15 through September 30. It brings dust storms, strong winds and sudden heavy rain, often in the same afternoon.",
+          "Artificial turf handles rain well, but wind-blown dust, leaves, palm fronds and other debris settle into the blades and infill. When rain follows a dust storm, some of that dust washes down into the turf instead of off of it.",
+        ],
+      },
+      {
+        heading: "What to do after a storm",
+        paragraphs: ["A few simple steps right after a storm keep the mess from working its way into the turf."],
+        bullets: [
+          "Pick up larger debris like branches and fronds by hand first.",
+          "Use a leaf blower on a low setting to clear leaves and loose debris.",
+          "Rinse dusty areas with a garden hose to wash fine dust down and off the surface.",
+          "Brush flattened areas against the grain so the blades stand back up.",
+          "Avoid sharp tools or stiff metal rakes that can damage the turf fibers.",
+        ],
+      },
+      {
+        heading: "Check your drainage",
+        paragraphs: [
+          "Turf is designed to let water drain through it. If you see water standing on the turf long after a storm, the infill or the base underneath may be packed with dirt and debris.",
+          "Standing water, a muddy smell or spots that stay soggy are worth having looked at, because slow drainage tends to get worse over time.",
+        ],
+      },
+      {
+        heading: "Pets and storms",
+        paragraphs: [
+          "Heat and moisture together can make pet odor more noticeable after a storm. If your turf smells worse once things dry out, the buildup is below the surface, and a deep cleaning with odor treatment is usually what clears it up.",
+        ],
+      },
+      {
+        heading: "When to call a professional",
+        paragraphs: [
+          "If your turf still looks dull or matted after cleanup, drains slowly or has an odor that won't go away, a professional cleaning and power brushing can lift out what a hose and blower can't.",
+          "Valley Turf Revival cleans artificial turf throughout Queen Creek, the East Valley and the rest of the Valley. Request a free quote and we'll help figure out what your turf needs.",
+        ],
+      },
+    ],
+
+    faq: [
+      {
+        question: "Can I pressure wash my artificial turf after a dust storm?",
+        answer:
+          "A garden hose is usually enough for dust. High pressure aimed too close can push infill around or damage the fibers, so it's best kept for stuck-on messes and done carefully.",
+      },
+      {
+        question: "Is standing water on artificial turf normal?",
+        answer:
+          "Water should drain through within a short time. Water that sits for a long time can mean the infill or base is packed with debris and drainage is slowing down.",
+      },
+      {
+        question: "When is monsoon season in Arizona?",
+        answer: "Arizona's monsoon season officially runs from June 15 through September 30.",
+      },
+    ],
+  },
+
+  {
+    slug: "artificial-turf-infill-when-to-add-more",
+    title: "Artificial Turf Infill: What It Does and When It Needs a Refresh",
+    shortTitle: "Artificial Turf Infill: When It Needs a Refresh",
+    description:
+      "What infill does in artificial turf, the signs it has worn thin, and what an infill refresh involves for Arizona yards.",
+    category: "Turf Maintenance",
+    readTime: "5 min read",
+    datePublished: "2026-12-16",
+    dateModified: "2026-12-16",
+    image: "/images/gallery/gallery-6.jpg",
+    imageAlt: "Close-up of artificial turf in an Arizona backyard",
+    featured: true,
+
+    sections: [
+      {
+        heading: "What infill is",
+        paragraphs: [
+          "Infill is the layer of granules brushed down between the turf blades. Depending on the turf, it may be sand, coated sand, rubber or a mineral product designed to help control odor.",
+          "You usually can't see much of it, but it does a lot of work.",
+        ],
+      },
+      {
+        heading: "What infill does",
+        paragraphs: ["Infill is a big part of why turf looks and feels like a lawn instead of a rug."],
+        bullets: [
+          "Helps the blades stand up instead of lying flat.",
+          "Weighs the turf down so it stays in place.",
+          "Adds cushion underfoot.",
+          "Protects the backing from sun and wear.",
+          "In pet areas, some infills help control odor.",
+        ],
+      },
+      {
+        heading: "Signs your infill has worn thin",
+        paragraphs: [
+          "Infill slowly shifts, washes out or gets packed down with heavy use, wind and rain. Watch for these signs:",
+        ],
+        bullets: [
+          "Blades that stay flat even after brushing.",
+          "The backing showing through between the blades.",
+          "Seams that have become easier to see.",
+          "Turf that feels harder or thinner underfoot.",
+          "Bare-looking spots in high-traffic or pet areas.",
+        ],
+      },
+      {
+        heading: "What an infill refresh involves",
+        paragraphs: [
+          "A refresh starts with cleaning the turf and brushing up the blades so new infill can settle down between them. Infill is then spread over the worn areas and brushed in.",
+          "Cleaning first matters: adding new infill on top of dirt, debris and pet waste buildup traps the problem instead of fixing it.",
+        ],
+      },
+      {
+        heading: "Getting help",
+        paragraphs: [
+          "Infill replacement is one of the services Valley Turf Revival offers along with turf cleaning, power brushing and pet odor removal. If you're not sure whether your turf needs more infill, request a free quote and we can take a look.",
+        ],
+      },
+    ],
+
+    faq: [
+      {
+        question: "How do I know what kind of infill my turf has?",
+        answer:
+          "Your installer's paperwork may list it. If not, a professional can usually tell by looking at it and recommend a matching product.",
+      },
+      {
+        question: "Does infill help with pet odor?",
+        answer:
+          "Some infills are made to help control odor, but no infill replaces cleaning. Odor comes from buildup in the infill, so regular cleaning is still needed.",
+      },
+      {
+        question: "Can I add infill myself?",
+        answer:
+          "It can be done, but the turf should be cleaned and brushed first, and the infill needs to be spread evenly and brushed in so it settles between the blades.",
+      },
+    ],
+  },
+
+  {
+    slug: "artificial-turf-cleaning-before-selling-your-home",
+    title: "Getting Your Artificial Turf Ready Before You Sell Your Home",
+    shortTitle: "Turf Cleaning Before You Sell Your Home",
+    description:
+      "Simple ways to get artificial turf looking and smelling its best for listing photos and showings when you sell a home in Arizona.",
+    category: "Home Selling",
+    readTime: "4 min read",
+    datePublished: "2026-12-16",
+    dateModified: "2026-12-16",
+    image: "/images/gallery/gallery-7.jpg",
+    imageAlt: "Clean artificial turf yard ready for listing photos",
+    featured: true,
+
+    sections: [
+      {
+        heading: "Buyers notice the yard",
+        paragraphs: [
+          "The backyard shows up in listing photos and it's one of the first places buyers walk during a showing. Turf that looks flat, dusty or stained, or smells like pets, works against the rest of the work you've put into getting the house ready.",
+        ],
+      },
+      {
+        heading: "Time it for listing photos",
+        paragraphs: [
+          "The best time for a deep cleaning is a few days before your listing photos are taken. The blades have time to stand back up after brushing, and the turf looks its fullest in pictures.",
+        ],
+      },
+      {
+        heading: "Deal with pet odor before showings",
+        paragraphs: [
+          "If you have dogs, odor is the biggest thing to address. Buyers walking the yard on a warm day will notice it, and air fresheners or a quick rinse only cover it up for a short time.",
+          "Pet odor removal treats the bacteria trapped in the infill so the smell is gone rather than masked.",
+        ],
+      },
+      {
+        heading: "A quick pre-listing checklist",
+        paragraphs: ["Before photos and showings:"],
+        bullets: [
+          "Pick up pet waste and remove debris.",
+          "Have the turf deep cleaned and power brushed.",
+          "Treat pet areas for odor.",
+          "Check edges and seams and fix anything lifting.",
+          "Refresh thin infill in high-traffic areas.",
+          "Keep up with pet waste daily while the house is on the market.",
+        ],
+      },
+      {
+        heading: "Help getting ready",
+        paragraphs: [
+          "Valley Turf Revival cleans artificial turf throughout Queen Creek, the East Valley and the rest of the Valley. If you're getting ready to list, request a free quote and let us know your photo date.",
+        ],
+      },
+    ],
+
+    faq: [
+      {
+        question: "How far ahead of listing photos should turf be cleaned?",
+        answer:
+          "A few days ahead works well, so the blades have time to stand back up after brushing and the turf looks its fullest.",
+      },
+      {
+        question: "Will cleaning remove old pet stains?",
+        answer:
+          "Cleaning removes buildup and odor, and many stains lift with it. Some discoloration can be permanent, so it's worth having the turf looked at early.",
+      },
+    ],
+  },
 ];
 
 export function getArticle(slug: string) {

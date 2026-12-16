@@ -24,7 +24,16 @@ export const dynamic = "force-static";
 const LAST_MOD = new Date().toISOString().slice(0, 10);
 
 export async function GET() {
-  const staticPaths = ["/", "/services", "/about", "/reviews", "/service-areas", "/turf-care-guide"];
+  const staticPaths = [
+    "/",
+    "/services",
+    "/about",
+    "/reviews",
+    "/service-areas",
+    "/turf-care-guide",
+    "/turf-cleaning-cost",
+    "/commercial-turf-cleaning",
+  ];
   const servicePaths = SERVICES.map((service) => `/services/${service.slug}`);
   // Only cities with their own page (serviceAreas.ts hasPage). The
   // service x city combo pages were retired 2026-12-15 (thin, near-
