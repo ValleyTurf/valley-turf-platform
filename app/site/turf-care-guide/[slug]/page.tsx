@@ -28,12 +28,13 @@ export async function generateMetadata({
 
   if (!article) {
     return {
-      title: "Article Not Found | Valley Turf Revival",
+      title: "Article Not Found",
     };
   }
 
   return {
-    title: `${article.title} | Valley Turf Revival`,
+    // The site layout's title template adds " | Valley Turf Revival".
+    title: article.title,
     description: article.description,
     alternates: {
       canonical: `/turf-care-guide/${article.slug}`,

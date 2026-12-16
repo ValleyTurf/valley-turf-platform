@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { getFeaturedArticles } from "../turf-care-guide/articles";
 
 export const metadata: Metadata = {
-  title: "Turf Care Guide | Artificial Turf Tips for Phoenix AZ",
+  title: "Turf Care Guide: Artificial Turf Tips for Arizona Homeowners",
   description:
     "Artificial turf maintenance tips, pet odor solutions, cleaning advice and helpful guides for homeowners throughout the Phoenix Metro Area.",
   alternates: {
