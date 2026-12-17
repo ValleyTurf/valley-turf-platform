@@ -37,6 +37,7 @@ import {
 import { addAddress, deleteAddress } from "@/lib/customerAddresses";
 import { validateAddress } from "@/lib/addressValidation";
 import { normalizePhone } from "@/lib/matching";
+import { sendUpdateCardLink } from "@/lib/updateCardLink";
 import {
   resendInvoice,
   type ResendInvoiceResult,
@@ -1304,4 +1305,32 @@ export async function updateCustomerContactBasics(
   revalidatePath("/my-day");
 
   return { error: null };
+}
+
+// Autopay box > "Send link to update card" (card or bank account on file
+// that stopped working). See lib/updateCardLink.ts.
+export async function sendUpdateCardLinkToCustomer(
+  jobberClientId: string,
+  channel: "email" | "text" | "both"
+): Promise<{ error: string | null; sentTo?: string[] }> {
+  const actor = await getCurrentUser();
+
+  if (!actor) return { error: "You must be signed in." };
+
+  const result = await sendUpdateCardLink({ jobberClientId, channel, actorName: actor.name });
+
+  if (!result.ok) return { error: result.error };
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    entityType: "autopay_update_card_link",
+    entityId: jobberClientId,
+    entityLabel: `Update card link sent (${channel})`,
+    after: { sent_to: result.sentTo.join(", ") },
+  });
+
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+
+  return { error: null, sentTo: result.sentTo };
 }

@@ -53,6 +53,8 @@ import AutopayScheduleForm from "./AutopayScheduleForm";
 import CustomerTagsEditor from "./CustomerTagsEditor";
 import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
 import EmailAutopayLinkButton from "./EmailAutopayLinkButton";
+import UpdateCardLinkButton from "./UpdateCardLinkButton";
+import { getBaseUrl } from "@/lib/baseUrl";
 import VacationHoldCard, { type VacationHoldView } from "./VacationHoldCard";
 import { listHoldsForClient, phoenixToday } from "@/lib/vacationHolds";
 import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
@@ -4441,6 +4443,17 @@ export default async function CustomerDetailPage({
                       timing={autopayPaymentMethod.schedule.timing}
                       dayOfMonth={autopayPaymentMethod.schedule.dayOfMonth}
                       delayDays={autopayPaymentMethod.schedule.delayDays}
+                    />
+
+                    <UpdateCardLinkButton
+                      jobberClientId={decodedId}
+                      link={
+                        autopayPaymentMethod.enrollmentToken
+                          ? `${await getBaseUrl()}/autopay/${autopayPaymentMethod.enrollmentToken}`
+                          : null
+                      }
+                      hasEmail={Boolean(email)}
+                      hasPhone={Boolean(phone)}
                     />
                   </>
                 ) : autopayPaymentMethod?.enrollmentToken ? (
