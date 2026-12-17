@@ -22,3 +22,38 @@ export function updateCardMessage(params: {
       `Any unpaid invoice will be paid once it's saved.${call} Thank you!`,
   };
 }
+
+// Sent automatically when an autopay charge fails (card declined, or a
+// bank debit returned). Names the invoice and amount so the customer
+// knows what it's about.
+export function failedPaymentMessage(params: {
+  firstName: string;
+  kind: "card" | "bank";
+  methodLabel: string | null;
+  invoiceNumber: string;
+  amount: number;
+  link: string;
+  businessName: string;
+  businessPhone: string | null;
+}): { subject: string; text: string } {
+  const amount = `$${params.amount.toFixed(2)}`;
+  const method = params.methodLabel ? `your ${params.methodLabel}` : params.kind === "bank" ? "your bank account" : "your card";
+  const what =
+    params.kind === "bank"
+      ? `your bank returned the autopay payment from ${method} for invoice ${params.invoiceNumber} (${amount})`
+      : `the autopay charge to ${method} for invoice ${params.invoiceNumber} (${amount}) didn't go through`;
+  const call = params.businessPhone ? ` Questions? Call or text ${params.businessPhone}.` : "";
+
+  return {
+    subject: `Payment didn't go through - ${params.businessName}`,
+    text:
+      `Hi ${params.firstName}, ${what}. ` +
+      `You can update your card or add a bank account here: ${params.link} ` +
+      `Once it's saved, the invoice will be paid automatically.${call} Thank you!`,
+  };
+}
+
+// Texts only go out 8am-8pm Phoenix time; outside that, email only.
+export function isTextingHour(phoenixHour: number): boolean {
+  return phoenixHour >= 8 && phoenixHour < 20;
+}

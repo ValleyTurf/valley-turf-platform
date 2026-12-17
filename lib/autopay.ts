@@ -25,6 +25,7 @@
 // path also offers autopay enrollment right on the invoice itself (see
 // those functions' autopayUrl/getOrCreateEnrollmentToken usage), not
 // just via a separately-shared link.
+import { notifyCustomerOfFailedAutopay } from "@/lib/autopayFailureNotice";
 import "server-only";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
 import { sendPush } from "@/lib/webPush";
@@ -679,6 +680,19 @@ export async function attemptAutopayCharge(
     );
 
     await recordAutopayAttempt({ invoice, trigger, succeeded: false, error: message });
+
+    // Tell the customer, with a link to update their card -- for the
+    // automatic charges only; a person pressing "Charge Card on File" is
+    // already dealing with it. Once per invoice (lib/autopayFailureNotice.ts).
+    if (trigger !== "manual") {
+      await notifyCustomerOfFailedAutopay({
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        amount: invoice.total,
+        jobberClientId: invoice.jobberClientId,
+        kind: isBankMethod(paymentMethod.methodType) ? "bank" : "card",
+      });
+    }
 
     return { charged: false, reason: message };
   }

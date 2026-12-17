@@ -14,6 +14,7 @@ import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
 import { sendPush } from "@/lib/webPush";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
+import { notifyCustomerOfFailedAutopay } from "@/lib/autopayFailureNotice";
 
 export async function markAutopayBankDebitFailed(
   paymentIntent: Stripe.PaymentIntent,
@@ -55,6 +56,18 @@ export async function markAutopayBankDebitFailed(
 
   if (error) {
     console.error("Failed to mark the autopay bank debit as failed:", error.message);
+  }
+
+  // Tell the customer too, with a link to update their payment method
+  // (lib/autopayFailureNotice.ts; once per invoice).
+  if (invoice.jobber_client_id) {
+    await notifyCustomerOfFailedAutopay({
+      invoiceId,
+      invoiceNumber: invoice.invoice_number as string,
+      amount: Number(invoice.total),
+      jobberClientId: invoice.jobber_client_id as string,
+      kind: "bank",
+    });
   }
 
   // Admins only; sendPush never throws.
