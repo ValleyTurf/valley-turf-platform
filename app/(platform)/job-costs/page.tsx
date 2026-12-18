@@ -11,6 +11,7 @@ import {
   formatCurrencyPrecise as formatCurrency,
 } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
+import { selectByIds } from "@/lib/selectByIds";
 
 type JobCostsPageProps = {
   searchParams: Promise<{
@@ -94,38 +95,8 @@ const HIDE_VISITS_BEFORE = "2026-08-19";
 // there were a few hundred visits, the list of ids made that request too
 // long, it failed silently, and every visit looked unlogged (the save
 // itself had worked). Ids now go in batches, and each batch is paged past
-// the 1000-row cap.
-const ID_BATCH = 100;
+// the 1000-row cap (lib/selectByIds.ts).
 const ROW_PAGE = 1000;
-
-async function selectByIds<T>(
-  table: string,
-  columns: string,
-  idColumn: string,
-  ids: string[]
-): Promise<{ rows: T[]; error: string | null }> {
-  const rows: T[] = [];
-
-  for (let i = 0; i < ids.length; i += ID_BATCH) {
-    const batch = ids.slice(i, i + ID_BATCH);
-
-    for (let from = 0; ; from += ROW_PAGE) {
-      const { data, error } = await supabaseServer
-        .from(table)
-        .select(columns)
-        .in(idColumn, batch)
-        .range(from, from + ROW_PAGE - 1);
-
-      if (error) return { rows, error: error.message };
-
-      const page = (data ?? []) as T[];
-      rows.push(...page);
-      if (page.length < ROW_PAGE) break;
-    }
-  }
-
-  return { rows, error: null };
-}
 
 function formatDateTime(value: string | null): string {
   if (!value) {

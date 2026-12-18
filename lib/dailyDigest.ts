@@ -10,6 +10,7 @@
 // Pure data-gathering lives here; lib/notifications.ts's
 // sendDailyDigestEmail() owns the actual HTML rendering, same split as
 // every other automated send in this app.
+import { selectByIds } from "@/lib/selectByIds";
 import { draftAgeLabel, listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import { describeTwilioError } from "@/lib/textDeliveryStatus";
 import { loadNeedsReply } from "@/lib/needsReply";
@@ -154,19 +155,13 @@ async function countUnloggedJobCosts(): Promise<{
   // logged -- only treat "archived" as exclusion-worthy when the visit
   // never completed (the real cancellation case).
   const rawVisitIds = rawVisits.map((visit) => visit.jobber_visit_id);
-  const { data: statusRows } =
-    rawVisitIds.length > 0
-      ? await supabaseServer
-          .from("jobber_visits")
-          .select("jobber_visit_id, job_status, completed_at")
-          .in("jobber_visit_id", rawVisitIds)
-      : {
-          data: [] as {
-            jobber_visit_id: string;
-            job_status: string | null;
-            completed_at: string | null;
-          }[],
-        };
+  // Batched (lib/selectByIds.ts): one request with every id since the
+  // costing start date grew too long and failed silently.
+  const { rows: statusRows } = await selectByIds<{
+    jobber_visit_id: string;
+    job_status: string | null;
+    completed_at: string | null;
+  }>("jobber_visits", "jobber_visit_id, job_status, completed_at", "jobber_visit_id", rawVisitIds);
 
   const archivedVisitIds = new Set(
     (
@@ -192,12 +187,15 @@ async function countUnloggedJobCosts(): Promise<{
   );
 
   const visitIds = visits.map((v) => v.jobber_visit_id);
-  const { data: usageData } = await supabaseServer
-    .from("visit_material_usage")
-    .select("jobber_visit_id, material_id, quantity_used")
-    .in("jobber_visit_id", visitIds);
+  const { rows: usageRows, error: usageError } = await selectByIds<UsageRow>(
+    "visit_material_usage",
+    "jobber_visit_id, material_id, quantity_used",
+    "jobber_visit_id",
+    visitIds
+  );
 
-  const usageRows = (usageData ?? []) as UsageRow[];
+  // Can't tell what's logged: report nothing rather than every visit.
+  if (usageError) return { count: 0, sample: [] };
   const hasFuelByVisit = new Set<string>();
   const hasLaborByVisit = new Set<string>();
 
