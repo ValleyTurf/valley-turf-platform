@@ -88,6 +88,45 @@ const PAGE_SIZE = 15;
 // this date onward keep accumulating normally as they happen.
 const HIDE_VISITS_BEFORE = "2026-08-19";
 
+// Ryan, 2026-12-18: saving costs looked like it "deleted" what was
+// entered and nothing ever dropped off the list. The page looked up saved
+// costs for every visit since HIDE_VISITS_BEFORE in one request; once
+// there were a few hundred visits, the list of ids made that request too
+// long, it failed silently, and every visit looked unlogged (the save
+// itself had worked). Ids now go in batches, and each batch is paged past
+// the 1000-row cap.
+const ID_BATCH = 100;
+const ROW_PAGE = 1000;
+
+async function selectByIds<T>(
+  table: string,
+  columns: string,
+  idColumn: string,
+  ids: string[]
+): Promise<{ rows: T[]; error: string | null }> {
+  const rows: T[] = [];
+
+  for (let i = 0; i < ids.length; i += ID_BATCH) {
+    const batch = ids.slice(i, i + ID_BATCH);
+
+    for (let from = 0; ; from += ROW_PAGE) {
+      const { data, error } = await supabaseServer
+        .from(table)
+        .select(columns)
+        .in(idColumn, batch)
+        .range(from, from + ROW_PAGE - 1);
+
+      if (error) return { rows, error: error.message };
+
+      const page = (data ?? []) as T[];
+      rows.push(...page);
+      if (page.length < ROW_PAGE) break;
+    }
+  }
+
+  return { rows, error: null };
+}
+
 function formatDateTime(value: string | null): string {
   if (!value) {
     return "Not scheduled";
@@ -273,8 +312,19 @@ export default async function JobCostsPage({
     );
   }
 
-  const { data: allVisitsData, error } = await allVisitsQuery;
-  const rawVisits = (allVisitsData ?? []) as VisitRow[];
+  // Paged past the 1000-row cap (the window keeps growing).
+  const rawVisits: VisitRow[] = [];
+  let error: { message: string } | null = null;
+  for (let from = 0; ; from += ROW_PAGE) {
+    const { data: pageData, error: pageError } = await allVisitsQuery.range(from, from + ROW_PAGE - 1);
+    if (pageError) {
+      error = pageError;
+      break;
+    }
+    const pageRows = (pageData ?? []) as VisitRow[];
+    rawVisits.push(...pageRows);
+    if (pageRows.length < ROW_PAGE) break;
+  }
 
   // visit_costing_list (a view, not the raw jobber_visits table -- see
   // its own header comment for why) doesn't carry job_status, so a
@@ -300,13 +350,12 @@ export default async function JobCostsPage({
   // completed_at-overrides-archived exception for exactly this reason;
   // this page just never got it.
   const rawVisitIds = rawVisits.map((visit) => visit.jobber_visit_id);
-  const { data: statusRows } =
-    rawVisitIds.length > 0
-      ? await supabaseServer
-          .from("jobber_visits")
-          .select("jobber_visit_id, job_status")
-          .in("jobber_visit_id", rawVisitIds)
-      : { data: [] as { jobber_visit_id: string; job_status: string | null }[] };
+  const { rows: statusRows } = await selectByIds<{ jobber_visit_id: string; job_status: string | null }>(
+    "jobber_visits",
+    "jobber_visit_id, job_status",
+    "jobber_visit_id",
+    rawVisitIds
+  );
 
   const archivedVisitIds = new Set(
     ((statusRows ?? []) as { jobber_visit_id: string; job_status: string | null }[])
@@ -332,15 +381,17 @@ export default async function JobCostsPage({
   // which visits actually land on this page. Reused below to prefill
   // the current page's form fields too, so this is the only usage query
   // this render does.
-  const { data: allUsageData } =
-    allVisitIds.length > 0
-      ? await supabaseServer
-          .from("visit_material_usage")
-          .select("jobber_visit_id, material_id, quantity_used")
-          .in("jobber_visit_id", allVisitIds)
-      : { data: [] as UsageRow[] };
+  const { rows: allUsageRows, error: usageError } = await selectByIds<UsageRow>(
+    "visit_material_usage",
+    "jobber_visit_id, material_id, quantity_used",
+    "jobber_visit_id",
+    allVisitIds
+  );
 
-  const allUsageRows = (allUsageData ?? []) as UsageRow[];
+  // Never show visits as unlogged because the lookup failed.
+  if (usageError && !error) {
+    error = { message: `Couldn't load saved costs: ${usageError}` };
+  }
 
   // "Done" specifically means Fuel + at least one Labor entry logged —
   // not just "something, anything, was saved." Quick job-cost entry on
