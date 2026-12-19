@@ -3,7 +3,6 @@ export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import Link from "next/link";
-import { jobberGraphQL } from "@/lib/jobber";
 import { isNativeId } from "@/lib/nativeJobs";
 import { supabaseServer } from "@/lib/supabase-server";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
@@ -510,123 +509,11 @@ async function getAttributionLeads(
   }));
 }
 
-async function getJobberClient(id: string): Promise<{
-  client: JobberClient | null;
-  error: string | null;
-}> {
-  const result = await jobberGraphQL<{
-    client: JobberClient | null;
-  }>(
-    `
-      query GetCustomer($id: EncodedId!) {
-        client(id: $id) {
-          id
-          name
-          firstName
-          lastName
-          companyName
-          balance
-          createdAt
-          jobberWebUri
-
-          emails {
-            address
-          }
-
-          phones {
-            number
-          }
-
-          clientProperties(first: 10) {
-            nodes {
-              id
-              jobberWebUri
-
-              address {
-                street1
-                street2
-                city
-                province
-                postalCode
-                country
-              }
-            }
-          }
-
-          # Bumped from 10 (Ryan, 2026-09-17): the new Open Jobs section
-          # below needs every currently-open job, not just the most
-          # recent ones, and an ongoing job can have a null endAt that
-          # sorts it past a small cap. Recent Jobs' own display is still
-          # sliced back down further down this file (now paginated --
-          # see LIST_PAGE_SIZE -- rather than a flat top-N).
-          #
-          # Bumped again 50 (Ryan, 2026-09-20): Recent Jobs/Quotes/
-          # Invoices went from a flat "N most recent" to real
-          # click-to-page-2/3 pagination, which is only meaningful if
-          # there's more than one page's worth of real history actually
-          # fetched -- see getNativeJobsForCustomer's and
-          # getLocalClientView's matching bumps below.
-          jobs(first: 50) {
-            nodes {
-              id
-              jobNumber
-              title
-              jobStatus
-              jobType
-              total
-              startAt
-              endAt
-              completedAt
-              jobberWebUri
-            }
-          }
-
-          quotes(first: 40) {
-            nodes {
-              id
-              quoteNumber
-              title
-              quoteStatus
-              createdAt
-              transitionedAt
-              jobberWebUri
-            }
-          }
-
-          invoices(first: 40) {
-            nodes {
-              id
-              invoiceNumber
-              subject
-              invoiceStatus
-              issuedDate
-              dueDate
-              receivedDate
-              total
-              jobberWebUri
-            }
-          }
-        }
-      }
-    `,
-    {
-      id,
-    }
-  );
-
-  return {
-    client: result.data?.client ?? null,
-    error:
-      result.errors
-        ?.map((item) => item.message)
-        .filter(Boolean)
-        .join(", ") ?? null,
-  };
-}
-
-// Tier 4 (Jobber Independence Roadmap) — a native customer (id starts
-// "native-") has never existed in Jobber, so getJobberClient's live query
-// above would just fail for one. This builds the exact same JobberClient
+// Every customer's details come from this app's own tables (2026-12-19,
+// Jobber disconnect: Jobber-sourced customers used to be read live from
+// Jobber's API, which also hid edits made here -- e.g. "Edit Name, Email
+// & Phone" -- and would break once Jobber is cancelled). Originally the
+// native-customer path (Tier 4). This builds the exact same JobberClient
 // shape entirely from local tables instead: the `customers` row itself
 // for identity/property, jobber_jobs/jobber_invoices (already this app's
 // own read model for both native and Jobber-sourced records — see
@@ -1932,7 +1819,7 @@ export default async function CustomerDetailPage({
     nativeQuotesForCustomer,
     cancellationStatus,
   ] = await Promise.all([
-    isNativeId(decodedId) ? getLocalClientView(decodedId) : getJobberClient(decodedId),
+    getLocalClientView(decodedId),
     getCustomerFinancials(decodedId),
     getCustomerProfile(decodedId),
     getCustomerJobCostingSummary(decodedId, profitStartDate, profitEndDate),
