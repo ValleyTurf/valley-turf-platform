@@ -280,7 +280,7 @@ function SiteFooter() {
             {textNumber() && (
               <li>
                 <a href={textNumber()?.href} className="hover:underline">
-                  Text {textNumber()?.display}
+                  Text us
                 </a>
               </li>
             )}

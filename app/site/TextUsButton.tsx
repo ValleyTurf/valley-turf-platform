@@ -24,15 +24,16 @@ export default function TextUsButton() {
   return (
     <a
       href={number.href}
-      aria-label={`Text us at ${number.display}`}
+      aria-label="Text us"
       className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-90"
       style={{ background: BRAND_GREEN }}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12c0 4.4-4 8-9 8-1.3 0-2.6-.2-3.7-.7L3 21l1.4-4.1C3.5 15.5 3 13.8 3 12c0-4.4 4-8 9-8s9 3.6 9 8Z" />
       </svg>
-      <span className="sm:hidden">Text us</span>
-      <span className="hidden sm:inline">Text us: {number.display}</span>
+      {/* No number shown (Ryan, 2026-12-20): it's the texting line, not the
+          office number customers know. */}
+      <span>Text us</span>
     </a>
   );
 }
