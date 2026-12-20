@@ -141,7 +141,9 @@ export default async function CustomerMessageThreadPage({
         .from("portal_messages")
         .select("id, sender, sender_name, body, created_at")
         .eq("jobber_client_id", jobberClientId)
-        .order("created_at", { ascending: true })
+        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+        // so a long thread was missing its latest messages.
+        .order("created_at", { ascending: false })
         .limit(200),
 
       supabaseServer
@@ -160,7 +162,9 @@ export default async function CustomerMessageThreadPage({
         .eq("jobber_client_id", jobberClientId)
         .eq("channel", "email")
         .eq("direction", "inbound")
-        .order("created_at", { ascending: true })
+        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+        // so a long thread was missing its latest messages.
+        .order("created_at", { ascending: false })
         .limit(200),
 
       // Staff replies sent via the Reply box below (replyToCustomerByEmail)
@@ -174,7 +178,9 @@ export default async function CustomerMessageThreadPage({
         .eq("jobber_client_id", jobberClientId)
         .eq("channel", "email")
         .eq("direction", "outbound")
-        .order("created_at", { ascending: true })
+        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+        // so a long thread was missing its latest messages.
+        .order("created_at", { ascending: false })
         .limit(200),
 
       // Outbound texts to this customer -- visit reminders, "On My Way",
@@ -185,7 +191,9 @@ export default async function CustomerMessageThreadPage({
         .eq("jobber_client_id", jobberClientId)
         .eq("channel", "sms")
         .eq("direction", "outbound")
-        .order("created_at", { ascending: true })
+        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+        // so a long thread was missing its latest messages.
+        .order("created_at", { ascending: false })
         .limit(200),
 
       // Customer replies to any text this app sends -- see
@@ -198,7 +206,9 @@ export default async function CustomerMessageThreadPage({
         .eq("jobber_client_id", jobberClientId)
         .eq("channel", "sms")
         .eq("direction", "inbound")
-        .order("created_at", { ascending: true })
+        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+        // so a long thread was missing its latest messages.
+        .order("created_at", { ascending: false })
         .limit(200),
     ]);
 
@@ -279,7 +289,9 @@ export default async function CustomerMessageThreadPage({
       })
     ),
   ].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    // Newest first (Ryan, 2026-12-20): long threads meant scrolling a
+    // long way to reach the latest message.
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
 
   const unreadIds = messages
@@ -377,7 +389,38 @@ export default async function CustomerMessageThreadPage({
         <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-6">
           <h2 className="text-lg font-bold">Messages</h2>
 
-          <div className="mt-4 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
+          {/* Reply box above the thread, since the newest messages are at
+              the top now. */}
+          {waiting && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#faf4e3] px-4 py-3">
+              <p className="text-sm font-semibold text-[#9c7a20]">
+                Waiting on a reply for {formatWaiting(waiting.since, new Date())}
+              </p>
+              <form action={markHandledWithId}>
+                <button
+                  type="submit"
+                  className="rounded-lg border border-[#9c7a20] px-3 py-1 text-xs font-bold text-[#9c7a20] transition hover:bg-white"
+                >
+                  No reply needed
+                </button>
+              </form>
+            </div>
+          )}
+
+          <ReplyForm
+            onSubmitEmail={replyToCustomerByEmailWithId}
+            onSubmitSms={replyToCustomerBySmsWithId}
+            savedReplies={savedReplies}
+            firstName={customer?.full_name?.trim().split(/\s+/)[0] ?? null}
+            defaultChannel={!customer?.phone && customer?.email ? "email" : "sms"}
+          />
+          <p className="mt-2 text-xs text-[#9c9887]">
+            Sends a real email or text to the customer and logs here.
+          </p>
+
+          <p className="mt-6 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">Newest first</p>
+
+          <div className="mt-2 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
             {threadItems.length === 0 ? (
               <p className="text-sm text-[#6b705c]">No messages yet.</p>
             ) : (
@@ -420,32 +463,7 @@ export default async function CustomerMessageThreadPage({
             )}
           </div>
 
-          {waiting && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#faf4e3] px-4 py-3">
-              <p className="text-sm font-semibold text-[#9c7a20]">
-                Waiting on a reply for {formatWaiting(waiting.since, new Date())}
-              </p>
-              <form action={markHandledWithId}>
-                <button
-                  type="submit"
-                  className="rounded-lg border border-[#9c7a20] px-3 py-1 text-xs font-bold text-[#9c7a20] transition hover:bg-white"
-                >
-                  No reply needed
-                </button>
-              </form>
-            </div>
-          )}
 
-          <ReplyForm
-            onSubmitEmail={replyToCustomerByEmailWithId}
-            onSubmitSms={replyToCustomerBySmsWithId}
-            savedReplies={savedReplies}
-            firstName={customer?.full_name?.trim().split(/\s+/)[0] ?? null}
-            defaultChannel={!customer?.phone && customer?.email ? "email" : "sms"}
-          />
-          <p className="mt-2 text-xs text-[#9c9887]">
-            Sends a real email or text to the customer and logs here.
-          </p>
         </section>
       </div>
     </main>
