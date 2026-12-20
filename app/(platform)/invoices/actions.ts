@@ -6,11 +6,11 @@
 // that needs inline error/success feedback without a full page
 // navigation, called via useTransition.
 //
-// Stage 7 cutover: branches on customers.native_invoicing_enabled
-// (migration 048, bucketed by /api/jobber/backfill-invoicing-mode,
-// reviewed/overridden by Ryan on /invoices/routing). Customers marked
-// false keep the exact original path -- createJobberInvoice(), nothing
-// about that branch changed. Customers marked true get a native invoice
+// Invoices are created only in this app. A customer still marked for
+// Jobber billing (customers.native_invoicing_enabled false, set on
+// /invoices/routing) gets an error asking to switch them first -- the
+// path that created invoices in Jobber was removed with the Jobber
+// disconnect (2026-12-20). Native customers get a native invoice
 // (lib/invoices.ts, the same tables Stage 3-6 already built and proved
 // out via /invoice-test), mirrored into jobber_invoices/jobber_payments
 // (lib/payments.ts) so Revenue/Transactions/Job Costing Analytics/
@@ -22,7 +22,6 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
-import { createJobberInvoice } from "@/lib/jobberInvoice";
 import {
   createInvoice as createNativeInvoice,
   getInvoiceById,
@@ -594,84 +593,17 @@ export async function createInvoice(
     );
   }
 
-  const result = await createJobberInvoice({
-    clientId,
-    visitId,
-    lineItems: trimmedLineItems,
-    cost,
-    subject: trimmedSubject || null,
-    dueNetDays,
-    markSent,
-  });
-
-  if (!result.ok) {
-    return { error: result.error, invoiceNumber: null, jobberWebUri: null };
-  }
-
-  // Optimistic local mirror update — same pattern as reschedule/skip/
-  // complete visit: Jobber will eventually push this back through a
-  // webhook too (see lib/jobberWebhookProcessor.ts's syncSingleInvoice/
-  // syncSingleVisit), but that's async and this app's own pages
-  // (job-costs, this list) read the local mirror, not live Jobber, so
-  // waiting for the webhook would leave a just-invoiced visit showing
-  // as "needs invoicing" for an indeterminate amount of time.
-  await supabaseServer
-    .from("jobber_visits")
-    .update({
-      jobber_invoice_id: result.value.invoiceId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("jobber_visit_id", visitId);
-
-  // Best-effort local row so Revenue/Job Costing Analytics don't have to
-  // wait for the nightly invoice sync either — total here is this app's
-  // own entered price, not Jobber's calculated total (tax/discounts
-  // aren't modeled), so the real sync will overwrite it with the exact
-  // figure once it runs.
-  await supabaseServer.from("jobber_invoices").upsert(
-    {
-      jobber_invoice_id: result.value.invoiceId,
-      jobber_client_id: clientId,
-      invoice_number: result.value.invoiceNumber,
-      customer_name: customerName,
-      subject: trimmedSubject || trimmedTitle,
-      status: result.value.invoiceStatus,
-      total: price,
-      // Matches sync-invoices' own convention of always writing 0 here
-      // rather than computing a real balance — the nightly invoice sync
-      // (or the next webhook) overwrites this with Jobber's actual
-      // figure regardless.
-      balance: 0,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "jobber_invoice_id" }
-  );
-
-  await recordAuditLog({
-    actor,
-    action: "create",
-    entityType: "invoice",
-    entityId: result.value.invoiceId,
-    entityLabel: `${customerName ?? "Customer"} — ${trimmedTitle}`,
-    after: {
-      price,
-      cost,
-      due_net_days: dueNetDays,
-      mark_sent: markSent,
-      invoice_number: result.value.invoiceNumber,
-    },
-  });
-
-  revalidatePath("/invoices");
-  revalidatePath("/invoices/create");
-  revalidatePath("/job-costs");
-  revalidatePath("/job-costing-analytics");
-  revalidatePath("/revenue");
-
+  // Jobber disconnect (2026-12-20): invoices are no longer created in
+  // Jobber from this app. A customer still set to Jobber billing has to be
+  // switched to native first (Invoices > Routing), so nothing is billed in
+  // two places by accident.
+  void price;
+  void trimmedTitle;
   return {
-    error: null,
-    invoiceNumber: result.value.invoiceNumber,
-    jobberWebUri: result.value.jobberWebUri,
+    error:
+      "This customer is still set to be billed in Jobber. Switch them to native on Invoices > Routing to invoice them here, or bill this one in Jobber.",
+    invoiceNumber: null,
+    jobberWebUri: null,
   };
 }
 

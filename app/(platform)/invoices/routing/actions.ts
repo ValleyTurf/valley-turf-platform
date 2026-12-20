@@ -3,7 +3,7 @@
 // Stage 7 review page: lets a staff member override a customer's
 // auto-computed invoicing mode. Setting source to 'manual' here is what
 // protects the row from ever being touched again by the backfill route
-// (see lib/invoicingMode.ts's getCustomersNeedingInvoicingModeBackfill),
+// (originally set by a Jobber-based backfill, since removed),
 // so Ryan's manual calls always win.
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/currentUser";

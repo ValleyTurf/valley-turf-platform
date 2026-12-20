@@ -25,7 +25,6 @@ import {
   isAutopayTiming,
   type AutopaySchedule,
 } from "@/lib/autopayTiming";
-import { syncSingleCustomer } from "@/lib/jobberWebhookProcessor";
 import { logContactHistory } from "@/lib/contactHistory";
 import { emailAutopayLink } from "@/lib/nativeMigration";
 import { saveCustomerTags } from "@/lib/customerTags";
@@ -459,28 +458,6 @@ export async function setCurrentProperty(
     before: { current_property_id: before?.current_property_id ?? null },
     after: { current_property_id: propertyId },
   });
-
-  // Re-derive address_line_1/city/state/postal_code/lat/lng from Jobber
-  // right away using the new override, so the schedule/my-day/directions
-  // links reflect the change immediately instead of waiting for the next
-  // scheduled customer sync.
-  //
-  // Jobber cutover (2026-09): this is an app-initiated pull, not a Jobber
-  // push, so disabling the sync-customers cron/webhook processing doesn't
-  // stop it on its own. A migrated ('native') customer's address is this
-  // app's own data now -- pulling from Jobber here would silently
-  // overwrite it with Jobber's stale snapshot the moment staff pick a
-  // property, so skip the sync entirely for native customers.
-  if (before?.source !== "native") {
-    try {
-      await syncSingleCustomer(jobberClientId);
-    } catch (syncError) {
-      console.error(
-        `Current property saved, but re-syncing the address failed for ${jobberClientId}:`,
-        syncError
-      );
-    }
-  }
 
   revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
 }

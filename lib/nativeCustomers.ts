@@ -1,7 +1,7 @@
 // Tier 4 (Jobber Independence Roadmap), Stage 1 -- native customer
 // creation, writing directly into the `customers` table instead of
 // round-tripping through Jobber's clientCreate mutation (see
-// lib/leadJobberClient.ts's and lib/quoteJobConversion.ts's header
+// lib/quoteJobConversion.ts's header
 // comments for the mutation this replaces). See migration
 // 065_add_customers_source.sql for the schema this writes to.
 //
@@ -24,7 +24,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { generateNativeId } from "@/lib/nativeJobs";
 import { validateAddress } from "@/lib/addressValidation";
-import { splitName } from "@/lib/leadJobberClient";
+import { splitName } from "@/lib/personName";
 
 export type MutationOutcome<T> =
   | { ok: true; value: T }

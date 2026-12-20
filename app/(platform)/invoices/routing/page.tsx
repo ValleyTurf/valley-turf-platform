@@ -88,16 +88,12 @@ export default async function InvoicingRoutingPage({ searchParams }: InvoicingRo
         </Link>
       </div>
       <h1 style={{ fontSize: 22, margin: "4px 0 4px", color: "#174734" }}>
-        Invoicing routing (Stage 7)
+        Invoicing routing
       </h1>
       <p style={{ fontSize: 13.5, color: "#56655c", margin: "0 0 16px", lineHeight: 1.5, maxWidth: 640 }}>
-        Which customers create invoices natively in this app vs. still through Jobber. Nothing on
-        this page changes behavior yet &mdash; it&apos;s just the reviewable list before that switch
-        gets wired in. Run the backfill at{" "}
-        <code style={{ background: "#f2f4f1", padding: "1px 5px", borderRadius: 4 }}>
-          /api/jobber/backfill-invoicing-mode
-        </code>{" "}
-        to auto-check anyone not yet evaluated.
+        Which customers are billed from this app. Invoices are no longer created in Jobber from
+        here: a customer still set to Jobber has to be switched to native before you can invoice
+        them in this app.
       </p>
 
       <form method="get" style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>

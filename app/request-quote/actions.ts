@@ -8,7 +8,7 @@
 import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { validateAddress } from "@/lib/addressValidation";
-import { splitName } from "@/lib/leadJobberClient";
+import { splitName } from "@/lib/personName";
 import { ensureCustomerForLead } from "@/lib/leadCustomers";
 import { sendNewLeadAlerts } from "@/lib/notifications";
 import { sendLeadAcknowledgement } from "@/lib/leadAck";

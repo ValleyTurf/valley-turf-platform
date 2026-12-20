@@ -16,7 +16,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { ensureCustomerForLead, loadAllCustomerContacts } from "@/lib/leadCustomers";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
-import { splitName } from "@/lib/leadJobberClient";
+import { splitName } from "@/lib/personName";
 import { parseOneLineAddress } from "@/lib/addressParse";
 import { createNativeCustomer } from "@/lib/nativeCustomers";
 
