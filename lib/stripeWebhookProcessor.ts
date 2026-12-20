@@ -257,11 +257,16 @@ async function notifyStaffOfPayment(
 
     // Same news as the email above, on the phone. Admins only, and each
     // can turn it off (lib/pushKinds.ts). sendPush never throws.
+    // Ryan, 2026-12-20: the amount was at the end of the title, which
+    // the phone cuts off. Total paid now leads the body, then the tip.
+    const tipOnly = tipAmount > 0 && tipAmount >= amount;
+    const amountLine = tipOnly
+      ? `Tip: $${amount.toFixed(2)}`
+      : `Total paid: $${amount.toFixed(2)}${viaAutopay ? " (autopay)" : ""}`;
+    const tipLine = !tipOnly && tipAmount > 0 ? `Includes a $${tipAmount.toFixed(2)} tip` : null;
     await sendPush("payment_received", {
-      title: `Payment: ${invoice.customerName ?? "Customer"} $${amount.toFixed(2)}`,
-      body: `Invoice ${invoice.invoiceNumber}${viaAutopay ? " -- autopay" : ""}${
-        tipAmount > 0 ? ` -- includes a $${tipAmount.toFixed(2)} tip` : ""
-      }`,
+      title: `Payment: ${invoice.customerName ?? "Customer"}`,
+      body: [amountLine, tipLine, `Invoice ${invoice.invoiceNumber}`].filter(Boolean).join("\n"),
       url: invoice.jobberClientId
         ? `/customers/${encodeURIComponent(invoice.jobberClientId)}`
         : "/invoices",
