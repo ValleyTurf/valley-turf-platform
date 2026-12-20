@@ -434,6 +434,31 @@ voice notes on My Day, access info link for new customers.
 10. **Late fees on overdue invoices.** Optional, with per-customer
     exemptions.
 
+## Top 10, thirteenth list (December 2026)
+
+Proposed 2026-12-20. (The twelfth list never got an answer; still open.)
+
+1. **Jobber shutdown checklist.** One page that checks what's left in
+   Jobber (unpaid Jobber invoices, payouts not yet matched) and, when
+   it's all clear, turns off the last syncs in one step.
+2. **Job costs that fill themselves in.** Fuel from the Truck mileage log
+   and labor from job timers saved straight to each visit, so Log Job
+   Costs is a quick check instead of typing.
+3. **"Already reviewed" tracking.** Mark customers who left a Google
+   review so review requests stop going to them, with a thank-you.
+4. **Email bounce alerts.** Flag customers whose invoices or reminders
+   bounce, so a bad address gets fixed.
+5. **Partial payments.** Record part of an invoice (check, cash, Zelle,
+   card) and keep the rest open; today a manual payment marks it paid.
+6. **Spanish messages per customer.** Preferred language for automated
+   texts and emails.
+7. **Crew "My hours" page.** Hours this week and pay period in Timeclock.
+8. **January year-in-review email** to recurring customers (visits,
+   photos) with a referral ask.
+9. **"Text us" button on the website** that opens a thread in Messages.
+10. **Monthly service report for HOA and commercial customers.** Visits,
+    photos and notes for the month as a PDF for their board or manager.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
