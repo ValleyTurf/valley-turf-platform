@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase-server";
 import ScanCapture from "./ScanCapture";
+import { isBotUserAgent } from "@/lib/botTraffic";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -57,6 +58,13 @@ export default async function Page({
   );
 
   const userAgent = headersList.get("user-agent");
+
+  // Link checkers, crawlers and scripts (email scanners, previews) are
+  // sent on without being counted, so clicks reflect real people
+  // (lib/botTraffic.ts; Ryan, 2026-12-20).
+  if (isBotUserAgent(userAgent)) {
+    redirect(campaign.destination);
+  }
 
   const { data: scan, error: scanError } = await supabaseServer
     .from("scans")
