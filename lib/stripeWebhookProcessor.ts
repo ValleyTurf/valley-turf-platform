@@ -8,6 +8,7 @@
 // also fetches the actual processing fee from the charge's
 // balance_transaction. Built on the same queue/claim/retry shape as
 // lib/jobberWebhookProcessor.ts's processPendingWebhookEvents().
+import { paymentPushContent } from "@/lib/paymentPushFormat";
 import "server-only";
 import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -257,17 +258,16 @@ async function notifyStaffOfPayment(
 
     // Same news as the email above, on the phone. Admins only, and each
     // can turn it off (lib/pushKinds.ts). sendPush never throws.
-    // Ryan, 2026-12-20: the amount was at the end of the title, which
-    // the phone cuts off. Total paid now leads the body, then the tip.
-    const tipOnly = tipAmount > 0 && tipAmount >= amount;
-    const amountLine = tipOnly
-      ? `Tip: $${amount.toFixed(2)}`
-      : `Total paid: $${amount.toFixed(2)}${viaAutopay ? " (autopay)" : ""}`;
-    const tipLine = !tipOnly && tipAmount > 0 ? `Includes a $${tipAmount.toFixed(2)} tip` : null;
+    // Name as the title; total paid, tip and invoice in the body
+    // (lib/paymentPushFormat.ts).
     await sendPush("payment_received", {
-      // Just the name, so it isn't cut off; the body says it's a payment.
-      title: invoice.customerName ?? "Customer",
-      body: [amountLine, tipLine, `Invoice ${invoice.invoiceNumber}`].filter(Boolean).join("\n"),
+      ...paymentPushContent({
+        customerName: invoice.customerName,
+        amount,
+        tipAmount,
+        viaAutopay,
+        invoiceNumber: invoice.invoiceNumber,
+      }),
       url: invoice.jobberClientId
         ? `/customers/${encodeURIComponent(invoice.jobberClientId)}`
         : "/invoices",

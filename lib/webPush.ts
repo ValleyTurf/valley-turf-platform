@@ -25,6 +25,7 @@
 // NEXT_PUBLIC_VAPID_PUBLIC_KEY is that same public key, also exposed to
 // the client bundle so the browser can call pushManager.subscribe()
 // with it (see app/(platform)/account/NotificationsSection.tsx).
+import { paymentPushContent } from "@/lib/paymentPushFormat";
 import "server-only";
 import * as webpush from "web-push";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -177,7 +178,8 @@ async function sendPushUnsafe(kind: PushKind, payload: PushPayload): Promise<voi
 // for this user, no role or preference filtering. Dead subscriptions
 // are removed the same way sendPush removes them.
 export async function sendTestPushToUser(
-  userId: string
+  userId: string,
+  sample: "basic" | "payment" = "basic"
 ): Promise<{ devices: number; delivered: number; removed: number; error: string | null }> {
   if (!ensureVapidConfigured()) {
     return { devices: 0, delivered: 0, removed: 0, error: "Push isn't set up on the server (VAPID keys)." };
@@ -193,9 +195,20 @@ export async function sendTestPushToUser(
   const subs = (data ?? []) as SubscriptionRow[];
   let delivered = 0;
   let removed = 0;
+  // "payment" shows exactly what a real payment alert looks like, with
+  // made-up numbers.
+  const content =
+    sample === "payment"
+      ? paymentPushContent({
+          customerName: "Sample Customer",
+          amount: 287.5,
+          tipAmount: 37.5,
+          viaAutopay: false,
+          invoiceNumber: "INV-SAMPLE",
+        })
+      : { title: "Test notification", body: "Notifications are working on this device." };
   const body = JSON.stringify({
-    title: "Test notification",
-    body: "Notifications are working on this device.",
+    ...content,
     url: "/account",
     badgeCount: 0,
   } satisfies PushPayload);

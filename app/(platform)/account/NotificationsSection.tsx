@@ -97,11 +97,11 @@ export default function NotificationsSection() {
     }
   }
 
-  async function handleTest() {
+  async function handleTest(sample: "basic" | "payment" = "basic") {
     setTestMessage("Sending...");
     try {
       await syncPushSubscription().catch(() => false);
-      const response = await fetch("/api/push/test", { method: "POST" });
+      const response = await fetch(sample === "payment" ? "/api/push/test?sample=payment" : "/api/push/test", { method: "POST" });
       const result = (await response.json()) as {
         devices?: number;
         delivered?: number;
@@ -202,10 +202,17 @@ export default function NotificationsSection() {
           </button>
           <button
             type="button"
-            onClick={handleTest}
+            onClick={() => handleTest("basic")}
             className="rounded-xl border border-[#174734]/20 px-3 py-1.5 text-sm font-bold text-[#174734] transition hover:bg-[#f5f4ef]"
           >
             Send me a test
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTest("payment")}
+            className="rounded-xl border border-[#174734]/20 px-3 py-1.5 text-sm font-bold text-[#174734] transition hover:bg-[#f5f4ef]"
+          >
+            Sample payment alert
           </button>
         </div>
       )}
