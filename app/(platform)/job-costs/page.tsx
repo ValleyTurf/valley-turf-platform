@@ -12,12 +12,14 @@ import {
 } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import { selectByIds } from "@/lib/selectByIds";
+import { fillCostsFromMileageAndTimers } from "./actions";
 
 type JobCostsPageProps = {
   searchParams: Promise<{
     q?: string;
     page?: string;
     show?: string;
+    filled?: string;
   }>;
 };
 
@@ -208,6 +210,14 @@ export default async function JobCostsPage({
   searchParams,
 }: JobCostsPageProps) {
   const params = await searchParams;
+
+  // Result of "Fill from mileage & timers" (fuel-labor counts).
+  const filledMatch = params.filled?.match(/^(\d+)-(\d+)$/);
+  const filledNote = filledMatch
+    ? Number(filledMatch[1]) + Number(filledMatch[2]) === 0
+      ? "Nothing new to fill: every finished visit in the last 31 days already has its fuel and labor, or there's no mileage or timer time for it."
+      : `Filled ${filledMatch[1]} fuel and ${filledMatch[2]} labor entr${Number(filledMatch[1]) + Number(filledMatch[2]) === 1 ? "y" : "ies"} from the mileage log and job timers.`
+    : null;
   const search = String(params.q ?? "").trim();
   const showAll = params.show === "all";
 
@@ -558,7 +568,24 @@ export default async function JobCostsPage({
             >
               {showAll ? "Show Unlogged Only" : "Show All Visits"}
             </Link>
+
+            <form action={fillCostsFromMileageAndTimers}>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#174734] px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
+              >
+                Fill from mileage &amp; timers
+              </button>
+            </form>
           </div>
+
+          {filledNote && (
+            <p className="rounded-xl bg-[#eef4ee] px-4 py-3 text-sm font-semibold text-[#174734]">{filledNote}</p>
+          )}
+          <p className="text-xs text-[#6b705c]">
+            Fuel (from the Truck mileage log) and Labor (from job timers) now fill in on their own each
+            morning for the day before. Anything you type is never changed.
+          </p>
         </header>
 
         {materials.length === 0 ? (
