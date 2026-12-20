@@ -5,6 +5,7 @@ import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "./testimonials";
 import Script from "next/script";
 import AttributionCapture from "@/app/components/AttributionCapture";
 import { SERVICE_AREAS } from "./serviceAreas";
+import TextUsButton, { textNumber } from "./TextUsButton";
 
 // Jobber Independence Roadmap -- public marketing site, served on
 // valleyturfrevival.com / www.valleyturfrevival.com only (see proxy.ts's
@@ -125,6 +126,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <AttributionCapture />
       <main>{children}</main>
       <SiteFooter />
+      <TextUsButton />
       <SiteAnalytics />
     </div>
   );
@@ -272,9 +274,16 @@ function SiteFooter() {
           <ul className="space-y-2 text-sm" style={{ color: MUTED_GRAY }}>
             <li>
               <a href="tel:4803314596" className="hover:underline">
-                (480) 331-4596
+                Call (480) 331-4596
               </a>
             </li>
+            {textNumber() && (
+              <li>
+                <a href={textNumber()?.href} className="hover:underline">
+                  Text {textNumber()?.display}
+                </a>
+              </li>
+            )}
             <li>
               <a href="mailto:valleyturfrevival@gmail.com" className="hover:underline">
                 valleyturfrevival@gmail.com
@@ -286,7 +295,7 @@ function SiteFooter() {
       </div>
 
       <div className="border-t border-black/5">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6" style={{ color: MUTED_GRAY }}>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 pt-5 pb-20 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6" style={{ color: MUTED_GRAY }}>
           <span>&copy; {new Date().getFullYear()} Valley Turf Revival. All rights reserved.</span>
           <span className="flex gap-4">
             <a href="/privacy-policy" className="hover:underline">
