@@ -1249,7 +1249,7 @@ export async function updateCustomerContactBasics(
     .eq("jobber_client_id", jobberClientId)
     .maybeSingle();
 
-  const updates = {
+  const updates: Record<string, string | null> = {
     first_name: firstName || null,
     last_name: lastName,
     full_name: fullName,
@@ -1258,6 +1258,9 @@ export async function updateCustomerContactBasics(
     phone,
   };
 
+  // A new email address clears the "email bounced" flag (migration 144).
+  const emailChanged = (before?.email ?? null)?.toLowerCase() !== email;
+
   const { error } = await supabaseServer
     .from("customers")
     .update(updates)
@@ -1265,6 +1268,14 @@ export async function updateCustomerContactBasics(
 
   if (error) {
     return { error: error.message };
+  }
+
+  if (emailChanged) {
+    // Separate and best-effort, so this works before migration 144 is run.
+    await supabaseServer
+      .from("customers")
+      .update({ email_bounced_at: null, email_bounce_reason: null })
+      .eq("jobber_client_id", jobberClientId);
   }
 
   await recordAuditLog({

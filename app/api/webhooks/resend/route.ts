@@ -34,6 +34,7 @@ import crypto from "crypto";
 import { logContactHistory, markEmailDelivered, markEmailOpened } from "@/lib/contactHistory";
 import { decodeClientIdFromReplyAddress } from "@/lib/replyRouting";
 import { handleGmailForwardedMail } from "@/lib/gmailForward";
+import { recordEmailBounce } from "@/lib/emailBounces";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,8 @@ type ResendWebhookEvent = {
     to?: string[];
     from?: string;
     subject?: string;
+    // email.bounced only.
+    bounce?: { message?: string; type?: string; subType?: string };
   };
 };
 
@@ -280,9 +283,16 @@ export async function POST(request: NextRequest) {
       } else {
         console.error("Cannot fetch inbound reply content: RESEND_API_KEY is not set.");
       }
+    } else if (event.type === "email.bounced" || event.type === "email.complained") {
+      // Flag the customer so a bad address gets fixed (migration 144).
+      await recordEmailBounce({
+        resendEmailId: emailId,
+        to: event.data.to ?? [],
+        kind: event.type === "email.bounced" ? "bounced" : "complained",
+        detail: event.data.bounce?.message ?? event.data.bounce?.subType ?? null,
+      });
     }
-    // Other event types (sent, bounced, complained, clicked, etc.) are
-    // intentionally ignored for now.
+    // Other event types (sent, clicked, etc.) are ignored.
   }
 
   return NextResponse.json({ received: true });

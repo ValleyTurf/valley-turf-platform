@@ -19,7 +19,8 @@ export type PushKind =
   | "autopay_failed"
   | "low_rating"
   | "job_problem"
-  | "unsent_quotes";
+  | "unsent_quotes"
+  | "email_bounced";
 
 export type PushRole = "admin" | "manager" | "staff";
 
@@ -87,6 +88,12 @@ export const PUSH_KINDS: {
     kind: "unsent_quotes",
     label: "Unsent quotes",
     description: "Each morning, if any quotes are still sitting in draft.",
+    roles: ["admin", "manager"],
+  },
+  {
+    kind: "email_bounced",
+    label: "Bounced emails",
+    description: "An email to a customer bounced or was marked as spam, so their address needs fixing.",
     roles: ["admin", "manager"],
   },
 ];

@@ -123,6 +123,7 @@ export default function CustomerContactsSection({
   firstName,
   lastName,
   companyName,
+  emailBounce,
   email,
   phone,
   lifetimeCollected,
@@ -135,6 +136,7 @@ export default function CustomerContactsSection({
   firstName: string | null;
   lastName: string | null;
   companyName: string | null;
+  emailBounce: { at: string; reason: string | null } | null;
   email: string | null;
   phone: string | null;
   lifetimeCollected: number;
@@ -428,6 +430,14 @@ export default function CustomerContactsSection({
               </a>
             ) : (
               <p className="mt-0.5 text-sm text-[#6b705c]">No email</p>
+            )}
+            {emailBounce && (
+              <p className="mt-1 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">
+                Emails to this address are bouncing
+                {emailBounce.reason ? ` (${emailBounce.reason})` : ""}, since{" "}
+                {new Date(emailBounce.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Phoenix" })}.
+                Fix it with Edit Name, Email &amp; Phone.
+              </p>
             )}
           </div>
 

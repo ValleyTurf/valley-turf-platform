@@ -2344,9 +2344,27 @@ export default async function CustomerDetailPage({
   }));
   const activeHold = holdViews.find((hold) => hold.status === "active");
 
+  // Email bounce flag (migration 144), read on its own so the page works
+  // before the migration is run.
+  const { data: bounceRow } = await supabaseServer
+    .from("customers")
+    .select("email_bounced_at, email_bounce_reason")
+    .eq("jobber_client_id", decodedId)
+    .maybeSingle();
+  const emailBounce =
+    bounceRow?.email_bounced_at
+      ? {
+          at: bounceRow.email_bounced_at as string,
+          reason: (bounceRow.email_bounce_reason as string | null) ?? null,
+        }
+      : null;
+
   const statusChips: { label: string; className: string }[] = [];
   if (cancellationStatus.permanentlyCanceledAt) {
     statusChips.push({ label: "Permanently canceled", className: "bg-red-100 text-red-800" });
+  }
+  if (emailBounce) {
+    statusChips.push({ label: "Email bounced - fix the address", className: "bg-red-100 text-red-800" });
   }
   if (activeHold) {
     statusChips.push({ label: `On vacation hold (${activeHold.range})`, className: "bg-amber-100 text-amber-800" });
@@ -3014,6 +3032,7 @@ export default async function CustomerDetailPage({
               firstName={client.firstName ?? null}
               lastName={client.lastName ?? null}
               companyName={client.companyName ?? null}
+              emailBounce={emailBounce}
               email={email}
               phone={phone}
               lifetimeCollected={lifetimeCollected}
