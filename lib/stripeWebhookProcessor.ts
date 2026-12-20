@@ -265,7 +265,8 @@ async function notifyStaffOfPayment(
       : `Total paid: $${amount.toFixed(2)}${viaAutopay ? " (autopay)" : ""}`;
     const tipLine = !tipOnly && tipAmount > 0 ? `Includes a $${tipAmount.toFixed(2)} tip` : null;
     await sendPush("payment_received", {
-      title: `Payment: ${invoice.customerName ?? "Customer"}`,
+      // Just the name, so it isn't cut off; the body says it's a payment.
+      title: invoice.customerName ?? "Customer",
       body: [amountLine, tipLine, `Invoice ${invoice.invoiceNumber}`].filter(Boolean).join("\n"),
       url: invoice.jobberClientId
         ? `/customers/${encodeURIComponent(invoice.jobberClientId)}`
