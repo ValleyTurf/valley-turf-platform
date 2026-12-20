@@ -436,7 +436,8 @@ voice notes on My Day, access info link for new customers.
 
 ## Top 10, thirteenth list (December 2026)
 
-Proposed 2026-12-20. (The twelfth list never got an answer; still open.)
+Proposed 2026-12-20. Ryan picked 2, 4 and 9 (built); 1 and 7 he already has;
+not interested in the rest. (The twelfth list never got an answer.)
 
 1. **Jobber shutdown checklist.** One page that checks what's left in
    Jobber (unpaid Jobber invoices, payouts not yet matched) and, when
