@@ -11,6 +11,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import { startEarly } from "@/lib/startEarly";
+import { Badge, EmptyState, PageHeader, buttonClass } from "@/app/components/ui";
+import { ArrowLeftIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
 
 type CustomersPageProps = {
   searchParams: Promise<{
@@ -108,7 +110,7 @@ const VALID_FILTER_KEYS = [
   "canceled",
 ];
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 50;
 
 function formatPhone(phone: string | null): string {
   if (!phone) {
@@ -130,29 +132,6 @@ function formatPhone(phone: string | null): string {
     3,
     6
   )}-${normalized.slice(6)}`;
-}
-
-function formatAddress(customer: {
-  address_line_1: string | null;
-  address_line_2: string | null;
-  city: string | null;
-  state: string | null;
-  postal_code: string | null;
-}): string | null {
-  const street = [customer.address_line_1, customer.address_line_2]
-    .filter(Boolean)
-    .join(" ");
-
-  const cityStateZip = [
-    customer.city,
-    [customer.state, customer.postal_code].filter(Boolean).join(" "),
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const full = [street, cityStateZip].filter(Boolean).join(", ");
-
-  return full || null;
 }
 
 function formatDate(value: string | null): string {
@@ -427,363 +406,260 @@ export default async function CustomersPage({
     tag
   );
 
+  const currencyNoCents = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
-              Customer Database
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Customers
-            </h1>
-
-
-            <div className="mt-3 flex items-center gap-2 text-sm text-[#6b705c]">
-              <span className="h-3 w-3 rounded-full border-2 border-[#174734] bg-[#eef4ee]" />
-              <span>
-                Highlighted cards have an active recurring service
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-2">
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/customers/new"
-                className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-              >
-                + Add Customer
+      <div className="mx-auto max-w-7xl space-y-5">
+        {/* Look-and-feel pass (2026-12-21): compact list instead of big
+            cards, one search box, header buttons trimmed. */}
+        <PageHeader
+          kicker="Customers"
+          title="Customers"
+          description={`${totalCustomers.toLocaleString("en-US")} ${filter === "canceled" ? "canceled " : ""}customer${totalCustomers === 1 ? "" : "s"} · last synced ${formatDate(lastSyncedAt)}`}
+          actions={
+            <>
+              <Link href="/customers/new" className={buttonClass("primary")}>
+                <PlusIcon size={16} /> Add Customer
               </Link>
-
-              <Link
-                href="/customers/duplicates"
-                className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-              >
+              <Link href="/customers/duplicates" className={buttonClass("secondary")}>
                 Find Duplicates
               </Link>
+            </>
+          }
+        />
 
-              <Link
-                href="/"
-                className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-              >
-                Home
-              </Link>
-            </div>
-
-            <p className="text-xs text-[#6b705c]">
-              Last synced {formatDate(lastSyncedAt)}
-            </p>
-          </div>
-        </header>
-
-        <section className="mt-8 rounded-3xl bg-white p-6 shadow">
-          <form
-            action="/customers"
-            method="get"
-            className="flex flex-col gap-3 sm:flex-row"
-          >
-            <label
-              htmlFor="customer-search"
-              className="sr-only"
-            >
+        <section className="space-y-3 rounded-2xl border border-[#ece8dc] bg-white p-4 shadow-sm">
+          <form action="/customers" method="get" className="flex flex-col gap-2 sm:flex-row">
+            <label htmlFor="customer-search" className="sr-only">
               Search customers
             </label>
-
-            <CustomerTypeahead
-              id="customer-search"
-              name="search"
-              defaultValue={search}
-              placeholder="Search name, email, phone, company, city..."
-              navigateOnSelect
-              className="min-w-0 flex-1"
-              inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white px-4 py-3 text-[#174734] outline-none transition placeholder:text-[#8b8d82] focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-            />
-
-            {filter !== "all" && (
-              <input type="hidden" name="filter" value={filter} />
-            )}
-
-            <button
-              type="submit"
-              className="rounded-xl bg-[#174734] px-6 py-3 font-bold text-white transition hover:bg-[#226246]"
-            >
+            <div className="relative min-w-0 flex-1">
+              <SearchIcon
+                size={16}
+                className="pointer-events-none absolute left-3 top-[13px] z-10 text-[#8b8d82]"
+              />
+              <CustomerTypeahead
+                id="customer-search"
+                name="search"
+                defaultValue={search}
+                placeholder="Search name, email, phone, company, city..."
+                navigateOnSelect
+                inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white py-2.5 pl-9 pr-4 text-sm text-[#174734] outline-none transition placeholder:text-[#8b8d82] focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+              />
+            </div>
+            {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+            {tag && <input type="hidden" name="tag" value={tag} />}
+            <button type="submit" className={buttonClass("primary")}>
               Search
             </button>
-
             {search && (
-              <Link
-                href="/customers"
-                className="rounded-xl border border-[#d9d4c6] px-6 py-3 text-center font-bold transition hover:bg-[#f7f6f1]"
-              >
+              <Link href={buildCustomersUrl(1, "", filter, tag)} className={buttonClass("secondary")}>
                 Clear
               </Link>
             )}
           </form>
-        </section>
 
-        <section className="mt-6 flex flex-wrap gap-2">
-          {BASE_FILTER_OPTIONS.map((option) => (
-            <Link
-              key={option.key}
-              href={buildCustomersUrl(1, search, option.key, tag)}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                filter === option.key
-                  ? "bg-[#174734] text-white"
-                  : "border border-[#d9d4c6] bg-white text-[#174734] hover:bg-[#f7f6f1]"
-              }`}
-            >
-              {option.label}
-            </Link>
-          ))}
-        </section>
-
-        <section className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-semibold text-[#6b705c]">
-            By service:
-          </span>
-
-          {CATEGORY_FILTER_OPTIONS.map((option) => (
-            <Link
-              key={option.key}
-              href={buildCustomersUrl(1, search, option.key, tag)}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                filter === option.key
-                  ? "bg-[#9c7a20] text-white"
-                  : "border border-[#e3ded1] bg-white text-[#9c7a20] hover:bg-[#faf4e3]"
-              }`}
-            >
-              {option.label}
-            </Link>
-          ))}
-        </section>
-
-        {usedTags.length > 0 && (
-          <section className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-sm font-semibold text-[#6b705c]">By tag:</span>
-            {usedTags.map((t) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {BASE_FILTER_OPTIONS.map((option) => (
               <Link
-                key={t}
-                href={buildCustomersUrl(1, search, filter, tag === t ? "" : t)}
-                className={`rounded-full px-3 py-1 text-xs font-bold ${tagClass(t)} ${
-                  tag === t ? "ring-2 ring-[#174734]" : ""
+                key={option.key}
+                href={buildCustomersUrl(1, search, option.key, tag)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  filter === option.key
+                    ? "bg-[#174734] text-white"
+                    : "border border-[#d9d4c6] bg-white text-[#174734] hover:border-[#174734]"
                 }`}
               >
-                {t}
+                {option.label}
               </Link>
             ))}
-          </section>
-        )}
-
-        <section className="mt-3">
-          <Link
-            href={buildCustomersUrl(1, search, "canceled", tag)}
-            className={`text-xs font-semibold underline ${
-              filter === "canceled" ? "text-red-700" : "text-[#9c9684] hover:text-[#6b705c]"
-            }`}
-          >
-            {filter === "canceled"
-              ? "Viewing permanently canceled customers"
-              : "View permanently canceled customers"}
-          </Link>
-        </section>
-
-        <section className="mt-6">
-          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-semibold">
-              Showing {firstCustomerNumber}-{lastCustomerNumber} of{" "}
-              {totalCustomers} customer
-              {totalCustomers === 1 ? "" : "s"}
-            </p>
-
-            {search && (
-              <p className="text-sm text-[#6b705c]">
-                Search results for &quot;{search}&quot;
-              </p>
-            )}
+            <span className="mx-1 h-4 w-px bg-[#e3ded1]" aria-hidden="true" />
+            {CATEGORY_FILTER_OPTIONS.map((option) => (
+              <Link
+                key={option.key}
+                href={buildCustomersUrl(1, search, option.key, tag)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  filter === option.key
+                    ? "bg-[#9c7a20] text-white"
+                    : "border border-[#e3ded1] bg-white text-[#9c7a20] hover:border-[#9c7a20]"
+                }`}
+              >
+                {option.label}
+              </Link>
+            ))}
           </div>
 
-          {error ? (
-            <div className="rounded-3xl border border-red-200 bg-white p-8 shadow">
-              <h2 className="text-2xl font-bold text-red-700">
-                Customers could not be loaded
-              </h2>
-
-              <p className="mt-3 text-red-600">
-                {error.message}
-              </p>
+          {usedTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-semibold text-[#6b705c]">Tags:</span>
+              {usedTags.map((t) => (
+                <Link
+                  key={t}
+                  href={buildCustomersUrl(1, search, filter, tag === t ? "" : t)}
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${tagClass(t)} ${
+                    tag === t ? "ring-2 ring-[#174734]" : ""
+                  }`}
+                >
+                  {t}
+                </Link>
+              ))}
             </div>
-          ) : customers.length === 0 ? (
-            <div className="rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">
-                No customers found
-              </h2>
+          )}
 
-              <p className="mt-2 text-[#6b705c]">
-                {search
-                  ? "Try a different name, email address, phone number, company, or city."
-                  : "Run the Jobber customer sync to load customer records."}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#f0ece2] pt-3 text-xs">
+            <p className="font-semibold text-[#6b705c]">
+              {totalCustomers === 0
+                ? "No customers"
+                : `Showing ${firstCustomerNumber}-${lastCustomerNumber} of ${totalCustomers.toLocaleString("en-US")}`}
+              {search ? ` for "${search}"` : ""}
+            </p>
+            <Link
+              href={buildCustomersUrl(1, search, filter === "canceled" ? "all" : "canceled", tag)}
+              className={`font-semibold underline ${
+                filter === "canceled" ? "text-red-700" : "text-[#9c9684] hover:text-[#6b705c]"
+              }`}
+            >
+              {filter === "canceled" ? "Back to active customers" : "Permanently canceled customers"}
+            </Link>
+          </div>
+        </section>
+
+        {error ? (
+          <div className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-red-700">Customers could not be loaded</h2>
+            <p className="mt-2 text-sm text-red-600">{error.message}</p>
+          </div>
+        ) : customers.length === 0 ? (
+          <EmptyState
+            icon="users"
+            title="No customers found"
+            body={
+              search
+                ? "Try a different name, email address, phone number, company, or city."
+                : "Nothing matches these filters."
+            }
+          />
+        ) : (
+          <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
+            <div className="hidden grid-cols-[minmax(0,2.2fr)_140px_minmax(0,1.2fr)_minmax(0,1.3fr)_100px] gap-4 border-b border-[#ece8dc] bg-[#faf9f4] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#6b705c] md:grid">
+              <span>Customer</span>
+              <span>Phone</span>
+              <span>City</span>
+              <span>Service</span>
+              <span className="text-right">Profit</span>
             </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+
+            <ul className="divide-y divide-[#f0ece2]">
               {customers.map((customer) => {
                 const customerName =
                   customer.full_name ||
-                  [customer.first_name, customer.last_name]
-                    .filter(Boolean)
-                    .join(" ") ||
+                  [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
                   customer.company_name ||
                   "Unnamed Customer";
-
-                const address = formatAddress(customer);
-
-                const recurringCategories = recurringMap.get(
-                  customer.jobber_client_id
-                );
-                const isRecurring = Boolean(
-                  recurringCategories && recurringCategories.length > 0
-                );
-
-                const estimatedProfit = profitMap.get(
-                  customer.jobber_client_id
-                );
+                const recurringCategories = recurringMap.get(customer.jobber_client_id);
+                const isRecurring = Boolean(recurringCategories && recurringCategories.length > 0);
+                const estimatedProfit = profitMap.get(customer.jobber_client_id);
+                const holdLabel = activeHoldLabel(customer.jobber_client_id);
+                const customerTags = tagsByClient.get(customer.jobber_client_id) ?? [];
+                const cityLine = [customer.city, customer.state].filter(Boolean).join(", ");
+                const phoneText = customer.phone ? formatPhone(customer.phone) : null;
 
                 return (
-                  <Link
-                    key={customer.id}
-                    href={`/customers/${encodeURIComponent(
-                      customer.jobber_client_id
-                    )}`}
-                    className={`block rounded-2xl border p-4 shadow transition hover:-translate-y-1 hover:shadow-lg ${
-                      isRecurring
-                        ? "border-[#174734] bg-[#eef4ee] hover:border-[#174734]"
-                        : "border-transparent bg-white hover:border-[#d4af37]"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <h2 className="truncate text-xl font-bold">
-                        {customerName}
-                      </h2>
-
-                      {customer.company_name &&
-                        customer.company_name !== customerName && (
-                          <p className="mt-0.5 truncate text-xs text-[#6b705c]">
-                            {customer.company_name}
-                          </p>
-                        )}
-
-                      {activeHoldLabel(customer.jobber_client_id) && (
-                        <p className="mt-1.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                          {activeHoldLabel(customer.jobber_client_id)}
+                  <li key={customer.id}>
+                    <Link
+                      href={`/customers/${encodeURIComponent(customer.jobber_client_id)}`}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 transition hover:bg-[#faf9f4] md:grid-cols-[minmax(0,2.2fr)_140px_minmax(0,1.2fr)_minmax(0,1.3fr)_100px] md:px-5"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 truncate font-semibold">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${isRecurring ? "bg-[#174734]" : "bg-[#d9d4c6]"}`}
+                            title={isRecurring ? "Active recurring service" : "No recurring service"}
+                          />
+                          <span className="truncate">{customerName}</span>
                         </p>
-                      )}
-
-                      {(tagsByClient.get(customer.jobber_client_id) ?? []).length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {(tagsByClient.get(customer.jobber_client_id) ?? []).map((t) => (
-                            <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass(t)}`}>
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-3 space-y-2 text-xs">
-                      <div>
-                        <p className="font-bold">Email</p>
-                        <p className="mt-1 break-words text-[#6b705c]">
-                          {customer.email || "No email"}
+                        {(customer.company_name && customer.company_name !== customerName) ||
+                        holdLabel ||
+                        customerTags.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 pl-4">
+                            {customer.company_name && customer.company_name !== customerName && (
+                              <span className="truncate text-xs text-[#6b705c]">{customer.company_name}</span>
+                            )}
+                            {holdLabel && <Badge tone="warn">{holdLabel}</Badge>}
+                            {customerTags.map((t) => (
+                              <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass(t)}`}>
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                        <p className="mt-0.5 truncate pl-4 text-xs text-[#6b705c] md:hidden">
+                          {[cityLine, phoneText].filter(Boolean).join(" · ") || "No phone or city"}
                         </p>
                       </div>
 
-                      <div>
-                        <p className="font-bold">Phone</p>
-                        <p className="mt-1 text-[#6b705c]">
-                          {formatPhone(customer.phone)}
-                        </p>
-                      </div>
-
-                      {address && (
-                        <div>
-                          <p className="font-bold">Address</p>
-                          <p className="mt-1 text-[#6b705c]">
-                            {address}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {(isRecurring || estimatedProfit !== undefined) && (
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#d7e3d9] pt-3">
+                      <span className="hidden text-sm tabular-nums text-[#3f4536] md:block">
+                        {phoneText ?? <span className="text-[#b5b2a5]">No phone</span>}
+                      </span>
+                      <span className="hidden truncate text-sm text-[#3f4536] md:block">
+                        {cityLine || <span className="text-[#b5b2a5]">-</span>}
+                      </span>
+                      <span className="hidden min-w-0 md:block">
                         {isRecurring ? (
-                          <span className="w-fit rounded-full bg-[#174734] px-2 py-1 text-[10px] font-bold text-white">
+                          <span className="inline-block max-w-full truncate rounded-full bg-[#eef4ee] px-2.5 py-0.5 text-xs font-semibold text-[#174734]">
                             {formatCategoryBadge(recurringCategories ?? [])}
                           </span>
                         ) : (
-                          <span />
+                          <span className="text-xs text-[#b5b2a5]">One-time / none</span>
                         )}
-
-                        {estimatedProfit !== undefined && (
-                          <span
-                            className={`text-xs font-bold ${
-                              estimatedProfit >= 0
-                                ? "text-green-700"
-                                : "text-red-600"
-                            }`}
-                          >
-                            {new Intl.NumberFormat("en-US", {
-                              style: "currency",
-                              currency: "USD",
-                              maximumFractionDigits: 0,
-                            }).format(estimatedProfit)}{" "}
-                            profit
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </Link>
+                      </span>
+                      <span
+                        className={`text-right text-sm font-semibold tabular-nums ${
+                          estimatedProfit === undefined
+                            ? "text-[#b5b2a5]"
+                            : estimatedProfit >= 0
+                              ? "text-green-700"
+                              : "text-red-600"
+                        }`}
+                      >
+                        {estimatedProfit === undefined ? "-" : currencyNoCents.format(estimatedProfit)}
+                      </span>
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
-          )}
-        </section>
+            </ul>
+          </section>
+        )}
 
-        {totalCustomers > 0 && (
-          <nav
-            aria-label="Customer pagination"
-            className="mt-8 flex flex-col items-center justify-between gap-4 rounded-3xl bg-white p-5 shadow sm:flex-row"
-          >
+        {totalCustomers > 0 && totalPages > 1 && (
+          <nav aria-label="Customer pagination" className="flex items-center justify-between gap-3">
             {currentPage > 1 ? (
-              <Link
-                href={previousPageUrl}
-                className="w-full rounded-xl border border-[#d9d4c6] px-5 py-3 text-center font-bold transition hover:bg-[#f7f6f1] sm:w-auto"
-              >
-                Previous
+              <Link href={previousPageUrl} className={buttonClass("secondary")}>
+                <ArrowLeftIcon size={16} /> Previous
               </Link>
             ) : (
-              <span className="w-full cursor-not-allowed rounded-xl border border-[#e6e2d8] px-5 py-3 text-center font-bold text-[#aaa99f] sm:w-auto">
-                â† Previous
+              <span className={`${buttonClass("secondary")} pointer-events-none opacity-40`}>
+                <ArrowLeftIcon size={16} /> Previous
               </span>
             )}
 
-            <p className="font-semibold">
+            <p className="text-sm font-semibold text-[#6b705c]">
               Page {Math.min(currentPage, totalPages)} of {totalPages}
             </p>
 
             {currentPage < totalPages ? (
-              <Link
-                href={nextPageUrl}
-                className="w-full rounded-xl bg-[#174734] px-5 py-3 text-center font-bold text-white transition hover:bg-[#226246] sm:w-auto"
-              >
-                Next
+              <Link href={nextPageUrl} className={buttonClass("primary")}>
+                Next <ArrowLeftIcon size={16} className="rotate-180" />
               </Link>
             ) : (
-              <span className="w-full cursor-not-allowed rounded-xl bg-[#d5d5cf] px-5 py-3 text-center font-bold text-white sm:w-auto">
-                Next â†’
+              <span className={`${buttonClass("primary")} pointer-events-none opacity-40`}>
+                Next <ArrowLeftIcon size={16} className="rotate-180" />
               </span>
             )}
           </nav>
