@@ -89,7 +89,7 @@ function AutopaySection({
     <div
       style={{
         background: "#ffffff",
-        border: "1px solid #e2e8f0",
+        border: "1px solid #ece8dc",
         borderRadius: "16px",
         padding: "24px",
         marginBottom: "24px",
@@ -104,7 +104,7 @@ function AutopaySection({
           marginBottom: "4px",
         }}
       >
-        <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+        <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
           {title}
         </h2>
 
@@ -122,12 +122,12 @@ function AutopaySection({
         </span>
       </div>
 
-      <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: "13px" }}>
+      <p style={{ margin: "0 0 8px", color: "#6b705c", fontSize: "13px" }}>
         {description}
       </p>
 
       {rows.length === 0 ? (
-        <p style={{ margin: 0, color: "#94a3b8", fontSize: "14px" }}>
+        <p style={{ margin: 0, color: "#9c9887", fontSize: "14px" }}>
           No customers in this group.
         </p>
       ) : (
@@ -141,7 +141,7 @@ function AutopaySection({
               justifyContent: "space-between",
               gap: "12px",
               padding: "12px 0",
-              borderTop: "1px solid #f1f5f9",
+              borderTop: "1px solid #f5f4ef",
             }}
           >
             <Link
@@ -156,7 +156,7 @@ function AutopaySection({
               {row.name}
             </Link>
 
-            <span style={{ color: "#64748b", fontSize: "13px", textAlign: "right" }}>
+            <span style={{ color: "#6b705c", fontSize: "13px", textAlign: "right" }}>
               {row.createdAt
                 ? `${cardLabel(row.cardBrand, row.cardLast4)} since ${formatDate(row.createdAt)}`
                 : cardLabel(row.cardBrand, row.cardLast4)}
@@ -300,14 +300,14 @@ export default async function AutopaySettingsPage({
   return (
     <main
       className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#f8fafc" }}
+      style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div style={{ marginBottom: "24px" }}>
           <Link
             href="/settings"
             style={{
-              color: "#64748b",
+              color: "#6b705c",
               fontSize: "13px",
               textDecoration: "none",
             }}
@@ -319,13 +319,13 @@ export default async function AutopaySettingsPage({
             style={{
               margin: "8px 0 8px",
               fontSize: "32px",
-              color: "#0f172a",
+              color: "#174734",
             }}
           >
             Autopay
           </h1>
 
-          <p style={{ margin: 0, color: "#64748b", fontSize: "16px" }}>
+          <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
             Every customer who has started, finished, or turned off native
             autopay enrollment through this app. Doesn&apos;t include
             anything set up on the Jobber side.
@@ -335,7 +335,7 @@ export default async function AutopaySettingsPage({
         <div
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "24px",
             marginBottom: "24px",
@@ -343,13 +343,13 @@ export default async function AutopaySettingsPage({
         >
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
             <div style={{ maxWidth: "560px" }}>
-              <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+              <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
                 Invoice automatically when a visit is completed{" "}
-                <span style={{ color: autoInvoiceOn ? "#166534" : "#64748b", fontSize: "14px" }}>
+                <span style={{ color: autoInvoiceOn ? "#166534" : "#6b705c", fontSize: "14px" }}>
                   ({autoInvoiceOn ? "on" : "off"})
                 </span>
               </h2>
-              <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: "13px" }}>
+              <p style={{ margin: "6px 0 0", color: "#6b705c", fontSize: "13px" }}>
                 For customers billed natively: the moment a visit is marked complete, its invoice is created
                 from the job&apos;s price (plus any one-time charges) and either charged to the card or bank
                 account on file or sent, same as pressing Create &amp; Send. A visit with no price, no email or

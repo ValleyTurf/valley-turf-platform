@@ -56,7 +56,7 @@ function shortMonthLabel(month: string): string {
 const STATUS_STYLE: Record<ChecklistItem["status"], { mark: string; cls: string }> = {
   ok: { mark: "✓", cls: "bg-[#e3f1e8] text-[#1d6b3f]" },
   todo: { mark: "!", cls: "bg-[#fdecd4] text-[#a15c07]" },
-  info: { mark: "i", cls: "bg-[#e8ecf3] text-[#475569]" },
+  info: { mark: "i", cls: "bg-[#e8ecf3] text-[#5b5f4f]" },
 };
 
 export default async function MonthEndPage({ searchParams }: PageProps) {

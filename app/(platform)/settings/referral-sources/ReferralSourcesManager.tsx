@@ -74,7 +74,7 @@ function Row({ source }: { source: ReferralSourceRow }) {
         justifyContent: "space-between",
         gap: "12px",
         padding: "12px 0",
-        borderTop: "1px solid #f1f5f9",
+        borderTop: "1px solid #f5f4ef",
       }}
     >
       <div style={{ flex: "1 1 240px", minWidth: 0 }}>
@@ -131,7 +131,7 @@ function Row({ source }: { source: ReferralSourceRow }) {
           </div>
         ) : (
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontWeight: 600, fontSize: "14px", color: "#0f172a" }}>
+            <span style={{ fontWeight: 600, fontSize: "14px", color: "#174734" }}>
               {source.label}
             </span>
             <button
@@ -176,7 +176,7 @@ function Row({ source }: { source: ReferralSourceRow }) {
         {isStructural ? (
           <span
             title="Has special behavior built into the form (Referred By / QR code picker) -- can't be turned off."
-            style={{ fontSize: "12px", color: "#94a3b8" }}
+            style={{ fontSize: "12px", color: "#9c9887" }}
           >
             Required
           </span>
@@ -239,7 +239,7 @@ export default function ReferralSourcesManager({
     <div
       style={{
         background: "#ffffff",
-        border: "1px solid #e2e8f0",
+        border: "1px solid #ece8dc",
         borderRadius: "16px",
         padding: "24px",
       }}
@@ -253,7 +253,7 @@ export default function ReferralSourcesManager({
           marginBottom: "4px",
         }}
       >
-        <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+        <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
           Sources
         </h2>
 
@@ -277,7 +277,7 @@ export default function ReferralSourcesManager({
         )}
       </div>
 
-      <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: "13px" }}>
+      <p style={{ margin: "0 0 8px", color: "#6b705c", fontSize: "13px" }}>
         Shown on the New Customer form and each customer&apos;s Property
         Profile, under &quot;How did you hear about us?&quot; Deactivating a
         source hides it from those forms going forward without touching
@@ -365,7 +365,7 @@ export default function ReferralSourcesManager({
       )}
 
       {sources.length === 0 ? (
-        <p style={{ margin: 0, color: "#94a3b8", fontSize: "14px" }}>
+        <p style={{ margin: 0, color: "#9c9887", fontSize: "14px" }}>
           No referral sources on file.
         </p>
       ) : (

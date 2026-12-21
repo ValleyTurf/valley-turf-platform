@@ -104,7 +104,7 @@ export default async function DuplicateCustomersPage() {
                     className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       pair.confidence === "high"
                         ? "bg-[#fdecd4] text-[#a15c07]"
-                        : "bg-[#e8ecf3] text-[#475569]"
+                        : "bg-[#e8ecf3] text-[#5b5f4f]"
                     }`}
                   >
                     {pair.confidence === "high" ? "Likely the same" : "Possibly the same"}

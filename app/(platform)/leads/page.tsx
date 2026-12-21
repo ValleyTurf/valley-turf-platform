@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { supabaseServer } from "@/lib/supabase-server";
+import { PageHeader, StatTile } from "@/app/components/ui";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
 import { loadAllCustomerContacts } from "@/lib/leadCustomers";
 import {
@@ -322,41 +323,29 @@ export default async function LeadsPage() {
   return (
     <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
       <div className="mx-auto max-w-7xl">
-        <section className="rounded-3xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#d4af37]">
-            Valley Turf Revival
-          </p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Leads</h1>
-        </section>
+        <PageHeader kicker="Jobs" title="Leads" />
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-            <p className="text-xs text-[#6b705c]">Total Leads</p>
-            <p className="mt-1 text-4xl font-bold text-[#174734]">
-              {totalLeads}
-            </p>
-          </div>
+        <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile center label="Total leads" value={totalLeads} icon="target" />
+          <StatTile
+            center
+            label="Needs attention"
+            value={rows.filter((row) => row.needsAttention).length}
+            icon="bell"
+            tone="warn"
+            hint="New, quote not sent, or quote expired"
+          />
+          <StatTile
+            center
+            label="Waiting on a reply"
+            value={rows.filter((row) => row.stage.key === "quote_sent").length}
+            icon="clock"
+            tone="info"
+          />
 
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-            <p className="text-xs text-[#6b705c]">Needs Your Attention</p>
-            <p className="mt-1 text-4xl font-bold text-[#9c7a20]">
-              {rows.filter((row) => row.needsAttention).length}
-            </p>
-            <p className="mt-1 text-xs text-[#6b705c]">
-              New, quote not sent, or quote expired
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-            <p className="text-xs text-[#6b705c]">Quotes Waiting on a Reply</p>
-            <p className="mt-1 text-4xl font-bold text-indigo-800">
-              {rows.filter((row) => row.stage.key === "quote_sent").length}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-            <p className="text-xs text-[#6b705c]">Not Linked to a Customer</p>
-            <p className="mt-1 text-4xl font-bold text-[#174734]">
+          <div className="rounded-2xl border border-[#ece8dc] bg-white p-4 text-center shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#6b705c]">Not linked to a customer</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#174734]">
               {unlinkedCount}
             </p>
             {unlinkedCount > 0 && (

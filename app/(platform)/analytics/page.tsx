@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { PageHeader } from "@/app/components/ui";
 import { supabaseServer } from "@/lib/supabase-server";
 
 type RangeKey = "7" | "30" | "90" | "all";
@@ -174,12 +175,9 @@ export default async function AnalyticsPage({
           ? Back to Dashboard
         </Link>
 
-        <section className="mt-4 rounded-3xl bg-gradient-to-r from-[#0E3B2E] to-[#2E6B3F] p-8 text-white shadow-lg">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#F2C94C]">
-            Valley Turf Revival
-          </p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Analytics</h1>
-        </section>
+        <div className="mt-4">
+          <PageHeader kicker="Marketing" title="Analytics" />
+        </div>
 
         <section className="mt-6 flex flex-wrap gap-2">
           {RANGE_OPTIONS.map((option) => (

@@ -109,24 +109,25 @@ export default async function ExpenseTotalsPage({
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
+    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#174734]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
+            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#174734] sm:text-4xl">
               Totals by {groupBy === "vendor" ? "Vendor" : "Category"}
             </h1>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/expenses/journal"
-              className="rounded-xl border border-[#1d4ed8] px-5 py-3 text-center text-sm font-bold text-[#1d4ed8] transition hover:bg-[#1d4ed8]/5"
+              className="rounded-xl border border-[#174734] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
               Journal
             </Link>
             <Link
               href="/expenses"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
+              className="rounded-xl border border-[#174734] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
               ← Back to Expenses
             </Link>

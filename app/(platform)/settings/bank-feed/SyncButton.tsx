@@ -129,9 +129,9 @@ export default function SyncButton({ disabled }: { disabled?: boolean }) {
         style={{
           width: "100%",
           marginTop: "20px",
-          border: "1px solid #0f172a",
-          background: disabled || isSyncing ? "#f8fafc" : "#0f172a",
-          color: disabled || isSyncing ? "#64748b" : "#ffffff",
+          border: "1px solid #174734",
+          background: disabled || isSyncing ? "#faf9f4" : "#174734",
+          color: disabled || isSyncing ? "#6b705c" : "#ffffff",
           padding: "10px 14px",
           borderRadius: "10px",
           fontWeight: 700,

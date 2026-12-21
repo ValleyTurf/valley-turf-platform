@@ -179,7 +179,7 @@ export default function ShiftClock({
             type="button"
             onClick={handleClockIn}
             disabled={isPending}
-            className="mt-4 w-full rounded-xl border-2 border-[#174734] px-4 py-3.5 text-base font-bold transition hover:bg-[#f7f6f1] disabled:opacity-60"
+            className="mt-4 w-full rounded-xl bg-[#174734] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-[#1f5a42] disabled:opacity-60"
           >
             {isPending ? "Clocking in…" : "Clock In"}
           </button>

@@ -21,14 +21,14 @@ export default async function ScheduleColorsSettingsPage() {
   return (
     <main
       className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#f8fafc" }}
+      style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div style={{ marginBottom: "24px" }}>
           <Link
             href="/settings"
             style={{
-              color: "#64748b",
+              color: "#6b705c",
               fontSize: "13px",
               textDecoration: "none",
             }}
@@ -40,13 +40,13 @@ export default async function ScheduleColorsSettingsPage() {
             style={{
               margin: "8px 0 8px",
               fontSize: "32px",
-              color: "#0f172a",
+              color: "#174734",
             }}
           >
             Schedule Colors
           </h1>
 
-          <p style={{ margin: 0, color: "#64748b", fontSize: "16px" }}>
+          <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
             Which color each service type shows as on the Schedule&apos;s
             grid, map pins, and visit cards. Add, recolor, reorder, or
             remove a rule any time -- no code change needed.

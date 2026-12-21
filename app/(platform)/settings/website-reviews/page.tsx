@@ -18,14 +18,14 @@ export default async function WebsiteReviewsSettingsPage() {
   const reviews = await listFeaturedReviews();
 
   return (
-    <main className="px-4 py-6 sm:p-8" style={{ minHeight: "100vh", background: "#f8fafc" }}>
+    <main className="px-4 py-6 sm:p-8" style={{ minHeight: "100vh", background: "#faf9f4" }}>
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div style={{ marginBottom: "24px" }}>
-          <Link href="/settings" style={{ color: "#64748b", fontSize: "13px", textDecoration: "none" }}>
+          <Link href="/settings" style={{ color: "#6b705c", fontSize: "13px", textDecoration: "none" }}>
             ← Settings
           </Link>
-          <h1 style={{ margin: "8px 0 8px", fontSize: "32px", color: "#0f172a" }}>Website Reviews</h1>
-          <p style={{ margin: 0, color: "#64748b", fontSize: "16px" }}>
+          <h1 style={{ margin: "8px 0 8px", fontSize: "32px", color: "#174734" }}>Website Reviews</h1>
+          <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
             Choose which Google reviews appear on valleyturfrevival.com, in order. The homepage shows the
             first 3. If none are picked, the site shows the reviews Google sends on its own. The star
             rating and review count always come live from Google.

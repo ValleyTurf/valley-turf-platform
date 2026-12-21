@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
+import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
@@ -435,7 +436,12 @@ export default async function CustomerMessageThreadPage({
                 >
                   {item.kind === "email" || item.kind === "sms" ? (
                     <p className="mb-1 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
-                      {item.kind === "sms" ? "💬 Text" : "✉️ Email"}
+                      {item.kind === "sms" ? (
+                        <MessageSquareIcon size={12} className="mr-1 inline -translate-y-px" />
+                      ) : (
+                        <MailIcon size={12} className="mr-1 inline -translate-y-px" />
+                      )}
+                      {item.kind === "sms" ? "Text" : "Email"}
                       {item.subject ? ` · ${item.subject}` : ""}
                     </p>
                   ) : null}

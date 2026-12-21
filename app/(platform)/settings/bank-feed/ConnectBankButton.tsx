@@ -103,9 +103,9 @@ export default function ConnectBankButton() {
         onClick={() => open()}
         disabled={disabled}
         style={{
-          border: "1px solid #0f172a",
-          background: disabled ? "#f8fafc" : "#0f172a",
-          color: disabled ? "#64748b" : "#ffffff",
+          border: "1px solid #174734",
+          background: disabled ? "#faf9f4" : "#174734",
+          color: disabled ? "#6b705c" : "#ffffff",
           padding: "10px 18px",
           borderRadius: "10px",
           fontWeight: 700,

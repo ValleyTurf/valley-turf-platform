@@ -23,7 +23,7 @@ export default function StartingBalanceForm({
       <summary
         style={{
           cursor: "pointer",
-          color: "#64748b",
+          color: "#6b705c",
           fontSize: "12px",
           fontWeight: 600,
         }}
@@ -35,7 +35,7 @@ export default function StartingBalanceForm({
         action={updateStartingBalance.bind(null, accountId)}
         style={{ display: "grid", gap: "8px", marginTop: "10px", maxWidth: "260px" }}
       >
-        <label style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
+        <label style={{ fontSize: "11px", color: "#6b705c", fontWeight: 600 }}>
           {isCreditCard ? "Amount owed (from your statement)" : "Balance (from your bank statement)"}
           <input
             name="starting_balance"
@@ -47,7 +47,7 @@ export default function StartingBalanceForm({
               display: "block",
               marginTop: "4px",
               width: "100%",
-              border: "1px solid #cbd5e1",
+              border: "1px solid #d9d4c6",
               borderRadius: "8px",
               padding: "6px 8px",
               fontSize: "13px",
@@ -55,7 +55,7 @@ export default function StartingBalanceForm({
           />
         </label>
 
-        <label style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
+        <label style={{ fontSize: "11px", color: "#6b705c", fontWeight: 600 }}>
           As of date
           <input
             name="starting_balance_date"
@@ -66,7 +66,7 @@ export default function StartingBalanceForm({
               display: "block",
               marginTop: "4px",
               width: "100%",
-              border: "1px solid #cbd5e1",
+              border: "1px solid #d9d4c6",
               borderRadius: "8px",
               padding: "6px 8px",
               fontSize: "13px",
@@ -78,8 +78,8 @@ export default function StartingBalanceForm({
           type="submit"
           style={{
             marginTop: "2px",
-            border: "1px solid #0f172a",
-            background: "#0f172a",
+            border: "1px solid #174734",
+            background: "#174734",
             color: "#ffffff",
             padding: "6px 10px",
             borderRadius: "8px",

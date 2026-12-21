@@ -93,8 +93,8 @@ export default function SyncButton({
           width: "100%",
           border: "none",
           background: isSyncing
-            ? "#94a3b8"
-            : "#0f172a",
+            ? "#9c9887"
+            : "#174734",
           color: "#ffffff",
           padding: "11px 14px",
           borderRadius: "10px",

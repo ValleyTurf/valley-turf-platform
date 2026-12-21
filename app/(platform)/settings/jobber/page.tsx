@@ -299,7 +299,7 @@ export default async function JobberSyncPage() {
       className="px-4 py-6 sm:p-8"
       style={{
         minHeight: "100vh",
-        background: "#f8fafc",
+        background: "#faf9f4",
       }}
     >
       <div
@@ -322,7 +322,7 @@ export default async function JobberSyncPage() {
             <Link
               href="/settings"
               style={{
-                color: "#64748b",
+                color: "#6b705c",
                 textDecoration: "none",
                 fontSize: "14px",
                 fontWeight: 600,
@@ -335,7 +335,7 @@ export default async function JobberSyncPage() {
               style={{
                 margin: "12px 0 6px",
                 fontSize: "32px",
-                color: "#0f172a",
+                color: "#174734",
               }}
             >
               Jobber Sync Control Center
@@ -344,7 +344,7 @@ export default async function JobberSyncPage() {
             <p
               style={{
                 margin: 0,
-                color: "#64748b",
+                color: "#6b705c",
                 fontSize: "16px",
               }}
             >
@@ -390,7 +390,7 @@ export default async function JobberSyncPage() {
           <h2
             style={{
               marginBottom: "16px",
-              color: "#0f172a",
+              color: "#174734",
               fontSize: "20px",
             }}
           >
@@ -418,7 +418,7 @@ export default async function JobberSyncPage() {
                   style={{
                     background: "#ffffff",
                     border:
-                      "1px solid #e2e8f0",
+                      "1px solid #ece8dc",
                     borderRadius: "14px",
                     padding: "14px",
                     boxShadow:
@@ -438,7 +438,7 @@ export default async function JobberSyncPage() {
                     <h3
                       style={{
                         margin: 0,
-                        color: "#0f172a",
+                        color: "#174734",
                         fontSize: "15px",
                       }}
                     >
@@ -466,7 +466,7 @@ export default async function JobberSyncPage() {
                     style={{
                       fontSize: "22px",
                       fontWeight: 800,
-                      color: "#0f172a",
+                      color: "#174734",
                       marginBottom: "2px",
                     }}
                   >
@@ -475,7 +475,7 @@ export default async function JobberSyncPage() {
 
                   <div
                     style={{
-                      color: "#64748b",
+                      color: "#6b705c",
                       fontSize: "12px",
                       marginBottom: "12px",
                     }}
@@ -487,7 +487,7 @@ export default async function JobberSyncPage() {
                     style={{
                       display: "grid",
                       gap: "4px",
-                      color: "#475569",
+                      color: "#5b5f4f",
                       fontSize: "12px",
                     }}
                   >
@@ -547,9 +547,9 @@ export default async function JobberSyncPage() {
                         width: "100%",
                         marginTop: "20px",
                         border:
-                          "1px solid #cbd5e1",
-                        background: "#f8fafc",
-                        color: "#64748b",
+                          "1px solid #d9d4c6",
+                        background: "#faf9f4",
+                        color: "#6b705c",
                         padding: "10px 14px",
                         borderRadius: "10px",
                         fontWeight: 700,
@@ -579,7 +579,7 @@ export default async function JobberSyncPage() {
             style={{
               background: "#ffffff",
               border:
-                "1px solid #e2e8f0",
+                "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "22px",
             }}
@@ -587,7 +587,7 @@ export default async function JobberSyncPage() {
             <h2
               style={{
                 margin: "0 0 18px",
-                color: "#0f172a",
+                color: "#174734",
                 fontSize: "20px",
               }}
             >
@@ -603,7 +603,7 @@ export default async function JobberSyncPage() {
               <div>
                 <div
                   style={{
-                    color: "#64748b",
+                    color: "#6b705c",
                     fontSize: "13px",
                     marginBottom: "4px",
                   }}
@@ -624,7 +624,7 @@ export default async function JobberSyncPage() {
               <div>
                 <div
                   style={{
-                    color: "#64748b",
+                    color: "#6b705c",
                     fontSize: "13px",
                     marginBottom: "4px",
                   }}
@@ -635,7 +635,7 @@ export default async function JobberSyncPage() {
                 <div
                   style={{
                     fontWeight: 700,
-                    color: "#0f172a",
+                    color: "#174734",
                   }}
                 >
                   {lastWebhook
@@ -652,7 +652,7 @@ export default async function JobberSyncPage() {
             style={{
               background: "#ffffff",
               border:
-                "1px solid #e2e8f0",
+                "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "22px",
             }}
@@ -660,7 +660,7 @@ export default async function JobberSyncPage() {
             <h2
               style={{
                 margin: "0 0 18px",
-                color: "#0f172a",
+                color: "#174734",
                 fontSize: "20px",
               }}
             >
@@ -745,7 +745,7 @@ export default async function JobberSyncPage() {
           style={{
             background: "#ffffff",
             border:
-              "1px solid #e2e8f0",
+              "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "22px",
             marginBottom: "32px",
@@ -754,7 +754,7 @@ export default async function JobberSyncPage() {
           <h2
             style={{
               margin: "0 0 18px",
-              color: "#0f172a",
+              color: "#174734",
               fontSize: "20px",
             }}
           >
@@ -766,7 +766,7 @@ export default async function JobberSyncPage() {
               style={{
                 padding: "32px",
                 textAlign: "center",
-                color: "#64748b",
+                color: "#6b705c",
               }}
             >
               No tracked sync runs yet.
@@ -789,7 +789,7 @@ export default async function JobberSyncPage() {
                   <tr
                     style={{
                       borderBottom:
-                        "1px solid #e2e8f0",
+                        "1px solid #ece8dc",
                       textAlign: "left",
                     }}
                   >
@@ -824,7 +824,7 @@ export default async function JobberSyncPage() {
                         key={run.id}
                         style={{
                           borderBottom:
-                            "1px solid #f1f5f9",
+                            "1px solid #f5f4ef",
                         }}
                       >
                         <td
@@ -914,7 +914,7 @@ export default async function JobberSyncPage() {
           style={{
             background: "#ffffff",
             border:
-              "1px solid #e2e8f0",
+              "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "22px",
           }}
@@ -922,7 +922,7 @@ export default async function JobberSyncPage() {
           <h2
             style={{
               margin: "0 0 18px",
-              color: "#0f172a",
+              color: "#174734",
               fontSize: "20px",
             }}
           >
@@ -934,7 +934,7 @@ export default async function JobberSyncPage() {
               style={{
                 padding: "32px",
                 textAlign: "center",
-                color: "#64748b",
+                color: "#6b705c",
               }}
             >
               No Jobber webhook events
@@ -962,7 +962,7 @@ export default async function JobberSyncPage() {
                       gap: "16px",
                       padding: "14px",
                       border:
-                        "1px solid #e2e8f0",
+                        "1px solid #ece8dc",
                       borderRadius: "10px",
                     }}
                   >
@@ -970,7 +970,7 @@ export default async function JobberSyncPage() {
                       <div
                         style={{
                           fontWeight: 700,
-                          color: "#0f172a",
+                          color: "#174734",
                         }}
                       >
                         {event.topic}
@@ -978,7 +978,7 @@ export default async function JobberSyncPage() {
 
                       <div
                         style={{
-                          color: "#64748b",
+                          color: "#6b705c",
                           fontSize: "13px",
                           marginTop: "3px",
                         }}

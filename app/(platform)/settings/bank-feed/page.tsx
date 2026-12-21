@@ -163,7 +163,7 @@ export default async function BankFeedSettingsPage() {
   return (
     <main
       className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#f8fafc" }}
+      style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
       <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
         <div
@@ -179,7 +179,7 @@ export default async function BankFeedSettingsPage() {
             <Link
               href="/settings"
               style={{
-                color: "#64748b",
+                color: "#6b705c",
                 textDecoration: "none",
                 fontSize: "14px",
                 fontWeight: 600,
@@ -188,11 +188,11 @@ export default async function BankFeedSettingsPage() {
               ← Settings
             </Link>
 
-            <h1 style={{ margin: "12px 0 6px", fontSize: "32px", color: "#0f172a" }}>
+            <h1 style={{ margin: "12px 0 6px", fontSize: "32px", color: "#174734" }}>
               Bank Feed
             </h1>
 
-            <p style={{ margin: 0, color: "#64748b", fontSize: "16px" }}>
+            <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
               Connect a bank account to pull in expenses automatically,
               starting 10/1/2026 forward. Everything before that date came
               from the QuickBooks import.
@@ -217,18 +217,18 @@ export default async function BankFeedSettingsPage() {
           <section
             style={{
               background: "#ffffff",
-              border: "1px solid #e2e8f0",
+              border: "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "32px",
               marginBottom: "32px",
               textAlign: "center",
             }}
           >
-            <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: "20px" }}>
+            <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
               No bank account connected yet
             </h2>
 
-            <p style={{ margin: "0 0 20px", color: "#64748b", fontSize: "14px" }}>
+            <p style={{ margin: "0 0 20px", color: "#6b705c", fontSize: "14px" }}>
               Connecting lets expenses post automatically instead of being
               typed in by hand. Transactions only start importing from
               10/1/2026 forward.
@@ -256,7 +256,7 @@ export default async function BankFeedSettingsPage() {
                   key={connection.id}
                   style={{
                     background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid #ece8dc",
                     borderRadius: "16px",
                     padding: "22px",
                   }}
@@ -270,7 +270,7 @@ export default async function BankFeedSettingsPage() {
                       marginBottom: "16px",
                     }}
                   >
-                    <h3 style={{ margin: 0, color: "#0f172a", fontSize: "17px" }}>
+                    <h3 style={{ margin: 0, color: "#174734", fontSize: "17px" }}>
                       {connection.institution_name ?? "Connected account"}
                     </h3>
 
@@ -292,7 +292,7 @@ export default async function BankFeedSettingsPage() {
                     style={{
                       display: "grid",
                       gap: "4px",
-                      color: "#475569",
+                      color: "#5b5f4f",
                       fontSize: "12px",
                       marginBottom: "6px",
                     }}
@@ -321,7 +321,7 @@ export default async function BankFeedSettingsPage() {
                     style={{
                       display: "grid",
                       gap: "4px",
-                      color: "#475569",
+                      color: "#5b5f4f",
                       fontSize: "12px",
                       marginBottom: "12px",
                     }}
@@ -361,7 +361,7 @@ export default async function BankFeedSettingsPage() {
         <section
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "18px 22px",
             marginBottom: "32px",
@@ -373,10 +373,10 @@ export default async function BankFeedSettingsPage() {
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", color: "#0f172a", fontSize: "16px" }}>
+            <h2 style={{ margin: "0 0 4px", color: "#174734", fontSize: "16px" }}>
               Looking for account balances?
             </h2>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+            <p style={{ margin: 0, color: "#6b705c", fontSize: "13px" }}>
               Bank Balance vs. In-App Balance, starting balances, and the
               per-account review queue moved to their own report.
             </p>
@@ -385,8 +385,8 @@ export default async function BankFeedSettingsPage() {
           <Link
             href="/reconciliation"
             style={{
-              border: "1px solid #0f172a",
-              background: "#0f172a",
+              border: "1px solid #174734",
+              background: "#174734",
               color: "#ffffff",
               padding: "10px 16px",
               borderRadius: "10px",
@@ -404,17 +404,17 @@ export default async function BankFeedSettingsPage() {
           <section
             style={{
               background: "#ffffff",
-              border: "1px solid #e2e8f0",
+              border: "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "22px",
               marginBottom: "32px",
             }}
           >
-            <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: "20px" }}>
+            <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
               Tracked Accounts
             </h2>
 
-            <p style={{ margin: "0 0 18px", color: "#64748b", fontSize: "14px" }}>
+            <p style={{ margin: "0 0 18px", color: "#6b705c", fontSize: "14px" }}>
               Some institutions grant Plaid access to every account on
               file with no way to pick just a few -- that doesn&apos;t mean
               they all belong in the business ledger. Only accounts
@@ -432,9 +432,9 @@ export default async function BankFeedSettingsPage() {
                       alignItems: "center",
                       gap: "10px",
                       padding: "10px 8px",
-                      borderBottom: "1px solid #f1f5f9",
+                      borderBottom: "1px solid #f5f4ef",
                       fontSize: "14px",
-                      color: "#0f172a",
+                      color: "#174734",
                       cursor: "pointer",
                     }}
                   >
@@ -447,7 +447,7 @@ export default async function BankFeedSettingsPage() {
                       {account.name ?? "Account"}
                       {account.mask ? ` ···${account.mask}` : ""}
                       {account.subtype ? (
-                        <span style={{ color: "#64748b" }}> · {account.subtype}</span>
+                        <span style={{ color: "#6b705c" }}> · {account.subtype}</span>
                       ) : null}
                     </span>
                   </label>
@@ -458,8 +458,8 @@ export default async function BankFeedSettingsPage() {
                 type="submit"
                 style={{
                   marginTop: "18px",
-                  border: "1px solid #0f172a",
-                  background: "#0f172a",
+                  border: "1px solid #174734",
+                  background: "#174734",
                   color: "#ffffff",
                   padding: "10px 18px",
                   borderRadius: "10px",
@@ -476,17 +476,17 @@ export default async function BankFeedSettingsPage() {
         <section
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "22px",
             marginBottom: "32px",
           }}
         >
-          <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: "20px" }}>
+          <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
             Category Rules
           </h2>
 
-          <p style={{ margin: "0 0 18px", color: "#64748b", fontSize: "14px" }}>
+          <p style={{ margin: "0 0 18px", color: "#6b705c", fontSize: "14px" }}>
             Each sync categorizes matching transactions for you. To add one,
             open any expense, set it the way you want, and check
             &quot;Remember this for future bank transactions&quot; before
@@ -494,7 +494,7 @@ export default async function BankFeedSettingsPage() {
           </p>
 
           {categoryRules.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", color: "#64748b" }}>
+            <div style={{ padding: "20px", textAlign: "center", color: "#6b705c" }}>
               No rules yet.
             </div>
           ) : (
@@ -509,12 +509,12 @@ export default async function BankFeedSettingsPage() {
                     gap: "16px",
                     flexWrap: "wrap",
                     padding: "14px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid #ece8dc",
                     borderRadius: "10px",
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                    <div style={{ fontWeight: 700, color: "#174734" }}>
                       Name contains &quot;{rule.matchText}&quot;
                       {rule.direction === "money_out"
                         ? " (money out)"
@@ -522,7 +522,7 @@ export default async function BankFeedSettingsPage() {
                           ? " (money in)"
                           : ""}
                     </div>
-                    <div style={{ color: "#64748b", fontSize: "13px", marginTop: "3px" }}>
+                    <div style={{ color: "#6b705c", fontSize: "13px", marginTop: "3px" }}>
                       {rule.ledgerType
                         ? `Journal entry: ${ledgerTypeLabel(rule.ledgerType)}`
                         : `Category: ${expenseCategoryLabel(rule.category ?? "other")}`}
@@ -550,17 +550,17 @@ export default async function BankFeedSettingsPage() {
         <section
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "22px",
           }}
         >
-          <h2 style={{ margin: "0 0 18px", color: "#0f172a", fontSize: "20px" }}>
+          <h2 style={{ margin: "0 0 18px", color: "#174734", fontSize: "20px" }}>
             Recent Sync Activity
           </h2>
 
           {recentActivity.length === 0 ? (
-            <div style={{ padding: "32px", textAlign: "center", color: "#64748b" }}>
+            <div style={{ padding: "32px", textAlign: "center", color: "#6b705c" }}>
               No syncs run yet.
             </div>
           ) : (
@@ -614,30 +614,30 @@ export default async function BankFeedSettingsPage() {
                       alignItems: "center",
                       gap: "16px",
                       padding: "14px",
-                      border: "1px solid #e2e8f0",
+                      border: "1px solid #ece8dc",
                       borderRadius: "10px",
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                      <div style={{ fontWeight: 700, color: "#174734" }}>
                         {typeof rowsImported === "number"
                           ? `${rowsImported} expense${rowsImported === 1 ? "" : "s"} imported`
                           : "Sync completed"}
                       </div>
 
-                      <div style={{ color: "#64748b", fontSize: "13px", marginTop: "3px" }}>
+                      <div style={{ color: "#6b705c", fontSize: "13px", marginTop: "3px" }}>
                         {formatDate(entry.created_at)}
                       </div>
 
                       {totalDeposits > 0 ? (
-                        <div style={{ color: "#64748b", fontSize: "12px", marginTop: "4px" }}>
+                        <div style={{ color: "#6b705c", fontSize: "12px", marginTop: "4px" }}>
                           {totalDeposits} deposit{totalDeposits === 1 ? "" : "s"} imported --
                           confirm the type on the Journal page.
                         </div>
                       ) : null}
 
                       {totalSkippedCutoff > 0 || totalSkippedZeroAmount > 0 || totalSkippedNotTracked > 0 ? (
-                        <div style={{ color: "#64748b", fontSize: "12px", marginTop: "4px" }}>
+                        <div style={{ color: "#6b705c", fontSize: "12px", marginTop: "4px" }}>
                           {[
                             totalSkippedCutoff > 0
                               ? `${totalSkippedCutoff} dated before 10/1/2026`

@@ -153,7 +153,7 @@ export default async function SettingsPage() {
       className="px-4 py-6 sm:p-8"
       style={{
         minHeight: "100vh",
-        background: "#f8fafc",
+        background: "#faf9f4",
       }}
     >
       <div
@@ -182,7 +182,7 @@ export default async function SettingsPage() {
               style={{
                 display: "block",
                 background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                border: "1px solid #ece8dc",
                 borderRadius: "20px",
                 padding: "20px",
                 textDecoration: "none",
@@ -197,7 +197,7 @@ export default async function SettingsPage() {
               <h2
                 style={{
                   margin: "10px 0 0",
-                  color: "#0f172a",
+                  color: "#174734",
                   fontSize: "17px",
                 }}
               >
@@ -207,7 +207,7 @@ export default async function SettingsPage() {
               <p
                 style={{
                   margin: "4px 0 0",
-                  color: "#64748b",
+                  color: "#6b705c",
                   fontSize: "13px",
                   lineHeight: 1.5,
                 }}

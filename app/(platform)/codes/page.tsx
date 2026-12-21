@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { PageHeader } from "@/app/components/ui";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { generateBrandedQrCode } from "@/lib/qrcode";
@@ -109,12 +110,7 @@ export default async function CodesPage() {
   return (
     <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
       <div className="mx-auto max-w-7xl">
-        <section className="rounded-3xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#d4af37]">
-            Valley Turf Revival
-          </p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Links & QR Codes</h1>
-        </section>
+        <PageHeader kicker="Marketing" title="Links & QR Codes" />
 
         <details className="group mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">

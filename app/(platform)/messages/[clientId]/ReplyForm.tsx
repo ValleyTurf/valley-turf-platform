@@ -9,6 +9,7 @@
 // gets called -- same onSubmit shape either way, so this component
 // doesn't need to know anything about how each channel sends.
 import { useState, useTransition } from "react";
+import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
 import { useRouter } from "next/navigation";
 import { createSavedReply, deleteSavedReply } from "./replyActions";
 
@@ -80,7 +81,7 @@ export function ReplyForm({
               : "border-[#d8d3c6] text-[#174734] hover:border-[#9c7a20]"
           }`}
         >
-          ✉️ Email
+          <MailIcon size={13} className="mr-1 inline -translate-y-px" />Email
         </button>
         <button
           type="button"
@@ -92,7 +93,7 @@ export function ReplyForm({
               : "border-[#d8d3c6] text-[#174734] hover:border-[#9c7a20]"
           }`}
         >
-          💬 Text
+          <MessageSquareIcon size={13} className="mr-1 inline -translate-y-px" />Text
         </button>
       </div>
 

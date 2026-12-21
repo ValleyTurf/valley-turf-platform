@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { loadAllCustomerContacts } from "@/lib/leadCustomers";
+import { ArrowLeftIcon } from "@/app/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -179,9 +180,9 @@ export default async function QuoteDetailPage({
 
           <Link
             href="/quotes"
-            className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
+            className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-[#9c7a20] hover:underline"
           >
-            Back to Quotes
+            <ArrowLeftIcon size={16} /> All quotes
           </Link>
         </header>
 

@@ -50,7 +50,7 @@ function ColorPicker({
               borderRadius: "50%",
               background: NAMED_COLORS[key].hex,
               border: selected
-                ? "3px solid #0f172a"
+                ? "3px solid #174734"
                 : "2px solid rgba(15, 23, 42, 0.12)",
               cursor: disabled ? "default" : "pointer",
               padding: 0,
@@ -105,7 +105,7 @@ function RuleForm({
             display: "block",
             fontSize: "12px",
             fontWeight: 700,
-            color: "#64748b",
+            color: "#6b705c",
             marginBottom: "4px",
           }}
         >
@@ -135,7 +135,7 @@ function RuleForm({
               display: "block",
               fontSize: "12px",
               fontWeight: 700,
-              color: "#64748b",
+              color: "#6b705c",
               marginBottom: "4px",
             }}
           >
@@ -166,7 +166,7 @@ function RuleForm({
             display: "block",
             fontSize: "12px",
             fontWeight: 700,
-            color: "#64748b",
+            color: "#6b705c",
             marginBottom: "6px",
           }}
         >
@@ -289,7 +289,7 @@ function Row({
     <div
       style={{
         padding: "12px 0",
-        borderTop: "1px solid #f1f5f9",
+        borderTop: "1px solid #f5f4ef",
       }}
     >
       <div
@@ -312,10 +312,10 @@ function Row({
         >
           <Swatch colorKey={rule.colorKey} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: "14px", color: "#0f172a" }}>
+            <div style={{ fontWeight: 600, fontSize: "14px", color: "#174734" }}>
               {rule.label}
             </div>
-            <div style={{ fontSize: "12px", color: "#94a3b8" }}>
+            <div style={{ fontSize: "12px", color: "#9c9887" }}>
               Matches titles containing: {formatKeywords(rule.keywords)}
             </div>
           </div>
@@ -492,10 +492,10 @@ function DefaultRow({ rule }: { rule: ServiceColorRule }) {
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <Swatch colorKey={rule.colorKey} />
           <div>
-            <div style={{ fontWeight: 600, fontSize: "14px", color: "#0f172a" }}>
+            <div style={{ fontWeight: 600, fontSize: "14px", color: "#174734" }}>
               {rule.label}
             </div>
-            <div style={{ fontSize: "12px", color: "#94a3b8" }}>
+            <div style={{ fontSize: "12px", color: "#9c9887" }}>
               The color for any service that doesn&apos;t match a rule above
             </div>
           </div>
@@ -572,7 +572,7 @@ export default function ScheduleColorsManager({
       <div
         style={{
           background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          border: "1px solid #ece8dc",
           borderRadius: "16px",
           padding: "24px",
         }}
@@ -586,7 +586,7 @@ export default function ScheduleColorsManager({
             marginBottom: "4px",
           }}
         >
-          <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+          <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
             Rules
           </h2>
 
@@ -610,7 +610,7 @@ export default function ScheduleColorsManager({
           )}
         </div>
 
-        <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: "13px" }}>
+        <p style={{ margin: "0 0 8px", color: "#6b705c", fontSize: "13px" }}>
           Checked top to bottom -- the first rule whose match words are all
           found in a visit&apos;s service title wins. Reorder with ↑/↓ if two
           rules could both match the same title.
@@ -638,7 +638,7 @@ export default function ScheduleColorsManager({
         )}
 
         {orderedRules.length === 0 ? (
-          <p style={{ margin: "12px 0 0", color: "#94a3b8", fontSize: "14px" }}>
+          <p style={{ margin: "12px 0 0", color: "#9c9887", fontSize: "14px" }}>
             No rules yet -- every service will show the fallback color
             below.
           </p>

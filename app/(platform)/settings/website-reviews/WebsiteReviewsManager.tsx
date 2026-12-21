@@ -22,7 +22,7 @@ export default function WebsiteReviewsManager({ reviews }: { reviews: FeaturedRe
   return (
     <div className="space-y-6">
       <section className="rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-bold text-[#0f172a]">Showing on the website</h2>
+        <h2 className="text-lg font-bold text-[#174734]">Showing on the website</h2>
         {reviews.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">
             None picked yet, so the website shows the reviews Google sends automatically.
@@ -33,7 +33,7 @@ export default function WebsiteReviewsManager({ reviews }: { reviews: FeaturedRe
               <li key={review.id} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-[#0f172a]">
+                    <p className="text-sm font-bold text-[#174734]">
                       {index + 1}. {review.name}
                       {index >= 3 && (
                         <span className="ml-2 text-xs font-semibold text-slate-400">
@@ -77,7 +77,7 @@ export default function WebsiteReviewsManager({ reviews }: { reviews: FeaturedRe
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-bold text-[#0f172a]">Add a review</h2>
+        <h2 className="text-lg font-bold text-[#174734]">Add a review</h2>
         <p className="mt-1 text-sm text-slate-500">
           Copy a review from your Google listing and paste it here exactly as written.
         </p>

@@ -36,7 +36,7 @@ export default async function ReconciliationPage() {
   return (
     <main
       className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#f8fafc" }}
+      style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
       <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
         <div style={{ marginBottom: "28px" }}>
@@ -47,7 +47,7 @@ export default async function ReconciliationPage() {
         <div
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "18px 22px",
             marginBottom: "24px",
@@ -59,10 +59,10 @@ export default async function ReconciliationPage() {
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", color: "#0f172a", fontSize: "16px" }}>
+            <h2 style={{ margin: "0 0 4px", color: "#174734", fontSize: "16px" }}>
               Match deposits
             </h2>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+            <p style={{ margin: 0, color: "#6b705c", fontSize: "13px" }}>
               Zelle or check: match a bank deposit to the invoice it pays.
               Stripe or Jobber payouts: match the deposit to its payout and
               see what was in it.
@@ -72,8 +72,8 @@ export default async function ReconciliationPage() {
           <Link
             href="/reconciliation/deposits"
             style={{
-              border: "1px solid #0f172a",
-              background: "#0f172a",
+              border: "1px solid #174734",
+              background: "#174734",
               color: "#ffffff",
               padding: "10px 16px",
               borderRadius: "10px",
@@ -90,7 +90,7 @@ export default async function ReconciliationPage() {
         <div
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "18px 22px",
             marginBottom: "24px",
@@ -102,10 +102,10 @@ export default async function ReconciliationPage() {
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", color: "#0f172a", fontSize: "16px" }}>
+            <h2 style={{ margin: "0 0 4px", color: "#174734", fontSize: "16px" }}>
               Month-end close
             </h2>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+            <p style={{ margin: 0, color: "#6b705c", fontSize: "13px" }}>
               A checklist for each month, then close it to save the numbers
               and get warned if they change later.
             </p>
@@ -114,8 +114,8 @@ export default async function ReconciliationPage() {
           <Link
             href="/reconciliation/month-end"
             style={{
-              border: "1px solid #0f172a",
-              background: "#0f172a",
+              border: "1px solid #174734",
+              background: "#174734",
               color: "#ffffff",
               padding: "10px 16px",
               borderRadius: "10px",
@@ -133,16 +133,16 @@ export default async function ReconciliationPage() {
           <section
             style={{
               background: "#ffffff",
-              border: "1px solid #e2e8f0",
+              border: "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "32px",
               textAlign: "center",
             }}
           >
-            <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: "20px" }}>
+            <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
               No tracked accounts yet
             </h2>
-            <p style={{ margin: "0 0 20px", color: "#64748b", fontSize: "14px" }}>
+            <p style={{ margin: "0 0 20px", color: "#6b705c", fontSize: "14px" }}>
               Connect a bank account and mark which of its accounts
               should feed the ledger first.
             </p>
@@ -150,8 +150,8 @@ export default async function ReconciliationPage() {
               href="/settings/bank-feed"
               style={{
                 display: "inline-block",
-                border: "1px solid #0f172a",
-                background: "#0f172a",
+                border: "1px solid #174734",
+                background: "#174734",
                 color: "#ffffff",
                 padding: "10px 18px",
                 borderRadius: "10px",
@@ -179,19 +179,19 @@ export default async function ReconciliationPage() {
                   key={account.id}
                   style={{
                     background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid #ece8dc",
                     borderRadius: "16px",
                     padding: "20px",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "8px" }}>
-                    <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "15px" }}>
+                    <div style={{ fontWeight: 700, color: "#174734", fontSize: "15px" }}>
                       {account.name ?? "Account"}
                       {account.mask ? ` ···${account.mask}` : ""}
                     </div>
                   </div>
                   {account.institutionName ? (
-                    <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "12px" }}>
+                    <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "12px" }}>
                       {account.institutionName}
                     </p>
                   ) : null}
@@ -205,13 +205,13 @@ export default async function ReconciliationPage() {
                     }}
                   >
                     <div>
-                      <p style={{ margin: 0, color: "#64748b", fontSize: "11px" }}>
+                      <p style={{ margin: 0, color: "#6b705c", fontSize: "11px" }}>
                         Bank Balance
                       </p>
-                      <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#0f172a", fontSize: "19px" }}>
+                      <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "19px" }}>
                         {account.liveBalance !== null ? formatCurrency(account.liveBalance) : "--"}
                       </p>
-                      <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "10px" }}>
+                      <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                         {account.liveBalance !== null
                           ? `as of ${formatDate(account.liveBalanceAsOf)}`
                           : "not synced yet"}
@@ -219,13 +219,13 @@ export default async function ReconciliationPage() {
                     </div>
 
                     <div>
-                      <p style={{ margin: 0, color: "#64748b", fontSize: "11px" }}>
+                      <p style={{ margin: 0, color: "#6b705c", fontSize: "11px" }}>
                         In-App Balance
                       </p>
-                      <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#0f172a", fontSize: "19px" }}>
+                      <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "19px" }}>
                         {account.inAppBalance !== null ? formatCurrency(account.inAppBalance) : "Not set"}
                       </p>
-                      <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "10px" }}>
+                      <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                         {account.startingBalance !== null
                           ? `since ${formatDate(account.startingBalanceDate)}`
                           : "--"}

@@ -114,13 +114,13 @@ export default async function ReconciliationAccountPage({
   return (
     <main
       className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#f8fafc" }}
+      style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <Link
           href="/reconciliation"
           style={{
-            color: "#64748b",
+            color: "#6b705c",
             textDecoration: "none",
             fontSize: "14px",
             fontWeight: 600,
@@ -129,13 +129,13 @@ export default async function ReconciliationAccountPage({
           ← Reconciliation
         </Link>
 
-        <h1 style={{ margin: "12px 0 6px", fontSize: "28px", color: "#0f172a" }}>
+        <h1 style={{ margin: "12px 0 6px", fontSize: "28px", color: "#174734" }}>
           {account.name ?? "Account"}
           {account.mask ? ` ···${account.mask}` : ""}
         </h1>
 
         {account.institutionName ? (
-          <p style={{ margin: "0 0 20px", color: "#64748b", fontSize: "14px" }}>
+          <p style={{ margin: "0 0 20px", color: "#6b705c", fontSize: "14px" }}>
             {account.institutionName}
           </p>
         ) : null}
@@ -143,7 +143,7 @@ export default async function ReconciliationAccountPage({
         <section
           style={{
             background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "20px",
             marginBottom: "24px",
@@ -158,13 +158,13 @@ export default async function ReconciliationAccountPage({
             }}
           >
             <div>
-              <p style={{ margin: 0, color: "#64748b", fontSize: "11px" }}>
+              <p style={{ margin: 0, color: "#6b705c", fontSize: "11px" }}>
                 Bank Balance
               </p>
-              <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#0f172a", fontSize: "20px" }}>
+              <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "20px" }}>
                 {account.liveBalance !== null ? formatCurrency(account.liveBalance) : "--"}
               </p>
-              <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "10px" }}>
+              <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                 {account.liveBalance !== null
                   ? `as of ${formatDate(account.liveBalanceAsOf)}`
                   : "not synced yet"}
@@ -172,13 +172,13 @@ export default async function ReconciliationAccountPage({
             </div>
 
             <div>
-              <p style={{ margin: 0, color: "#64748b", fontSize: "11px" }}>
+              <p style={{ margin: 0, color: "#6b705c", fontSize: "11px" }}>
                 In-App Balance
               </p>
-              <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#0f172a", fontSize: "20px" }}>
+              <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "20px" }}>
                 {account.inAppBalance !== null ? formatCurrency(account.inAppBalance) : "Not set"}
               </p>
-              <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "10px" }}>
+              <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                 {account.startingBalance !== null
                   ? `since ${formatDate(account.startingBalanceDate)}`
                   : "--"}
@@ -187,7 +187,7 @@ export default async function ReconciliationAccountPage({
 
             {account.difference !== null ? (
               <div>
-                <p style={{ margin: 0, color: "#64748b", fontSize: "11px" }}>
+                <p style={{ margin: 0, color: "#6b705c", fontSize: "11px" }}>
                   Difference
                 </p>
                 <p
@@ -203,7 +203,7 @@ export default async function ReconciliationAccountPage({
                     : formatCurrency(Math.abs(account.difference))}
                 </p>
                 {!isBalanced ? (
-                  <p style={{ margin: "2px 0 0", color: "#94a3b8", fontSize: "10px" }}>
+                  <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                     {account.difference > 0 ? "bank is higher" : "in-app is higher"}
                   </p>
                 ) : null}
