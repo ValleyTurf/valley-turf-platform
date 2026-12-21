@@ -10,6 +10,7 @@ export const revalidate = 0;
 // (https://claude.ai/artifact/RmXa7rtrh5oej3n7vwhfXw) before this build.
 import Link from "next/link";
 import { PageHeader } from "@/app/components/ui";
+import { loadPayoutsView } from "@/lib/stripePayouts";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatCurrency, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { computeDisplayStatus, type QuoteStatus } from "@/lib/quotes";
@@ -676,6 +677,10 @@ export default async function DashboardPage() {
   let data: DashboardData | null = null;
   let errorMessage: string | null = null;
 
+  // Next Stripe deposit (2026-12-21) loads alongside; a Stripe hiccup
+  // never blocks the dashboard.
+  const payoutsPromise = loadPayoutsView().catch(() => null);
+
   try {
     data = await getDashboardData();
   } catch (error) {
@@ -705,6 +710,8 @@ export default async function DashboardPage() {
       </main>
     );
   }
+
+  const payouts = await payoutsPromise;
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -744,7 +751,7 @@ export default async function DashboardPage() {
               <h2 className="text-xl font-bold">Revenue Pipeline</h2>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-3xl bg-white p-6 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Scheduled Today —{" "}
@@ -766,6 +773,34 @@ export default async function DashboardPage() {
                   {formatCurrency(data.scheduledMonthTotal)}
                 </h3>
               </div>
+
+              <Link href="/revenue/payouts" className="rounded-3xl bg-white p-6 shadow transition hover:shadow-lg">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
+                  Next Stripe Deposit
+                </p>
+                {payouts?.ok && payouts.nextArrival ? (
+                  <>
+                    <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.nextArrival.amount)}</h3>
+                    <p className="mt-1 text-sm text-[#6b705c]">
+                      Arrives{" "}
+                      {new Date(`${payouts.nextArrival.arrivalDate}T12:00:00Z`).toLocaleDateString("en-US", {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        timeZone: "UTC",
+                      })}
+                      {payouts.stillClearing > 0 ? ` · ${formatCurrency(payouts.stillClearing)} still clearing` : ""}
+                    </p>
+                  </>
+                ) : payouts?.ok ? (
+                  <>
+                    <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.stillClearing)}</h3>
+                    <p className="mt-1 text-sm text-[#6b705c]">Still clearing, nothing in transit</p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-[#6b705c]">Stripe not reachable right now</p>
+                )}
+              </Link>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

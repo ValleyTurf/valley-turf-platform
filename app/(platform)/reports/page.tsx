@@ -145,6 +145,18 @@ const REPORT_CARDS: ReportCard[] = [
     href: "/revenue/what-if",
     icon: "calculator",
   },
+  {
+    title: "Stripe Payouts",
+    description: "What's on the way to the bank, what's still clearing, and when it lands.",
+    href: "/revenue/payouts",
+    icon: "landmark",
+  },
+  {
+    title: "Website & Speed",
+    description: "Website visitors, where they came from, quote requests, and how fast the website and CRM load.",
+    href: "/reports/website",
+    icon: "activity",
+  },
 ];
 
 export default async function ReportsPage() {

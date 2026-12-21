@@ -7,6 +7,7 @@ import InstallPrompt from "@/app/components/InstallPrompt";
 import OfflineSync from "@/app/components/OfflineSync";
 import PushResync from "@/app/components/PushResync";
 import TopSearchBar from "@/app/components/TopSearchBar";
+import WebVitalsReporter from "@/app/components/WebVitalsReporter";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
@@ -62,6 +63,7 @@ export default async function PlatformLayout({
             /api/customers/search; picking one jumps straight to that
             customer's page (see CustomerTypeahead's navigateOnSelect). */}
         <TopSearchBar />
+        <WebVitalsReporter app="crm" />
 
         {children}
       </div>

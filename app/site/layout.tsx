@@ -6,6 +6,8 @@ import Script from "next/script";
 import AttributionCapture from "@/app/components/AttributionCapture";
 import { SERVICE_AREAS } from "./serviceAreas";
 import TextUsButton, { textNumber } from "./TextUsButton";
+import SitePageviewBeacon from "./SitePageviewBeacon";
+import WebVitalsReporter from "@/app/components/WebVitalsReporter";
 
 // Jobber Independence Roadmap -- public marketing site, served on
 // valleyturfrevival.com / www.valleyturfrevival.com only (see proxy.ts's
@@ -128,6 +130,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <SiteFooter />
       <TextUsButton />
       <SiteAnalytics />
+      <SitePageviewBeacon />
+      <WebVitalsReporter app="site" />
     </div>
   );
 }
@@ -324,6 +328,9 @@ function SiteAnalytics() {
         {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
       </Script>
       <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+      {/* Vercel Speed Insights: served by Vercel once Speed Insights is
+          turned on for the project. */}
+      <Script src="/_vercel/speed-insights/script.js" strategy="afterInteractive" />
       {gaId && (
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />

@@ -45,6 +45,10 @@ const PUBLIC_PATHS = [
   "/api/webhooks/twilio-voicemail",
   "/api/webhooks/twilio-voicemail-transcript",
   "/api/scan-leads",
+  // Website visit and page speed beacons (Reports > Website & Speed).
+  // Sent by browsers with no session (marketing visitors); the routes
+  // validate and size-cap everything themselves and store no IP.
+  "/api/metrics",
   // Called by an external automation (Jobber automation / Zapier), not
   // from inside this app. Guards itself internally with its own
   // LEADS_WEBHOOK_SECRET bearer check (see route.ts) rather than a
