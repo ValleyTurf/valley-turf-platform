@@ -460,6 +460,32 @@ not interested in the rest. (The twelfth list never got an answer.)
 10. **Monthly service report for HOA and commercial customers.** Visits,
     photos and notes for the month as a PDF for their board or manager.
 
+## Top 10, fourteenth list (December 2026) - AI, CFO, outside the box
+
+Proposed 2026-12-20.
+
+1. **Copilot that takes action.** The existing (read-only) Copilot can
+   also do things after you confirm: text a group, draft a quote, move a
+   visit, log costs.
+2. **AI reply drafts in Messages.** A suggested reply for each incoming
+   text/email using the customer's history; you edit or send.
+3. **AI phone receptionist.** Answers missed and after-hours calls,
+   answers common questions, takes quote requests into Leads.
+4. **AI CFO monthly memo.** Plain-English what changed in profit and
+   why, with three suggested actions.
+5. **What-if planner.** Second tech, second truck, new service: what it
+   does to profit and cash, from real job costs.
+6. **AI quote drafts from customer photos.** Website photos read for
+   size, condition and pet odor; a draft quote from the pricing grid.
+7. **AI photo check.** Flags blurry/missing before-and-after photos and
+   picks the best pair for the gallery and Google posts.
+8. **Neighbor postcards on autopilot.** After a visit, postcards to
+   nearby homes (direct-mail API), tracked with a QR code.
+9. **Pay over time for big jobs.** Affirm/Klarna through Stripe on
+   large one-time quotes.
+10. **Rewards program.** Points for referrals, reviews and autopay,
+    redeemed for add-ons.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
