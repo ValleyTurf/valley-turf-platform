@@ -6,17 +6,20 @@
 // inline to show up), just a single body field and no subject. Calls
 // lib/composeSmsAction.ts's sendManualSmsToCustomer, the same action the
 // Messages per-customer reply box already uses.
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendManualSmsToCustomer } from "@/lib/composeSmsAction";
 
 export function ComposeSmsForm({
   jobberClientId,
   buttonClassName,
+  buttonLabel,
   onSent,
 }: {
   jobberClientId: string;
   buttonClassName?: string;
+  // Optional custom button content (customer page uses icon + short label).
+  buttonLabel?: ReactNode;
   // Optional hook fired after a successful send, before the router
   // refresh -- e.g. the Reactivation Pipeline binds this to mark a
   // customer "Texted" automatically, the same status update its
@@ -60,7 +63,7 @@ export function ComposeSmsForm({
           "whitespace-nowrap rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
         }
       >
-        Compose Text
+        {buttonLabel ?? "Compose Text"}
       </button>
     );
   }

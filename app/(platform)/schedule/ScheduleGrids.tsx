@@ -7,10 +7,10 @@ import AddJobModal from "@/app/components/AddJobModal";
 import type { GridDate, ScheduleVisit } from "./types";
 import { CircleCheckIcon } from "@/app/components/icons";
 
-// "10:15 AM" -> "10:15a", "9:00 AM" -> "9a" for tight month cells.
+// "10:15 AM" -> "10:15am", "9:00 AM" -> "9am" for tight month cells.
 function shortTime(label: string | null | undefined): string {
   if (!label) return "";
-  return label.replace(/:00(?=\s*[AP]M)/i, "").replace(/\s*([AP])M$/i, (_m, ap: string) => ap.toLowerCase());
+  return label.replace(/:00(?=\s*[AP]M)/i, "").replace(/\s*([AP])M$/i, (_m, ap: string) => `${ap.toLowerCase()}m`);
 }
 
 // Native HTML5 drag-and-drop data-transfer key for a dragged visit's id —
@@ -104,7 +104,7 @@ export default function ScheduleGrids({
                             <span
                               className={`flex items-center gap-1 truncate hover:underline ${
                                 completed
-                                  ? "text-[#6b705c] opacity-70"
+                                  ? "text-[#6b705c] opacity-45"
                                   : ""
                               }`}
                             >
@@ -238,14 +238,14 @@ export default function ScheduleGrids({
                               check instead of a strike-through; short times. */}
                           <span
                             className={`flex items-center gap-1 truncate font-semibold ${
-                              completed ? "opacity-60" : ""
+                              completed ? "opacity-40" : ""
                             }`}
                           >
                             {completed && <CircleCheckIcon size={12} strokeWidth={2.5} className="shrink-0" />}
                             <span className="shrink-0 tabular-nums">{shortTime(visit.startTimeLabel)}</span>
                             <span className="truncate">{visit.customerName}</span>
                           </span>
-                          <span className={`block truncate font-normal ${completed ? "opacity-50" : "opacity-80"}`}>
+                          <span className={`block truncate font-normal ${completed ? "opacity-35" : "opacity-80"}`}>
                             {visit.serviceLabel}
                           </span>
                         </button>

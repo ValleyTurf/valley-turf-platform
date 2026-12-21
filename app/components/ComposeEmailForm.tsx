@@ -10,17 +10,20 @@
 // action={...}> so a send failure -- no email on file, Resend not
 // configured, etc. -- has somewhere inline to show up instead of just
 // silently not working.
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendManualEmailToCustomer } from "@/lib/composeEmailAction";
 
 export function ComposeEmailForm({
   jobberClientId,
   buttonClassName,
+  buttonLabel,
   onSent,
 }: {
   jobberClientId: string;
   buttonClassName?: string;
+  // Optional custom button content (customer page uses icon + short label).
+  buttonLabel?: ReactNode;
   // Optional hook fired after a successful send, before the router
   // refresh -- e.g. the Reactivation Pipeline binds this to mark a
   // customer "Emailed" automatically, the same status update its
@@ -66,7 +69,7 @@ export function ComposeEmailForm({
           "whitespace-nowrap rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
         }
       >
-        Compose Email
+        {buttonLabel ?? "Compose Email"}
       </button>
     );
   }

@@ -124,17 +124,23 @@ export function StatTile({
   hint,
   tone = "neutral",
   icon,
+  center = false,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   tone?: Tone;
   icon?: IconName;
+  center?: boolean;
 }) {
   const Icon = icon ? ICONS[icon] : null;
   return (
-    <div className="rounded-2xl border border-[#ece8dc] bg-white p-4 shadow-sm">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#6b705c]">
+    <div className={`rounded-2xl border border-[#ece8dc] bg-white p-4 shadow-sm ${center ? "text-center" : ""}`}>
+      <p
+        className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#6b705c] ${
+          center ? "justify-center" : ""
+        }`}
+      >
         {Icon && <Icon size={14} strokeWidth={2} />}
         {label}
       </p>

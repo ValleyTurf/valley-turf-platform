@@ -57,6 +57,7 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import VacationHoldCard, { type VacationHoldView } from "./VacationHoldCard";
 import { listHoldsForClient, phoenixToday } from "@/lib/vacationHolds";
 import { startEarly } from "@/lib/startEarly";
+import { MailIcon, MessageSquareIcon, PhoneCallIcon } from "@/app/components/icons";
 import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
@@ -2632,23 +2633,28 @@ export default async function CustomerDetailPage({
             />
           </div>
 
-          <div className="flex flex-wrap items-start gap-2 lg:max-w-md lg:justify-end">
+          {/* Look-and-feel pass (2026-12-21): icon + short label so all four
+              fit in one row on a phone. */}
+          <div className="grid grid-cols-4 items-start gap-2 sm:flex sm:flex-wrap lg:max-w-md lg:justify-end">
             <ComposeSmsForm
               jobberClientId={decodedId}
-              buttonClassName="min-h-[44px] whitespace-nowrap rounded-xl border border-[#174734] bg-white px-4 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
+              buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
+              buttonLabel={<><MessageSquareIcon size={16} /><span>Text</span></>}
             />
             <ComposeEmailForm
               jobberClientId={decodedId}
-              buttonClassName="min-h-[44px] whitespace-nowrap rounded-xl border border-[#174734] bg-white px-4 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
+              buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
+              buttonLabel={<><MailIcon size={16} /><span>Email</span></>}
             />
             <LogCallForm
               jobberClientId={decodedId}
-              buttonClassName="min-h-[44px] whitespace-nowrap rounded-xl border border-[#174734] bg-white px-4 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
+              buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
+              buttonLabel={<><PhoneCallIcon size={16} /><span>Log call</span></>}
             />
             <AddJobModal
               presetCustomer={{ id: decodedId, name: client.name || "Unnamed Customer" }}
-              triggerLabel="+ Add job"
-              triggerClassName="min-h-[44px] whitespace-nowrap rounded-xl bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
+              triggerLabel="+ Job"
+              triggerClassName="flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-[#174734] px-3 py-2 text-sm font-bold text-white transition hover:bg-[#226246] sm:px-4"
             />
           </div>
         </header>
@@ -2720,10 +2726,21 @@ export default async function CustomerDetailPage({
           />
           <KpiCard
             label="Last contact"
-            value={latestContact ? formatContactHistoryTimestamp(latestContact.createdAt).replace(/, \d{4}/, "") : "None yet"}
+            value={
+              latestContact
+                ? formatContactHistoryTimestamp(latestContact.createdAt)
+                    .replace(/, \d{4}/, "")
+                    .split(/, (?=\d{1,2}:\d{2})/)[0]
+                : "None yet"
+            }
             sub={
               latestContact
-                ? `${contactChannelLabel(latestContact.channel)} ${latestContact.direction === "inbound" ? "from customer" : "to customer"}`
+                ? [
+                    formatContactHistoryTimestamp(latestContact.createdAt).split(/, (?=\d{1,2}:\d{2})/)[1],
+                    `${contactChannelLabel(latestContact.channel)} ${latestContact.direction === "inbound" ? "from customer" : "to customer"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
                 : undefined
             }
           />

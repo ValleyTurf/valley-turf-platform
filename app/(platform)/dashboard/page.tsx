@@ -9,6 +9,7 @@ export const revalidate = 0;
 // wasn't here before. Approved as a Design-canvas mockup first
 // (https://claude.ai/artifact/RmXa7rtrh5oej3n7vwhfXw) before this build.
 import Link from "next/link";
+import { PageHeader } from "@/app/components/ui";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatCurrency, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { computeDisplayStatus, type QuoteStatus } from "@/lib/quotes";
@@ -708,15 +709,17 @@ export default async function DashboardPage() {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-col gap-5">
-          <div>
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Valley Turf Revival Dashboard
-            </h1>
-          </div>
-        </header>
+        <PageHeader
+          kicker={new Intl.DateTimeFormat("en-US", {
+            timeZone: "America/Phoenix",
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          }).format(new Date())}
+          title="Dashboard"
+        />
 
-        <div className="mt-8 flex flex-col gap-6">
+        <div className="mt-6 flex flex-col gap-6">
           <DashboardTopRow
             outstandingTotalLabel={formatCurrency(data.outstandingTotal)}
             outstandingCount={data.outstandingCount}

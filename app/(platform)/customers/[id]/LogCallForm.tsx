@@ -14,7 +14,7 @@
 // state to reset the summary field or show a "Saved" state after a
 // successful save, and no inline spot for the (rare) "must be signed
 // in" error to show up instead of just failing silently.
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { logPhoneCall } from "./actions";
 
@@ -23,9 +23,12 @@ type CallDirection = "outbound" | "inbound";
 export function LogCallForm({
   jobberClientId,
   buttonClassName,
+  buttonLabel,
 }: {
   jobberClientId: string;
   buttonClassName?: string;
+  // Optional custom button content (customer page uses icon + short label).
+  buttonLabel?: ReactNode;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,7 +74,7 @@ export function LogCallForm({
           "whitespace-nowrap rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
         }
       >
-        Log Phone Call
+        {buttonLabel ?? "Log Phone Call"}
       </button>
     );
   }

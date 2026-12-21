@@ -269,7 +269,7 @@ export default function ScheduleMobileMonth({
                             >
                               <span
                                 className={`flex items-center gap-1 font-semibold ${
-                                  completed ? "opacity-60" : ""
+                                  completed ? "opacity-40" : ""
                                 }`}
                               >
                                 {completed && <CircleCheckIcon size={14} strokeWidth={2.5} className="shrink-0" />}

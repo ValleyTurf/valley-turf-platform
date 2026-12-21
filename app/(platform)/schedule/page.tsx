@@ -380,11 +380,12 @@ export default async function SchedulePage({
           </section>
 
           <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile label="Visits" value={enrichedVisits.length} icon="calendar-days" />
-            <StatTile label="Upcoming" value={upcomingCount} icon="clock" tone="info" />
-            <StatTile label="Completed" value={completedCount} icon="circle-check" tone="good" />
-            <StatTile label="Scheduled hours" value={totalHours} icon="clock" />
+            <StatTile center label="Visits" value={enrichedVisits.length} icon="calendar-days" />
+            <StatTile center label="Upcoming" value={upcomingCount} icon="clock" tone="info" />
+            <StatTile center label="Completed" value={completedCount} icon="circle-check" tone="good" />
+            <StatTile center label="Scheduled hours" value={totalHours} icon="clock" />
             <StatTile
+              center
               label={`Total price, ${viewLabel[view].toLowerCase()}`}
               value={formatCurrency(periodTotal)}
               icon="circle-dollar-sign"
