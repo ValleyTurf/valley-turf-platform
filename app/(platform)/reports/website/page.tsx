@@ -254,8 +254,13 @@ export default async function WebsiteAndSpeedPage({
     flashMsg: msg ?? null,
   };
   const maxDay = visits ? Math.max(1, ...visits.byDay.map((d) => d.visitors)) : 1;
+  // Rate uses quote forms sent by tracked visitors (site_events), not all
+  // website leads, so leads from before tracking started can't push it
+  // over 100%.
   const conversion =
-    visits && visits.visitors > 0 ? `${((visits.quoteRequests / visits.visitors) * 100).toFixed(1)}%` : "-";
+    visits && visits.visitors > 0 && visits.form
+      ? `${Math.min(100, (visits.form.sent / visits.visitors) * 100).toFixed(1)}%`
+      : "-";
 
   return (
     <PageShell>
