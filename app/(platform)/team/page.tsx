@@ -67,8 +67,8 @@ export default async function TeamPage() {
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
         <header>
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
-            Valley Turf Revival OS
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            Operations
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Team</h1>

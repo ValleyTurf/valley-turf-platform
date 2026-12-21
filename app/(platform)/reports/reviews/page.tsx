@@ -244,8 +244,8 @@ export default async function CustomerReviewsPage({
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
-              Valley Turf Revival OS
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              Reports
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">

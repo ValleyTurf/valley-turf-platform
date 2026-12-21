@@ -44,7 +44,7 @@ export default async function PlatformLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f5f4ef] md:flex-row">
+    <div className="crm-font flex min-h-screen flex-col bg-[#f5f4ef] md:flex-row">
       <ServiceWorkerRegister unreadMessageCount={unreadMessageCount} />
       <InstallPrompt />
       {user && <OfflineSync userId={user.id} />}

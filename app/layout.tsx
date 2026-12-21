@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+// CRM typeface (look-and-feel pass, 2026-12-21). Loaded here so the
+// variable exists everywhere, but only applied inside the CRM (.crm-font
+// in globals.css), so the public website keeps its current look.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Valley Turf Revival OS",
@@ -49,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body className="bg-[#F7F6F2] text-gray-900">
         {children}
       </body>

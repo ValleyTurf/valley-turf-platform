@@ -38,8 +38,8 @@ export default async function MarketingReturnPage({
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
-              Valley Turf Revival OS
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              Marketing
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Marketing Return</h1>
             <p className="mt-2 max-w-2xl text-[#6b705c]">

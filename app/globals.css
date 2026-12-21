@@ -33,3 +33,15 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* CRM typeface and number style (look-and-feel pass, 2026-12-21). Applied
+   by the (platform) layout and the login page only. */
+.crm-font {
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.crm-font .tabular-nums,
+.crm-font table {
+  font-variant-numeric: tabular-nums;
+}

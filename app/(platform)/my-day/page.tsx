@@ -900,8 +900,8 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-5 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
-          Valley Turf Revival OS
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+          Daily Work
         </p>
 
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">My Day</h1>

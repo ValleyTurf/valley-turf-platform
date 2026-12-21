@@ -89,8 +89,8 @@ export default async function NotificationsSettingsPage() {
       <div className="mx-auto max-w-3xl">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
-              Valley Turf Revival OS
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              Settings
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">

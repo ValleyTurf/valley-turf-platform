@@ -14,19 +14,33 @@ import {
   type RolePermissionsMap,
 } from "@/lib/permissionRules";
 import type { SessionUser } from "@/lib/auth";
+import {
+  ChevronDownIcon,
+  CircleUserIcon,
+  ICONS,
+  LogOutIcon,
+  MenuIcon,
+  XIcon,
+  type IconName,
+} from "@/app/components/icons";
+
+function NavIcon({ name, size = 20 }: { name: IconName; size?: number }) {
+  const Icon = ICONS[name];
+  return <Icon size={size} strokeWidth={1.75} className="shrink-0" />;
+}
 
 type NavItem = {
   name: string;
   href: string;
-  icon: string;
+  icon: IconName;
 };
 
 const topLevelItems: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: "🏠" },
-  { name: "My Day", href: "/my-day", icon: "🚚" },
-  { name: "Messages", href: "/messages", icon: "💬" },
-  { name: "Schedule", href: "/schedule", icon: "📅" },
-  { name: "Timeclock", href: "/timeclock", icon: "⏰" },
+  { name: "Dashboard", href: "/dashboard", icon: "house" },
+  { name: "My Day", href: "/my-day", icon: "truck" },
+  { name: "Messages", href: "/messages", icon: "message-square" },
+  { name: "Schedule", href: "/schedule", icon: "calendar-days" },
+  { name: "Timeclock", href: "/timeclock", icon: "clock" },
 ];
 
 // Rendered on its own, below the collapsible groups and just above the
@@ -36,22 +50,22 @@ const topLevelItems: NavItem[] = [
 const knowledgeBaseItem: NavItem = {
   name: "Knowledge Base",
   href: "/knowledge-base",
-  icon: "📚",
+  icon: "book-open",
 };
 
 // Render order below is deliberate: Jobs, Financial, Customers,
 // Equipment, Marketing, and Operations last (day-to-day oversight plus
 // the admin pages: Team, Audit Log, Settings, Permissions).
-const groups: { title: string; icon: string; items: NavItem[] }[] = [
+const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
   {
     title: "Jobs",
-    icon: "📋",
+    icon: "clipboard-list",
     items: [
-      { name: "Leads", href: "/leads", icon: "🎯" },
-      { name: "Quotes", href: "/quotes", icon: "📝" },
-      { name: "Jobs", href: "/jobs", icon: "🧰" },
-      { name: "Recurring Services", href: "/recurring-services", icon: "🔁" },
-      { name: "Log Job Costs", href: "/job-costs", icon: "🧾" },
+      { name: "Leads", href: "/leads", icon: "target" },
+      { name: "Quotes", href: "/quotes", icon: "file-text" },
+      { name: "Jobs", href: "/jobs", icon: "briefcase" },
+      { name: "Recurring Services", href: "/recurring-services", icon: "repeat" },
+      { name: "Log Job Costs", href: "/job-costs", icon: "receipt" },
     ],
   },
   {
@@ -68,63 +82,63 @@ const groups: { title: string; icon: string; items: NavItem[] }[] = [
     // rather than a section lookup, since it fronts pages from three
     // different permission sections plus a manager-plus-only one.
     title: "Financial",
-    icon: "💰",
+    icon: "wallet",
     items: [
-      { name: "Revenue", href: "/revenue", icon: "💰" },
-      { name: "Reports", href: "/reports", icon: "📊" },
-      { name: "Expenses", href: "/expenses", icon: "💸" },
-      { name: "Reconciliation", href: "/reconciliation", icon: "🏦" },
+      { name: "Revenue", href: "/revenue", icon: "circle-dollar-sign" },
+      { name: "Reports", href: "/reports", icon: "chart-column" },
+      { name: "Expenses", href: "/expenses", icon: "banknote" },
+      { name: "Reconciliation", href: "/reconciliation", icon: "landmark" },
     ],
   },
   {
     title: "Customers",
-    icon: "👥",
+    icon: "users",
     items: [
-      { name: "Customers", href: "/customers", icon: "👥" },
+      { name: "Customers", href: "/customers", icon: "users-round" },
       {
         name: "Customer Intelligence",
         href: "/customers/intelligence",
-        icon: "🧠",
+        icon: "brain",
       },
-      { name: "Reactivation", href: "/reactivation", icon: "📞" },
-      { name: "Customer Map", href: "/map", icon: "🗺️" },
+      { name: "Reactivation", href: "/reactivation", icon: "phone-call" },
+      { name: "Customer Map", href: "/map", icon: "map" },
     ],
   },
   {
     title: "Equipment",
-    icon: "🧰",
+    icon: "wrench",
     items: [
-      { name: "Materials & Costs", href: "/materials", icon: "🧰" },
-      { name: "Truck", href: "/equipment/truck", icon: "🚚" },
+      { name: "Materials & Costs", href: "/materials", icon: "package" },
+      { name: "Truck", href: "/equipment/truck", icon: "truck" },
     ],
   },
   {
     title: "Marketing",
-    icon: "📣",
+    icon: "megaphone",
     items: [
-      { name: "Links & QR", href: "/codes", icon: "📱" },
-      { name: "Marketing Return", href: "/revenue/marketing-return", icon: "📈" },
+      { name: "Links & QR", href: "/codes", icon: "qr-code" },
+      { name: "Marketing Return", href: "/revenue/marketing-return", icon: "trending-up" },
     ],
   },
   {
     title: "Operations",
-    icon: "📡",
+    icon: "activity",
     items: [
-      { name: "Command Center", href: "/command-center", icon: "🛰️" },
-      { name: "Crew Status", href: "/crew-status", icon: "📡" },
-      { name: "Task List", href: "/tasks", icon: "✅" },
+      { name: "Command Center", href: "/command-center", icon: "layout-dashboard" },
+      { name: "Crew Status", href: "/crew-status", icon: "radio" },
+      { name: "Task List", href: "/tasks", icon: "list-checks" },
       // AI Copilot nav link intentionally removed — Ryan decided against
       // the ongoing Anthropic API cost for now. The page, API route, and
       // lib/copilotTools.ts are all still in the codebase and still work
       // (gated to manager+ in lib/permissionRules.ts); turning it back on
       // later is just re-adding this line plus setting ANTHROPIC_API_KEY.
-      { name: "Team", href: "/team", icon: "🧑‍🤝‍🧑" },
-      { name: "Audit Log", href: "/audit", icon: "🕵️" },
-      { name: "Settings", href: "/settings", icon: "⚙️" },
+      { name: "Team", href: "/team", icon: "user-cog" },
+      { name: "Audit Log", href: "/audit", icon: "scroll-text" },
+      { name: "Settings", href: "/settings", icon: "settings" },
       {
         name: "Permissions",
         href: "/settings/permissions",
-        icon: "🔐",
+        icon: "lock",
       },
     ],
   },
@@ -287,10 +301,10 @@ export default function Sidebar({
   }
 
   function linkClasses(active: boolean): string {
-    return `flex items-center gap-3 rounded-xl px-4 py-3 transition ${
+    return `flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] transition ${
       active
-        ? "bg-[#d4af37] font-semibold text-[#174734]"
-        : "hover:bg-white/10"
+        ? "bg-[#d4af37] font-semibold text-[#174734] shadow-sm"
+        : "text-white/90 hover:bg-white/10 hover:text-white"
     }`;
   }
 
@@ -304,9 +318,9 @@ export default function Sidebar({
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open menu"
-          className="rounded-lg px-3 py-2 text-2xl leading-none hover:bg-white/10"
+          className="rounded-lg p-2 hover:bg-white/10"
         >
-          ☰
+          <MenuIcon size={24} />
         </button>
       </div>
 
@@ -348,9 +362,9 @@ export default function Sidebar({
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close menu"
-            className="rounded-lg px-2 py-1 text-xl leading-none hover:bg-white/10 md:hidden"
+            className="rounded-lg p-1.5 hover:bg-white/10 md:hidden"
           >
-            ✕
+            <XIcon size={22} />
           </button>
         </div>
 
@@ -361,7 +375,7 @@ export default function Sidebar({
               href={item.href}
               className={linkClasses(isItemActive(pathname, item.href))}
             >
-              <span className="text-xl">{item.icon}</span>
+              <NavIcon name={item.icon} />
               <span>{item.name}</span>
               {item.href === "/messages" && unreadMessageCount > 0 ? (
                 <span className="ml-auto shrink-0 rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold text-[#174734]">
@@ -381,11 +395,11 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.title)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold uppercase tracking-wide text-green-100 transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-xs font-bold uppercase tracking-[0.12em] text-green-100/80 transition hover:bg-white/10 hover:text-white"
                   aria-expanded={isOpen}
                 >
                   <span className="flex items-center gap-3">
-                    <span className="text-xl">{group.icon}</span>
+                    <NavIcon name={group.icon} size={18} />
                     <span>{group.title}</span>
                     {!isOpen &&
                     unreadMessageCount > 0 &&
@@ -396,13 +410,10 @@ export default function Sidebar({
                     ) : null}
                   </span>
 
-                  <span
-                    className={`text-xs transition-transform ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  >
-                    ▼
-                  </span>
+                  <ChevronDownIcon
+                    size={16}
+                    className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  />
                 </button>
 
                 {isOpen && (
@@ -415,7 +426,7 @@ export default function Sidebar({
                           isItemActive(pathname, item.href)
                         )}
                       >
-                        <span className="text-lg">{item.icon}</span>
+                        <NavIcon name={item.icon} size={18} />
                         <span className="text-sm">{item.name}</span>
                         {item.href === "/messages" && unreadMessageCount > 0 ? (
                           <span className="ml-auto shrink-0 rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold text-[#174734]">
@@ -438,7 +449,7 @@ export default function Sidebar({
               isItemActive(pathname, knowledgeBaseItem.href)
             )}
           >
-            <span className="text-xl">{knowledgeBaseItem.icon}</span>
+            <NavIcon name={knowledgeBaseItem.icon} />
             <span>{knowledgeBaseItem.name}</span>
           </Link>
 
@@ -448,7 +459,7 @@ export default function Sidebar({
             href="/account"
             className={linkClasses(isItemActive(pathname, "/account"))}
           >
-            <span className="text-xl">👤</span>
+            <CircleUserIcon size={20} strokeWidth={1.75} className="shrink-0" />
             <span className="min-w-0">
               <span className="block truncate text-sm">
                 {user?.name ?? "Account"}
@@ -464,9 +475,9 @@ export default function Sidebar({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-green-100 transition hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-[15px] text-green-100 transition hover:bg-white/10"
           >
-            <span className="text-xl">🚪</span>
+            <LogOutIcon size={20} strokeWidth={1.75} className="shrink-0" />
             <span>Log Out</span>
           </button>
         </nav>
