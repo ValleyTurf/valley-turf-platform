@@ -115,7 +115,7 @@ export default async function CampaignsPage({
       <div className="mx-auto max-w-4xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
               Marketing
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">

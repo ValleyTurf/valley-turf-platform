@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { TileIcon } from "@/app/components/ui";
+import type { IconName } from "@/app/components/icons";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -531,10 +533,10 @@ export default async function ReactivationPage({
     ];
 
   const metricCards = [
-    { label: "Candidates", value: candidates, icon: "👋" },
-    { label: "Contacted", value: contacted, icon: "✉️" },
-    { label: "Follow Ups", value: followUps, icon: "🗓️" },
-    { label: "Cleaning Scheduled", value: scheduled, icon: "✅" },
+    { label: "Candidates", value: candidates, icon: "hand" as IconName },
+    { label: "Contacted", value: contacted, icon: "mail" as IconName },
+    { label: "Follow Ups", value: followUps, icon: "calendar-clock" as IconName },
+    { label: "Cleaning Scheduled", value: scheduled, icon: "circle-check" as IconName },
   ];
 
   return (
@@ -542,7 +544,7 @@ export default async function ReactivationPage({
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Customers
             </p>
 
@@ -570,14 +572,12 @@ export default async function ReactivationPage({
             <article key={card.label} className="rounded-3xl bg-white p-5 shadow">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                     {card.label}
                   </p>
                   <p className="mt-2 text-3xl font-bold">{card.value}</p>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-xl">
-                  {card.icon}
-                </div>
+                <TileIcon name={card.icon} size="sm" />
               </div>
             </article>
           ))}

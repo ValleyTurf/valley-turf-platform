@@ -54,7 +54,7 @@ export default async function CfoMemoPage({ searchParams }: PageProps) {
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">Financial</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">CFO Memo</h1>
             <p className="mt-2 max-w-2xl text-[#6b705c]">
               A plain-English read on each month: what changed in profit and why, where cash stands, and three

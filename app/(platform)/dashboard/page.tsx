@@ -743,7 +743,7 @@ export default async function DashboardPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Scheduled Today —{" "}
                   <span className="normal-case tracking-normal text-[#6b705c]">
                     {formatNumber(data.scheduledTodayCount)} visit
@@ -756,7 +756,7 @@ export default async function DashboardPage() {
               </div>
 
               <div className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Job Value This Month
                 </p>
                 <h3 className="mt-3 text-3xl font-bold">
@@ -767,7 +767,7 @@ export default async function DashboardPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-5 rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   One-off vs. Recurring — this month
                 </p>
 
@@ -828,7 +828,7 @@ export default async function DashboardPage() {
               </div>
 
               <div className="flex flex-col rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Job Value by Week
                 </p>
 

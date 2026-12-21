@@ -418,7 +418,7 @@ export default async function JobCostingAnalyticsPage({
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Reports
             </p>
 
@@ -464,7 +464,7 @@ export default async function JobCostingAnalyticsPage({
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Timeframe
               </p>
               <h2 className="mt-1 text-2xl font-bold">{label}</h2>
@@ -549,7 +549,7 @@ export default async function JobCostingAnalyticsPage({
 
             <section className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Total Revenue
                 </p>
                 <p className="mt-3 text-3xl font-bold">
@@ -558,7 +558,7 @@ export default async function JobCostingAnalyticsPage({
               </article>
 
               <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Total Direct + Overhead Cost
                 </p>
                 <p className="mt-3 text-3xl font-bold">
@@ -571,7 +571,7 @@ export default async function JobCostingAnalyticsPage({
               </article>
 
               <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Estimated Profit
                 </p>
                 <p
@@ -584,7 +584,7 @@ export default async function JobCostingAnalyticsPage({
               </article>
 
               <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Overall Margin
                 </p>
                 <p className="mt-3 text-3xl font-bold">

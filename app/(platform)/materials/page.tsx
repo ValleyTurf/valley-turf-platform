@@ -139,7 +139,7 @@ export default async function MaterialsPage() {
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Equipment
             </p>
 
@@ -157,7 +157,7 @@ export default async function MaterialsPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/job-costs"
-              className="rounded-xl bg-[#d4af37] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-[#e6c766]"
+              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
             >
               Log Job Costs
             </Link>

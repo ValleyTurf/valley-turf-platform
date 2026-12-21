@@ -591,7 +591,7 @@ export default async function HealthPage() {
       <div className="mx-auto max-w-4xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Operations
             </p>
 

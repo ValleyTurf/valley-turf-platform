@@ -22,7 +22,7 @@ export default async function RecurringRevenuePage() {
       <div className="mx-auto max-w-4xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Financial
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
@@ -44,7 +44,7 @@ export default async function RecurringRevenuePage() {
         </header>
 
         <section className="mt-8 rounded-3xl bg-white p-6 shadow">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+          <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
             Current MRR
           </p>
           <p className="mt-2 text-4xl font-bold">

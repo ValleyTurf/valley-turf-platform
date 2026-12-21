@@ -72,7 +72,7 @@ export default async function KnowledgeBasePage({
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Knowledge Base
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
@@ -87,7 +87,7 @@ export default async function KnowledgeBasePage({
           {canEdit && (
             <Link
               href="/knowledge-base/new"
-              className="rounded-xl bg-[#d4af37] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-[#e6c766]"
+              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
             >
               + New Article
             </Link>

@@ -89,7 +89,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Jobs
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Quotes</h1>
@@ -120,7 +120,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
             </Link>
             <Link
               href="/quotes/new"
-              className="rounded-xl bg-[#d4af37] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-[#e6c766]"
+              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
             >
               + New Quote
             </Link>
@@ -175,13 +175,13 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
 
         <section className="mt-4 grid gap-4 sm:grid-cols-2">
           <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Quotes Shown
             </p>
             <p className="mt-2 text-3xl font-bold">{totals.count}</p>
           </article>
           <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Accepted Value (shown)
             </p>
             <p className="mt-2 text-3xl font-bold text-green-700">

@@ -1902,7 +1902,7 @@ export default async function CustomerDetailPage({
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl">
           <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#9c7a20]">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
               Customer Profile
             </p>
 

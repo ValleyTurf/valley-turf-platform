@@ -348,7 +348,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
         </div>
 
         <section className="rounded-2xl bg-white p-5 shadow sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9c7a20]">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#9c7a20]">
             Visit
           </p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">

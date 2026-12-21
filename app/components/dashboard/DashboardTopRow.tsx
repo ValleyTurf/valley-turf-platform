@@ -8,6 +8,7 @@
 // the page from growing two long lists at once.
 import Link from "next/link";
 import { useState } from "react";
+import { TileIcon } from "@/app/components/ui";
 
 export type OutstandingInvoiceItem = {
   id: string;
@@ -92,17 +93,15 @@ export default function DashboardTopRow({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                 Outstanding
               </p>
-              <h2 className="mt-3 text-4xl font-bold text-[#174734]">{outstandingTotalLabel}</h2>
+              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{outstandingTotalLabel}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">
                 {outstandingCount} unpaid invoice{outstandingCount === 1 ? "" : "s"}
               </p>
             </div>
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-4xl">
-              💸
-            </div>
+            <TileIcon name="file-clock" />
           </div>
           <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{outstandingOpen ? "Hide invoices" : "See who owes what"}</span>
@@ -123,15 +122,13 @@ export default function DashboardTopRow({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                 Leads
               </p>
-              <h2 className="mt-3 text-4xl font-bold text-[#174734]">{leadsCount}</h2>
+              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{leadsCount}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">New this month</p>
             </div>
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-4xl">
-              👤
-            </div>
+            <TileIcon name="user-plus" />
           </div>
           <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{leadsOpen ? "Hide leads" : "See recent leads"}</span>
@@ -142,37 +139,33 @@ export default function DashboardTopRow({
         <div className="rounded-3xl bg-white p-6 shadow">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                 Revenue
               </p>
-              <h2 className="mt-3 text-4xl font-bold text-[#174734]">{revenueThisMonthLabel}</h2>
+              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{revenueThisMonthLabel}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">
                 {revenueComparisonLabel} vs last month to date
               </p>
             </div>
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-4xl">
-              💰
-            </div>
+            <TileIcon name="circle-dollar-sign" />
           </div>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                 New Customers
               </p>
-              <h2 className="mt-3 text-4xl font-bold text-[#174734]">{newCustomersThisMonth}</h2>
+              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{newCustomersThisMonth}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">First invoice this month</p>
             </div>
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-4xl">
-              🌱
-            </div>
+            <TileIcon name="sprout" />
           </div>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">Scans</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Scans</p>
           <div className="mt-3 flex flex-col">
             <div className="flex items-baseline justify-between py-1.5">
               <span className="text-sm text-[#6b705c]">Today</span>

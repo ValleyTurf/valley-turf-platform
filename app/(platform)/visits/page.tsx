@@ -71,7 +71,7 @@ function ErrorState({ message }: { message: string }) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Reports
         </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Visits</h1>
@@ -197,7 +197,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Reports
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Visits</h1>
@@ -211,7 +211,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
           <div className="flex flex-wrap gap-3">
             <a
               href={`/api/visits/export?${exportParams.toString()}`}
-              className="rounded-xl bg-[#d4af37] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-[#e6c766]"
+              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
             >
               Export CSV
             </a>
@@ -325,14 +325,14 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
 
         <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Visits
             </p>
             <p className="mt-2 text-2xl font-bold">{formatNumber(rows.length)}</p>
           </article>
           {jobTypeSummary.map((group) => (
             <article key={group.jobType} className="rounded-2xl bg-white p-5 shadow">
-              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9c7a20]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 {group.jobType} Jobs
               </p>
               <p className="mt-2 text-2xl font-bold">
@@ -345,7 +345,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             </article>
           ))}
           <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Total
             </p>
             <p className="mt-2 text-2xl font-bold">{formatCurrencyPrecise(grandTotal)}</p>

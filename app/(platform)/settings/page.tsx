@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { TileIcon } from "@/app/components/ui";
+import type { IconName } from "@/app/components/icons";
 import { getCurrentUser } from "@/lib/currentUser";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +10,7 @@ type SettingsSection = {
   title: string;
   description: string;
   href: string;
-  icon: string;
+  icon: IconName;
   status: string;
   external?: boolean;
   // Structurally admin-only sections (Team, Data Backup) that stay
@@ -23,7 +25,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Manage individual logins, roles, and access. Add or remove team members and reset passwords.",
     href: "/team",
-    icon: "🧑‍🤝‍🧑",
+    icon: "users",
     status: "Manage",
     adminOnly: true,
   },
@@ -32,7 +34,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Turn on two-step sign-in for your own login: a 6-digit code from an authenticator app in addition to your password.",
     href: "/security",
-    icon: "🛡️",
+    icon: "shield-check",
     status: "Set up",
   },
   {
@@ -40,7 +42,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Control which feature groups Manager and Staff logins can see.",
     href: "/settings/permissions",
-    icon: "🔐",
+    icon: "lock",
     status: "Manage",
     adminOnly: true,
   },
@@ -49,7 +51,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Monitor Jobber synchronization, run manual syncs, review webhook activity, and manage automated data updates.",
     href: "/settings/jobber",
-    icon: "🔄",
+    icon: "refresh-cw",
     status: "Connected",
   },
   {
@@ -57,7 +59,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Connect a bank account to pull in expenses automatically from 10/1/2026 forward, instead of typing them in by hand.",
     href: "/settings/bank-feed",
-    icon: "🏦",
+    icon: "landmark",
     status: "Connect",
   },
   {
@@ -65,7 +67,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "The business name, phone number, website and who signs quotes. Used on every customer text, email and invoice.",
     href: "/settings/business",
-    icon: "🏷️",
+    icon: "tag",
     status: "Edit",
     adminOnly: true,
   },
@@ -74,7 +76,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "What still depends on Jobber right now (customers invoiced there, unpaid Jobber invoices, payments, daily syncs) and whether it is safe to cancel.",
     href: "/settings/jobber-exit",
-    icon: "🚪",
+    icon: "door-open",
     status: "Check",
   },
   {
@@ -82,7 +84,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "See every customer who's turned on native autopay, saved a card but left it off, or started enrollment without finishing.",
     href: "/settings/autopay",
-    icon: "💳",
+    icon: "credit-card",
     status: "View",
   },
   {
@@ -90,7 +92,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Manage the \"How did you hear about us?\" options on the New Customer form and each customer's Property Profile -- add a new one any time, no code change needed.",
     href: "/settings/referral-sources",
-    icon: "📣",
+    icon: "megaphone",
     status: "Manage",
   },
   {
@@ -98,7 +100,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Pick which Google reviews show on valleyturfrevival.com and in what order.",
     href: "/settings/website-reviews",
-    icon: "⭐",
+    icon: "star",
     status: "Manage",
   },
   {
@@ -106,7 +108,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Manage which color each service type shows as on the Schedule -- add, recolor, reorder, or remove a rule any time, no code change needed.",
     href: "/settings/schedule-colors",
-    icon: "🎨",
+    icon: "palette",
     status: "Manage",
   },
   {
@@ -114,7 +116,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Configure automated pre-visit text/email reminders and (once ready) review request messages.",
     href: "/settings/notifications",
-    icon: "🔔",
+    icon: "bell",
     status: "Manage",
     adminOnly: true,
   },
@@ -123,7 +125,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "Diagnostic checks on synced data — subject/status field integrity, cost snapshot accuracy, and sync freshness.",
     href: "/health",
-    icon: "🩺",
+    icon: "stethoscope",
     status: "Monitor",
   },
   {
@@ -131,7 +133,7 @@ const settingsSections: SettingsSection[] = [
     description:
       "A backup also saves and emails you a link automatically every Sunday (newest 8 kept). Use this to download one right now: a ZIP of CSV files covering customers, invoices, expenses, job costing data, and everything else that only lives here.",
     href: "/api/backup/export",
-    icon: "💾",
+    icon: "save",
     status: "Download",
     external: true,
     adminOnly: true,
@@ -208,7 +210,7 @@ export default async function SettingsPage() {
                   "transform 0.15s ease, box-shadow 0.15s ease",
               }}
             >
-              <span style={{ fontSize: "26px" }}>{section.icon}</span>
+              <TileIcon name={section.icon} />
 
               <h2
                 style={{

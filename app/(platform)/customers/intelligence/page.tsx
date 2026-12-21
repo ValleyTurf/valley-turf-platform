@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { TileIcon } from "@/app/components/ui";
+import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
   toNumber,
@@ -725,31 +727,31 @@ export default async function CustomerIntelligencePage({
       title: "Active Customers",
       value: formatNumber(activeCustomerIds.size),
       subtitle: `Customers invoiced · ${label}`,
-      icon: "👥",
+      icon: "users" as IconName,
     },
     {
       title: "Repeat Customer Rate",
       value: formatPercent(repeatRate),
       subtitle: `${formatNumber(repeatCustomers.length)} repeat customers`,
-      icon: "🔁",
+      icon: "repeat" as IconName,
     },
     {
       title: "Average Customer Value",
       value: formatCurrency(averageCustomerValue),
       subtitle: "Lifetime invoiced value",
-      icon: "💎",
+      icon: "gem" as IconName,
     },
     {
       title: "Reactivation Opportunities",
       value: formatNumber(reactivationCandidates.length),
       subtitle: "3–18 months since last activity",
-      icon: "📈",
+      icon: "trending-up" as IconName,
     },
     {
       title: "Deactivations To Review",
       value: formatNumber(deactivationCandidates.length),
       subtitle: "Recurring customers gone quiet",
-      icon: "🚫",
+      icon: "ban" as IconName,
     },
   ];
 
@@ -758,7 +760,7 @@ export default async function CustomerIntelligencePage({
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Customers
             </p>
 
@@ -786,7 +788,7 @@ export default async function CustomerIntelligencePage({
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Customer Snapshot
               </p>
 
@@ -864,7 +866,7 @@ export default async function CustomerIntelligencePage({
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                  <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                     {card.title}
                   </p>
 
@@ -875,9 +877,7 @@ export default async function CustomerIntelligencePage({
                   </p>
                 </div>
 
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-3xl">
-                  {card.icon}
-                </div>
+                <TileIcon name={card.icon} />
               </div>
             </article>
           ))}
@@ -1062,7 +1062,7 @@ export default async function CustomerIntelligencePage({
 
           {deactivationReasonTally.length > 0 && (
             <div className="mt-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Reasons Logged So Far
               </p>
 
@@ -1106,7 +1106,7 @@ export default async function CustomerIntelligencePage({
           )}
 
           <div className="mt-6 space-y-3">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               {formatNumber(deactivationCandidates.length)} To Review
             </p>
 

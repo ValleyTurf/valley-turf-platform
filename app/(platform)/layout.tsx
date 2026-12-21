@@ -7,6 +7,7 @@ import InstallPrompt from "@/app/components/InstallPrompt";
 import OfflineSync from "@/app/components/OfflineSync";
 import PushResync from "@/app/components/PushResync";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
+import { SearchIcon } from "@/app/components/icons";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
@@ -62,12 +63,17 @@ export default async function PlatformLayout({
             /api/customers/search; picking one jumps straight to that
             customer's page (see CustomerTypeahead's navigateOnSelect). */}
         <div className="sticky top-0 z-30 border-b border-[#e7e2d5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
-          <CustomerTypeahead
-            placeholder="🔍 Search customers..."
-            navigateOnSelect
-            className="max-w-sm"
-            inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white px-4 py-2 text-sm text-[#174734] outline-none transition placeholder:text-[#8b8d82] focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+          <div className="relative max-w-sm">
+          <SearchIcon
+            size={16}
+            className="pointer-events-none absolute left-3 top-[11px] z-10 text-[#8b8d82]"
           />
+          <CustomerTypeahead
+            placeholder="Search customers..."
+            navigateOnSelect
+            inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white py-2 pl-9 pr-4 text-sm text-[#174734] outline-none transition placeholder:text-[#8b8d82] focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+          />
+          </div>
         </div>
 
         {children}

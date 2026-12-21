@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import NewMessageButton from "./NewMessageButton";
@@ -64,6 +65,8 @@ type InboxRow = {
   customerName: string;
   lastActivityAt: string;
   lastMessagePreview: string | null;
+  // Which kind of message the preview came from, shown as a small icon.
+  lastMessageChannel: "sms" | "email" | "chat" | null;
   unreadCount: number;
   openRequestCount: number;
   // When this customer's first unanswered message arrived (null = nothing
@@ -186,6 +189,7 @@ export default async function MessagesInboxPage({
       customerName: "Unnamed Customer",
       lastActivityAt: "1970-01-01T00:00:00Z",
       lastMessagePreview: null,
+      lastMessageChannel: null,
       unreadCount: 0,
       openRequestCount: 0,
       waitingSince: null,
@@ -203,6 +207,7 @@ export default async function MessagesInboxPage({
 
     if (!row.lastMessagePreview) {
       row.lastMessagePreview = message.body;
+      row.lastMessageChannel = "chat";
     }
 
     if (message.created_at > row.lastActivityAt) {
@@ -231,7 +236,7 @@ export default async function MessagesInboxPage({
     if (!inbound.jobber_client_id) continue;
 
     const row = getOrCreate(inbound.jobber_client_id);
-    const icon = inbound.channel === "sms" ? "💬" : "✉️";
+    const channel = inbound.channel === "sms" ? "sms" : "email";
     const preview =
       inbound.summary?.trim() ||
       inbound.subject ||
@@ -243,9 +248,11 @@ export default async function MessagesInboxPage({
       // Newest activity overall for this customer -- let this reply take
       // over the preview line even if a portal message was seen first, so
       // the preview always reflects whatever actually came in last.
-      row.lastMessagePreview = `${icon} ${preview}`;
+      row.lastMessagePreview = preview;
+      row.lastMessageChannel = channel;
     } else if (!row.lastMessagePreview) {
-      row.lastMessagePreview = `${icon} ${preview}`;
+      row.lastMessagePreview = preview;
+      row.lastMessageChannel = channel;
     }
 
     if (!inbound.read_at) {
@@ -262,14 +269,16 @@ export default async function MessagesInboxPage({
     if (!outbound.jobber_client_id) continue;
 
     const row = getOrCreate(outbound.jobber_client_id);
-    const icon = outbound.channel === "sms" ? "💬" : "✉️";
-    const preview = `${icon} ${outbound.subject || outbound.summary || "Sent"}`;
+    const channel = outbound.channel === "sms" ? "sms" : "email";
+    const preview = outbound.subject || outbound.summary || "Sent";
 
     if (outbound.created_at > row.lastActivityAt) {
       row.lastActivityAt = outbound.created_at;
       row.lastMessagePreview = preview;
+      row.lastMessageChannel = channel;
     } else if (!row.lastMessagePreview) {
       row.lastMessagePreview = preview;
+      row.lastMessageChannel = channel;
     }
   }
 
@@ -428,7 +437,7 @@ export default async function MessagesInboxPage({
                 ) : (
                   <div className="divide-y divide-[#efebdf]">
                     {sentToday.map((row, index) => {
-                      const icon = row.channel === "sms" ? "💬" : "✉️";
+                      const ChannelIcon = row.channel === "sms" ? MessageSquareIcon : MailIcon;
                       const time = new Intl.DateTimeFormat("en-US", {
                         timeZone: "America/Phoenix",
                         hour: "numeric",
@@ -439,7 +448,8 @@ export default async function MessagesInboxPage({
                         <div className="flex items-center justify-between gap-3 py-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold">
-                              {icon} {row.customerName}
+                              <ChannelIcon size={14} className="mr-1.5 inline -translate-y-px text-[#9c7a20]" />
+                              {row.customerName}
                             </p>
                             <p className="truncate text-xs text-[#6b705c]">{row.subject}</p>
                           </div>
@@ -480,7 +490,14 @@ export default async function MessagesInboxPage({
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold">{row.customerName}</p>
                             {row.lastMessagePreview ? (
-                              <p className="truncate text-xs text-[#6b705c]">{row.lastMessagePreview}</p>
+                              <p className="flex items-center gap-1.5 truncate text-xs text-[#6b705c]">
+                                {row.lastMessageChannel === "email" ? (
+                                  <MailIcon size={13} className="shrink-0 text-[#9c7a20]" />
+                                ) : (
+                                  <MessageSquareIcon size={13} className="shrink-0 text-[#9c7a20]" />
+                                )}
+                                <span className="truncate">{row.lastMessagePreview}</span>
+                              </p>
                             ) : null}
                           </div>
 

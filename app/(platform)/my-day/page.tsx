@@ -42,6 +42,7 @@ import JobCostQuickEntryForm from "./JobCostQuickEntryForm";
 import InvoiceCard from "../invoices/InvoiceCard";
 import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
 import { startEarly } from "@/lib/startEarly";
+import { CarIcon, HouseIcon } from "@/app/components/icons";
 
 // Fixed, curated subset of materials/equipment shown right on the crew
 // card — not the full Materials & Costs list (that stays on the
@@ -900,7 +901,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-5 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Daily Work
         </p>
 
@@ -991,7 +992,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
           <div className="mt-4 space-y-3">
             {startingDriveMiles != null && (
               <p className="text-center text-xs font-semibold text-[#9c7a20]">
-                🏠 Drive from home: ~{formatMiles(startingDriveMiles)}
+                <HouseIcon size={13} className="mr-1 inline -translate-y-px" />Drive from home: ~{formatMiles(startingDriveMiles)}
                 {startingDriveMinutes != null
                   ? ` · ~${Math.round(startingDriveMinutes)} min`
                   : ""}
@@ -1353,7 +1354,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
 
                   {milesToNext != null && (
                     <p className="py-1 text-center text-xs font-semibold text-[#9c7a20]">
-                      🚗 ~{formatMiles(milesToNext)}
+                      <CarIcon size={13} className="mr-1 inline -translate-y-px" />~{formatMiles(milesToNext)}
                       {minutesToNext != null
                         ? ` · ~${Math.round(minutesToNext)} min`
                         : ""}{" "}
@@ -1367,7 +1368,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
 
             {endingDriveMiles != null && (
               <p className="text-center text-xs font-semibold text-[#9c7a20]">
-                🏠 Drive home: ~{formatMiles(endingDriveMiles)}
+                <HouseIcon size={13} className="mr-1 inline -translate-y-px" />Drive home: ~{formatMiles(endingDriveMiles)}
                 {endingDriveMinutes != null
                   ? ` · ~${Math.round(endingDriveMinutes)} min`
                   : ""}

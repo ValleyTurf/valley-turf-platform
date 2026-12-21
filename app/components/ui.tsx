@@ -58,7 +58,7 @@ export function PageHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {kicker && (
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">{kicker}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">{kicker}</p>
         )}
         <h1 className="mt-1.5 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         {description && <p className="mt-2 max-w-2xl text-[15px] text-[#6b705c]">{description}</p>}
@@ -165,5 +165,16 @@ export function EmptyState({
       {body && <p className="mt-1 max-w-sm text-sm text-[#6b705c]">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
+  );
+}
+
+// Icon in a soft green square, for number tiles and cards.
+export function TileIcon({ name, size = "md" }: { name: IconName; size?: "sm" | "md" }) {
+  const Icon = ICONS[name];
+  const box = size === "sm" ? "h-9 w-9 rounded-xl" : "h-11 w-11 rounded-2xl";
+  return (
+    <span className={`flex shrink-0 items-center justify-center bg-[#eef4ee] text-[#174734] ${box}`}>
+      <Icon size={size === "sm" ? 18 : 22} strokeWidth={1.75} />
+    </span>
   );
 }

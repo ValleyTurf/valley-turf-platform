@@ -15,7 +15,7 @@ export default function KpiCard({
     <div className="rounded-3xl bg-white p-6 shadow transition hover:shadow-lg">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
             {title}
           </p>
 

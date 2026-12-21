@@ -304,7 +304,7 @@ export default async function CodesPage() {
                         />
                         <Link
                           href={`/campaigns/${code.slug}`}
-                          className="rounded-xl bg-[#d4af37] px-4 py-2 text-center text-xs font-semibold text-[#174734] shadow-sm transition hover:bg-[#c49f2f]"
+                          className="rounded-xl bg-[#174734] px-4 py-2 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-[#1f5a42]"
                         >
                           Details
                         </Link>
@@ -373,7 +373,7 @@ export default async function CodesPage() {
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
                       <Link
                         href={`/campaigns/${code.slug}`}
-                        className="inline-flex w-full justify-center rounded-xl bg-[#d4af37] px-4 py-3 text-sm font-semibold text-[#174734] shadow-sm transition hover:bg-[#d4af37]"
+                        className="inline-flex w-full justify-center rounded-xl bg-[#174734] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1f5a42]"
                       >
                         View Details
                       </Link>
@@ -473,7 +473,7 @@ export default async function CodesPage() {
                       />
                       <Link
                         href={`/campaigns/${code.slug}`}
-                        className="rounded-xl bg-[#d4af37] px-4 py-2 text-center text-xs font-semibold text-[#174734] shadow-sm transition hover:bg-[#c49f2f]"
+                        className="rounded-xl bg-[#174734] px-4 py-2 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-[#1f5a42]"
                       >
                         Details
                       </Link>

@@ -105,7 +105,7 @@ export default async function CommandCenterPage() {
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Operations
             </p>
 
@@ -144,14 +144,14 @@ export default async function CommandCenterPage() {
 
         <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-3xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Clocked In Right Now
             </p>
             <p className="mt-2 text-3xl font-bold">{crewSnapshot.clockedInCount}</p>
           </article>
 
           <article className="rounded-3xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue Today
             </p>
             <p className="mt-2 text-3xl font-bold">
@@ -160,7 +160,7 @@ export default async function CommandCenterPage() {
           </article>
 
           <article className="rounded-3xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue This Week
             </p>
             <p className="mt-2 text-3xl font-bold">
@@ -172,7 +172,7 @@ export default async function CommandCenterPage() {
           </article>
 
           <article className="rounded-3xl bg-white p-5 shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Outstanding Invoices
             </p>
             <p className="mt-2 text-3xl font-bold">

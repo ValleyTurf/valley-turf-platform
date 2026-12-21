@@ -384,7 +384,7 @@ export default async function CrewStatusPage() {
       <AutoRefresh />
 
       <div className="mx-auto max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Operations
         </p>
 

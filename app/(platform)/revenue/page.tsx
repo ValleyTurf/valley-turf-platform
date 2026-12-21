@@ -2,6 +2,8 @@
 export const revalidate = 0;
 
 import Link from "next/link";
+import { TileIcon } from "@/app/components/ui";
+import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
   formatCurrency,
@@ -1106,7 +1108,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       title: "Revenue",
       value: formatCurrency(dashboardRevenue),
       subtitle: "Invoices issued",
-      icon: "📈",
+      icon: "trending-up" as IconName,
     },
     {
       title: "Outstanding Invoices",
@@ -1114,37 +1116,37 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       subtitle: `${formatNumber(
         dashboardOutstandingInvoices.length,
       )} invoices with balances`,
-      icon: "📄",
+      icon: "file-clock" as IconName,
     },
     {
       title: "Jobs Completed",
       value: formatNumber(jobsCompleted),
       subtitle: "Invoiced service visits",
-      icon: "✅",
+      icon: "circle-check" as IconName,
     },
     {
       title: "Average Payment",
       value: formatCurrency(averagePayment),
       subtitle: `${formatNumber(dashboardPayments.length)} payments received`,
-      icon: "💵",
+      icon: "banknote" as IconName,
     },
     {
       title: "Tips Collected",
       value: formatCurrency(totalTips),
       subtitle: "Payments received",
-      icon: "🙌",
+      icon: "hand-coins" as IconName,
     },
     {
       title: "Processing Fees",
       value: formatCurrency(totalProcessingFees),
       subtitle: `Credit card / ACH fees · ${formatNumber(totalChargedPayments)} charged payments`,
-      icon: "🏦",
+      icon: "landmark" as IconName,
     },
     {
       title: "Net Profit",
       value: formatCurrency(netProfit),
       subtitle: `Revenue minus ${formatCurrency(totalCostsForRange)} in expenses`,
-      icon: "💰",
+      icon: "circle-dollar-sign" as IconName,
     },
     {
       title: "Profit Margin",
@@ -1153,7 +1155,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         profitMargin !== null
           ? "Net profit as a share of revenue"
           : "No revenue in this period yet",
-      icon: "📊",
+      icon: "percent" as IconName,
     },
   ];
 
@@ -1162,7 +1164,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9c7a20]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Financial
             </p>
 
@@ -1177,7 +1179,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Financial Snapshot
               </p>
               <h2 className="mt-1 text-2xl font-bold">{marketDateLabel}</h2>
@@ -1259,20 +1261,18 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+                  <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                     {card.title}
                   </p>
 
-                  <p className="mt-3 text-4xl font-bold">{card.value}</p>
+                  <p className="mt-3 text-3xl font-bold tabular-nums xl:text-4xl">{card.value}</p>
 
                   <p className="mt-2 text-sm text-[#6b705c]">
                     {card.subtitle}
                   </p>
                 </div>
 
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#f7f6f1] text-3xl">
-                  {card.icon}
-                </div>
+                <TileIcon name={card.icon} />
               </div>
             </article>
           ))}
@@ -1285,7 +1285,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         >
           <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Market Intelligence
               </p>
               <h2 className="mt-2 text-2xl font-bold">Revenue by Market</h2>
@@ -1476,7 +1476,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
         <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Market Intelligence
             </p>
             <h2 className="mt-2 text-2xl font-bold">Revenue by Service</h2>
