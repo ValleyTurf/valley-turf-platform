@@ -29,6 +29,30 @@ function shortDay(day: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+function secs(value: number | null): string {
+  if (value == null) return "-";
+  const total = Math.round(value);
+  if (total < 60) return `${total}s`;
+  return `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, "0")}s`;
+}
+
+function hourLabel(hour: number): string {
+  if (hour === 0) return "12a";
+  if (hour === 12) return "12p";
+  return hour < 12 ? `${hour}a` : `${hour - 12}p`;
+}
+
+function FunnelStep({ label, value, of }: { label: string; value: number; of: number }) {
+  const pct = of > 0 ? Math.round((value / of) * 100) : null;
+  return (
+    <div className="flex-1 rounded-xl bg-[#faf9f4] p-3 text-center">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#6b705c]">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      <p className="text-xs text-[#6b705c]">{pct != null ? `${pct}%` : "\u00a0"}</p>
+    </div>
+  );
+}
+
 function SpeedCard({ title, app, speed }: { title: string; app: "crm" | "site"; speed: SpeedSummary }) {
   const vitals = speed.byApp[app];
   const split = speed.phoneVsDesktop[app];
@@ -169,6 +193,142 @@ export default async function WebsiteAndSpeedPage({
             )}
           </Card>
 
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <StatTile center label="Pages per visit" value={visits.engagement.pagesPerVisit?.toFixed(1) ?? "-"} />
+            <StatTile center label="Time on a page" value={secs(visits.engagement.medianTimeOnPageSec)} hint="typical" />
+            <StatTile center label="Visit length" value={secs(visits.engagement.medianVisitSec)} hint="typical" />
+            <StatTile
+              center
+              label="Left after 1 page"
+              value={visits.engagement.bounceRate != null ? `${visits.engagement.bounceRate}%` : "-"}
+            />
+            <StatTile
+              center
+              label="Scrolled"
+              value={visits.engagement.avgScroll != null ? `${visits.engagement.avgScroll}%` : "-"}
+              hint="of the page, on average"
+            />
+            <StatTile center label="Came back" value={visits.engagement.returningVisitors} hint="visitors, 2+ visits" />
+          </section>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Card title="Quote form" icon="file-text">
+              {visits.form ? (
+                <div className="space-y-4">
+                  <div className="flex gap-2">
+                    <FunnelStep label="Opened form" value={visits.form.reached} of={visits.form.reached} />
+                    <FunnelStep label="Started typing" value={visits.form.started} of={visits.form.reached} />
+                    <FunnelStep label="Sent" value={visits.form.sent} of={visits.form.reached} />
+                  </div>
+                  <p className="text-sm">
+                    <span className="font-bold">{visits.form.left}</span> started the form and left without sending it.
+                  </p>
+                  {visits.form.leftAt.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6b705c]">Last field before leaving</p>
+                      <div className="mt-2">
+                        <CountList rows={visits.form.leftAt} empty="" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-[#6b705c]">Run migration 147 to start tracking the quote form.</p>
+              )}
+            </Card>
+
+            <Card title="Taps and clicks" icon="phone-call">
+              <ul className="divide-y divide-[#f0ece2] text-sm">
+                <li className="flex justify-between py-2">
+                  <span>&quot;Get a quote&quot; buttons clicked</span>
+                  <span className="font-bold tabular-nums">{visits.clicks.quoteButton}</span>
+                </li>
+                <li className="flex justify-between py-2">
+                  <span>Call taps</span>
+                  <span className="font-bold tabular-nums">{visits.clicks.call}</span>
+                </li>
+                <li className="flex justify-between py-2">
+                  <span>Text us taps</span>
+                  <span className="font-bold tabular-nums">{visits.clicks.text}</span>
+                </li>
+              </ul>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#6b705c]">Busiest hours (visits)</p>
+              <div className="mt-2 flex h-20 items-end gap-[2px]">
+                {visits.hours.map((count, hour) => {
+                  const max = Math.max(1, ...visits!.hours);
+                  return (
+                    <div key={hour} className="flex h-full flex-1 items-end" title={`${hourLabel(hour)}: ${count} visits`}>
+                      <div className="w-full rounded-t-sm bg-[#174734]" style={{ height: `${count ? Math.max(6, (count / max) * 100) : 2}%` }} />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-1 flex justify-between text-[11px] text-[#9c9887]">
+                <span>12a</span>
+                <span>6a</span>
+                <span>12p</span>
+                <span>6p</span>
+                <span>11p</span>
+              </div>
+            </Card>
+          </div>
+
+          <Card title="Landing pages (first page of a visit)" icon="target" padded={false}>
+            {visits.landingPages.length === 0 ? (
+              <p className="p-5 text-sm text-[#6b705c]">No visits yet.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-[#faf9f4] text-left text-xs uppercase tracking-[0.06em] text-[#6b705c]">
+                  <tr>
+                    <th className="px-5 py-2 font-semibold">Page</th>
+                    <th className="px-3 py-2 text-right font-semibold">Visits</th>
+                    <th className="px-3 py-2 text-right font-semibold">Sent a quote</th>
+                    <th className="px-5 py-2 text-right font-semibold">Rate</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece2]">
+                  {visits.landingPages.map((row) => (
+                    <tr key={row.path}>
+                      <td className="max-w-0 truncate px-5 py-2 font-mono text-xs">{row.path}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{row.visits}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{row.quotes}</td>
+                      <td className="px-5 py-2 text-right tabular-nums">
+                        {row.visits ? `${Math.round((row.quotes / row.visits) * 100)}%` : "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+
+          <Card title="Time on each page" icon="clock" padded={false}>
+            {visits.timeByPage.length === 0 ? (
+              <p className="p-5 text-sm text-[#6b705c]">No visits yet.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-[#faf9f4] text-left text-xs uppercase tracking-[0.06em] text-[#6b705c]">
+                  <tr>
+                    <th className="px-5 py-2 font-semibold">Page</th>
+                    <th className="px-3 py-2 text-right font-semibold">Views</th>
+                    <th className="px-3 py-2 text-right font-semibold">Typical time</th>
+                    <th className="px-5 py-2 text-right font-semibold">Scrolled</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece2]">
+                  {visits.timeByPage.map((row) => (
+                    <tr key={row.path}>
+                      <td className="max-w-0 truncate px-5 py-2 font-mono text-xs">{row.path}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{row.views}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{secs(row.medianSec)}</td>
+                      <td className="px-5 py-2 text-right tabular-nums">{row.avgScroll != null ? `${row.avgScroll}%` : "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+
           <div className="grid gap-5 lg:grid-cols-2">
             <Card title="Top pages" icon="file-text">
               <CountList rows={visits.topPages} empty="No page views yet." />
@@ -181,6 +341,16 @@ export default async function WebsiteAndSpeedPage({
             </Card>
             <Card title="Devices" icon="layout-dashboard">
               <CountList rows={visits.devices} empty="No visits yet." />
+            </Card>
+            <Card title="Last page before leaving" icon="log-out">
+              <CountList rows={visits.exitPages} empty="No visits yet." />
+            </Card>
+            <Card title="What people searched on Google" icon="search">
+              <p className="text-sm text-[#6b705c]">
+                Google doesn&apos;t pass search words to websites anymore. They&apos;re only in Google Search Console
+                (searches, how often you showed up, clicks, and your position). Connecting Search Console would bring
+                those in here.
+              </p>
             </Card>
           </div>
 

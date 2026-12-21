@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     city: header(request, "x-vercel-ip-city"),
     visitor_id: clip(body.visitorId, 40),
     session_id: clip(body.sessionId, 40),
+    view_id: clip(body.viewId, 40),
   });
 
   return new NextResponse(null, { status: 204 });

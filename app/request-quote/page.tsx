@@ -13,6 +13,7 @@ export const revalidate = 0;
 // Jobber's side.
 import RequestQuoteForm from "./RequestQuoteForm";
 import AttributionCapture from "@/app/components/AttributionCapture";
+import SitePageviewBeacon from "@/app/site/SitePageviewBeacon";
 
 export default function RequestQuotePage() {
   return (
@@ -42,6 +43,7 @@ export default function RequestQuotePage() {
 
         <section className="mt-8 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
           <RequestQuoteForm />
+          <SitePageviewBeacon />
         </section>
 
         <p className="mt-6 text-center text-xs text-[#6b705c]">

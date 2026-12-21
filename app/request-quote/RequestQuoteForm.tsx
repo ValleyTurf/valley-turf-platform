@@ -14,7 +14,8 @@
 // the visit-notes flow, just with a client-generated id instead of an
 // existing visit id standing in for the folder name.
 import { readAttributionCookie } from "@/lib/attributionCookie";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { trackSiteEvent } from "@/lib/siteTrackClient";
 import { submitQuoteRequest } from "./actions";
 import { uploadLeadPhotosFromBrowser } from "@/lib/uploadLeadPhotosClient";
 import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
@@ -45,6 +46,35 @@ export default function RequestQuoteForm() {
   const [error, setError] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  // Quote form funnel (Reports > Website & Speed): started, sent, or left
+  // before sending (and the last field touched). Field names only, never
+  // what was typed.
+  const formTrack = useRef({ started: false, lastField: "", done: false });
+
+  function handleFocus(event: React.FocusEvent<HTMLFormElement>) {
+    const target = event.target as unknown as { name?: string } | null;
+    if (target?.name) formTrack.current.lastField = target.name;
+    if (!formTrack.current.started) {
+      formTrack.current.started = true;
+      trackSiteEvent("quote_form_start", target?.name || null);
+    }
+  }
+
+  useEffect(() => {
+    const track = formTrack.current;
+    const leave = () => {
+      if (track.started && !track.done) {
+        track.done = true;
+        trackSiteEvent("quote_form_abandon", track.lastField || null);
+      }
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,6 +129,8 @@ export default function RequestQuoteForm() {
         return;
       }
 
+      formTrack.current.done = true;
+      trackSiteEvent("quote_form_submit");
       setSubmitted(true);
     });
   }
@@ -116,7 +148,7 @@ export default function RequestQuoteForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} onFocus={handleFocus} className="space-y-5">
       <div>
         <label htmlFor="fullName" className={labelClasses}>
           Full Name

@@ -1,56 +1,25 @@
 "use client";
 
-// Counts a website page view in the CRM's own table (Reports > Website &
-// Speed). A random visitor id is kept for 30 days so repeat visits count
-// once; nothing personal is stored.
+// Website stats (Reports > Website & Speed): counts each page view, then
+// when the visitor leaves the page sends how long it was on screen and
+// how far they scrolled. Also counts taps on call / text links and on
+// quote buttons. Random ids only, nothing personal.
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-const VISITOR_KEY = "vtr_vid";
-const SESSION_KEY = "vtr_sid";
-
-function randomId(): string {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-}
-
-function visitorId(): string | null {
-  try {
-    const raw = localStorage.getItem(VISITOR_KEY);
-    if (raw) {
-      const [id, ts] = raw.split(".");
-      if (id && Date.now() - Number(ts) < 30 * 24 * 3600 * 1000) return id;
-    }
-    const id = randomId();
-    localStorage.setItem(VISITOR_KEY, `${id}.${Date.now()}`);
-    return id;
-  } catch {
-    return null;
-  }
-}
-
-function sessionId(): string | null {
-  try {
-    let id = sessionStorage.getItem(SESSION_KEY);
-    if (!id) {
-      id = randomId();
-      sessionStorage.setItem(SESSION_KEY, id);
-    }
-    return id;
-  } catch {
-    return null;
-  }
-}
+import { beacon, newViewId, sessionId, trackSiteEvent, visitorId } from "@/lib/siteTrackClient";
 
 export default function SitePageviewBeacon() {
   const pathname = usePathname();
 
   useEffect(() => {
+    const viewId = newViewId();
     // The site is served from /site/* internally; report the address the
     // visitor actually sees.
     const path = window.location.pathname || pathname || "/";
     const params = new URLSearchParams(window.location.search);
-    const body = JSON.stringify({
+    beacon("/api/metrics/pageview", {
       path,
+      viewId,
       referrer: document.referrer || null,
       utmSource: params.get("utm_source"),
       utmMedium: params.get("utm_medium"),
@@ -58,15 +27,63 @@ export default function SitePageviewBeacon() {
       visitorId: visitorId(),
       sessionId: sessionId(),
     });
-    try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon("/api/metrics/pageview", new Blob([body], { type: "application/json" }));
-      } else {
-        void fetch("/api/metrics/pageview", { method: "POST", body, keepalive: true });
+
+    let visibleMs = 0;
+    let visibleSince: number | null = document.visibilityState === "visible" ? Date.now() : null;
+    let maxScroll = 0;
+    let sent = false;
+
+    const measureScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - window.innerHeight;
+      const pct = scrollable <= 0 ? 100 : Math.round(((window.scrollY || doc.scrollTop) / scrollable) * 100);
+      if (pct > maxScroll) maxScroll = Math.min(100, Math.max(0, pct));
+    };
+    measureScroll();
+
+    const send = () => {
+      if (sent) return;
+      if (visibleSince != null) {
+        visibleMs += Date.now() - visibleSince;
+        visibleSince = null;
       }
-    } catch {
-      // Visit counting is best effort.
-    }
+      sent = true;
+      beacon("/api/metrics/event", { kind: "engagement", viewId, engagedMs: visibleMs, maxScroll });
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        if (visibleSince != null) {
+          visibleMs += Date.now() - visibleSince;
+          visibleSince = null;
+        }
+      } else if (!sent) {
+        visibleSince = Date.now();
+      }
+    };
+
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a");
+      const href = link?.getAttribute("href") ?? "";
+      if (href.startsWith("tel:")) trackSiteEvent("call_click");
+      else if (href.startsWith("sms:")) trackSiteEvent("text_click");
+      else if (href.includes("/request-quote") && !window.location.pathname.startsWith("/request-quote"))
+        trackSiteEvent("quote_cta_click");
+    };
+
+    window.addEventListener("scroll", measureScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", send);
+    document.addEventListener("click", onClick, true);
+
+    return () => {
+      window.removeEventListener("scroll", measureScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", send);
+      document.removeEventListener("click", onClick, true);
+      // In-app navigation to another page ends this view.
+      send();
+    };
   }, [pathname]);
 
   return null;

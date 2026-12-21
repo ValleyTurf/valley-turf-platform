@@ -15,7 +15,11 @@ type PageviewRow = {
   region: string | null;
   visitor_id: string | null;
   session_id: string | null;
+  engaged_ms?: number | null;
+  max_scroll?: number | null;
 };
+
+type EventRow = { created_at: string; event: string; path: string | null; detail: string | null; session_id: string | null };
 
 type VitalRow = { app: string; path: string; metric: string; value: number; device: string | null };
 
@@ -65,16 +69,61 @@ export type VisitsSummary = {
   sources: { key: string; count: number }[];
   devices: { key: string; count: number }[];
   cities: { key: string; count: number }[];
+  // Added with migration 147 (time on page, events). Null before it runs.
+  engagement: {
+    pagesPerVisit: number | null;
+    bounceRate: number | null;
+    medianTimeOnPageSec: number | null;
+    medianVisitSec: number | null;
+    avgScroll: number | null;
+    returningVisitors: number;
+  };
+  landingPages: { path: string; visits: number; quotes: number }[];
+  exitPages: { key: string; count: number }[];
+  timeByPage: { path: string; views: number; medianSec: number | null; avgScroll: number | null }[];
+  hours: number[]; // visits by hour of day (Phoenix), 0-23
+  clicks: { call: number; text: number; quoteButton: number };
+  form: {
+    reached: number;
+    started: number;
+    sent: number;
+    left: number;
+    leftAt: { key: string; count: number }[];
+  } | null;
+};
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+const FIELD_LABEL: Record<string, string> = {
+  fullName: "Name",
+  email: "Email",
+  phone: "Phone",
+  smsConsent: "Text consent",
+  street: "Street",
+  city: "City",
+  zip: "ZIP",
+  state: "State",
+  turfSizeRange: "Turf size",
+  howHeard: "How they heard",
+  notes: "Notes",
+  photos: "Photos",
 };
 
 export async function loadVisitsSummary(days: number): Promise<VisitsSummary> {
   const since = new Date(Date.now() - days * 24 * 3600 * 1000);
   const sinceIso = since.toISOString();
-  const [rows, leadsResult] = await Promise.all([
-    fetchAll<PageviewRow>(
-      "site_pageviews",
-      "created_at, path, referrer_host, utm_source, device, city, region, visitor_id, session_id",
-      sinceIso
+  const baseColumns = "created_at, path, referrer_host, utm_source, device, city, region, visitor_id, session_id";
+  const [rows, events, leadsResult] = await Promise.all([
+    fetchAll<PageviewRow>("site_pageviews", `${baseColumns}, engaged_ms, max_scroll`, sinceIso).catch(() =>
+      fetchAll<PageviewRow>("site_pageviews", baseColumns, sinceIso)
+    ),
+    fetchAll<EventRow>("site_events", "created_at, event, path, detail, session_id", sinceIso).catch(
+      () => null
     ),
     supabaseServer
       .from("leads")
@@ -102,6 +151,69 @@ export async function loadVisitsSummary(days: number): Promise<VisitsSummary> {
   }
   const sessionStarts = [...sessionsFirst.values()];
 
+  // Per-visit (session) views, oldest first.
+  const bySession = new Map<string, PageviewRow[]>();
+  for (const r of [...rows].reverse()) {
+    const key = r.session_id ?? r.visitor_id ?? r.created_at;
+    const list = bySession.get(key) ?? [];
+    list.push(r);
+    bySession.set(key, list);
+  }
+  const sessions = [...bySession.entries()];
+  const submitSessions = new Set(
+    (events ?? []).filter((e) => e.event === "quote_form_submit" && e.session_id).map((e) => e.session_id as string)
+  );
+
+  const landing = new Map<string, { visits: number; quotes: number }>();
+  for (const [key, views] of sessions) {
+    const entry = landing.get(views[0].path) ?? { visits: 0, quotes: 0 };
+    entry.visits += 1;
+    if (submitSessions.has(key)) entry.quotes += 1;
+    landing.set(views[0].path, entry);
+  }
+
+  const engagedViews = rows.filter((r) => typeof r.engaged_ms === "number" && (r.engaged_ms as number) > 0);
+  const visitSeconds = sessions
+    .map(([, views]) => views.reduce((t, v) => t + (v.engaged_ms ?? 0), 0))
+    .filter((ms) => ms > 0)
+    .map((ms) => ms / 1000);
+  const scrolls = rows.filter((r) => typeof r.max_scroll === "number").map((r) => r.max_scroll as number);
+
+  const pageTimes = new Map<string, { views: number; secs: number[]; scrolls: number[] }>();
+  for (const r of rows) {
+    const entry = pageTimes.get(r.path) ?? { views: 0, secs: [], scrolls: [] };
+    entry.views += 1;
+    if (typeof r.engaged_ms === "number" && r.engaged_ms > 0) entry.secs.push(r.engaged_ms / 1000);
+    if (typeof r.max_scroll === "number") entry.scrolls.push(r.max_scroll);
+    pageTimes.set(r.path, entry);
+  }
+
+  const visitorSessions = new Map<string, Set<string>>();
+  for (const [key, views] of sessions) {
+    const v = views[0].visitor_id;
+    if (!v) continue;
+    const set = visitorSessions.get(v) ?? new Set<string>();
+    set.add(key);
+    visitorSessions.set(v, set);
+  }
+
+  const hours = Array.from({ length: 24 }, () => 0);
+  for (const start of sessionStarts) {
+    const hour = Number(
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", hour: "numeric", hourCycle: "h23" }).format(
+        new Date(start.created_at)
+      )
+    );
+    if (hour >= 0 && hour < 24) hours[hour] += 1;
+  }
+
+  const countEvent = (name: string) => (events ?? []).filter((e) => e.event === name).length;
+  const formSessionsReached = new Set(
+    rows.filter((r) => r.path.startsWith("/request-quote")).map((r) => r.session_id ?? r.visitor_id ?? r.created_at)
+  ).size;
+  const uniqueSessions = (name: string) =>
+    new Set((events ?? []).filter((e) => e.event === name).map((e) => e.session_id ?? e.created_at)).size;
+
   return {
     days,
     pageviews: rows.length,
@@ -119,6 +231,46 @@ export async function loadVisitsSummary(days: number): Promise<VisitsSummary> {
       sessionStarts.map((r) => (r.city ? `${r.city}${r.region ? `, ${r.region}` : ""}` : "Unknown")),
       8
     ),
+    engagement: {
+      pagesPerVisit: sessions.length ? rows.length / sessions.length : null,
+      bounceRate: sessions.length
+        ? Math.round((sessions.filter(([, views]) => views.length === 1).length / sessions.length) * 100)
+        : null,
+      medianTimeOnPageSec: median(engagedViews.map((r) => (r.engaged_ms as number) / 1000)),
+      medianVisitSec: median(visitSeconds),
+      avgScroll: scrolls.length ? Math.round(scrolls.reduce((a, b) => a + b, 0) / scrolls.length) : null,
+      returningVisitors: [...visitorSessions.values()].filter((set) => set.size > 1).length,
+    },
+    landingPages: [...landing.entries()]
+      .map(([path, v]) => ({ path, ...v }))
+      .sort((a, b) => b.visits - a.visits)
+      .slice(0, 10),
+    exitPages: topCounts(sessions.map(([, views]) => views[views.length - 1].path), 8),
+    timeByPage: [...pageTimes.entries()]
+      .map(([path, v]) => ({
+        path,
+        views: v.views,
+        medianSec: median(v.secs),
+        avgScroll: v.scrolls.length ? Math.round(v.scrolls.reduce((a, b) => a + b, 0) / v.scrolls.length) : null,
+      }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 10),
+    hours,
+    clicks: { call: countEvent("call_click"), text: countEvent("text_click"), quoteButton: countEvent("quote_cta_click") },
+    form: events
+      ? {
+          reached: formSessionsReached,
+          started: uniqueSessions("quote_form_start"),
+          sent: uniqueSessions("quote_form_submit"),
+          left: uniqueSessions("quote_form_abandon"),
+          leftAt: topCounts(
+            events
+              .filter((e) => e.event === "quote_form_abandon")
+              .map((e) => FIELD_LABEL[e.detail ?? ""] ?? (e.detail || "Before typing anything")),
+            6
+          ),
+        }
+      : null,
   };
 }
 
