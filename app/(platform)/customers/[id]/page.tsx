@@ -56,6 +56,7 @@ import UpdateCardLinkButton from "./UpdateCardLinkButton";
 import { getBaseUrl } from "@/lib/baseUrl";
 import VacationHoldCard, { type VacationHoldView } from "./VacationHoldCard";
 import { listHoldsForClient, phoenixToday } from "@/lib/vacationHolds";
+import { startEarly } from "@/lib/startEarly";
 import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
@@ -1794,6 +1795,44 @@ export default async function CustomerDetailPage({
     show: showParam,
   };
 
+  // Speed (2026-12-21): reads that don't depend on anything else start
+  // here, alongside the big batch below, instead of one after another
+  // further down the page. Each is awaited where it was before.
+  const todayPhoenixEarly =
+    toPhoenixDateString(new Date().toISOString()) ?? PROFIT_TRACKING_START_DATE;
+  const trackingSummaryEarly =
+    profitTimeframe === "since-tracking"
+      ? null
+      : startEarly(
+          getCustomerJobCostingSummary(decodedId, PROFIT_TRACKING_START_DATE, todayPhoenixEarly)
+        );
+  const visitLinksAndInvoiceRowsEarly = startEarly(
+    Promise.all([getClientVisitLinks(decodedId), getClientInvoiceRows(decodedId)])
+  );
+  const reminderRulesAndRatingsEarly = startEarly(
+    Promise.all([
+      supabaseServer.from("visit_reminder_rules").select("days_before").eq("enabled", true),
+      supabaseServer
+        .from("invoice_ratings")
+        .select("score, invoice_number, created_at")
+        .eq("jobber_client_id", decodedId)
+        .order("created_at", { ascending: false })
+        .limit(3),
+    ])
+  );
+  const tagsEarly = startEarly(Promise.all([fetchTagsByClient([decodedId]), listAllTags()]));
+  const holdsEarly = startEarly(
+    Promise.all([listHoldsForClient(decodedId), listRecurringNativeJobsForClient(decodedId)])
+  );
+  const bounceEarly = startEarly(
+    supabaseServer
+      .from("customers")
+      .select("email_bounced_at, email_bounce_reason")
+      .eq("jobber_client_id", decodedId)
+      .maybeSingle()
+  );
+  const notificationPrefsEarly = startEarly(loadNotificationPrefs([decodedId]));
+
   const [
     { client, error },
     financials,
@@ -1904,7 +1943,36 @@ export default async function CustomerDetailPage({
   const email = client.emails?.[0]?.address ?? null;
   const phone = client.phones?.[0]?.number ?? null;
 
-  const attributionLeads = await getAttributionLeads(email, phone);
+  // Reads that need the first batch's results, started together.
+  const attributionLeadsEarly = startEarly(getAttributionLeads(email, phone));
+  const archivedQuotePricesEarly = startEarly(
+    getArchivedJobberQuotePrices((client.quotes?.nodes ?? []).map((quote) => quote.id))
+  );
+  const visitFinancialsEarly = startEarly(
+    loadVisitFinancials({
+      visits: [...pastVisits, ...(nextVisit ? [nextVisit] : [])],
+      customerId: decodedId,
+      materialsList,
+      equipmentList,
+    })
+  );
+  const voicemailTranscriptsEarly = startEarly(
+    loadVoicemailTranscripts(
+      contactHistory.filter((entry) => entry.relatedType === "voicemail").map((entry) => entry.relatedId)
+    )
+  );
+  const sentReminderDaysEarly = startEarly(
+    (async (): Promise<number[]> => {
+      if (!nextVisit) return [];
+      const { data } = await supabaseServer
+        .from("visit_reminders_sent")
+        .select("days_before")
+        .eq("jobber_visit_id", nextVisit.jobber_visit_id);
+      return (data ?? []).map((row) => Number(row.days_before));
+    })()
+  );
+
+  const attributionLeads = await attributionLeadsEarly;
 
   const properties = client.clientProperties?.nodes ?? [];
   // For a native customer, getLocalClientView's own job query already
@@ -1946,9 +2014,7 @@ export default async function CustomerDetailPage({
   // the pill even if Jobber access is ever lost later. Native quotes
   // already carry their own real price_total and never need this.
   const jobberSourcedQuotes = client.quotes?.nodes ?? [];
-  const archivedQuotePricesById = await getArchivedJobberQuotePrices(
-    jobberSourcedQuotes.map((quote) => quote.id)
-  );
+  const archivedQuotePricesById = await archivedQuotePricesEarly;
   const jobberQuotesWithArchivedPrice = jobberSourcedQuotes.map((quote) => ({
     ...quote,
     priceTotal: archivedQuotePricesById.get(quote.id) ?? quote.priceTotal ?? null,
@@ -2007,11 +2073,6 @@ export default async function CustomerDetailPage({
   const jobsPagination = paginateList(jobs, jobsPage);
   const quotesPagination = paginateList(quotes, quotesPage);
 
-  const visitsForCostBreakdown = [
-    ...pastVisits,
-    ...(nextVisit ? [nextVisit] : []),
-  ];
-
   const {
     usageMap: visitUsageMap,
     equipmentUsageSet: visitEquipmentUsageSet,
@@ -2019,12 +2080,7 @@ export default async function CustomerDetailPage({
     breakdownMap: visitCostBreakdownMap,
     displayDurationMap: visitDisplayDurationMap,
     assignedNamesMap: visitAssignedNamesMap,
-  } = await loadVisitFinancials({
-    visits: visitsForCostBreakdown,
-    customerId: decodedId,
-    materialsList,
-    equipmentList,
-  });
+  } = await visitFinancialsEarly;
 
   const pageEquipmentIds = equipmentList.map((item) => item.id).join(",");
 
@@ -2056,21 +2112,10 @@ export default async function CustomerDetailPage({
   // ---- KPI strip, tabs and Visits tab (customer page redesign) ----
   // Profit and margin figures only count visits since Aug 2026, when cost
   // tracking began, regardless of what the Profitability picker shows.
-  const todayPhoenix =
-    toPhoenixDateString(new Date().toISOString()) ?? PROFIT_TRACKING_START_DATE;
-  const trackingSummary =
-    profitTimeframe === "since-tracking"
-      ? profitSummary
-      : await getCustomerJobCostingSummary(
-          decodedId,
-          PROFIT_TRACKING_START_DATE,
-          todayPhoenix
-        );
+  const todayPhoenix = todayPhoenixEarly;
+  const trackingSummary = trackingSummaryEarly ? await trackingSummaryEarly : profitSummary;
 
-  const [clientVisitLinks, clientInvoiceRows] = await Promise.all([
-    getClientVisitLinks(decodedId),
-    getClientInvoiceRows(decodedId),
-  ]);
+  const [clientVisitLinks, clientInvoiceRows] = await visitLinksAndInvoiceRowsEarly;
   const visitInvoiceMatches = linkVisitsToInvoices(clientVisitLinks, clientInvoiceRows, todayPhoenix);
   const invoiceRowById = new Map(
     clientInvoiceRows.map((row) => [row.jobber_invoice_id, row])
@@ -2150,9 +2195,7 @@ export default async function CustomerDetailPage({
     .slice(0, 12)
     .reverse();
 
-  const voicemailTranscripts = await loadVoicemailTranscripts(
-    contactHistory.filter((entry) => entry.relatedType === "voicemail").map((entry) => entry.relatedId)
-  );
+  const voicemailTranscripts = await voicemailTranscriptsEarly;
 
   const latestContact = contactHistory.reduce<ContactHistoryEntry | null>(
     (latest, entry) =>
@@ -2184,29 +2227,8 @@ export default async function CustomerDetailPage({
   const headerAddress = [streetLine, cityLine].filter(Boolean).join(", ");
   const headerLine = [headerAddress, phone, email].filter(Boolean).join(" | ");
 
-  const getSentReminderDays = async (): Promise<number[]> => {
-    if (!nextVisit) return [];
-    const { data } = await supabaseServer
-      .from("visit_reminders_sent")
-      .select("days_before")
-      .eq("jobber_visit_id", nextVisit.jobber_visit_id);
-    return (data ?? []).map((row) => Number(row.days_before));
-  };
-
-  const [{ data: reminderRuleRows }, sentReminderDays, { data: ratingRows }] =
-    await Promise.all([
-      supabaseServer
-        .from("visit_reminder_rules")
-        .select("days_before")
-        .eq("enabled", true),
-      getSentReminderDays(),
-      supabaseServer
-        .from("invoice_ratings")
-        .select("score, invoice_number, created_at")
-        .eq("jobber_client_id", decodedId)
-        .order("created_at", { ascending: false })
-        .limit(3),
-    ]);
+  const [[{ data: reminderRuleRows }, { data: ratingRows }], sentReminderDays] =
+    await Promise.all([reminderRulesAndRatingsEarly, sentReminderDaysEarly]);
 
   const nextVisitDay = toPhoenixDateString(nextVisit?.start_at ?? null);
   const reminder = nextVisitDay
@@ -2326,15 +2348,12 @@ export default async function CustomerDetailPage({
 
   // Tags (migration 139), read on their own so the page works before
   // the migration is run.
-  const [tagsByClient, allTags] = await Promise.all([fetchTagsByClient([decodedId]), listAllTags()]);
+  const [tagsByClient, allTags] = await tagsEarly;
   const customerTags = tagsByClient.get(decodedId) ?? [];
 
   // Vacation hold (migration 140), also read on its own.
   const holdToday = phoenixToday();
-  const [customerHolds, recurringJobsForHold] = await Promise.all([
-    listHoldsForClient(decodedId),
-    listRecurringNativeJobsForClient(decodedId),
-  ]);
+  const [customerHolds, recurringJobsForHold] = await holdsEarly;
   const holdViews: VacationHoldView[] = customerHolds.map((hold) => ({
     id: hold.id,
     range: formatHoldRange(hold, holdToday),
@@ -2346,11 +2365,7 @@ export default async function CustomerDetailPage({
 
   // Email bounce flag (migration 144), read on its own so the page works
   // before the migration is run.
-  const { data: bounceRow } = await supabaseServer
-    .from("customers")
-    .select("email_bounced_at, email_bounce_reason")
-    .eq("jobber_client_id", decodedId)
-    .maybeSingle();
+  const { data: bounceRow } = await bounceEarly;
   const emailBounce =
     bounceRow?.email_bounced_at
       ? {
@@ -2399,7 +2414,7 @@ export default async function CustomerDetailPage({
   );
   // What the customer chose themselves on the portal Notifications page.
   const chosenPrefs = describePrefs(
-    prefsFor(await loadNotificationPrefs([decodedId]), decodedId)
+    prefsFor(await notificationPrefsEarly, decodedId)
   );
   if (chosenPrefs.length > 0) {
     statusChips.push({

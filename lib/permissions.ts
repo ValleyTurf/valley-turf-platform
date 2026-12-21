@@ -25,10 +25,10 @@ export {
 // Short in-memory cache so a burst of requests from the same warm
 // serverless instance doesn't each hit Supabase — but short enough that a
 // change made in Settings > Permissions takes effect for everyone within
-// seconds, without needing anyone to log out and back in. Falls back to
+// a minute, without needing anyone to log out and back in. Falls back to
 // "deny everything" (fail closed) if the fetch errors, rather than
 // accidentally widening access when Supabase is unreachable.
-const CACHE_TTL_MS = 15_000;
+const CACHE_TTL_MS = 60_000; // was 15s; 60s (speed pass, 2026-12-21). Saving clears it on that server right away.
 let cached: { value: RolePermissionsMap; expiresAt: number } | null = null;
 
 export function invalidatePermissionsCache(): void {

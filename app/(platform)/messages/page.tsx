@@ -112,14 +112,22 @@ export default async function MessagesInboxPage({
   const needsReplyOnly = view === "needs-reply";
   const tab: "inbox" | "needs-reply" | "sent" =
     view === "needs-reply" || view === "sent" ? view : "inbox";
-  const waitingThreads = await loadNeedsReply();
-  // Texts, calls and voicemails from numbers that are not a saved customer
-  // (this list was dropped from the page by accident in September).
-  const unknownContacts = await listNewUnknownContacts();
-  const callLog = await loadCallLog(40);
+  // Speed (2026-12-21): these three used to run one after another before
+  // the batch below; now all of them run at the same time.
+  const sideListsEarly = Promise.all([
+    loadNeedsReply(),
+    // Texts, calls and voicemails from numbers that are not a saved customer
+    // (this list was dropped from the page by accident in September).
+    listNewUnknownContacts(),
+    loadCallLog(40),
+  ]);
 
-  const [messagesResult, requestsResult, inboundMessagesResult, outboundResult] =
-    await Promise.all([
+  const [
+    [waitingThreads, unknownContacts, callLog],
+    [messagesResult, requestsResult, inboundMessagesResult, outboundResult],
+  ] = await Promise.all([
+    sideListsEarly,
+    Promise.all([
       supabaseServer
         .from("portal_messages")
         .select("jobber_client_id, sender, body, read_at, created_at")
@@ -158,7 +166,8 @@ export default async function MessagesInboxPage({
         .in("channel", ["email", "sms"])
         .order("created_at", { ascending: false })
         .limit(1000),
-    ]);
+    ]),
+  ]);
 
   const messages = (messagesResult.data ?? []) as PortalMessageRow[];
   const openRequests = (requestsResult.data ?? []) as PortalServiceRequestRow[];

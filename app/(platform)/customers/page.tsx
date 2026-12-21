@@ -10,6 +10,7 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { escapeSearchValue } from "@/lib/searchUtils";
+import { startEarly } from "@/lib/startEarly";
 
 type CustomersPageProps = {
   searchParams: Promise<{
@@ -239,32 +240,25 @@ export default async function CustomersPage({
   const from = (currentPage - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  const [recurringResult, profitResult] = await Promise.all([
+  // Speed (2026-12-21): everything that doesn't depend on another read
+  // starts at once; the customer list itself only waits for the recurring
+  // list when a recurring filter is picked.
+  const recurringAndProfitEarly = startEarly(Promise.all([
     supabaseServer
       .from("recurring_customers")
       .select("jobber_client_id, recurring_categories"),
     supabaseServer
       .from("customer_profit_summary")
       .select("jobber_client_id, total_estimated_profit"),
-  ]);
-
-  const recurringCustomers = (recurringResult.data ??
-    []) as RecurringCustomer[];
-
-  const recurringMap = new Map<string, string[]>(
-    recurringCustomers.map((row) => [
-      row.jobber_client_id,
-      row.recurring_categories ?? [],
-    ])
-  );
-
-  const recurringIds = recurringCustomers.map((row) => row.jobber_client_id);
-
-  const profitMap = new Map<string, number>(
-    ((profitResult.data ?? []) as ProfitSummary[]).map((row) => [
-      row.jobber_client_id,
-      Number(row.total_estimated_profit ?? 0),
-    ])
+  ]));
+  const usedTagsEarly = startEarly(listAllTags({ includeSuggestions: false }));
+  const latestSyncEarly = startEarly(
+    supabaseServer
+      .from("customers")
+      .select("last_synced_at")
+      .order("last_synced_at", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle()
   );
 
   let query = supabaseServer
@@ -329,6 +323,33 @@ export default async function CustomersPage({
     query = query.contains("tags", [tag]);
   }
 
+  const needsRecurringIds =
+    filter === "recurring" ||
+    filter === "non-recurring" ||
+    CATEGORY_FILTER_OPTIONS.some((option) => option.key === filter);
+  const pageQueryEarly = needsRecurringIds ? null : startEarly(query.range(from, to));
+
+  const [recurringResult, profitResult] = await recurringAndProfitEarly;
+
+  const recurringCustomers = (recurringResult.data ??
+    []) as RecurringCustomer[];
+
+  const recurringMap = new Map<string, string[]>(
+    recurringCustomers.map((row) => [
+      row.jobber_client_id,
+      row.recurring_categories ?? [],
+    ])
+  );
+
+  const recurringIds = recurringCustomers.map((row) => row.jobber_client_id);
+
+  const profitMap = new Map<string, number>(
+    ((profitResult.data ?? []) as ProfitSummary[]).map((row) => [
+      row.jobber_client_id,
+      Number(row.total_estimated_profit ?? 0),
+    ])
+  );
+
   if (filter === "recurring") {
     if (recurringIds.length === 0) {
       noResultsForFilter = true;
@@ -362,13 +383,13 @@ export default async function CustomersPage({
 
   const { data, count, error } = noResultsForFilter
     ? { data: [], count: 0, error: null }
-    : await query.range(from, to);
+    : await (pageQueryEarly ?? query.range(from, to));
 
   const customers = (data ?? []) as Customer[];
   const holdToday = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
   const [tagsByClient, usedTags, holdsByClient] = await Promise.all([
     fetchTagsByClient(customers.map((c) => c.jobber_client_id)),
-    listAllTags({ includeSuggestions: false }),
+    usedTagsEarly,
     fetchHoldsByClient(holdToday, customers.map((c) => c.jobber_client_id)),
   ]);
   // Vacation hold (migration 140): "On hold Dec 20 - Jan 5" on the card
@@ -380,12 +401,7 @@ export default async function CustomersPage({
   const totalCustomers = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCustomers / PAGE_SIZE));
 
-  const { data: latestSyncRow } = await supabaseServer
-    .from("customers")
-    .select("last_synced_at")
-    .order("last_synced_at", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: latestSyncRow } = await latestSyncEarly;
 
   const lastSyncedAt = latestSyncRow?.last_synced_at ?? null;
 

@@ -41,6 +41,7 @@ import JobCostQuickEntryForm from "./JobCostQuickEntryForm";
 // nativeInvoicingClientIds comment below for why.
 import InvoiceCard from "../invoices/InvoiceCard";
 import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
+import { startEarly } from "@/lib/startEarly";
 
 // Fixed, curated subset of materials/equipment shown right on the crew
 // card — not the full Materials & Costs list (that stays on the
@@ -292,6 +293,22 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   const queryStart = `${dateStr}T00:00:00-07:00`;
   const queryEnd = `${dateStr}T23:59:59-07:00`;
 
+  // Speed (2026-12-21): the quick-entry catalog doesn't depend on the day's
+  // visits, so it starts now instead of after everything else.
+  const quickCatalogEarly = startEarly(
+    Promise.all([
+      supabaseServer
+        .from("materials")
+        .select("id, name, unit_label")
+        .in("name", QUICK_ENTRY_MATERIALS)
+        .or(`end_date.is.null,end_date.gt.${dateStr}`),
+      supabaseServer
+        .from("equipment")
+        .select("id, name")
+        .or(`retired_date.is.null,retired_date.gt.${dateStr}`),
+    ])
+  );
+
   const [{ data, error }, currentUser, rolePermissions] = await Promise.all([
     supabaseServer
       .from("jobber_visits")
@@ -351,7 +368,9 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
     string,
     { description: string; quantity: number; unitPrice: number; details: string | null }[]
   >();
-  await Promise.all(
+  // Everything below that only needs the day's visit/client ids starts
+  // together here and is awaited where it's used.
+  const jobDetailsDone = startEarly(Promise.all(
     jobIds.map(async (jobId) => {
       const details = await fetchJobDetails(jobId);
       if (!details) return;
@@ -375,7 +394,65 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
         }));
       jobInvoiceLineItemsMap.set(jobId, invoiceItems);
     })
-  );
+  ));
+
+  const oneTimeChargesEarly = startEarly(fetchVisitOneTimeChargesForVisits(visitIds));
+  const tagsEarly = startEarly(fetchTagsByClient(clientIds));
+  const quickEarly = startEarly((async () => {
+    const [{ data: quickMaterialsData }, { data: quickEquipmentData }] = await quickCatalogEarly;
+    const quickMaterials = (quickMaterialsData ?? []) as QuickEntryMaterial[];
+    const quickEquipment = matchQuickEntryEquipment(
+      (quickEquipmentData ?? []) as QuickEntryEquipment[]
+    );
+    const quickMaterialIds = quickMaterials.map((m) => m.id);
+    const quickEquipmentIds = quickEquipment.map((e) => e.id);
+    const [{ data: quickUsageData }, { data: quickEquipmentUsageData }] = await Promise.all([
+      quickMaterialIds.length > 0 && visitIds.length > 0
+        ? supabaseServer
+            .from("visit_material_usage")
+            .select("jobber_visit_id, material_id, quantity_used")
+            .in("jobber_visit_id", visitIds)
+            .in("material_id", quickMaterialIds)
+        : Promise.resolve({ data: [] as MaterialUsageRow[] }),
+      quickEquipmentIds.length > 0 && visitIds.length > 0
+        ? supabaseServer
+            .from("visit_equipment_usage")
+            .select("jobber_visit_id, equipment_id")
+            .in("jobber_visit_id", visitIds)
+            .in("equipment_id", quickEquipmentIds)
+        : Promise.resolve({ data: [] as EquipmentUsageRow[] }),
+    ]);
+    return { quickMaterials, quickEquipment, quickUsageData, quickEquipmentUsageData };
+  })());
+  const priorEarly = startEarly(Promise.all([
+    clientIds.length > 0
+      ? supabaseServer
+          .from("jobber_visits")
+          .select("jobber_visit_id, jobber_client_id, start_at")
+          .in("jobber_client_id", clientIds)
+          .not("completed_at", "is", null)
+          .lt("start_at", queryStart)
+          .order("start_at", { ascending: false })
+          .limit(Math.min(1000, clientIds.length * 15))
+      : Promise.resolve({ data: [] as { jobber_visit_id: string; jobber_client_id: string; start_at: string }[] }),
+    clientIds.length > 0
+      ? supabaseServer
+          .from("visit_notes")
+          .select("jobber_visit_id, jobber_client_id, note, photo_paths, created_at")
+          .in("jobber_client_id", clientIds)
+          .lt("created_at", queryStart)
+          .order("created_at", { ascending: false })
+          .limit(Math.min(1000, clientIds.length * 20))
+      : Promise.resolve({
+          data: [] as {
+            jobber_visit_id: string;
+            jobber_client_id: string;
+            note: string | null;
+            photo_paths: string[] | null;
+            created_at: string;
+          }[],
+        }),
+  ]));
 
   const [
     { data: contactsData },
@@ -432,35 +509,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   // "Last time" on each card (Ryan, 2026-12-07): the customer's most recent
   // earlier visit, and the notes/photos from the latest visit that had any,
   // so the crew sees what was going on before they arrive.
-  const [{ data: priorVisitsData }, { data: priorNotesData }] = await Promise.all([
-    clientIds.length > 0
-      ? supabaseServer
-          .from("jobber_visits")
-          .select("jobber_visit_id, jobber_client_id, start_at")
-          .in("jobber_client_id", clientIds)
-          .not("completed_at", "is", null)
-          .lt("start_at", queryStart)
-          .order("start_at", { ascending: false })
-          .limit(Math.min(1000, clientIds.length * 15))
-      : Promise.resolve({ data: [] as { jobber_visit_id: string; jobber_client_id: string; start_at: string }[] }),
-    clientIds.length > 0
-      ? supabaseServer
-          .from("visit_notes")
-          .select("jobber_visit_id, jobber_client_id, note, photo_paths, created_at")
-          .in("jobber_client_id", clientIds)
-          .lt("created_at", queryStart)
-          .order("created_at", { ascending: false })
-          .limit(Math.min(1000, clientIds.length * 20))
-      : Promise.resolve({
-          data: [] as {
-            jobber_visit_id: string;
-            jobber_client_id: string;
-            note: string | null;
-            photo_paths: string[] | null;
-            created_at: string;
-          }[],
-        }),
-  ]);
+  const [{ data: priorVisitsData }, { data: priorNotesData }] = await priorEarly;
 
   const visitDateById = new Map<string, string>();
   const lastVisitDateByClient = new Map<string, string>();
@@ -496,10 +545,11 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   // Invoice card fills in the same lines as the Create Invoice page and
   // automatic invoicing: the visit's own price if set, else the job's,
   // plus its one-time charges.
-  const oneTimeChargesByVisit = await fetchVisitOneTimeChargesForVisits(visitIds);
+  const oneTimeChargesByVisit = await oneTimeChargesEarly;
 
   // Customer tags (migration 139): "Dog in yard", "Call before arriving".
-  const tagsByClient = await fetchTagsByClient(clientIds);
+  const tagsByClient = await tagsEarly;
+  await jobDetailsDone;
 
   const visitCostMap = new Map<string, number>();
   for (const row of (visitCostData ?? []) as VisitCostRow[]) {
@@ -550,44 +600,8 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   // by name rather than assumed to exist — if they haven't been set up
   // yet in Materials & Costs, this section just doesn't render rather
   // than crashing or showing a blank/broken field.
-  const [{ data: quickMaterialsData }, { data: quickEquipmentData }] =
-    await Promise.all([
-      supabaseServer
-        .from("materials")
-        .select("id, name, unit_label")
-        .in("name", QUICK_ENTRY_MATERIALS)
-        .or(`end_date.is.null,end_date.gt.${dateStr}`),
-      supabaseServer
-        .from("equipment")
-        .select("id, name")
-        .or(`retired_date.is.null,retired_date.gt.${dateStr}`),
-    ]);
-
-  const quickMaterials = (quickMaterialsData ?? []) as QuickEntryMaterial[];
-  const quickEquipment = matchQuickEntryEquipment(
-    (quickEquipmentData ?? []) as QuickEntryEquipment[]
-  );
-
-  const quickMaterialIds = quickMaterials.map((m) => m.id);
-  const quickEquipmentIds = quickEquipment.map((e) => e.id);
-
-  const [{ data: quickUsageData }, { data: quickEquipmentUsageData }] =
-    await Promise.all([
-      quickMaterialIds.length > 0 && visitIds.length > 0
-        ? supabaseServer
-            .from("visit_material_usage")
-            .select("jobber_visit_id, material_id, quantity_used")
-            .in("jobber_visit_id", visitIds)
-            .in("material_id", quickMaterialIds)
-        : Promise.resolve({ data: [] as MaterialUsageRow[] }),
-      quickEquipmentIds.length > 0 && visitIds.length > 0
-        ? supabaseServer
-            .from("visit_equipment_usage")
-            .select("jobber_visit_id, equipment_id")
-            .in("jobber_visit_id", visitIds)
-            .in("equipment_id", quickEquipmentIds)
-        : Promise.resolve({ data: [] as EquipmentUsageRow[] }),
-    ]);
+  const { quickMaterials, quickEquipment, quickUsageData, quickEquipmentUsageData } =
+    await quickEarly;
 
   const quickUsageMap = new Map<string, number>();
   for (const row of (quickUsageData ?? []) as MaterialUsageRow[]) {
