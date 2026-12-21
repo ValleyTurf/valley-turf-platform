@@ -5,6 +5,8 @@
 import { NextResponse } from "next/server";
 import { sendDailyDigest } from "@/lib/dailyDigest";
 import { pushUnsentQuotesReminder } from "@/lib/draftQuotes";
+import { runMonthlyCfoMemo } from "@/lib/cfoMemo";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   checkNotAlreadyRunning,
   completeSyncRun,
@@ -13,6 +15,8 @@ import {
 } from "@/lib/jobberSyncTracking";
 
 export const dynamic = "force-dynamic";
+// Room for the AI CFO memo on the 1st.
+export const maxDuration = 120;
 
 const SYNC_TYPE = "daily-digest";
 
@@ -41,12 +45,15 @@ export async function GET() {
     // Also the morning nudge for quotes left in draft (lib/draftQuotes.ts).
     await pushUnsentQuotesReminder();
 
+    // On the 1st, write and email last month's AI CFO memo (lib/cfoMemo.ts).
+    const cfoMemo = await runMonthlyCfoMemo(toPhoenixDateString(new Date().toISOString()) ?? "");
+
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: 1,
       recordsSaved: result.sent ? result.recipients : 0,
       pagesProcessed: 1,
       throttleRetries: 0,
-      metadata: result.sent ? {} : { reason: result.reason },
+      metadata: result.sent ? { cfoMemo } : { reason: result.reason, cfoMemo },
     });
 
     return NextResponse.json({

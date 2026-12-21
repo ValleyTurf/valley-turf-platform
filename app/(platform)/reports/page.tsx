@@ -121,6 +121,20 @@ const REPORT_CARDS: ReportCard[] = [
     href: "/revenue/cash-flow",
     icon: "🌊",
   },
+  {
+    title: "CFO Memo",
+    description:
+      "A plain-English monthly money memo written from your books: what changed, cash, and three things to do.",
+    href: "/revenue/cfo-memo",
+    icon: "📝",
+  },
+  {
+    title: "What-If Planner",
+    description:
+      "Hire a tech, add a truck, or add a service: see what it does to monthly profit and cash.",
+    href: "/revenue/what-if",
+    icon: "🧮",
+  },
 ];
 
 export default async function ReportsPage() {
