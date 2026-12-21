@@ -471,10 +471,9 @@ Proposed 2026-12-20.
    text/email using the customer's history; you edit or send.
 3. **AI phone receptionist.** Answers missed and after-hours calls,
    answers common questions, takes quote requests into Leads.
-4. **AI CFO monthly memo.** Plain-English what changed in profit and
-   why, with three suggested actions.
-5. **What-if planner.** Second tech, second truck, new service: what it
-   does to profit and cash, from real job costs.
+4. ~~**AI CFO monthly memo.**~~ **Built** (Reports > CFO Memo, migration
+   145). Waiting on ANTHROPIC_API_KEY in Vercel before it can write.
+5. ~~**What-if planner.**~~ **Done.** Reports > What-If Planner.
 6. **AI quote drafts from customer photos.** Website photos read for
    size, condition and pet odor; a draft quote from the pricing grid.
 7. **AI photo check.** Flags blurry/missing before-and-after photos and
@@ -485,6 +484,27 @@ Proposed 2026-12-20.
    large one-time quotes.
 10. **Rewards program.** Points for referrals, reviews and autopay,
     redeemed for add-ons.
+
+Ryan: #4 and #5 now; the other AI items not ready yet.
+
+## Fifteenth list (December 2026) - COO, CTO, marketing, HR, service, CX
+
+Proposed 2026-12-21. Ryan is most interested in the CTO and Customer
+Experience items, but not ready for any of them yet.
+
+- **CTO:** monthly tech bills page (Twilio, Google, Resend, Vercel,
+  Supabase, Stripe fees, alert on a jump); outside uptime check (Supabase
+  pg_cron texting through Twilio was the preferred setup); demo mode
+  (separate demo site with its own fake database).
+- **Customer Experience:** "who's coming" with the tech's name and photo
+  (photo on a link page, not MMS); live ETA link (crew phone location
+  while My Day is open; no truck GPS today); new-customer welcome texts
+  (could absorb the access info link from the tenth list).
+- **Others offered:** overrun alert, morning truck check, expiration
+  tracker, partner referral tracker, before/after share kit, street
+  density report, onboarding checklist, skills sign-off, time-off
+  requests, issue tickets and re-cleans, thread assignment, call
+  wrap-up note.
 
 ## Fresh ideas (CRM + website)
 
