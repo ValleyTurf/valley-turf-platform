@@ -595,7 +595,7 @@ export default async function CustomersPage({
                               : "text-red-600"
                         }`}
                       >
-                        {estimatedProfit === undefined ? "-" : currencyNoCents.format(estimatedProfit)}
+                        {estimatedProfit === undefined ? <span className="hidden md:inline">-</span> : currencyNoCents.format(estimatedProfit)}
                       </span>
                     </Link>
                   </li>

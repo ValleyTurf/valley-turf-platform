@@ -2635,7 +2635,7 @@ export default async function CustomerDetailPage({
 
           {/* Look-and-feel pass (2026-12-21): icon + short label so all four
               fit in one row on a phone. */}
-          <div className="grid grid-cols-4 items-start gap-2 sm:flex sm:flex-wrap lg:max-w-md lg:justify-end">
+          <div className="grid shrink-0 grid-cols-4 items-start gap-2 sm:flex sm:flex-wrap lg:flex-nowrap lg:justify-end">
             <ComposeSmsForm
               jobberClientId={decodedId}
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
