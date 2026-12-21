@@ -10,6 +10,7 @@ import { Card, EmptyState, PageShell, PageHeader, StatTile, buttonClass } from "
 import { loadSpeedSummary, loadVisitsSummary, type SpeedSummary, type VitalSummary } from "@/lib/siteMetrics";
 import { formatVital, rateVital, VITAL_LABEL } from "@/lib/metricsLogic";
 import { loadSearchConsole, type SearchConsoleView, type SearchRow } from "@/lib/searchConsole";
+import { getGoogleConnection, googleOAuthConfigured } from "@/lib/googleOAuth";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -71,17 +72,40 @@ function SearchTable({ rows, first }: { rows: SearchRow[]; first: string }) {
   );
 }
 
-function GoogleSearchSection({ view, days }: { view: SearchConsoleView; days: number }) {
+type GoogleStatus = { oauthReady: boolean; email: string | null; flash: string | null; flashMsg: string | null };
+
+const FLASH: Record<string, string> = {
+  connected: "Google is connected.",
+  disconnected: "Google is disconnected.",
+  not_configured: "Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Vercel first, then redeploy.",
+  admin_only: "Only an admin can connect Google.",
+};
+
+function GoogleSearchSection({ view, days, google }: { view: SearchConsoleView; days: number; google: GoogleStatus }) {
+  const flash = google.flash ? (google.flash === "error" ? `Couldn't connect: ${google.flashMsg ?? "unknown error"}` : FLASH[google.flash]) : null;
+  const connectButton = (
+    <a href="/api/google/connect" className={buttonClass("primary", "sm")}>
+      Connect Google
+    </a>
+  );
   if (!view.ok) {
     return (
       <Card title="What people searched on Google" icon="search">
+        {flash && <p className="mb-3 rounded-lg bg-[#faf4e3] px-3 py-2 text-sm font-semibold text-[#9c7a20]">{flash}</p>}
         <p className="text-sm text-[#6b705c]">
           {view.reason === "not_configured"
-            ? "Not connected yet. Add the Search Console service account key to Vercel as GOOGLE_SEARCH_CONSOLE_KEY and redeploy."
-            : view.reason === "no_property"
-              ? "Connected, but the service account isn't a user on your Search Console property yet. Add its email in Search Console > Settings > Users and permissions."
-              : `Search Console error: ${view.message}`}
+            ? google.oauthReady
+              ? "Connect the Google account that owns your Search Console (read-only)."
+              : "Not connected yet. Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Vercel, redeploy, then click Connect Google here."
+            : view.reason === "reconnect"
+              ? "Google needs you to connect again (the approval was removed or expired)."
+              : view.reason === "no_property"
+                ? google.email
+                  ? "Connected, but that Google account doesn't have a Search Console property for the website."
+                  : "Connect the Google account that owns your Search Console (read-only)."
+                : `Search Console error: ${view.message}`}
         </p>
+        {google.oauthReady && (!google.email || view.reason === "reconnect") && <div className="mt-3">{connectButton}</div>}
       </Card>
     );
   }
@@ -106,10 +130,21 @@ function GoogleSearchSection({ view, days }: { view: SearchConsoleView; days: nu
       <Card title="Pages people reached from Google" icon="file-text" padded={false}>
         <SearchTable rows={view.pages} first="Page" />
       </Card>
-      <p className="text-xs text-[#6b705c]">
-        From Google Search Console ({view.site}), {view.startDate} to {view.endDate}. Google runs about 2-3 days behind
-        and hides very rare searches for privacy.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b705c]">
+        <p>
+          From Google Search Console ({view.site}), {view.startDate} to {view.endDate}. Google runs about 2-3 days
+          behind and hides very rare searches for privacy.
+          {google.email ? ` Connected as ${google.email}.` : ""}
+        </p>
+        {google.email && (
+          <form action="/api/google/disconnect" method="post">
+            <button type="submit" className="font-semibold underline hover:text-[#174734]">
+              Disconnect Google
+            </button>
+          </form>
+        )}
+      </div>
+      {flash && <p className="rounded-lg bg-[#eef4ee] px-3 py-2 text-sm font-semibold text-[#174734]">{flash}</p>}
     </>
   );
 }
@@ -196,9 +231,9 @@ function CountList({ rows, empty }: { rows: { key: string; count: number }[]; em
 export default async function WebsiteAndSpeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; google?: string; msg?: string }>;
 }) {
-  const { days: daysParam } = await searchParams;
+  const { days: daysParam, google: googleFlash, msg } = await searchParams;
   const days = RANGES.includes(Number(daysParam) as (typeof RANGES)[number]) ? Number(daysParam) : 30;
 
   const searchPromise = loadSearchConsole(days);
@@ -211,7 +246,13 @@ export default async function WebsiteAndSpeedPage({
     loadError = error instanceof Error ? error.message : String(error);
   }
 
-  const search = await searchPromise;
+  const [search, connection] = await Promise.all([searchPromise, getGoogleConnection()]);
+  const google: GoogleStatus = {
+    oauthReady: googleOAuthConfigured(),
+    email: connection?.email ?? null,
+    flash: googleFlash ?? null,
+    flashMsg: msg ?? null,
+  };
   const maxDay = visits ? Math.max(1, ...visits.byDay.map((d) => d.visitors)) : 1;
   const conversion =
     visits && visits.visitors > 0 ? `${((visits.quoteRequests / visits.visitors) * 100).toFixed(1)}%` : "-";
@@ -236,7 +277,7 @@ export default async function WebsiteAndSpeedPage({
         />
       ) : null}
       {loadError ? (
-        <GoogleSearchSection view={search} days={days} />
+        <GoogleSearchSection view={search} days={days} google={google} />
       ) : visits && speed ? (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -424,7 +465,7 @@ export default async function WebsiteAndSpeedPage({
             </Card>
           </div>
 
-          <GoogleSearchSection view={search} days={days} />
+          <GoogleSearchSection view={search} days={days} google={google} />
 
           <h2 className="pt-2 text-xl font-bold">Page speed, last 28 days</h2>
           <div className="grid gap-5 lg:grid-cols-2">

@@ -1,12 +1,15 @@
 // Google Search Console in the CRM (Ryan, 2026-12-21): what people
 // searched on Google before finding the website, how often the site
-// showed up, clicks, and average position. Read-only, via a Google
-// service account whose JSON key is in GOOGLE_SEARCH_CONSOLE_KEY and
-// which has been added as a user on the Search Console property.
+// showed up, clicks, and average position. Read-only. Signs in with the
+// Google account connected through "Connect Google" (lib/googleOAuth.ts)
+// when there is one; otherwise with a service account key in
+// GOOGLE_SEARCH_CONSOLE_KEY (which must be a user on the property; new
+// service accounts currently can't be added because of a Google bug).
 // GSC_SITE_URL is optional (e.g. "sc-domain:valleyturfrevival.com");
 // without it the first property the account can see is used.
 import "server-only";
 import { buildSignedJwt, parseServiceAccountKey } from "@/lib/searchConsoleAuth";
+import { accessTokenFromRefresh, getGoogleConnection } from "@/lib/googleOAuth";
 
 const API = "https://www.googleapis.com/webmasters/v3";
 
@@ -14,6 +17,14 @@ let cachedToken: { token: string; expiresAt: number } | null = null;
 
 async function accessToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.token;
+
+  const connection = await getGoogleConnection();
+  if (connection) {
+    const { token, expiresIn } = await accessTokenFromRefresh(connection.refreshToken);
+    cachedToken = { token, expiresAt: Date.now() + expiresIn * 1000 };
+    return token;
+  }
+
   const key = parseServiceAccountKey(process.env.GOOGLE_SEARCH_CONSOLE_KEY);
   if (!key) throw new Error("NOT_CONFIGURED");
   const assertion = buildSignedJwt(key, Math.floor(Date.now() / 1000));
@@ -71,7 +82,7 @@ export type SearchConsoleView =
       pages: SearchRow[];
       byDay: { day: string; clicks: number; impressions: number }[];
     }
-  | { ok: false; reason: "not_configured" | "no_property" | "error"; message?: string };
+  | { ok: false; reason: "not_configured" | "no_property" | "reconnect" | "error"; message?: string };
 
 function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -122,6 +133,10 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
     const message = error instanceof Error ? error.message : String(error);
     if (message === "NOT_CONFIGURED") return { ok: false, reason: "not_configured" };
     if (message === "NO_PROPERTY") return { ok: false, reason: "no_property" };
+    if (message === "RECONNECT") {
+      cachedToken = null;
+      return { ok: false, reason: "reconnect" };
+    }
     return { ok: false, reason: "error", message };
   }
 }
