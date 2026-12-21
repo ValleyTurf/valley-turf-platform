@@ -262,11 +262,6 @@ export default async function ProfitAndLossPage() {
             <h1 className="text-2xl font-bold text-[#174734]">
               Profit &amp; Loss
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              First cut of a native P&amp;L -- revenue minus fixed overhead
-              minus logged expenses, by month. See the note below for what
-              this does and doesn&apos;t include yet.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

@@ -74,12 +74,6 @@ export default async function AlertsPage() {
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Profitability Alerts</h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Customers and service categories running at a loss or on a
-              thin margin, based on revenue minus direct costs and
-              allocated overhead.
-            </p>
           </div>
 
           <Link

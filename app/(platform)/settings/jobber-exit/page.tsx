@@ -45,11 +45,6 @@ export default async function JobberExitPage() {
         </Link>
 
         <h1 className="mt-2 text-3xl font-bold">Leaving Jobber</h1>
-        <p className="mt-2 max-w-2xl text-[#6b705c]">
-          What still depends on Jobber, live. Customers, jobs and visits
-          already live only in this app, so what is left is invoicing and
-          payments.
-        </p>
 
         <section
           className={`mt-6 rounded-3xl p-5 shadow sm:p-8 ${

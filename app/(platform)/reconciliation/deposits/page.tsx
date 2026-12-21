@@ -142,13 +142,6 @@ export default async function MatchDepositsPage({
         </Link>
 
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Match Deposits</h1>
-        <p className="mt-2 text-sm text-[#6b705c]">
-          Bank deposits that haven&apos;t been reviewed yet, next to the unpaid
-          invoices they most likely pay. Matching marks the invoice paid
-          (nothing is sent to the customer) and files the deposit so it
-          isn&apos;t counted as income twice. Suggestions are exact-amount
-          matches only.
-        </p>
 
         {matched && (
           <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">

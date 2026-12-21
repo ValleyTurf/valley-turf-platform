@@ -47,11 +47,6 @@ export default async function NewJobPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Create Job
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Pick an existing customer and give the job a title — this
-              creates the job (and its first visit, if you set a start
-              date) directly here, no trip to Jobber needed.
-            </p>
           </div>
 
           <Link

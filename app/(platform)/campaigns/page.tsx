@@ -121,10 +121,6 @@ export default async function CampaignsPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Seasonal Campaigns
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-              Build a customer segment, write a message once, and send it
-              yourself — nothing here runs on a schedule.
-            </p>
           </div>
 
           <Link

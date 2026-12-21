@@ -139,11 +139,6 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Audit Log</h1>
-
-          <p className="mt-2 max-w-2xl text-[#6b705c]">
-            Who changed pricing, pay rates, campaign spend, and customer
-            records, and what the value was before and after.
-          </p>
         </header>
 
         <section className="mt-6 flex flex-wrap gap-2">

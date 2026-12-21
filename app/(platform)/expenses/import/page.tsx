@@ -40,19 +40,6 @@ export default async function ImportQuickBooksExpensesPage() {
           Import QuickBooks History
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b705c]">
-          One-time import of your QuickBooks &quot;Transaction Detail by
-          Account&quot; export. Revenue isn&apos;t touched here -- that
-          already comes from Jobber -- this only brings in the expense/COGS
-          side. Rows QuickBooks had under an ambiguous category are marked{" "}
-          <span className="font-semibold">Needs Review</span> so they&apos;re
-          easy to find and fix afterward on the{" "}
-          <Link href="/expenses" className="underline">
-            Expenses
-          </Link>{" "}
-          page.
-        </p>
-
         <section className="mt-6 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Step 1 — Preview</h2>
           <p className="mt-1 text-sm text-[#6b705c]">

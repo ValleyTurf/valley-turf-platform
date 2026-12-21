@@ -389,10 +389,6 @@ export default async function CrewStatusPage() {
         </p>
 
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Crew Status</h1>
-        <p className="mt-2 text-sm text-[#6b705c]">
-          Live view of who&apos;s clocked in, idle, or done for the day.
-          Refreshes automatically.
-        </p>
 
         <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-[#eef4ee] px-3 py-1.5 text-[#174734]">

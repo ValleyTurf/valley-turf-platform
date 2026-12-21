@@ -232,12 +232,6 @@ export default async function CreateInvoicesPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Create Invoices
             </h1>
-
-            <p className="mt-2 text-sm text-[#6b705c]">
-              Completed visits that don&apos;t have a Jobber invoice yet.
-              Creating one here sends it straight to Jobber — no need to
-              switch apps.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

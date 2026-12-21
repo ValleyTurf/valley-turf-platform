@@ -134,27 +134,6 @@ function formatPhone(phone: string | null): string {
   )}-${normalized.slice(6)}`;
 }
 
-function formatDate(value: string | null): string {
-  if (!value) {
-    return "Not synced";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Not synced";
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
-
 function buildCustomersUrl(
   page: number,
   search: string,
@@ -231,14 +210,6 @@ export default async function CustomersPage({
       .select("jobber_client_id, total_estimated_profit"),
   ]));
   const usedTagsEarly = startEarly(listAllTags({ includeSuggestions: false }));
-  const latestSyncEarly = startEarly(
-    supabaseServer
-      .from("customers")
-      .select("last_synced_at")
-      .order("last_synced_at", { ascending: false, nullsFirst: false })
-      .limit(1)
-      .maybeSingle()
-  );
 
   let query = supabaseServer
     .from("customers")
@@ -380,9 +351,7 @@ export default async function CustomersPage({
   const totalCustomers = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCustomers / PAGE_SIZE));
 
-  const { data: latestSyncRow } = await latestSyncEarly;
 
-  const lastSyncedAt = latestSyncRow?.last_synced_at ?? null;
 
   const firstCustomerNumber =
     totalCustomers === 0 ? 0 : from + 1;
@@ -420,7 +389,6 @@ export default async function CustomersPage({
         <PageHeader
           kicker="Customers"
           title="Customers"
-          description={`${totalCustomers.toLocaleString("en-US")} ${filter === "canceled" ? "canceled " : ""}customer${totalCustomers === 1 ? "" : "s"} · last synced ${formatDate(lastSyncedAt)}`}
           actions={
             <>
               <Link href="/customers/new" className={buttonClass("primary")}>

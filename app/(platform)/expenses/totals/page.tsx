@@ -116,11 +116,6 @@ export default async function ExpenseTotalsPage({
             <h1 className="text-2xl font-bold text-[#174734]">
               Totals by {groupBy === "vendor" ? "Vendor" : "Category"}
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              How much has gone to each{" "}
-              {groupBy === "vendor" ? "vendor" : "category"} over a date
-              range you pick.
-            </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link

@@ -25,10 +25,6 @@ export default async function BusinessSettingsPage({ searchParams }: PageProps) 
         </Link>
 
         <h1 className="mt-2 text-3xl font-bold">Business Details</h1>
-        <p className="mt-2 text-[#6b705c]">
-          Shown to customers in texts, emails and on invoices. Changes apply to
-          the next message sent.
-        </p>
 
         {params.saved && (
           <p className="mt-4 rounded-2xl bg-[#e7f3e9] p-4 text-sm font-semibold text-green-800">

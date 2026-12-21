@@ -114,10 +114,6 @@ export default async function CodesPage() {
             Valley Turf Revival
           </p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Links & QR Codes</h1>
-          <p className="mt-3 max-w-2xl text-green-50">
-            Create, download, and track every trackable link — printed QR
-            codes and social/bio links alike.
-          </p>
         </section>
 
         <details className="group mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">

@@ -102,11 +102,6 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
         </Link>
 
         <h1 className="mt-2 text-2xl font-bold text-[#174734]">Month-end close</h1>
-        <p className="mt-2 max-w-2xl text-[#6b705c]">
-          Work through the checklist, then close the month. Closing saves the
-          month&apos;s numbers; if anything changes afterward you will see a
-          warning here.
-        </p>
 
         <div className="mt-5 flex flex-wrap gap-2">
           {months.map((option) => {

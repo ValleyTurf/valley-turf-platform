@@ -39,17 +39,6 @@ export default async function BackfillProcessingFeesPage() {
           Backfill Stripe Processing Fees
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b705c]">
-          One-time catch-up for native Stripe payments that succeeded{" "}
-          <em>before</em> processing fees started auto-logging to{" "}
-          <Link href="/expenses" className="underline">
-            Expenses
-          </Link>{" "}
-          (10/13/2026). Every payment since then already gets its fee
-          logged automatically -- this just fills in the history. Jobber
-          fees don&apos;t need this; that sync already backfilled itself.
-        </p>
-
         <section className="mt-6 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Step 1 — Preview</h2>
           <p className="mt-1 text-sm text-[#6b705c]">

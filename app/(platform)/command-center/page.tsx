@@ -112,12 +112,6 @@ export default async function CommandCenterPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Command Center
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Everything at a glance: who&apos;s working right now, how
-              today and this week are looking financially, the
-              reactivation pipeline, and outstanding invoices.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

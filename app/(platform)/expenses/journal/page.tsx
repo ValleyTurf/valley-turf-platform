@@ -104,12 +104,6 @@ export default async function ExpenseJournalPage({
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#174734]">Journal</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Money movements kept for tax/basis records -- owner draws,
-              loan payments, transfers between your own accounts, and
-              owner contributions. These don&apos;t count toward the
-              P&amp;L, job costing, or the Expenses totals page.
-            </p>
           </div>
           <Link
             href="/expenses"

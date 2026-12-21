@@ -120,11 +120,6 @@ export default async function ReferralSourcesReportPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Referral Sources
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-              Where customers say they heard about us, set on the New
-              Customer form or each customer&apos;s Property Profile.
-              Internal only.
-            </p>
           </div>
 
           <Link

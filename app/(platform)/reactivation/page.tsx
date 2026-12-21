@@ -551,12 +551,6 @@ export default async function ReactivationPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Customer Reactivation
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Customers who haven&apos;t invoiced in 3–18 months, grouped the
-              same way as Customer Intelligence, plus anyone actively being
-              worked through the outreach pipeline below.
-            </p>
           </div>
 
           <Link

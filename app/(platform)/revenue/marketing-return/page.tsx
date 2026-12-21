@@ -42,10 +42,6 @@ export default async function MarketingReturnPage({
               Marketing
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Marketing Return</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              What you spent on each channel, the leads and new customers it produced, and what those
-              customers have paid since. Last {days} days.
-            </p>
           </div>
           <Link
             href="/revenue"

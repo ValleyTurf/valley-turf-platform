@@ -174,11 +174,6 @@ export default async function NewQuotePage({ searchParams }: NewQuotePageProps) 
               Jobs
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">New Quote</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Pick an existing customer or lead, or fill in new contact
-              details, then set the price and description. You&apos;ll get a
-              shareable link to send once it&apos;s created.
-            </p>
           </div>
 
           <Link

@@ -168,10 +168,6 @@ export default async function ReportsPage() {
 
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Reports</h1>
 
-        <p className="mt-2 text-sm text-[#6b705c]">
-          Every report in one place — pick one below to dig in.
-        </p>
-
         {visibleCards.length === 0 ? (
           <section className="mt-8 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">

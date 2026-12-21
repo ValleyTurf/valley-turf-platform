@@ -33,13 +33,6 @@ export default async function PermissionsPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Permissions
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Control which feature groups Manager and Staff logins can
-              see. Admin always has full access. Team (user management)
-              and Data Backup stay admin-only no matter what&apos;s set
-              here.
-            </p>
           </div>
 
           <Link

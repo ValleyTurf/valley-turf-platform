@@ -59,11 +59,6 @@ export default async function SecurityPage() {
     <main className="mx-auto max-w-xl space-y-6 p-6">
       <div>
         <h1 className="text-2xl font-bold text-[#174734]">Sign-in security</h1>
-        <p className="mt-1 text-sm text-[#6b705c]">
-          Two-step sign-in asks for a 6-digit code from your phone in
-          addition to your password, so a stolen password alone cannot open the
-          CRM.
-        </p>
       </div>
 
       <section className="space-y-4 rounded-2xl border border-[#e7e2d5] bg-white p-5">

@@ -368,9 +368,6 @@ export default async function MessagesInboxPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">Customer Connections</h1>
-            <p className="mt-0.5 text-sm text-[#6b705c]">
-              Phone on the left, texts and email on the right.
-            </p>
           </div>
 
           <NewMessageButton />

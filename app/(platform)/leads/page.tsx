@@ -327,10 +327,6 @@ export default async function LeadsPage() {
             Valley Turf Revival
           </p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Leads</h1>
-          <p className="mt-3 max-w-2xl text-green-50">
-            Everyone captured from QR scans, tracked links, and intake forms, with
-            where each one stands: quote sent, accepted, declined, or stuck.
-          </p>
         </section>
 
         <section className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

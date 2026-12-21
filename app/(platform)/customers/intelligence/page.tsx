@@ -767,11 +767,6 @@ export default async function CustomerIntelligencePage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Customer Intelligence
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Identify repeat behavior, recurring opportunities, at-risk
-              customers, and your strongest customer markets.
-            </p>
           </div>
 
           <Link

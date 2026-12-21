@@ -146,12 +146,6 @@ export default async function MaterialsPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Materials &amp; Costs
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Everything used to calculate job cost and overhead — material
-              unit costs, labor rates, equipment cost-per-use, and business
-              overhead — in one place.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

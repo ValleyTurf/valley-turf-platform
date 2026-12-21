@@ -289,12 +289,6 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Jobs</h1>
-
-            <p className="mt-2 text-sm text-[#6b705c]">
-              Every job this app knows about, whether it was created here
-              or in Jobber — jobs created here show newest first, above
-              the Jobber-sourced ones (still most recently ending first).
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

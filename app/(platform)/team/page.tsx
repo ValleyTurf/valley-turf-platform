@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import {
@@ -72,15 +71,6 @@ export default async function TeamPage() {
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Team</h1>
-
-          <p className="mt-2 max-w-2xl text-[#6b705c]">
-            Individual logins and access levels. Admins see everything.
-            Manager and staff access is controlled section-by-section from{" "}
-            <Link href="/settings/permissions" className="underline">
-              Settings &gt; Permissions
-            </Link>
-            .
-          </p>
         </header>
 
         {error && (

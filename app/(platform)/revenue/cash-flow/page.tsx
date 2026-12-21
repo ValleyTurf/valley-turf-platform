@@ -38,11 +38,6 @@ export default async function CashFlowPage() {
               Financial
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Cash Flow Forecast</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Where your bank balance is headed over the next 9 weeks. It is an
-              estimate built from today&apos;s balance, unpaid invoices, your
-              revenue projection and your usual spending.
-            </p>
           </div>
           <Link
             href="/revenue"

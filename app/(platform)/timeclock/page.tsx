@@ -179,10 +179,6 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
         </p>
 
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Timeclock</h1>
-        <p className="mt-2 text-sm text-[#6b705c]">
-          Clock in when your workday starts, out when it ends. This is
-          separate from the per-job timer on My Day.
-        </p>
 
         <div className="mt-4">
           <ShiftClock

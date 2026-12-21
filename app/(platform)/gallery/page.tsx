@@ -34,12 +34,6 @@ export default async function GalleryPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Photo Gallery
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-              Pick the best visit photos from customers who&apos;ve said
-              it&apos;s OK to feature them — only customers with the
-              &quot;OK to feature photos&quot; box checked on their
-              Property Profile show up here at all.
-            </p>
           </div>
 
           <Link

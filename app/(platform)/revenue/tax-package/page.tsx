@@ -32,11 +32,6 @@ export default async function TaxPackagePage({ searchParams }: PageProps) {
         </Link>
 
         <h1 className="mt-2 text-2xl font-bold text-[#174734]">Tax package</h1>
-        <p className="mt-2 max-w-2xl text-[#6b705c]">
-          One download for your accountant: profit and loss by month, every
-          expense, owner draws and loan payments kept separate, and every
-          customer payment by how they paid.
-        </p>
 
         <div className="mt-5 flex gap-2">
           {years.map((option) => (

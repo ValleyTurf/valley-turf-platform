@@ -8,7 +8,7 @@ export const revalidate = 0;
 // generated later.
 import Link from "next/link";
 import { loadVisitLengthSuggestions } from "@/lib/visitLengths";
-import { formatMinutes, MIN_SAMPLES, SAMPLE_SIZE } from "@/lib/visitLengthLogic";
+import { formatMinutes } from "@/lib/visitLengthLogic";
 import { applyVisitLengths } from "./actions";
 
 export default async function VisitLengthsPage({
@@ -29,12 +29,6 @@ export default async function VisitLengthsPage({
         </Link>
 
         <h1 className="mt-3 text-3xl font-bold">Visit Lengths</h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-          How long each recurring job is scheduled for, next to how long it really takes from the crew&apos;s
-          job timers (time on site, the middle of the last {SAMPLE_SIZE} timed visits, to the nearest 15
-          minutes). Only jobs with at least {MIN_SAMPLES} timed visits and a difference of 15 minutes or
-          more are listed. Applying keeps every visit&apos;s start time and moves its end time.
-        </p>
 
         {done && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">{done}</p>}
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}

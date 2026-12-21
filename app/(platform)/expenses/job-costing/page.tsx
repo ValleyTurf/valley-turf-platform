@@ -108,12 +108,6 @@ export default async function JobCostingOverheadPage({
             <h1 className="text-2xl font-bold text-[#174734]">
               Job Costing Overhead Pool
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              What actually feeds the &quot;Overhead&quot; figure on Job
-              Costing Analytics -- that number is this month&apos;s total
-              below, split evenly across however many invoices were
-              issued this month.
-            </p>
           </div>
           <Link
             href="/expenses"

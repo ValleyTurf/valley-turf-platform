@@ -167,26 +167,8 @@ export default async function SettingsPage() {
             marginBottom: "32px",
           }}
         >
-          <h1
-            style={{
-              margin: "0 0 8px",
-              fontSize: "32px",
-              color: "#0f172a",
-            }}
-          >
-            Settings
-          </h1>
-
-          <p
-            style={{
-              margin: 0,
-              color: "#64748b",
-              fontSize: "16px",
-            }}
-          >
-            Manage integrations and system configuration for the Valley Turf
-            Revival business platform.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Operations</p>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#174734] sm:text-4xl">Settings</h1>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

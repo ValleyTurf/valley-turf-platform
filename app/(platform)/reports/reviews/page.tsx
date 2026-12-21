@@ -251,14 +251,6 @@ export default async function CustomerReviewsPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Customer Reviews
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Every 1-5 star rating left from the link at the bottom of an
-              invoice email. A 5-star rating routes the customer on to
-              leave a real Google review, but is still recorded here too.
-              4 and below stays internal and pages you immediately — this
-              is the full history of both.
-            </p>
           </div>
 
           <Link

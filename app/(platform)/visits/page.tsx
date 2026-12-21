@@ -201,11 +201,6 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
               Reports
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Visits</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Every scheduled visit synced from Jobber, in one sortable,
-              searchable list — cross-check against the schedule or crew
-              records anytime.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

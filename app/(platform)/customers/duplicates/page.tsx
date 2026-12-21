@@ -72,13 +72,6 @@ export default async function DuplicateCustomersPage() {
         </Link>
 
         <h1 className="mt-2 text-2xl font-bold text-[#174734]">Duplicate customers</h1>
-        <p className="mt-2 max-w-2xl text-[#6b705c]">
-          Customers who share a phone, an email, or the same name and address.
-          Merging moves every invoice, job, visit, payment, message and saved
-          card to the customer you keep, fills in any blank details, and
-          removes the other one. A full copy of the removed record is saved.
-          {isAdmin ? "" : " Only an admin can merge."}
-        </p>
 
         {review.totalPairs === 0 ? (
           <p className="mt-8 rounded-xl border border-[#b7d9c3] bg-[#eaf5ee] p-4 text-[#1d6b3f]">

@@ -250,10 +250,6 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Timecards</h1>
-
-            <p className="mt-2 text-sm text-[#6b705c]">
-              Hours from everyone&apos;s daily clock in/out, for payroll.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

@@ -212,10 +212,6 @@ export default async function TransactionsPage({
               Reports
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Transactions</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Every payment, deposit, and refund processed through Jobber
-              Payments, in one sortable, searchable list.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

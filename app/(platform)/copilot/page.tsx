@@ -45,13 +45,6 @@ export default async function CopilotPage() {
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">AI Copilot</h1>
-
-          <p className="mt-2 max-w-2xl text-[#6b705c]">
-            Ask about revenue, margins, the reactivation pipeline, or a
-            specific customer, and get an answer pulled straight from the
-            same numbers the rest of this app shows. Read-only -- it can
-            look things up, not change anything.
-          </p>
         </header>
 
         <CopilotChat />

@@ -78,10 +78,6 @@ export default async function KnowledgeBasePage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Knowledge Base
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              SOPs, policies, and procedures — everyone can read these,
-              managers and admins can add or update them.
-            </p>
           </div>
 
           {canEdit && (

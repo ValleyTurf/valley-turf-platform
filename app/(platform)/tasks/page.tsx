@@ -25,11 +25,6 @@ export default async function TasksPage() {
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Task List</h1>
-
-          <p className="mt-2 text-sm text-[#6b705c]">
-            Shared across the team -- add a task, check it off, or delete
-            it. Nothing here is assigned or dated, just a running list.
-          </p>
         </header>
 
         {error ? (

@@ -425,13 +425,6 @@ export default async function JobCostingAnalyticsPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Job Costing Analytics
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Profitability by service category, combining revenue, direct
-              costs (materials, labor, fuel), and allocated overhead — plus a
-              true, all-time net profit figure below that also nets out
-              marketing spend.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

@@ -104,11 +104,6 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                 {unsentDrafts.length > 3 ? ` and ${unsentDrafts.length - 3} more` : ""} &rarr;
               </Link>
             )}
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Flat-price or good/better/best quotes for customers and
-              leads, each with a shareable link they can accept or
-              decline.
-            </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">

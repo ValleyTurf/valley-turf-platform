@@ -96,13 +96,6 @@ export default async function NotificationsSettingsPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Notifications
             </h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Automated text/email messages sent to customers. Reminders
-              go out to any customer with a phone or email on file — no
-              opt-in step, since these are transactional messages about a
-              scheduled visit.
-            </p>
           </div>
 
           <Link

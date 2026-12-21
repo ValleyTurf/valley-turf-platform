@@ -26,10 +26,6 @@ export default async function WhatIfPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">What-If Planner</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Try a decision before you make it. Starts from your real numbers for the last 3 full months; change
-              any number and the results update.
-            </p>
           </div>
           <Link
             href="/reports"

@@ -17,10 +17,6 @@ export default function NewArticlePage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               New Article
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Add a new SOP, policy, or procedure to the Knowledge Base.
-              Every crew member can read it as soon as it&apos;s saved.
-            </p>
           </div>
 
           <Link

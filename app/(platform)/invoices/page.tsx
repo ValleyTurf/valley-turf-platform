@@ -218,7 +218,6 @@ export default async function InvoicesPage({
         <PageHeader
           kicker="Financial"
           title="Invoices"
-          description="Every invoice, most recent first."
           actions={
             <>
               <Link href="/invoices/create" className={buttonClass("primary")}>

@@ -28,11 +28,6 @@ export default async function RecurringRevenuePage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Recurring Revenue
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-              Every active recurring job&apos;s price, normalized to a
-              monthly-equivalent value so weekly, biweekly, and less-often
-              cadences are directly comparable.
-            </p>
           </div>
 
           <Link

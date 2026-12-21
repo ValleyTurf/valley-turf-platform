@@ -516,17 +516,6 @@ export default async function JobCostsPage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Log Job Costs
             </h1>
-
-            <p className="mt-2 text-sm text-[#6b705c]">
-              {showAll
-                ? "Showing every past visit, logged or not. Save several at once — leave fields blank or unchecked to skip."
-                : "Working through past visits that still need costs logged — save one and it drops off the list."}{" "}
-              Upcoming visits live on{" "}
-              <Link href="/schedule" className="font-semibold underline">
-                the schedule
-              </Link>
-              .
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

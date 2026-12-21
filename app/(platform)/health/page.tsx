@@ -596,12 +596,6 @@ export default async function HealthPage() {
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">System Health</h1>
-
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Diagnostic checks on your synced data, based on issues we&apos;ve
-              actually run into — data drift, missing config, and sync
-              staleness.
-            </p>
           </div>
 
           <Link

@@ -179,9 +179,6 @@ export default async function AnalyticsPage({
             Valley Turf Revival
           </p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Analytics</h1>
-          <p className="mt-3 max-w-2xl text-green-50">
-            Scan trends, campaign performance, and audience insights.
-          </p>
         </section>
 
         <section className="mt-6 flex flex-wrap gap-2">

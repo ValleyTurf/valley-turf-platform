@@ -76,12 +76,6 @@ export default async function ServicePricingPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Service Pricing
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Set a price for each service at each turf size range. The New
-              Quote form uses this to suggest a price automatically once a
-              customer&apos;s turf size and the service being quoted are both
-              known — you can always override it before sending.
-            </p>
           </div>
 
           <Link

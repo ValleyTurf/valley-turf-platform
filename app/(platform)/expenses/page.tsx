@@ -112,11 +112,6 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#174734]">Expenses</h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Manual expense log -- phase 1 of replacing QuickBooks with a
-              native ledger. No bank connection yet, so every row here is
-              entered by hand for now.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-3">

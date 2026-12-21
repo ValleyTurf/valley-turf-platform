@@ -40,21 +40,8 @@ export default async function ReconciliationPage() {
     >
       <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
         <div style={{ marginBottom: "28px" }}>
-          <h1 style={{ margin: "0 0 6px", fontSize: "32px", color: "#0f172a" }}>
-            Reconciliation
-          </h1>
-          <p style={{ margin: 0, color: "#64748b", fontSize: "16px" }}>
-            Bank Balance is Plaid&apos;s own figure, cached each time a
-            sync runs from{" "}
-            <Link href="/settings/bank-feed" style={{ color: "#174734", fontWeight: 600 }}>
-              Settings &gt; Bank Feed
-            </Link>
-            . In-App Balance is this ledger&apos;s running total from the
-            starting balance below -- the two should match; a gap
-            usually means a transaction is miscategorized, missing, or
-            duplicated. Click an account to work through its
-            transactions.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#174734] sm:text-4xl">Reconciliation</h1>
         </div>
 
         <div

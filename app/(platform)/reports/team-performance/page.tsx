@@ -92,10 +92,6 @@ export default async function TeamPerformancePage({
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Team Performance
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#6b705c]">
-              Avg time per visit (job timer) and tips per crew member, for
-              reviews and scheduling decisions.
-            </p>
           </div>
 
           <Link

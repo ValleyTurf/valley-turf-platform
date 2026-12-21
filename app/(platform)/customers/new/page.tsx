@@ -77,10 +77,6 @@ export default async function NewCustomerPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
               Add Customer
             </h1>
-            <p className="mt-2 max-w-2xl text-[#6b705c]">
-              Creates the customer directly in this app — no Jobber
-              account needed, and they show up right away.
-            </p>
           </div>
 
           <Link
