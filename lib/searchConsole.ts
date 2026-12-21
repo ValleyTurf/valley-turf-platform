@@ -1,0 +1,127 @@
+// Google Search Console in the CRM (Ryan, 2026-12-21): what people
+// searched on Google before finding the website, how often the site
+// showed up, clicks, and average position. Read-only, via a Google
+// service account whose JSON key is in GOOGLE_SEARCH_CONSOLE_KEY and
+// which has been added as a user on the Search Console property.
+// GSC_SITE_URL is optional (e.g. "sc-domain:valleyturfrevival.com");
+// without it the first property the account can see is used.
+import "server-only";
+import { buildSignedJwt, parseServiceAccountKey } from "@/lib/searchConsoleAuth";
+
+const API = "https://www.googleapis.com/webmasters/v3";
+
+let cachedToken: { token: string; expiresAt: number } | null = null;
+
+async function accessToken(): Promise<string> {
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.token;
+  const key = parseServiceAccountKey(process.env.GOOGLE_SEARCH_CONSOLE_KEY);
+  if (!key) throw new Error("NOT_CONFIGURED");
+  const assertion = buildSignedJwt(key, Math.floor(Date.now() / 1000));
+  const response = await fetch(key.token_uri ?? "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+    cache: "no-store",
+  });
+  const json = (await response.json()) as { access_token?: string; expires_in?: number; error_description?: string; error?: string };
+  if (!response.ok || !json.access_token) {
+    throw new Error(`Google sign-in failed: ${json.error_description ?? json.error ?? response.status}`);
+  }
+  cachedToken = { token: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000 };
+  return json.access_token;
+}
+
+async function google<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await accessToken();
+  const response = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    cache: "no-store",
+  });
+  const json = (await response.json()) as T & { error?: { message?: string } };
+  if (!response.ok) throw new Error(`Search Console: ${json.error?.message ?? response.status}`);
+  return json;
+}
+
+async function siteUrl(): Promise<string> {
+  const configured = process.env.GSC_SITE_URL?.trim();
+  if (configured) return configured;
+  const { siteEntry } = await google<{ siteEntry?: { siteUrl: string; permissionLevel: string }[] }>("/sites");
+  const sites = (siteEntry ?? []).filter((s) => s.permissionLevel !== "siteUnverifiedUser");
+  const preferred =
+    sites.find((s) => s.siteUrl.startsWith("sc-domain:")) ??
+    sites.find((s) => s.siteUrl.includes("valleyturfrevival.com")) ??
+    sites[0];
+  if (!preferred) throw new Error("NO_PROPERTY");
+  return preferred.siteUrl;
+}
+
+type Row = { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number };
+
+export type SearchRow = { key: string; clicks: number; impressions: number; ctr: number; position: number };
+
+export type SearchConsoleView =
+  | {
+      ok: true;
+      site: string;
+      startDate: string;
+      endDate: string;
+      totals: { clicks: number; impressions: number; ctr: number; position: number };
+      queries: SearchRow[];
+      pages: SearchRow[];
+      byDay: { day: string; clicks: number; impressions: number }[];
+    }
+  | { ok: false; reason: "not_configured" | "no_property" | "error"; message?: string };
+
+function ymd(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function toRows(rows: Row[] | undefined, stripHost = false): SearchRow[] {
+  return (rows ?? []).map((r) => {
+    let key = r.keys?.[0] ?? "";
+    if (stripHost) {
+      try {
+        key = new URL(key).pathname || "/";
+      } catch {
+        // keep as is
+      }
+    }
+    return { key, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position };
+  });
+}
+
+export async function loadSearchConsole(days: number): Promise<SearchConsoleView> {
+  try {
+    const site = await siteUrl();
+    // Search Console data runs about 2-3 days behind.
+    const end = new Date(Date.now() - 2 * 24 * 3600 * 1000);
+    const start = new Date(end.getTime() - (days - 1) * 24 * 3600 * 1000);
+    const base = { startDate: ymd(start), endDate: ymd(end) };
+    const path = `/sites/${encodeURIComponent(site)}/searchAnalytics/query`;
+    const query = (body: object) => google<{ rows?: Row[] }>(path, { method: "POST", body: JSON.stringify({ ...base, ...body }) });
+
+    const [totals, queries, pages, byDay] = await Promise.all([
+      query({ rowLimit: 1 }),
+      query({ dimensions: ["query"], rowLimit: 25 }),
+      query({ dimensions: ["page"], rowLimit: 10 }),
+      query({ dimensions: ["date"], rowLimit: 500 }),
+    ]);
+
+    const t = totals.rows?.[0];
+    return {
+      ok: true,
+      site,
+      ...base,
+      totals: { clicks: t?.clicks ?? 0, impressions: t?.impressions ?? 0, ctr: t?.ctr ?? 0, position: t?.position ?? 0 },
+      queries: toRows(queries.rows),
+      pages: toRows(pages.rows, true),
+      byDay: (byDay.rows ?? []).map((r) => ({ day: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions })),
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message === "NOT_CONFIGURED") return { ok: false, reason: "not_configured" };
+    if (message === "NO_PROPERTY") return { ok: false, reason: "no_property" };
+    return { ok: false, reason: "error", message };
+  }
+}
