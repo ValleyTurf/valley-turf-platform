@@ -6,6 +6,7 @@ import Link from "next/link";
 import ScheduleGrids from "./ScheduleGrids";
 import ScheduleMobileMonth from "./ScheduleMobileMonth";
 import ScheduleMapPanel from "./ScheduleMapPanel";
+import { CircleCheckIcon } from "@/app/components/icons";
 import VisitDetailModal from "./VisitDetailModal";
 import { phoenixDateTimeParts } from "./timeHelpers";
 import { rescheduleVisit } from "./actions";
@@ -156,12 +157,12 @@ export default function ScheduleInteractive({
                       <p
                         className={`mt-1 flex items-center gap-1.5 text-lg font-semibold ${
                           visit.statusLabel === "Completed"
-                            ? "text-[#6b705c] line-through"
+                            ? "text-[#6b705c]"
                             : ""
                         }`}
                       >
                         {visit.statusLabel === "Completed" && (
-                          <span className="text-green-600 no-underline">✓</span>
+                          <CircleCheckIcon size={18} strokeWidth={2.5} className="shrink-0 text-green-600" />
                         )}
                         {visit.customerName}
                       </p>

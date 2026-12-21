@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/format";
 import AddJobModal from "@/app/components/AddJobModal";
 import { loadScheduleMonth } from "./actions";
 import type { ScheduleVisit } from "./types";
+import { CircleCheckIcon } from "@/app/components/icons";
 
 type LoadedMonth = { key: string; visits: ScheduleVisit[]; error: string | null };
 
@@ -268,10 +269,10 @@ export default function ScheduleMobileMonth({
                             >
                               <span
                                 className={`flex items-center gap-1 font-semibold ${
-                                  completed ? "line-through opacity-70" : ""
+                                  completed ? "opacity-60" : ""
                                 }`}
                               >
-                                {completed && <span className="no-underline">✓</span>}
+                                {completed && <CircleCheckIcon size={14} strokeWidth={2.5} className="shrink-0" />}
                                 <span className="min-w-0 truncate">
                                   {visit.startTimeLabel} · {visit.customerName}
                                 </span>

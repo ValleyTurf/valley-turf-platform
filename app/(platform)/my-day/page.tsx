@@ -42,7 +42,7 @@ import JobCostQuickEntryForm from "./JobCostQuickEntryForm";
 import InvoiceCard from "../invoices/InvoiceCard";
 import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
 import { startEarly } from "@/lib/startEarly";
-import { CarIcon, HouseIcon } from "@/app/components/icons";
+import { ArrowLeftIcon, CarIcon, HouseIcon } from "@/app/components/icons";
 
 // Fixed, curated subset of materials/equipment shown right on the crew
 // card — not the full Materials & Costs list (that stays on the
@@ -178,10 +178,11 @@ function parseDate(value: string | undefined): Date {
   return getPhoenixToday();
 }
 
-function formatDateHeading(date: Date): string {
+// "Wed, Dec 23" for the compact day picker.
+function formatDateHeadingShort(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
+    weekday: "short",
+    month: "short",
     day: "numeric",
     timeZone: "UTC",
   }).format(date);
@@ -919,31 +920,36 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
           </p>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        {/* Look-and-feel pass (2026-12-21): one compact row so the date
+            doesn't get squeezed on a phone. */}
+        <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#ece8dc] bg-white p-1.5 shadow-sm">
           <Link
             href={prevHref}
-            className="rounded-xl border border-[#174734] px-4 py-2.5 text-sm font-bold transition hover:bg-white"
+            aria-label="Previous day"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#174734] transition hover:bg-[#f5f4ef]"
           >
-            ← Prev
+            <ArrowLeftIcon size={20} />
           </Link>
 
-          <div className="text-center">
-            <p className="font-bold">{formatDateHeading(selectedDate)}</p>
-            {!isToday && (
-              <Link
-                href={todayHref}
-                className="text-xs font-semibold text-[#9c7a20] hover:underline"
-              >
-                Jump to today
-              </Link>
-            )}
-          </div>
+          <p className="min-w-0 flex-1 truncate text-center font-bold">
+            {formatDateHeadingShort(selectedDate)}
+          </p>
+
+          {!isToday && (
+            <Link
+              href={todayHref}
+              className="shrink-0 rounded-lg bg-[#eef4ee] px-2.5 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#dfeadf]"
+            >
+              Today
+            </Link>
+          )}
 
           <Link
             href={nextHref}
-            className="rounded-xl border border-[#174734] px-4 py-2.5 text-sm font-bold transition hover:bg-white"
+            aria-label="Next day"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#174734] transition hover:bg-[#f5f4ef]"
           >
-            Next →
+            <ArrowLeftIcon size={20} className="rotate-180" />
           </Link>
         </div>
 

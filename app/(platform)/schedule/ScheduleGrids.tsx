@@ -5,6 +5,13 @@ import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import AddJobModal from "@/app/components/AddJobModal";
 import type { GridDate, ScheduleVisit } from "./types";
+import { CircleCheckIcon } from "@/app/components/icons";
+
+// "10:15 AM" -> "10:15a", "9:00 AM" -> "9a" for tight month cells.
+function shortTime(label: string | null | undefined): string {
+  if (!label) return "";
+  return label.replace(/:00(?=\s*[AP]M)/i, "").replace(/\s*([AP])M$/i, (_m, ap: string) => ap.toLowerCase());
+}
 
 // Native HTML5 drag-and-drop data-transfer key for a dragged visit's id —
 // month view only, per how this was scoped (week view stays click-only).
@@ -97,14 +104,12 @@ export default function ScheduleGrids({
                             <span
                               className={`flex items-center gap-1 truncate hover:underline ${
                                 completed
-                                  ? "text-[#6b705c] line-through"
+                                  ? "text-[#6b705c] opacity-70"
                                   : ""
                               }`}
                             >
                               {completed && (
-                                <span className="text-green-600 no-underline">
-                                  ✓
-                                </span>
+                                <CircleCheckIcon size={13} strokeWidth={2.5} className="shrink-0 text-green-600" />
                               )}
                               {visit.startTimeLabel} · {visit.customerName}
                             </span>
@@ -184,7 +189,7 @@ export default function ScheduleGrids({
                     const visitId = event.dataTransfer.getData(VISIT_DRAG_TYPE);
                     if (visitId) onDropVisit(visitId, day.dateStr);
                   }}
-                  className={`min-h-[92px] border-b border-r border-[#eee9dc] p-2 transition ${
+                  className={`min-h-[104px] border-b border-r border-[#eee9dc] p-1.5 transition ${
                     day.inMonth ? "bg-white" : "bg-[#faf9f5]"
                   } ${isDragOver ? "bg-[#fdf8ea] ring-2 ring-inset ring-[#d4af37]" : ""}`}
                 >
@@ -229,15 +234,18 @@ export default function ScheduleGrids({
                               : ""
                           }`}
                         >
+                          {/* Look-and-feel pass (2026-12-21): done visits fade with a
+                              check instead of a strike-through; short times. */}
                           <span
                             className={`flex items-center gap-1 truncate font-semibold ${
-                              completed ? "line-through opacity-70" : ""
+                              completed ? "opacity-60" : ""
                             }`}
                           >
-                            {completed && <span className="no-underline">✓</span>}
-                            {visit.startTimeLabel} {visit.customerName}
+                            {completed && <CircleCheckIcon size={12} strokeWidth={2.5} className="shrink-0" />}
+                            <span className="shrink-0 tabular-nums">{shortTime(visit.startTimeLabel)}</span>
+                            <span className="truncate">{visit.customerName}</span>
                           </span>
-                          <span className="block truncate font-normal opacity-80">
+                          <span className={`block truncate font-normal ${completed ? "opacity-50" : "opacity-80"}`}>
                             {visit.serviceLabel}
                           </span>
                         </button>

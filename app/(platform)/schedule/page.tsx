@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "next/link";
+import { StatTile, buttonClass } from "@/app/components/ui";
 import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency } from "@/lib/format";
 import {
@@ -310,14 +311,18 @@ export default async function SchedulePage({
               <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Schedule</h1>
             </div>
 
-            {canAssign && (
-              <Link
-                href="/schedule/visit-lengths"
-                className="self-start rounded-xl border border-[#174734] px-4 py-2 text-sm font-bold transition hover:bg-white"
-              >
-                Visit Lengths
-              </Link>
-            )}
+            <div className="flex flex-wrap gap-2 self-start">
+              <AddJobModal
+                presetStartDate={dateStr}
+                triggerLabel="+ Add Job"
+                triggerClassName={buttonClass("primary")}
+              />
+              {canAssign && (
+                <Link href="/schedule/visit-lengths" className={buttonClass("secondary")}>
+                  Visit Lengths
+                </Link>
+              )}
+            </div>
           </header>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -374,44 +379,16 @@ export default async function SchedulePage({
             </div>
           </section>
 
-          <section className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
-            <div className="rounded-2xl bg-white p-4 text-center shadow">
-              <p className="text-2xl font-bold">{enrichedVisits.length}</p>
-              <p className="text-xs text-[#6b705c]">Total Visits</p>
-            </div>
-
-            <div className="rounded-2xl bg-blue-50 p-4 text-center shadow">
-              <p className="text-2xl font-bold text-blue-800">{upcomingCount}</p>
-              <p className="text-xs text-blue-700">Upcoming</p>
-            </div>
-
-            <div className="rounded-2xl bg-green-50 p-4 text-center shadow">
-              <p className="text-2xl font-bold text-green-800">
-                {completedCount}
-              </p>
-              <p className="text-xs text-green-700">Completed</p>
-            </div>
-
-            <div className="rounded-2xl bg-white p-4 text-center shadow">
-              <p className="text-2xl font-bold">{totalHours}</p>
-              <p className="text-xs text-[#6b705c]">Scheduled Hours</p>
-            </div>
-
-            <div className="rounded-2xl bg-[#fdf8ea] p-4 text-center shadow">
-              <p className="text-2xl font-bold text-[#9c7a20]">
-                {formatCurrency(periodTotal)}
-              </p>
-              <p className="text-xs text-[#9c7a20]">
-                Total Price ({viewLabel[view]})
-              </p>
-              <div className="mt-2">
-                <AddJobModal
-                  presetStartDate={dateStr}
-                  triggerLabel="+ Add Job"
-                  triggerClassName="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246]"
-                />
-              </div>
-            </div>
+          <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <StatTile label="Visits" value={enrichedVisits.length} icon="calendar-days" />
+            <StatTile label="Upcoming" value={upcomingCount} icon="clock" tone="info" />
+            <StatTile label="Completed" value={completedCount} icon="circle-check" tone="good" />
+            <StatTile label="Scheduled hours" value={totalHours} icon="clock" />
+            <StatTile
+              label={`Total price, ${viewLabel[view].toLowerCase()}`}
+              value={formatCurrency(periodTotal)}
+              icon="circle-dollar-sign"
+            />
           </section>
 
           {lateCount > 0 && (

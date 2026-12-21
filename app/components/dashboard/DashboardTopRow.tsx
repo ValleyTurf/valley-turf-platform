@@ -8,7 +8,12 @@
 // the page from growing two long lists at once.
 import Link from "next/link";
 import { useState } from "react";
-import { TileIcon } from "@/app/components/ui";
+import { ICONS, type IconName } from "@/app/components/icons";
+
+function TileGlyph({ name }: { name: IconName }) {
+  const Icon = ICONS[name];
+  return <Icon size={15} strokeWidth={2} className="shrink-0" />;
+}
 
 export type OutstandingInvoiceItem = {
   id: string;
@@ -93,7 +98,8 @@ export default function DashboardTopRow({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+                <TileGlyph name="file-clock" />
                 Outstanding
               </p>
               <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{outstandingTotalLabel}</h2>
@@ -101,7 +107,6 @@ export default function DashboardTopRow({
                 {outstandingCount} unpaid invoice{outstandingCount === 1 ? "" : "s"}
               </p>
             </div>
-            <TileIcon name="file-clock" />
           </div>
           <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{outstandingOpen ? "Hide invoices" : "See who owes what"}</span>
@@ -122,13 +127,13 @@ export default function DashboardTopRow({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+                <TileGlyph name="user-plus" />
                 Leads
               </p>
               <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{leadsCount}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">New this month</p>
             </div>
-            <TileIcon name="user-plus" />
           </div>
           <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{leadsOpen ? "Hide leads" : "See recent leads"}</span>
@@ -139,7 +144,8 @@ export default function DashboardTopRow({
         <div className="rounded-3xl bg-white p-6 shadow">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+                <TileGlyph name="circle-dollar-sign" />
                 Revenue
               </p>
               <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{revenueThisMonthLabel}</h2>
@@ -147,25 +153,24 @@ export default function DashboardTopRow({
                 {revenueComparisonLabel} vs last month to date
               </p>
             </div>
-            <TileIcon name="circle-dollar-sign" />
           </div>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+                <TileGlyph name="sprout" />
                 New Customers
               </p>
               <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{newCustomersThisMonth}</h2>
               <p className="mt-2 text-sm text-[#6b705c]">First invoice this month</p>
             </div>
-            <TileIcon name="sprout" />
           </div>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Scans</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]"><TileGlyph name="scan-line" />Scans</p>
           <div className="mt-3 flex flex-col">
             <div className="flex items-baseline justify-between py-1.5">
               <span className="text-sm text-[#6b705c]">Today</span>

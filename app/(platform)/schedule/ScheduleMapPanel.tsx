@@ -3,6 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import type { SchedulePin } from "./types";
+import { MapIcon, XIcon } from "@/app/components/icons";
 
 // Leaflet touches `window` on import, so it can only ever run client-side —
 // same ssr:false dynamic-import pattern as app/(platform)/map/MapLoader.tsx.
@@ -38,9 +39,9 @@ export default function ScheduleMapPanel({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Show map"
-        className="sticky top-6 flex h-fit shrink-0 items-center gap-2 rounded-xl border border-[#d8d3c6] bg-white px-2 py-4 text-xs font-bold text-[#174734] shadow transition hover:border-[#d4af37]"
-        style={{ writingMode: "vertical-rl" }}
+        className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-[#174734] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#1f5a42]"
       >
+        <MapIcon size={18} />
         Map ({pins.length})
       </button>
     );
@@ -54,9 +55,9 @@ export default function ScheduleMapPanel({
           type="button"
           onClick={() => setOpen(false)}
           aria-label="Hide map"
-          className="shrink-0 rounded-lg border border-[#d9d4c6] px-2 py-1 text-xs font-bold text-[#6b705c] transition hover:bg-[#f7f6f1]"
+          className="shrink-0 rounded-lg border border-[#d9d4c6] p-1 text-[#6b705c] transition hover:bg-[#f7f6f1]"
         >
-          ✕
+          <XIcon size={16} />
         </button>
       </div>
 
