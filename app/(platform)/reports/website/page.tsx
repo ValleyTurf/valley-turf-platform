@@ -9,7 +9,8 @@ import Link from "next/link";
 import { Card, EmptyState, PageShell, PageHeader, StatTile, buttonClass } from "@/app/components/ui";
 import { loadSpeedSummary, loadVisitsSummary, type SpeedSummary, type VitalSummary } from "@/lib/siteMetrics";
 import { formatVital, rateVital, VITAL_LABEL } from "@/lib/metricsLogic";
-import { loadSearchConsole, type SearchConsoleView, type SearchRow } from "@/lib/searchConsole";
+import { loadSearchConsole, type SearchConsoleView } from "@/lib/searchConsole";
+import SearchExplorer from "./SearchExplorer";
 import { getGoogleConnection, googleOAuthConfigured } from "@/lib/googleOAuth";
 
 const RANGES = [7, 30, 90] as const;
@@ -42,34 +43,6 @@ function hourLabel(hour: number): string {
   if (hour === 0) return "12a";
   if (hour === 12) return "12p";
   return hour < 12 ? `${hour}a` : `${hour - 12}p`;
-}
-
-function SearchTable({ rows, first }: { rows: SearchRow[]; first: string }) {
-  if (rows.length === 0) return <p className="p-5 text-sm text-[#6b705c]">No data for this period yet.</p>;
-  return (
-    <table className="w-full text-sm">
-      <thead className="bg-[#faf9f4] text-left text-xs uppercase tracking-[0.06em] text-[#6b705c]">
-        <tr>
-          <th className="px-5 py-2 font-semibold">{first}</th>
-          <th className="px-3 py-2 text-right font-semibold">Shown</th>
-          <th className="px-3 py-2 text-right font-semibold">Clicks</th>
-          <th className="px-3 py-2 text-right font-semibold">Rate</th>
-          <th className="px-5 py-2 text-right font-semibold">Position</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-[#f0ece2]">
-        {rows.map((row) => (
-          <tr key={row.key}>
-            <td className="max-w-0 truncate px-5 py-2">{row.key}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{row.impressions.toLocaleString("en-US")}</td>
-            <td className="px-3 py-2 text-right font-semibold tabular-nums">{row.clicks.toLocaleString("en-US")}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{(row.ctr * 100).toFixed(1)}%</td>
-            <td className="px-5 py-2 text-right tabular-nums">{row.position.toFixed(1)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }
 
 type GoogleStatus = { oauthReady: boolean; email: string | null; flash: string | null; flashMsg: string | null };
@@ -124,12 +97,7 @@ function GoogleSearchSection({ view, days, google }: { view: SearchConsoleView; 
           hint="1 = top of Google"
         />
       </section>
-      <Card title="What people searched" icon="search" padded={false}>
-        <SearchTable rows={view.queries} first="Search" />
-      </Card>
-      <Card title="Pages people reached from Google" icon="file-text" padded={false}>
-        <SearchTable rows={view.pages} first="Page" />
-      </Card>
+      <SearchExplorer queries={view.queries} pages={view.pages} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b705c]">
         <p>
           From Google Search Console ({view.site}), {view.startDate} to {view.endDate}. Google runs about 2-3 days

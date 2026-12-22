@@ -114,8 +114,8 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
 
     const [totals, queries, pages, byDay] = await Promise.all([
       query({ rowLimit: 1 }),
-      query({ dimensions: ["query"], rowLimit: 25 }),
-      query({ dimensions: ["page"], rowLimit: 10 }),
+      query({ dimensions: ["query"], rowLimit: 250 }),
+      query({ dimensions: ["page"], rowLimit: 100 }),
       query({ dimensions: ["date"], rowLimit: 500 }),
     ]);
 
