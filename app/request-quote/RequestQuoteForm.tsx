@@ -15,7 +15,8 @@
 // existing visit id standing in for the folder name.
 import { readAttributionCookie } from "@/lib/attributionCookie";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { trackSiteEvent } from "@/lib/siteTrackClient";
+import { beacon, trackSiteEvent } from "@/lib/siteTrackClient";
+import { draftIsReachable } from "@/lib/quoteDraftLogic";
 import { submitQuoteRequest } from "./actions";
 import { uploadLeadPhotosFromBrowser } from "@/lib/uploadLeadPhotosClient";
 import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
@@ -49,8 +50,12 @@ export default function RequestQuoteForm() {
 
   // Quote form funnel (Reports > Website & Speed): started, sent, or left
   // before sending (and the last field touched). Field names only, never
-  // what was typed.
-  const formTrack = useRef({ started: false, lastField: "", done: false });
+  // what was typed. Separately, if a full phone or email was typed, the
+  // form is kept for a personal follow-up (quote_drafts, shown on Leads);
+  // the note under the phone box tells people that.
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastDraft = useRef("");
+  const formTrack = useRef({ started: false, lastField: "", done: false, sent: false });
 
   function handleFocus(event: React.FocusEvent<HTMLFormElement>) {
     const target = event.target as unknown as { name?: string } | null;
@@ -63,18 +68,54 @@ export default function RequestQuoteForm() {
 
   useEffect(() => {
     const track = formTrack.current;
+    // The form is unmounted by the time cleanup runs, so hold on to it.
+    const form = formRef.current;
+
+    const saveDraft = () => {
+      if (!form || !track.started || track.sent) return;
+      const data = new FormData(form);
+      const text = (name: string) => String(data.get(name) || "").trim();
+      const draft = {
+        id: draftId,
+        fullName: text("fullName"),
+        email: text("email"),
+        phone: text("phone"),
+        street: text("street"),
+        city: text("city"),
+        zip: text("zip"),
+        turfSizeRange: text("turfSizeRange"),
+        notes: text("notes"),
+        howHeard: text("howHeard"),
+        lastField: track.lastField,
+        attribution: readAttributionCookie(),
+      };
+      if (!draftIsReachable(draft)) return;
+      const body = JSON.stringify(draft);
+      if (body === lastDraft.current) return;
+      lastDraft.current = body;
+      beacon("/api/quote-drafts", draft);
+    };
+
+    // Phones often skip "pagehide", so also save when the page is hidden.
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") saveDraft();
+    };
+
     const leave = () => {
+      saveDraft();
       if (track.started && !track.done) {
         track.done = true;
         trackSiteEvent("quote_form_abandon", track.lastField || null);
       }
     };
     window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", onHidden);
     return () => {
       window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", onHidden);
       leave();
     };
-  }, []);
+  }, [draftId]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,6 +150,7 @@ export default function RequestQuoteForm() {
       }
 
       const result = await submitQuoteRequest({
+        draftId,
         fullName: String(formData.get("fullName") || ""),
         email: String(formData.get("email") || ""),
         phone: String(formData.get("phone") || ""),
@@ -130,6 +172,7 @@ export default function RequestQuoteForm() {
       }
 
       formTrack.current.done = true;
+      formTrack.current.sent = true;
       trackSiteEvent("quote_form_submit");
       setSubmitted(true);
     });
@@ -148,7 +191,7 @@ export default function RequestQuoteForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} onFocus={handleFocus} className="space-y-5">
+    <form ref={formRef} onSubmit={handleSubmit} onFocus={handleFocus} className="space-y-5">
       <div>
         <label htmlFor="fullName" className={labelClasses}>
           Full Name
@@ -188,6 +231,10 @@ export default function RequestQuoteForm() {
           placeholder="(555) 555-5555"
           className={inputClasses}
         />
+        <p className="mt-1.5 text-xs text-[#6b705c]">
+          If you leave before sending, we may save what you entered and
+          follow up by phone or email.
+        </p>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-[#d8d3c6] bg-[#f7f6f1] px-4 py-3">

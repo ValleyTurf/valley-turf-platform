@@ -316,6 +316,8 @@ export type DailyDigestData = {
   waitingReplies: DailyDigestSection;
   // New leads still without a quote after more than a day (Leads page).
   waitingLeads: DailyDigestSection;
+  // Website quote forms started but not sent (Leads page).
+  unfinishedQuotes: DailyDigestSection;
   // Pay-ahead customers being charged tomorrow, with amounts, and
   // already-invoiced visits that were skipped/cancelled in the last 7
   // days (lib/autopayPrepay.ts).
@@ -439,6 +441,11 @@ export async function sendDailyDigestEmail(
         "New leads still waiting on a quote for over a day (Leads page)",
         data.waitingLeads,
         "Every lead has a quote or is being handled."
+      )}
+      ${digestSectionHtml(
+        "Didn't finish the website quote form (Leads page) -- call or email, they didn't agree to texts",
+        data.unfinishedQuotes,
+        "None."
       )}
       ${digestSectionHtml(
         "Texts that were not delivered (last 24h) -- an email copy goes out automatically where we have an address",

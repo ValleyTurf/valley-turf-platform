@@ -13,9 +13,12 @@ import { ensureCustomerForLead } from "@/lib/leadCustomers";
 import { sendNewLeadAlerts } from "@/lib/notifications";
 import { sendLeadAcknowledgement } from "@/lib/leadAck";
 import { cleanHowHeard } from "@/lib/howHeardOptions";
+import { clearQuoteDraft } from "@/lib/quoteDrafts";
 import { channelFromAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
 
 export type SubmitQuoteRequestInput = {
+  // This form's unfinished copy (quote_drafts), removed once it's sent.
+  draftId?: string;
   fullName: string;
   email: string;
   phone: string;
@@ -170,6 +173,8 @@ export async function submitQuoteRequest(
       customerResult.error
     );
   }
+
+  after(() => clearQuoteDraft(input.draftId));
 
   // Instant "we got your request" text and email to the customer, after
   // the response so the form is not held up (lib/leadAck.ts). Runs after

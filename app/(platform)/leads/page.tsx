@@ -19,6 +19,9 @@ import {
 } from "@/lib/quoteSpeedLogic";
 import LeadsTable, { type LeadRow } from "./LeadsTable";
 import { createMissingCustomers } from "./actions";
+import UnfinishedQuotes from "./UnfinishedQuotes";
+import { listQuoteDrafts } from "@/lib/quoteDrafts";
+import { hasReachableEmail, hasReachablePhone } from "@/lib/quoteDraftLogic";
 
 type Lead = {
   id: string;
@@ -129,8 +132,9 @@ export default async function LeadsPage() {
   // Paged load of every customer (the plain select stopped at 1000 rows,
   // so newer customers never matched) plus every quote, so each lead's
   // stage can be worked out from its quotes.
-  const [customers, quotesResult] = await Promise.all([
+  const [customers, drafts, quotesResult] = await Promise.all([
     loadAllCustomerContacts(),
+    listQuoteDrafts(),
     supabaseServer
       .from("quotes")
       .select("lead_id, customer_id, status, expires_at, sent_at, created_at"),
@@ -360,6 +364,26 @@ export default async function LeadsPage() {
             )}
           </div>
         </section>
+
+        {drafts.length > 0 && (
+          <UnfinishedQuotes
+            drafts={drafts.map((d) => ({
+              id: d.id,
+              name: d.full_name || "No name given",
+              phone: d.phone,
+              canCall: hasReachablePhone(d.phone),
+              email: hasReachableEmail(d.email) ? d.email : null,
+              details: [
+                [d.street, d.city, d.zip].filter(Boolean).join(", "),
+                d.turf_size_range ? `${d.turf_size_range}${/\d/.test(d.turf_size_range) ? " sq ft" : ""}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              notes: d.notes,
+              when: `${formatDuration(elapsedMinutes(d.updated_at, now) ?? 0)} ago`,
+            }))}
+          />
+        )}
 
         <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
           <h2 className="text-2xl font-bold text-[#174734]">Quote Speed</h2>

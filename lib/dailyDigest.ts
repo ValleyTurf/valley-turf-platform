@@ -10,6 +10,7 @@
 // Pure data-gathering lives here; lib/notifications.ts's
 // sendDailyDigestEmail() owns the actual HTML rendering, same split as
 // every other automated send in this app.
+import { deleteOldQuoteDrafts, listQuoteDrafts } from "@/lib/quoteDrafts";
 import { selectByIds } from "@/lib/selectByIds";
 import { draftAgeLabel, listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import { describeTwilioError } from "@/lib/textDeliveryStatus";
@@ -885,6 +886,24 @@ async function countWaitingLeads(): Promise<{ count: number; sample: string[] }>
   }
 }
 
+// Website quote forms started but not sent (lib/quoteDrafts.ts). Also
+// clears out ones older than 30 days, once a day.
+async function countUnfinishedQuotes(): Promise<{ count: number; sample: string[] }> {
+  try {
+    await deleteOldQuoteDrafts();
+    const drafts = await listQuoteDrafts();
+    return {
+      count: drafts.length,
+      sample: drafts
+        .slice(0, SAMPLE_LIMIT)
+        .map((d) => [d.full_name || "No name", d.phone, d.email].filter(Boolean).join(" -- ")),
+    };
+  } catch (error) {
+    console.error("Unfinished quote forms lookup failed:", error);
+    return { count: 0, sample: [] };
+  }
+}
+
 // Pay-ahead customers whose card is charged tomorrow, with the amount
 // (lib/autopayPrepay.ts) -- the day-before heads-up Ryan asked for when
 // he chose to have these charged automatically.
@@ -951,6 +970,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     failedTexts,
     waitingReplies,
     waitingLeads,
+    unfinishedQuotes,
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
     truckService,
@@ -970,6 +990,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     countFailedTexts(),
     countWaitingReplies(),
     countWaitingLeads(),
+    countUnfinishedQuotes(),
     countMonthAheadChargesTomorrow(),
     countSkippedInvoicedVisits(),
     countTruckServiceDue(),
@@ -992,6 +1013,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     failedTexts,
     waitingReplies,
     waitingLeads,
+    unfinishedQuotes,
     monthAheadChargesTomorrow,
     skippedInvoicedVisits,
     truckService,
@@ -1018,6 +1040,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     data.failedTexts.count +
     data.waitingReplies.count +
     data.waitingLeads.count +
+    data.unfinishedQuotes.count +
     data.monthAheadChargesTomorrow.count +
     data.skippedInvoicedVisits.count +
     data.truckService.count +

@@ -64,6 +64,12 @@ export default function PrivacyPolicyPage() {
                 card number
               </li>
               <li>
+                Unfinished quote requests — if you enter a phone number
+                or email in our online quote form but don&apos;t send it,
+                we may keep what you entered for up to 30 days to follow
+                up by phone or email
+              </li>
+              <li>
                 Communications — messages you send us by phone, text,
                 email, or through our website or client portal
               </li>

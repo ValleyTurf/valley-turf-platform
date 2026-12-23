@@ -49,6 +49,8 @@ const PUBLIC_PATHS = [
   // Sent by browsers with no session (marketing visitors); the routes
   // validate and size-cap everything themselves and store no IP.
   "/api/metrics",
+  // Unfinished quote form beacon, same rules (app/api/quote-drafts).
+  "/api/quote-drafts",
   // Called by an external automation (Jobber automation / Zapier), not
   // from inside this app. Guards itself internally with its own
   // LEADS_WEBHOOK_SECRET bearer check (see route.ts) rather than a
