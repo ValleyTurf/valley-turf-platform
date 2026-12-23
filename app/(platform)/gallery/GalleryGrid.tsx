@@ -1,18 +1,31 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { GalleryPhoto } from "@/lib/featuredGalleryPhotos";
 import { buttonClass } from "@/app/components/ui";
 import { featurePhotoAction, hidePhotosAction, unfeaturePhotoAction, unhidePhotoAction } from "./actions";
+import { takenLabel } from "./takenLabel";
 
 export type GalleryView = "review" | "website" | "hidden";
 
 // One page of photos. A photo leaves the screen the moment a button is
 // clicked and the save runs behind it, so going through a long list never
 // waits. If a save fails the photo comes back with the reason.
-export default function GalleryGrid({ photos, view }: { photos: GalleryPhoto[]; view: GalleryView }) {
+export default function GalleryGrid({
+  photos,
+  view,
+  pairClients,
+  city,
+}: {
+  photos: GalleryPhoto[];
+  view: GalleryView;
+  // Customers with at least two photos, so a before and after is possible.
+  pairClients: string[];
+  city: string | null;
+}) {
   const router = useRouter();
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -101,6 +114,18 @@ export default function GalleryGrid({ photos, view }: { photos: GalleryPhoto[]; 
                   >
                     Don&apos;t use
                   </button>
+                  {pairClients.includes(photo.jobberClientId) && (
+                    <Link
+                      href={`/gallery/pair?${new URLSearchParams({
+                        client: photo.jobberClientId,
+                        photo: photo.photoPath,
+                        ...(city ? { city } : {}),
+                      })}`}
+                      className={`w-full ${buttonClass("ghost", "sm")}`}
+                    >
+                      Before &amp; after
+                    </Link>
+                  )}
                 </>
               )}
               {view === "website" && (
@@ -138,14 +163,4 @@ export default function GalleryGrid({ photos, view }: { photos: GalleryPhoto[]; 
       )}
     </>
   );
-}
-
-function takenLabel(takenAt: string | null): string | null {
-  if (!takenAt) return null;
-  return new Date(takenAt).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/Phoenix",
-  });
 }

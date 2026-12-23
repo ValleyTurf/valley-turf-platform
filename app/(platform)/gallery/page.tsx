@@ -4,30 +4,30 @@ export const revalidate = 0;
 // Marketing > Photo Gallery: go through job photos city by city and pick
 // the ones for the website. Picked photos show on the homepage and on the
 // page for that customer's city. See lib/featuredGalleryPhotos.ts and
-// migrations 073, 151 and 152.
+// migrations 073, 151, 152 and 153 (before and after pairs).
 import Link from "next/link";
 import { PageHeader, PageShell, Card, EmptyState, buttonClass } from "@/app/components/ui";
 import { PAGE_AREAS } from "@/app/site/serviceAreas";
+import { listBeforeAfterPairs } from "@/lib/beforeAfter";
 import { getGalleryPhotos, type GalleryPhoto } from "@/lib/featuredGalleryPhotos";
 import CityPicker, { type CityOption } from "./CityPicker";
 import GalleryGrid, { type GalleryView } from "./GalleryGrid";
+import PairList from "./PairList";
 
 const PAGE_SIZE = 24;
 
-const VIEWS: { key: GalleryView; label: string; empty: string }[] = [
+type View = GalleryView | "pairs";
+
+const VIEWS: { key: View; label: string; empty: string }[] = [
   { key: "review", label: "To review", empty: "All done here" },
   { key: "website", label: "On website", empty: "No photos picked yet" },
+  { key: "pairs", label: "Before & after", empty: "No before and afters yet" },
   { key: "hidden", label: "Not using", empty: "Nothing here" },
 ];
 
-function viewOf(photo: GalleryPhoto): GalleryView {
-  if (photo.featured) return "website";
-  return photo.hidden ? "hidden" : "review";
-}
-
 // Cities with a page on the website by slug; the rest are "other".
 const SLUG_BY_CITY = new Map(PAGE_AREAS.map((a) => [a.name.toLowerCase(), a.slug]));
-const citySlug = (photo: GalleryPhoto) => SLUG_BY_CITY.get((photo.city ?? "").toLowerCase()) ?? "other";
+const citySlug = (item: { city: string | null }) => SLUG_BY_CITY.get((item.city ?? "").toLowerCase()) ?? "other";
 
 export default async function GalleryPage({
   searchParams,
@@ -35,13 +35,21 @@ export default async function GalleryPage({
   searchParams: Promise<{ city?: string; view?: string; page?: string }>;
 }) {
   const params = await searchParams;
-  const photos = await getGalleryPhotos();
+  const [photos, pairs] = await Promise.all([getGalleryPhotos(), listBeforeAfterPairs()]);
+
+  // A photo in a before and after is done with, so it leaves the review list.
+  const paired = new Set(pairs.flatMap((p) => [p.beforePath, p.afterPath]));
+  const viewOf = (photo: GalleryPhoto): View => {
+    if (photo.featured) return "website";
+    if (paired.has(photo.photoPath)) return "pairs";
+    return photo.hidden ? "hidden" : "review";
+  };
 
   const view = VIEWS.find((v) => v.key === params.view) ?? VIEWS[0];
   const known = params.city === "other" || PAGE_AREAS.some((a) => a.slug === params.city);
   const city = known && params.city ? params.city : "all";
 
-  const href = (to: { city?: string; view?: GalleryView; page?: number }) => {
+  const href = (to: { city?: string; view?: View; page?: number }) => {
     const query = new URLSearchParams();
     const toCity = to.city ?? city;
     const toView = to.view ?? view.key;
@@ -54,8 +62,8 @@ export default async function GalleryPage({
 
   // Ordered by how many photos a city has in total, so the list doesn't
   // reshuffle while photos are being cleared out of it.
-  const inView = photos.filter((p) => viewOf(p) === view.key);
-  const tally = (list: GalleryPhoto[]) => {
+  const inView = view.key === "pairs" ? pairs : photos.filter((p) => viewOf(p) === view.key);
+  const tally = (list: { city: string | null }[]) => {
     const counts = new Map<string, number>();
     for (const p of list) counts.set(citySlug(p), (counts.get(citySlug(p)) ?? 0) + 1);
     return counts;
@@ -78,10 +86,19 @@ export default async function GalleryPage({
   ];
 
   const cityPhotos = city === "all" ? photos : photos.filter((p) => citySlug(p) === city);
-  const shown = cityPhotos.filter((p) => viewOf(p) === view.key);
+  const cityPairs = city === "all" ? pairs : pairs.filter((p) => citySlug(p) === city);
+  const shown = view.key === "pairs" ? [] : cityPhotos.filter((p) => viewOf(p) === view.key);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1));
   const slice = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const photosPerClient = new Map<string, number>();
+  for (const p of photos) photosPerClient.set(p.jobberClientId, (photosPerClient.get(p.jobberClientId) ?? 0) + 1);
+  const pairClients = [...new Set(slice.map((p) => p.jobberClientId))].filter(
+    (id) => (photosPerClient.get(id) ?? 0) > 1
+  );
+  const countIn = (key: View) =>
+    key === "pairs" ? cityPairs.length : cityPhotos.filter((p) => viewOf(p) === key).length;
 
   return (
     <PageShell>
@@ -98,18 +115,26 @@ export default async function GalleryPage({
                 aria-current={v.key === view.key ? "page" : undefined}
                 className={buttonClass(v.key === view.key ? "primary" : "secondary", "sm")}
               >
-                {v.label} ({cityPhotos.filter((p) => viewOf(p) === v.key).length.toLocaleString("en-US")})
+                {v.label} ({countIn(v.key).toLocaleString("en-US")})
               </Link>
             ))}
           </nav>
         </div>
 
-        {slice.length === 0 ? (
+        {view.key === "pairs" && cityPairs.length > 0 ? (
+          <PairList pairs={cityPairs} />
+        ) : slice.length === 0 || view.key === "pairs" ? (
           <div className="p-5">
             <EmptyState title={view.empty} />
           </div>
         ) : (
-          <GalleryGrid key={`${city}-${view.key}-${page}`} photos={slice} view={view.key} />
+          <GalleryGrid
+            key={`${city}-${view.key}-${page}`}
+            photos={slice}
+            view={view.key}
+            pairClients={pairClients}
+            city={city === "all" ? null : city}
+          />
         )}
 
         {pages > 1 && (

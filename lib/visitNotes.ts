@@ -17,6 +17,7 @@
 // needs is the resulting storage paths.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { removePhotoFromWebsite } from "@/lib/websitePhotoCleanup";
 
 // Exported so lib/jobberJobNotes.ts's removeJobberJobNotePhoto can delete
 // from the same bucket without hardcoding the name a second place — both
@@ -145,8 +146,7 @@ export async function removeVisitNotePhoto(
   // transient error), the photo is still gone from the app either way —
   // the DB update above is what actually matters — so we don't turn a
   // storage-only hiccup into a user-facing error.
-  // Off the website too, or the page would show a broken image.
-  await supabaseServer.from("featured_gallery_photos").delete().eq("photo_path", photoPath);
+  await removePhotoFromWebsite(photoPath);
   await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
 
   return { error: null };

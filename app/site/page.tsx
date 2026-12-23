@@ -12,7 +12,9 @@ import { PAGE_AREAS } from "./serviceAreas";
 
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
 import { listFeaturedReviews } from "@/lib/websiteReviews";
+import { getSitePairs } from "@/lib/beforeAfter";
 import { getFeaturedGalleryPhotos } from "@/lib/featuredGalleryPhotos";
+import { BeforeAfterCard } from "./BeforeAfterCard";
 
 export const metadata: Metadata = {
   // Aimed at Queen Creek and the East Valley rather than "Phoenix"
@@ -138,7 +140,14 @@ export default async function MarketingHomePage() {
   const reviewCount =
     liveReviews?.reviewCount || GOOGLE_REVIEW_COUNT;
 
-  const featuredPhotos = await getFeaturedGalleryPhotos();
+  const [featuredPhotos, pairs] = await Promise.all([getFeaturedGalleryPhotos(), getSitePairs(4)]);
+  // Pairs picked in the CRM first; the older photos fill what's left of
+  // the four spots.
+  const olderBeforeAfters = BEFORE_AFTER_IMAGES.slice(0, 4 - pairs.length);
+  const heroPair = pairs[0] ?? {
+    beforeUrl: "/images/before-after/before-1.jpg",
+    afterUrl: "/images/before-after/after-1.jpg",
+  };
 
   /*
   |--------------------------------------------------------------------------
@@ -306,7 +315,7 @@ export default async function MarketingHomePage() {
                 <div className="relative aspect-[4/3]">
 
                   <Image
-                    src={BEFORE_AFTER_IMAGES[0].src}
+                    src={heroPair.beforeUrl}
                     alt="Artificial turf before cleaning"
                     fill
                     sizes="200px"
@@ -322,7 +331,7 @@ export default async function MarketingHomePage() {
                 <div className="relative aspect-[4/3]">
 
                   <Image
-                    src={HERO_IMAGE}
+                    src={heroPair.afterUrl}
                     alt="Artificial turf after cleaning"
                     fill
                     sizes="200px"
@@ -545,7 +554,23 @@ export default async function MarketingHomePage() {
 
           <div className="grid grid-cols-2 gap-4">
 
-            {BEFORE_AFTER_IMAGES.map((image) => (
+            {pairs.map((pair) => (
+
+              <div key={pair.id}>
+
+                <BeforeAfterCard pair={pair} className="aspect-[1.8/1] rounded-xl bg-white shadow-sm" />
+
+                {pair.city && (
+                  <p className="mt-2 text-xs font-semibold text-[#5e7068] sm:text-sm">
+                    {pair.city}, AZ
+                  </p>
+                )}
+
+              </div>
+
+            ))}
+
+            {olderBeforeAfters.map((image) => (
 
               <div key={image.src}>
 

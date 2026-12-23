@@ -5,6 +5,7 @@
 // notes; these are job-level).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { removePhotoFromWebsite } from "@/lib/websitePhotoCleanup";
 import { PHOTO_BUCKET, visitNotePhotoUrl } from "@/lib/visitNotes";
 
 export type JobberJobNote = {
@@ -89,8 +90,7 @@ export async function removeJobberJobNotePhoto(
     return { error: updateError.message };
   }
 
-  // Off the website too, or the page would show a broken image.
-  await supabaseServer.from("featured_gallery_photos").delete().eq("photo_path", photoPath);
+  await removePhotoFromWebsite(photoPath);
   await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
 
   return { error: null };

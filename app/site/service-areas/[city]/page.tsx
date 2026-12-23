@@ -9,6 +9,8 @@ import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
 import { SITE_URL } from "../../config";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
 import { countServicedHomesInCity, getFeaturedGalleryPhotosForCity, typicalTurfInCity } from "@/lib/featuredGalleryPhotos";
+import { getSitePairs } from "@/lib/beforeAfter";
+import { BeforeAfterCard } from "../../BeforeAfterCard";
 import { Breadcrumbs, type BreadcrumbItem } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
 
@@ -123,10 +125,11 @@ export default async function ServiceAreaCityPage({
 
   // Real local proof: photos picked for the website from this city and
   // how many homes here have actually been serviced.
-  const [cityPhotos, servicedHomes, typicalTurf] = await Promise.all([
+  const [cityPhotos, servicedHomes, typicalTurf, pairs] = await Promise.all([
     getFeaturedGalleryPhotosForCity(area.name),
     countServicedHomesInCity(area.name),
     typicalTurfInCity(area.name),
+    getSitePairs(4, area.name),
   ]);
   const content = CITY_CONTENT[area.slug];
   const workImages = cityPhotos.length > 0 ? cityPhotos.map((p) => ({ src: p.url, alt: p.alt })) : null;
@@ -453,21 +456,35 @@ export default async function ServiceAreaCityPage({
             See the difference
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center" style={{ color: MUTED_GRAY }}>
-            {workImages ? (
+            {workImages || pairs.length > 0 ? (
               <>Real {area.name} yards we&apos;ve cleaned.</>
             ) : (
               <>Real yards, real results &mdash; no filters, just a deep clean.</>
             )}
           </p>
+          {pairs.length > 0 && (
+            <div className="mt-8 flex flex-wrap justify-center gap-6">
+              {pairs.map((pair) => (
+                <BeforeAfterCard
+                  key={pair.id}
+                  pair={pair}
+                  className="aspect-[3/2] w-full rounded-3xl shadow-sm sm:w-[calc(50%-0.75rem)]"
+                />
+              ))}
+            </div>
+          )}
           {workImages ? (
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
               {workImages.map((image) => (
-                <div key={image.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-sm">
+                <div
+                  key={image.src}
+                  className="relative aspect-square w-[calc(50%-0.5rem)] overflow-hidden rounded-3xl shadow-sm sm:w-[calc(25%-0.75rem)]"
+                >
                   <Image src={image.src} alt={image.alt} fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover" />
                 </div>
               ))}
             </div>
-          ) : (
+          ) : pairs.length > 0 ? null : (
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
             {SAMPLE_WORK_IMAGES.map((image) => (
               <div key={image.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-sm">

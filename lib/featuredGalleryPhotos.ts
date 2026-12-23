@@ -66,15 +66,18 @@ type JobberNotePhotoRow = {
 // Marketing > Photo Gallery: every photo we may use, newest first, from
 // both visit notes and the notes imported from Jobber. Customers with
 // photo use switched off are left out. Throws when it can't be read, so
-// the page doesn't pretend there are no photos.
-export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
+// the page doesn't pretend there are no photos. Pass a client id for just
+// one customer's photos.
+export async function getGalleryPhotos(clientId?: string): Promise<GalleryPhoto[]> {
   const [visitNotes, jobberNotes, featured, hidden] = await Promise.all([
-    fetchAllRows<VisitNotePhotoRow>((from, to) =>
-      supabaseServer.from("visit_notes").select(NOTE_COLUMNS_VISIT).neq("photo_paths", "{}").order("id").range(from, to)
-    ),
-    fetchAllRows<JobberNotePhotoRow>((from, to) =>
-      supabaseServer.from("jobber_job_notes").select(NOTE_COLUMNS_JOBBER).neq("photo_paths", "{}").order("id").range(from, to)
-    ),
+    fetchAllRows<VisitNotePhotoRow>((from, to) => {
+      const query = supabaseServer.from("visit_notes").select(NOTE_COLUMNS_VISIT).neq("photo_paths", "{}");
+      return (clientId ? query.eq("jobber_client_id", clientId) : query).order("id").range(from, to);
+    }),
+    fetchAllRows<JobberNotePhotoRow>((from, to) => {
+      const query = supabaseServer.from("jobber_job_notes").select(NOTE_COLUMNS_JOBBER).neq("photo_paths", "{}");
+      return (clientId ? query.eq("jobber_client_id", clientId) : query).order("id").range(from, to);
+    }),
     fetchAllRows<{ photo_path: string }>((from, to) =>
       supabaseServer.from("featured_gallery_photos").select("photo_path").order("photo_path").range(from, to)
     ),

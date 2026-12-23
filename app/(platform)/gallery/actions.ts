@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createBeforeAfterPair, deleteBeforeAfterPair } from "@/lib/beforeAfter";
 import { getCurrentUser } from "@/lib/currentUser";
 import { featurePhoto, hidePhotos, unfeaturePhoto, unhidePhoto } from "@/lib/featuredGalleryPhotos";
 
@@ -72,4 +73,24 @@ export async function unhidePhotoAction(photoPath: string): Promise<{ error: str
   const actor = await getCurrentUser();
   if (!actor) return { error: "You must be signed in." };
   return unhidePhoto(photoPath);
+}
+
+export async function createPairAction(
+  jobberClientId: string,
+  beforePath: string,
+  afterPath: string
+): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+  if (!actor) return { error: "You must be signed in." };
+  const result = await createBeforeAfterPair(jobberClientId, beforePath, afterPath, actor.id);
+  if (!result.error) refreshPages();
+  return result;
+}
+
+export async function deletePairAction(id: string): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+  if (!actor) return { error: "You must be signed in." };
+  const result = await deleteBeforeAfterPair(id);
+  if (!result.error) refreshPages();
+  return result;
 }
