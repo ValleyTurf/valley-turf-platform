@@ -109,7 +109,11 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
         .lt("clocked_in_at", queryEnd)
         .order("clocked_in_at", { ascending: false }),
       supabaseServer.from("users").select("hourly_rate").eq("id", currentUser.id).maybeSingle(),
-      getTipsByUserAndDay(selectedPeriod.startDate, selectedPeriod.endDate),
+      // Clocking in must work even if tips can't be read right now.
+      getTipsByUserAndDay(selectedPeriod.startDate, selectedPeriod.endDate).catch((error) => {
+        console.error("Timeclock tips failed:", error);
+        return new Map<string, Map<string, UserDailyTip>>();
+      }),
     ]);
 
   const activeShift = activeShiftData as ShiftRow | null;

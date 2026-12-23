@@ -45,6 +45,8 @@
 // number shown next to each tip, since that's just a label, not an
 // attribution decision.
 export type TippedPayment = {
+  // Needed only to look up a hand-set assignment (tip_assignments).
+  jobber_payment_id?: string;
   jobber_invoice_id: string;
   tip_amount: number;
   payment_date: string | null;
@@ -80,12 +82,18 @@ function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+// Hand-set recipients per payment id (tip_assignments, migration 149).
+// A payment listed here is split between these people instead of the crew
+// assigned to its visits.
+export type TipOverrides = Map<string, string[]>;
+
 export function attributeTips(
   payments: TippedPayment[],
   visits: TippedVisit[],
   assignments: VisitAssignment[],
   periodStartDate: string,
-  periodEndDate: string
+  periodEndDate: string,
+  overrides: TipOverrides = new Map()
 ): TipsByUserAndDay {
   const visitsByInvoice = new Map<string, TippedVisit[]>();
   for (const visit of visits) {
@@ -130,10 +138,13 @@ export function attributeTips(
     if (!dayKey || dayKey < periodStartDate || dayKey > periodEndDate) continue;
 
     const invoiceVisits = visitsByInvoice.get(payment.jobber_invoice_id) ?? [];
-    if (invoiceVisits.length === 0) continue; // no synced visit for this invoice yet
+    const override = payment.jobber_payment_id
+      ? overrides.get(payment.jobber_payment_id) ?? []
+      : [];
+    if (invoiceVisits.length === 0 && override.length === 0) continue; // no synced visit for this invoice yet
 
-    const assignedUserIds = new Set<string>();
-    for (const visit of invoiceVisits) {
+    const assignedUserIds = new Set<string>(override);
+    for (const visit of override.length > 0 ? [] : invoiceVisits) {
       for (const userId of assignedUsersByVisit.get(visit.jobber_visit_id) ?? []) {
         assignedUserIds.add(userId);
       }

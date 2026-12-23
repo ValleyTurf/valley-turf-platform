@@ -265,6 +265,12 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
             >
               My Timeclock
             </Link>
+            <Link
+              href="/timecards/tips"
+              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
+            >
+              Tips by Year
+            </Link>
             <a
               href={exportHref}
               className="rounded-xl bg-[#174734] px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
