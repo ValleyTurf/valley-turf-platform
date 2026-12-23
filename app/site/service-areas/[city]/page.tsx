@@ -99,12 +99,11 @@ export default async function ServiceAreaCityPage({
     notFound();
   }
 
-  // Same part of the Valley first.
+  // Same part of the Valley first (or the city's own nearbyFirst list).
   const others = PAGE_AREAS.filter((a) => a.slug !== area.slug);
-  const nearby = [
-    ...others.filter((a) => a.region === area.region),
-    ...others.filter((a) => a.region !== area.region),
-  ].slice(0, 8);
+  const isClose = (a: ServiceArea) =>
+    area.nearbyFirst ? area.nearbyFirst.includes(a.slug) : a.region === area.region;
+  const nearby = [...others.filter(isClose), ...others.filter((a) => !isClose(a))].slice(0, 8);
 
   // Real local proof: photos from consenting customers in this city and
   // how many homes here have actually been serviced.

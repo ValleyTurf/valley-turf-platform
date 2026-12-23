@@ -40,27 +40,28 @@ export const metadata: Metadata = {
 /* HERO */
 const HERO_IMAGE = "/images/hero/hero-1.jpg";
 
-/* BEFORE / AFTER */
+/* BEFORE / AFTER -- captions say only what the photo shows. No city names:
+   nobody knows which city these were taken in (Ryan, 2026-12-23). */
 const BEFORE_AFTER_IMAGES = [
   {
     src: "/images/before-after/ba-sidebyside-1.jpg",
     alt: "Artificial turf before and after professional cleaning",
-    caption: "Queen Creek  |  Pet Odor Removal",
+    caption: "Debris Cleared & Deep Cleaned",
   },
   {
     src: "/images/before-after/ba-labeled-1.jpg",
     alt: "Artificial turf before and after debris removal",
-    caption: "Gilbert  |  Full Revival Cleaning",
+    caption: "Leaves & Debris Removed",
   },
   {
     src: "/images/before-after/ba-stacked-1.jpg",
     alt: "Artificial turf before and after turf cleaning",
-    caption: "Chandler  |  Power Brushing & Infill",
+    caption: "Cleaned & Power Brushed",
   },
   {
     src: "/images/before-after/ba-sidebyside-2.jpg",
-    alt: "Artificial turf before and after power brushing",
-    caption: "Scottsdale  |  Pet Stain Treatment",
+    alt: "Artificial turf with hose marks, before and after power brushing",
+    caption: "Hose Marks Brushed Out",
   },
 ];
 

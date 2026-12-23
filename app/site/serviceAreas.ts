@@ -26,15 +26,18 @@ export type ServiceArea = {
   // Google and can hold the whole site down. Every city is still listed
   // (by name) on /service-areas so customers anywhere in the Valley see
   // they're covered; cities without a page redirect there.
-  // Phoenix and Scottsdale came back 2026-12-23 (Ryan): they're two of
-  // the biggest cities in the customer list. Any page added back should
-  // get its own intro below, not just the shared template.
+  // Phoenix, Scottsdale, Paradise Valley and Fountain Hills came back
+  // 2026-12-23 (Ryan); he wants the rest left off. Any page added back
+  // should get its own intro below, not just the shared template.
   hasPage?: boolean;
   // Replaces the shared hero paragraph so the page isn't a copy of the
   // others. Real services only, no invented local claims.
   intro?: string;
   // A Turf Care Guide article to link from the page.
   guide?: { slug: string; label: string };
+  // Cities to list first under "Also serving nearby", for a city whose
+  // region has no other pages.
+  nearbyFirst?: string[];
 };
 
 export const SERVICE_AREAS: ServiceArea[] = [
@@ -79,7 +82,20 @@ export const SERVICE_AREAS: ServiceArea[] = [
       label: "Read how to get dog urine smell out of turf",
     },
   },
-  { slug: "paradise-valley", name: "Paradise Valley", region: "Central Phoenix", seoEnhanced: true, heroImage: "/images/gallery/gallery-5.jpg" },
+  {
+    slug: "paradise-valley",
+    hasPage: true,
+    name: "Paradise Valley",
+    region: "Central Phoenix",
+    seoEnhanced: true,
+    heroImage: "/images/gallery/gallery-5.jpg",
+    intro:
+      "Turf cleaning for Paradise Valley homes, from poolside strips and stepping-stone paths to full backyard lawns. We clear debris, deep clean the turf, treat pet odor, and power brush the blades so the grass stands up again. Have it done once, or put it on a schedule and leave the upkeep to us.",
+    guide: {
+      slug: "how-often-should-artificial-turf-be-cleaned-in-arizona",
+      label: "Read how often turf should be cleaned in Arizona",
+    },
+  },
 
   // West Valley
   { slug: "glendale", name: "Glendale", region: "West Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-6.jpg" },
@@ -98,7 +114,21 @@ export const SERVICE_AREAS: ServiceArea[] = [
   // North Valley
   { slug: "cave-creek", name: "Cave Creek", region: "North Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-7.jpg" },
   { slug: "carefree", name: "Carefree", region: "North Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-8.jpg" },
-  { slug: "fountain-hills", name: "Fountain Hills", region: "North Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-9.jpg" },
+  {
+    slug: "fountain-hills",
+    hasPage: true,
+    name: "Fountain Hills",
+    region: "North Valley",
+    seoEnhanced: true,
+    heroImage: "/images/gallery/gallery-9.jpg",
+    intro:
+      "Dust, leaves and monsoon debris settle deep into artificial grass, and a rinse with the hose only does so much. We clean Fountain Hills turf down to the infill, take care of pet odor, and brush the blades back up. Choose a single Full Revival Cleaning or a recurring plan.",
+    guide: {
+      slug: "cleaning-artificial-turf-after-monsoon-storms",
+      label: "Read how to clean turf after a monsoon storm",
+    },
+    nearbyFirst: ["scottsdale", "paradise-valley", "mesa", "phoenix"],
+  },
   { slug: "anthem", name: "Anthem", region: "North Valley", seoEnhanced: true, heroImage: "/images/hero/hero-1.jpg" },
   { slug: "new-river", name: "New River", region: "North Valley", seoEnhanced: true, heroImage: "/images/gallery/gallery-1.jpg" },
 ];

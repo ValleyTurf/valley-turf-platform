@@ -346,7 +346,7 @@ export const ARTICLES: Article[] = [
     datePublished: "2026-12-16",
     dateModified: "2026-12-16",
     image: "/images/gallery/gallery-5.jpg",
-    imageAlt: "Artificial turf backyard in the East Valley after cleaning",
+    imageAlt: "Artificial turf backyard after cleaning",
     featured: true,
 
     sections: [
