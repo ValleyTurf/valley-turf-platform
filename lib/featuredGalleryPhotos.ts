@@ -10,6 +10,7 @@
 // data.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { typicalTurf, type TurfSizeRow } from "@/lib/typicalTurfLogic";
 import { visitNotePhotoUrl } from "@/lib/visitNotes";
 
 // Pragmatic cap on how many photos the curation page loads at once --
@@ -250,4 +251,17 @@ export async function countServicedHomesInCity(cityName: string): Promise<number
 
   if (error) return null;
   return count ?? 0;
+}
+
+// Typical turf size of the homes serviced in a city, or null when too few
+// sizes are on file (lib/typicalTurfLogic.ts).
+export async function typicalTurfInCity(cityName: string): Promise<{ low: number; high: number } | null> {
+  const { data, error } = await supabaseServer
+    .from("customers")
+    .select("turf_size_sqft, turf_size_range")
+    .ilike("city", cityName.trim())
+    .gt("total_completed_jobs", 0);
+
+  if (error || !data) return null;
+  return typicalTurf(data as TurfSizeRow[]);
 }

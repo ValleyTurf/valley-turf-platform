@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { PAGE_AREAS, getPageArea, getServiceArea, type ServiceArea } from "../../serviceAreas";
+import { CITY_CONTENT } from "../../cityContent";
 import { SERVICES } from "../../services";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
 import { SITE_URL } from "../../config";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
-import { countServicedHomesInCity, getFeaturedGalleryPhotosForCity } from "@/lib/featuredGalleryPhotos";
+import { countServicedHomesInCity, getFeaturedGalleryPhotosForCity, typicalTurfInCity } from "@/lib/featuredGalleryPhotos";
 import { Breadcrumbs, type BreadcrumbItem } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
 
@@ -25,8 +26,11 @@ export async function generateMetadata({
 
   if (!area) return {};
 
-  const title = `Artificial Turf Cleaning & Pet Odor Removal in ${area.name}, AZ`;
-  const description = `Valley Turf Revival provides artificial turf cleaning and pet odor removal for homes in ${area.name}, AZ. Free quotes, usually a response within one business day.`;
+  const content = CITY_CONTENT[area.slug];
+  const title = content?.title ?? `Artificial Turf Cleaning & Pet Odor Removal in ${area.name}, AZ`;
+  const description =
+    content?.description ??
+    `Valley Turf Revival provides artificial turf cleaning and pet odor removal for homes in ${area.name}, AZ. Free quotes, usually a response within one business day.`;
 
   // openGraph/twitter set per city -- otherwise they inherit the site
   // layout's Queen Creek wording on every city page.
@@ -34,7 +38,13 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/service-areas/${area.slug}` },
-    openGraph: { title, description, url: `${SITE_URL}/service-areas/${area.slug}` },
+    // Setting openGraph drops the layout's image, so name one here.
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/service-areas/${area.slug}`,
+      images: [{ url: area.heroImage ?? "/images/hero/hero-1.jpg", alt: "Artificial turf cleaned by Valley Turf Revival" }],
+    },
     twitter: { title, description },
   };
 }
@@ -61,6 +71,16 @@ const SAMPLE_WORK_IMAGES = [
 // catalog and the real quote-response-time copy used sitewide. No
 // distance/drive-time framing, no invented neighborhoods or landmarks.
 function buildFaqs(area: ServiceArea): { question: string; answer: string }[] {
+  const quoteFaq = {
+    question: `How do I get a quote for turf cleaning in ${area.name}?`,
+    answer:
+      "Request a free quote through our website and we'll typically respond within one business day with pricing and scheduling.",
+  };
+
+  // A city with its own copy uses its own questions, not the shared ones.
+  const own = CITY_CONTENT[area.slug]?.faqs;
+  if (own) return [...own, quoteFaq];
+
   return [
     {
       question: `Does Arizona's desert climate affect artificial turf in ${area.name}?`,
@@ -76,11 +96,7 @@ function buildFaqs(area: ServiceArea): { question: string; answer: string }[] {
       answer:
         "Yes! We have a Revival plan to fit everyone's needs! We start with a Full Revival Cleaning and then if you would like to set up a plan with us, we have Monthly, Every Other Month, Quarterly and Semi-Annual plans available. We also can build a custom plan for you!",
     },
-    {
-      question: `How do I get a quote for turf cleaning in ${area.name}?`,
-      answer:
-        "Request a free quote through our website and we'll typically respond within one business day with pricing and scheduling.",
-    },
+    quoteFaq,
   ];
 }
 
@@ -107,10 +123,12 @@ export default async function ServiceAreaCityPage({
 
   // Real local proof: photos from consenting customers in this city and
   // how many homes here have actually been serviced.
-  const [cityPhotos, servicedHomes] = await Promise.all([
+  const [cityPhotos, servicedHomes, typicalTurf] = await Promise.all([
     getFeaturedGalleryPhotosForCity(area.name),
     countServicedHomesInCity(area.name),
+    typicalTurfInCity(area.name),
   ]);
+  const content = CITY_CONTENT[area.slug];
   const workImages = cityPhotos.length > 0 ? cityPhotos.map((p) => ({ src: p.url, alt: p.alt })) : null;
 
   const breadcrumbItems: BreadcrumbItem[] = [
@@ -382,6 +400,45 @@ export default async function ServiceAreaCityPage({
           ))}
         </div>
       </section>
+
+      {/* Written for this city (cityContent.ts) */}
+      {content && (
+        <section className="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
+          <div className="space-y-10">
+            {content.sections.map((section) => (
+              <div key={section.heading}>
+                <h2 className="text-2xl font-bold" style={{ color: BRAND_GREEN }}>
+                  {section.heading}
+                </h2>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph} className="mt-3 leading-7" style={{ color: MUTED_GRAY }}>
+                    {paragraph}
+                  </p>
+                ))}
+                {section.bullets && (
+                  <ul className="mt-3 space-y-2">
+                    {section.bullets.map((bullet) => (
+                      <li key={bullet} className="flex gap-3 leading-7" style={{ color: MUTED_GRAY }}>
+                        <span aria-hidden className="font-bold" style={{ color: GOLD }}>
+                          &#10003;
+                        </span>
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+            {typicalTurf && (
+              <p className="rounded-2xl bg-white p-6 leading-7 shadow-sm" style={{ color: BRAND_GREEN }}>
+                The typical {area.name} lawn we clean has {typicalTurf.low.toLocaleString("en-US")} to{" "}
+                {typicalTurf.high.toLocaleString("en-US")} square feet of turf. Not sure about yours? Take your best
+                guess on the quote form.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Real results */}
       <section className="py-14" style={{ background: "#fff" }}>

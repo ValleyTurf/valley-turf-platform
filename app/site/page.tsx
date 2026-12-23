@@ -889,8 +889,19 @@ export default async function MarketingHomePage() {
               </h2>
 
               <p className="mt-4 max-w-lg text-white/75">
-                From Queen Creek to Mesa and throughout the surrounding
-                communities, we&apos;re your local artificial turf cleaning experts.
+                Queen Creek is home. We&apos;re also a full-service{" "}
+                <Link href="/service-areas/phoenix" className="font-bold text-white underline underline-offset-4">
+                  turf cleaning company in Phoenix
+                </Link>
+                , and homeowners call us for{" "}
+                <Link href="/service-areas/mesa" className="font-bold text-white underline underline-offset-4">
+                  turf cleaning in Mesa
+                </Link>
+                ,{" "}
+                <Link href="/service-areas/chandler" className="font-bold text-white underline underline-offset-4">
+                  turf sanitizing in Chandler
+                </Link>{" "}
+                and more.
               </p>
 
               <Link

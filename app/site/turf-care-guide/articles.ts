@@ -14,6 +14,7 @@ export type Article = {
     heading: string;
     paragraphs: string[];
     bullets?: string[];
+    links?: { href: string; label: string }[];
   }[];
   faq: {
     question: string;
@@ -216,14 +217,14 @@ export const ARTICLES: Article[] = [
 
   {
     slug: "phoenix-artificial-turf-maintenance-guide",
-    title: "Phoenix Artificial Turf Maintenance Guide",
+    title: "Artificial Turf Maintenance in Phoenix: A Homeowner's Guide",
     shortTitle: "Phoenix Artificial Turf Maintenance Guide",
     description:
-      "A practical artificial turf maintenance guide for homeowners throughout the Phoenix Metro Area, including cleaning, brushing, pet care and seasonal considerations.",
+      "How to maintain artificial turf in Phoenix: a season-by-season schedule, what to do yourself, what to avoid, and when synthetic turf needs a deep cleaning.",
     category: "Turf Maintenance",
     readTime: "8 min read",
     datePublished: "2026-09-24",
-    dateModified: "2026-09-24",
+    dateModified: "2026-12-23",
     image: "/images/gallery/gallery-4.jpg",
     imageAlt:
       "Beautiful artificial turf backyard in the Phoenix Metro Area",
@@ -292,6 +293,40 @@ export const ARTICLES: Article[] = [
       },
 
       {
+        heading: "Artificial turf maintenance by season",
+        paragraphs: [
+          "Arizona turf doesn't have a growing season, but it does have a dirty season or two. Here's what to watch for through the year:",
+        ],
+        bullets: [
+          "Spring: pollen and wind-blown dust settle between the blades. Rinse and brush more often.",
+          "Early summer: heat makes pet odor stronger. Rinse pet areas often and deal with smells early.",
+          "Monsoon season, mid-June through September: clear leaves and mud after storms and check that water is draining.",
+          "Fall: falling leaves and seed pods collect along walls and under trees. This is a good time for a deep clean before holiday guests.",
+          "Winter: turf dries slower in the shade, so keep debris off it and brush flat spots.",
+        ],
+      },
+
+      {
+        heading: "Routine maintenance vs. deep cleaning",
+        paragraphs: [
+          "Routine maintenance is what you do at home: clearing leaves, picking up after pets, rinsing and light brushing. It keeps the surface in good shape.",
+          "A deep cleaning reaches what routine care can't. It washes off stuck messes, rinses and treats the infill where odor starts, power brushes the whole lawn and checks whether the infill needs topping up. Most yards need both, just not at the same pace.",
+        ],
+      },
+
+      {
+        heading: "What to avoid",
+        paragraphs: ["A few habits do more harm than good on synthetic turf:"],
+        bullets: [
+          "Stiff metal brushes or rakes, which can fray the blades.",
+          "Bleach and harsh household cleaners.",
+          "Fragrance sprays used in place of cleaning.",
+          "Hot grills, fire pits or coals on or right beside the turf.",
+          "Holding a pressure washer close to the turf, which can push out infill.",
+        ],
+      },
+
+      {
         heading: "A simple turf maintenance checklist",
         paragraphs: [
           "For a quick routine, use this checklist throughout the year:",
@@ -312,6 +347,11 @@ export const ARTICLES: Article[] = [
         paragraphs: [
           "Valley Turf Revival provides professional artificial turf cleaning, pet odor removal, power brushing and maintenance services throughout the Phoenix Metro Area.",
           "If you're not sure what your turf needs, request a free quote and we can help determine the appropriate service.",
+        ],
+        links: [
+          { href: "/service-areas/phoenix", label: "Turf cleaning company in Phoenix" },
+          { href: "/services/turf-cleaning", label: "What our turf cleaning service includes" },
+          { href: "/turf-care-guide/how-often-should-artificial-turf-be-cleaned-in-arizona", label: "How often to clean artificial turf" },
         ],
       },
     ],
@@ -410,21 +450,21 @@ export const ARTICLES: Article[] = [
 
   {
     slug: "artificial-turf-infill-when-to-add-more",
-    title: "Artificial Turf Infill: What It Does and When It Needs a Refresh",
+    title: "Turf Infill: What It Is and When to Top It Up",
     shortTitle: "Artificial Turf Infill: When It Needs a Refresh",
     description:
-      "What infill does in artificial turf, the signs it has worn thin, and what an infill refresh involves for Arizona yards.",
+      "What infill for artificial turf is, the common types, the signs yours has worn thin, and how a turf infill top-up or replacement works.",
     category: "Turf Maintenance",
     readTime: "5 min read",
     datePublished: "2026-12-16",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-23",
     image: "/images/gallery/gallery-6.jpg",
     imageAlt: "Close-up of artificial turf in an Arizona backyard",
     featured: true,
 
     sections: [
       {
-        heading: "What infill is",
+        heading: "What is infill for artificial turf?",
         paragraphs: [
           "Infill is the layer of granules brushed down between the turf blades. Depending on the turf, it may be sand, coated sand, rubber or a mineral product designed to help control odor.",
           "You usually can't see much of it, but it does a lot of work.",
@@ -439,6 +479,16 @@ export const ARTICLES: Article[] = [
           "Adds cushion underfoot.",
           "Protects the backing from sun and wear.",
           "In pet areas, some infills help control odor.",
+        ],
+      },
+      {
+        heading: "Common types of turf infill",
+        paragraphs: ["Home lawns usually have one of these, or a mix:"],
+        bullets: [
+          "Silica sand: rounded, washed sand that adds weight and helps blades stand up.",
+          "Coated sand: sand with a colored coating, made to stay looser and cleaner than plain sand.",
+          "Zeolite: a natural mineral that helps trap the ammonia smell from pet urine.",
+          "Crumb rubber: soft underfoot and common on sports fields, but it holds heat in the sun.",
         ],
       },
       {
@@ -462,14 +512,30 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        heading: "Top-up or full replacement?",
+        paragraphs: [
+          "A top-up adds infill where the lawn has gone thin. For most home lawns, that and a good cleaning are enough.",
+          "Full replacement means taking out the old infill and starting over. It's a bigger job, usually saved for turf where the infill has packed solid or an odor won't clear after deep cleaning.",
+        ],
+      },
+      {
         heading: "Getting help",
         paragraphs: [
           "Infill replacement is one of the services Valley Turf Revival offers along with turf cleaning, power brushing and pet odor removal. If you're not sure whether your turf needs more infill, request a free quote and we can take a look.",
+        ],
+        links: [
+          { href: "/services/turf-cleaning", label: "See our turf cleaning service" },
+          { href: "/service-areas", label: "Find your city" },
         ],
       },
     ],
 
     faq: [
+      {
+        question: "Does artificial turf need infill replacement over time?",
+        answer:
+          "It usually needs topping up rather than replacing. Infill shifts, washes out and packs down with use, so have the level checked when your turf is cleaned and add more where it's thin.",
+      },
       {
         question: "How do I know what kind of infill my turf has?",
         answer:

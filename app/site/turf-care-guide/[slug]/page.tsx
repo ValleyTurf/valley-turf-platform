@@ -200,17 +200,29 @@ export default async function ArticlePage({ params }: PageProps) {
                         </h2>
 
                         {section.paragraphs?.map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
+                          <p key={paragraph} className="mt-4 leading-8 text-[#4f5c54]">
+                            {paragraph}
+                          </p>
                         ))}
 
                         {section.bullets &&
                           section.bullets.length > 0 && (
-                            <ul>
+                            <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-[#4f5c54] marker:text-[#9c7a20]">
                               {section.bullets.map((bullet) => (
                                 <li key={bullet}>{bullet}</li>
                               ))}
                             </ul>
                           )}
+
+                        {section.links && (
+                          <p className="mt-5 flex flex-col gap-2">
+                            {section.links.map((link) => (
+                              <Link key={link.href} href={link.href} className="font-bold text-[#9c7a20] underline">
+                                {link.label}
+                              </Link>
+                            ))}
+                          </p>
+                        )}
                       </section>
                     ))}
                   </div>

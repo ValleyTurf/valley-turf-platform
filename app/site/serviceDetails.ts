@@ -19,6 +19,12 @@
 // facts, just assembled into the same section shape as the real
 // pet-odor-removal page for consistency between the two service pages.
 export type ServiceDetails = {
+  // Google title and description for the service page (the layout adds
+  // " | Valley Turf Revival"). Worded the way people search.
+  metaTitle: string;
+  // The big heading at the top of the page.
+  heading: string;
+  metaDescription: string;
   intro: string;
   featured: { title: string; body: string }[];
   included: { title: string; body: string }[];
@@ -30,6 +36,10 @@ export type ServiceDetails = {
 
 export const SERVICE_DETAILS: Record<string, ServiceDetails> = {
   "turf-cleaning": {
+    metaTitle: "Artificial Turf Cleaning Service in the Phoenix Area",
+    heading: "Artificial Turf Cleaning Service",
+    metaDescription:
+      "Artificial turf and grass cleaning service: debris removal, pressure washing, sanitizing, power brushing and infill checks. One-time or recurring. Free quotes.",
     intro:
       "Turf Fluff and Cleaning, Pressure Wash Stuck Messes, Edge Cleaning, Debris Removal, Power Broom, Turf Brushing, Infill Replacement, and a full Lawn Inspection — everything your artificial turf needs to look, drain, and feel like new again.",
     featured: [
@@ -87,6 +97,18 @@ export const SERVICE_DETAILS: Record<string, ServiceDetails> = {
         a: "Yes! We have a Revival plan to fit everyone's needs! We start with a Full Revival Cleaning and then if you would like to set up a plan with us, we have Monthly, Every Other Month, Quarterly and Semi-Annual plans available. We also can build a custom plan for you!",
       },
       {
+        q: "What happens during a turf cleaning visit?",
+        a: "We look over the turf, clear leaves and debris, wash off anything stuck, treat pet areas, then power broom the lawn to lift the blades and level the infill. Before we leave we check drainage, seams and infill level.",
+      },
+      {
+        q: "Do you pressure wash artificial turf?",
+        a: "Yes, for stuck messes and buildup that a garden hose won't budge. We brush and level the infill afterward so the turf isn't left thin in spots.",
+      },
+      {
+        q: "What is turf reblooming?",
+        a: "Reblooming, fluffing and power brushing all describe the same idea: using a power broom to lift blades that have been pressed flat. It's part of our turf cleaning.",
+      },
+      {
         q: "Do you require contracts?",
         a: "No, we don't have contracts, but do offer recurring services. We ask that if you decide to cancel that you do so at least 3 business days before your next service.",
       },
@@ -97,6 +119,10 @@ export const SERVICE_DETAILS: Record<string, ServiceDetails> = {
     ],
   },
   "pet-odor-removal": {
+    metaTitle: "Pet Odor & Dog Urine Removal for Artificial Turf",
+    heading: "Pet Odor Removal for Artificial Turf",
+    metaDescription:
+      "Pet turf cleaning that treats dog urine odor in the infill, not just the surface. Pressure wash, deep rinse, sanitize and deodorize. Kid and pet safe. Free quotes.",
     intro:
       "Dogs and artificial turf can coexist. We eliminate pet odor at the source — not just mask it for a week.",
     featured: [

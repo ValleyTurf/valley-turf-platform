@@ -6,6 +6,7 @@ import { SERVICES, getService } from "../../services";
 import { SERVICE_DETAILS } from "../../serviceDetails";
 import { PAGE_AREAS } from "../../serviceAreas";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
+import { SITE_URL } from "../../config";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
 
@@ -32,12 +33,24 @@ export async function generateMetadata({
   const { service: slug } = await params;
   const service = getService(slug);
 
-  if (!service) return {};
+  const details = SERVICE_DETAILS[slug];
+
+  if (!service || !details) return {};
+
+  const title = details.metaTitle;
+  const description = details.metaDescription;
 
   return {
-    title: service.name,
-    description: `${service.shortDescription} Serving Queen Creek and the greater Phoenix/East Valley area.`,
+    title,
+    description,
     alternates: { canonical: `/services/${service.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/services/${service.slug}`,
+      images: [{ url: "/images/hero/hero-1.jpg", alt: "Artificial turf cleaned by Valley Turf Revival" }],
+    },
+    twitter: { title, description },
   };
 }
 
@@ -75,7 +88,7 @@ export default async function ServiceDetailPage({
           Service
         </p>
         <h1 className="mt-2 text-4xl font-bold" style={{ color: BRAND_GREEN }}>
-          {service.name}
+          {details.heading}
         </h1>
         <div className="mt-3 flex items-center gap-2">
           <span aria-hidden className="text-sm" style={{ color: "#f5b400" }}>
