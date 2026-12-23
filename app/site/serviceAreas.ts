@@ -26,7 +26,15 @@ export type ServiceArea = {
   // Google and can hold the whole site down. Every city is still listed
   // (by name) on /service-areas so customers anywhere in the Valley see
   // they're covered; cities without a page redirect there.
+  // Phoenix and Scottsdale came back 2026-12-23 (Ryan): they're two of
+  // the biggest cities in the customer list. Any page added back should
+  // get its own intro below, not just the shared template.
   hasPage?: boolean;
+  // Replaces the shared hero paragraph so the page isn't a copy of the
+  // others. Real services only, no invented local claims.
+  intro?: string;
+  // A Turf Care Guide article to link from the page.
+  guide?: { slug: string; label: string };
 };
 
 export const SERVICE_AREAS: ServiceArea[] = [
@@ -46,8 +54,31 @@ export const SERVICE_AREAS: ServiceArea[] = [
   { slug: "florence", hasPage: true, name: "Florence", region: "Southeast Valley & Pinal County", seoEnhanced: true, heroImage: "/images/gallery/gallery-4.jpg" },
 
   // Central Phoenix
-  { slug: "phoenix", name: "Phoenix", region: "Central Phoenix", seoEnhanced: true, heroImage: "/images/hero/hero-1.jpg" },
-  { slug: "scottsdale", name: "Scottsdale", region: "Central Phoenix", seoEnhanced: true, heroImage: "/images/gallery/gallery-3.jpg" },
+  {
+    slug: "phoenix",
+    hasPage: true,
+    name: "Phoenix",
+    region: "Central Phoenix",
+    seoEnhanced: true,
+    heroImage: "/images/gallery/gallery-7.jpg",
+    intro:
+      "Pets, dust and summer heat are hard on artificial grass. Our turf cleaners deep clean Phoenix yards, treat pet urine odor at the source, and brush flattened blades back up. Start with a one-time Full Revival Cleaning, then keep it fresh with a monthly, every other month, quarterly or semi-annual plan.",
+    guide: { slug: "phoenix-artificial-turf-maintenance-guide", label: "Read our Phoenix turf maintenance guide" },
+  },
+  {
+    slug: "scottsdale",
+    hasPage: true,
+    name: "Scottsdale",
+    region: "Central Phoenix",
+    seoEnhanced: true,
+    heroImage: "/images/gallery/gallery-3.jpg",
+    intro:
+      "We bring Scottsdale artificial grass back to life: treating pet odor at the source, clearing out debris, and brushing matted blades upright again. Book a one-time Full Revival Cleaning or set up a recurring plan that fits how you use your yard.",
+    guide: {
+      slug: "how-to-get-dog-urine-smell-out-of-artificial-turf",
+      label: "Read how to get dog urine smell out of turf",
+    },
+  },
   { slug: "paradise-valley", name: "Paradise Valley", region: "Central Phoenix", seoEnhanced: true, heroImage: "/images/gallery/gallery-5.jpg" },
 
   // West Valley

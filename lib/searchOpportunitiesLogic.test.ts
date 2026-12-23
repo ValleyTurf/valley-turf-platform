@@ -22,7 +22,8 @@ describe("searchOpportunitiesLogic", () => {
     expect(cityInSearch("turf cleaning sun city west")?.slug).toBe("sun-city-west");
     expect(cityInSearch("turf cleaning company")).toBe(null);
     expect(currentPage("/services/turf-cleaning/cave-creek")).toBe("/services/turf-cleaning");
-    expect(currentPage("/service-areas/phoenix")).toBe("/service-areas");
+    expect(currentPage("/service-areas/peoria")).toBe("/service-areas");
+    expect(currentPage("/service-areas/phoenix")).toBe("/service-areas/phoenix");
     expect(currentPage("/service-areas/mesa")).toBe("/service-areas/mesa");
     expect(currentPage("/")).toBe("/");
   });

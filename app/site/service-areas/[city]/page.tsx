@@ -99,7 +99,12 @@ export default async function ServiceAreaCityPage({
     notFound();
   }
 
-  const nearby = PAGE_AREAS.filter((a) => a.slug !== area.slug).slice(0, 8);
+  // Same part of the Valley first.
+  const others = PAGE_AREAS.filter((a) => a.slug !== area.slug);
+  const nearby = [
+    ...others.filter((a) => a.region === area.region),
+    ...others.filter((a) => a.region !== area.region),
+  ].slice(0, 8);
 
   // Real local proof: photos from consenting customers in this city and
   // how many homes here have actually been serviced.
@@ -298,10 +303,23 @@ export default async function ServiceAreaCityPage({
               Artificial turf cleaning &amp; pet odor removal in {area.name}, AZ
             </h1>
             <p className="mt-5 text-lg" style={{ color: MUTED_GRAY }}>
-              Valley Turf Revival provides artificial turf cleaning and pet odor removal for
-              homeowners in {area.name} and the surrounding area &mdash; a deep clean that
-              restores color, softness, and drainage, and eliminates pet odor at the source.
+              {area.intro ?? (
+                <>
+                  Valley Turf Revival provides artificial turf cleaning and pet odor removal for
+                  homeowners in {area.name} and the surrounding area &mdash; a deep clean that
+                  restores color, softness, and drainage, and eliminates pet odor at the source.
+                </>
+              )}
             </p>
+            {area.guide && (
+              <Link
+                href={`/turf-care-guide/${area.guide.slug}`}
+                className="mt-3 inline-block text-sm font-bold underline"
+                style={{ color: GOLD }}
+              >
+                {area.guide.label}
+              </Link>
+            )}
             <div className="mt-6 flex items-center gap-2">
               <Stars />
               <span className="text-sm font-semibold" style={{ color: BRAND_GREEN }}>
