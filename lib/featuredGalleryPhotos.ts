@@ -3,121 +3,135 @@
 // migration 073_add_gallery_consent_and_featured_photos.sql.
 //
 // Photos themselves already exist in visit_notes.photo_paths (captured
-// via My Day / the customer page, see lib/visitNotes.ts) -- this file
-// only adds "which of those, for customers who said it's OK, are curated
-// for the website," via a small join table (featured_gallery_photos)
+// via My Day / the customer page, see lib/visitNotes.ts) and in
+// jobber_job_notes.photo_paths (imported from Jobber) -- this file only
+// adds "which of those are on the website". Photo use is on for every
+// customer unless it's switched off on their Property Profile (migration
+// 151). Picks are kept via a small join table (featured_gallery_photos)
 // that references existing photo_paths rather than duplicating any photo
 // data.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { selectByIds } from "@/lib/selectByIds";
 import { typicalTurf, type TurfSizeRow } from "@/lib/typicalTurfLogic";
 import { visitNotePhotoUrl } from "@/lib/visitNotes";
 
-// Pragmatic cap on how many photos the curation page loads at once --
-// same "don't paginate a rarely-large list" reasoning as
-// lib/recurringRevenue.ts's monthsBack=12 default. A small business
-// generating this many *unfeatured* candidate photos between curation
-// sessions is already more than Ryan needs to look through in one sitting.
-const CURATION_PHOTO_LIMIT = 200;
-const CURATION_NOTES_FETCH_LIMIT = 500;
+const NOTE_COLUMNS_VISIT = "id, jobber_visit_id, jobber_client_id, photo_paths, created_at";
+const NOTE_COLUMNS_JOBBER = "id, jobber_job_id, jobber_client_id, photo_paths, jobber_created_at";
 
-export type ConsentingCustomerPhoto = {
+// Browsers can't show HEIC, and Jobber notes can hold PDFs.
+const SHOWABLE = /\.(jpe?g|png|webp)$/i;
+
+export type GalleryPhoto = {
   jobberClientId: string;
   customerName: string;
-  jobberVisitId: string;
+  city: string | null;
+  // The visit, or the Jobber job for photos imported from Jobber.
+  sourceId: string;
   photoPath: string;
   photoUrl: string;
-  createdAt: string;
+  takenAt: string | null;
   featured: boolean;
 };
 
-type ConsentingCustomerRow = {
+type PhotoCustomerRow = {
   jobber_client_id: string;
   full_name: string | null;
   first_name: string | null;
   last_name: string | null;
   company_name: string | null;
+  city: string | null;
+  gallery_consent: boolean;
 };
 
 type VisitNotePhotoRow = {
+  id: string;
   jobber_visit_id: string;
   jobber_client_id: string;
   photo_paths: string[] | null;
   created_at: string;
 };
 
-// For the internal curation page (app/(platform)/gallery) -- every photo
-// belonging to a customer who has said yes, most recent first, flagged
-// with whether it's already featured.
-export async function getConsentingCustomerPhotos(): Promise<
-  ConsentingCustomerPhoto[]
-> {
-  const { data: consentingCustomers, error: customersError } =
-    await supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name, first_name, last_name, company_name")
-      .eq("gallery_consent", true);
+type JobberNotePhotoRow = {
+  id: string;
+  jobber_job_id: string;
+  jobber_client_id: string;
+  photo_paths: string[] | null;
+  jobber_created_at: string | null;
+};
 
-  if (
-    customersError ||
-    !consentingCustomers ||
-    consentingCustomers.length === 0
-  ) {
-    return [];
-  }
+// Marketing > Photo Gallery: every photo we may use, newest first, from
+// both visit notes and the notes imported from Jobber. Customers with
+// photo use switched off are left out. Throws when it can't be read, so
+// the page doesn't pretend there are no photos.
+export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
+  const [visitNotes, jobberNotes, featured] = await Promise.all([
+    fetchAllRows<VisitNotePhotoRow>((from, to) =>
+      supabaseServer.from("visit_notes").select(NOTE_COLUMNS_VISIT).neq("photo_paths", "{}").order("id").range(from, to)
+    ),
+    fetchAllRows<JobberNotePhotoRow>((from, to) =>
+      supabaseServer.from("jobber_job_notes").select(NOTE_COLUMNS_JOBBER).neq("photo_paths", "{}").order("id").range(from, to)
+    ),
+    fetchAllRows<{ photo_path: string }>((from, to) =>
+      supabaseServer.from("featured_gallery_photos").select("photo_path").order("photo_path").range(from, to)
+    ),
+  ]);
+  const failed = visitNotes.error ?? jobberNotes.error ?? featured.error;
+  if (failed) throw new Error(`Could not load photos: ${failed.message}`);
 
-  const nameById = new Map<string, string>();
-  const consentingIds: string[] = [];
+  const sources = [
+    ...visitNotes.data.map((n) => ({
+      clientId: n.jobber_client_id,
+      sourceId: n.jobber_visit_id,
+      paths: n.photo_paths ?? [],
+      takenAt: n.created_at as string | null,
+    })),
+    ...jobberNotes.data.map((n) => ({
+      clientId: n.jobber_client_id,
+      sourceId: n.jobber_job_id,
+      paths: n.photo_paths ?? [],
+      takenAt: n.jobber_created_at,
+    })),
+  ];
 
-  for (const customer of consentingCustomers as ConsentingCustomerRow[]) {
-    consentingIds.push(customer.jobber_client_id);
-    nameById.set(
-      customer.jobber_client_id,
-      customer.full_name ||
-        [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
-        customer.company_name ||
-        "Customer"
-    );
-  }
-
-  const { data: notesData, error: notesError } = await supabaseServer
-    .from("visit_notes")
-    .select("jobber_visit_id, jobber_client_id, photo_paths, created_at")
-    .in("jobber_client_id", consentingIds)
-    .order("created_at", { ascending: false })
-    .limit(CURATION_NOTES_FETCH_LIMIT);
-
-  if (notesError || !notesData) return [];
-
-  const { data: featuredData } = await supabaseServer
-    .from("featured_gallery_photos")
-    .select("photo_path");
-
-  const featuredPaths = new Set(
-    ((featuredData ?? []) as { photo_path: string }[]).map((r) => r.photo_path)
+  const customers = await selectByIds<PhotoCustomerRow>(
+    "customers",
+    "jobber_client_id, full_name, first_name, last_name, company_name, city, gallery_consent",
+    "jobber_client_id",
+    sources.map((n) => n.clientId)
   );
+  if (customers.error) throw new Error(`Could not load photos: ${customers.error}`);
+  const customerById = new Map(customers.rows.map((c) => [c.jobber_client_id, c]));
 
-  const photos: ConsentingCustomerPhoto[] = [];
+  const featuredPaths = new Set(featured.data.map((r) => r.photo_path));
+  const seen = new Set<string>();
+  const photos: GalleryPhoto[] = [];
 
-  for (const note of notesData as VisitNotePhotoRow[]) {
-    for (const path of note.photo_paths ?? []) {
+  for (const note of sources) {
+    const customer = customerById.get(note.clientId);
+    if (!customer?.gallery_consent) continue;
+    for (const path of note.paths) {
+      if (seen.has(path) || !SHOWABLE.test(path)) continue;
+      seen.add(path);
       photos.push({
-        jobberClientId: note.jobber_client_id,
-        customerName: nameById.get(note.jobber_client_id) ?? "Customer",
-        jobberVisitId: note.jobber_visit_id,
+        jobberClientId: note.clientId,
+        customerName:
+          customer.full_name ||
+          [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
+          customer.company_name ||
+          "Customer",
+        city: customer.city?.trim() || null,
+        sourceId: note.sourceId,
         photoPath: path,
         photoUrl: visitNotePhotoUrl(path),
-        createdAt: note.created_at,
+        takenAt: note.takenAt,
         featured: featuredPaths.has(path),
       });
-
-      if (photos.length >= CURATION_PHOTO_LIMIT) {
-        return photos;
-      }
     }
   }
 
-  return photos;
+  return photos.sort((a, b) => (b.takenAt ?? "").localeCompare(a.takenAt ?? ""));
 }
 
 // Duplicate feature (double click, two tabs) hits the unique(photo_path)
@@ -208,35 +222,45 @@ export async function getFeaturedGalleryPhotos(
 }
 
 // City pages on the marketing site (app/site/service-areas/[city]):
-// featured photos from consenting customers whose address is in that
-// city -- real local work, same consent re-check as above.
+// featured photos of homes in that city, newest pick first. Same check of
+// gallery_consent as above, so switching a customer off removes theirs.
 export async function getFeaturedGalleryPhotosForCity(
   cityName: string,
-  limit = 4
+  limit = 8
 ): Promise<FeaturedSitePhoto[]> {
-  const { data: cityCustomers, error: cityError } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id")
-    .eq("gallery_consent", true)
-    .ilike("city", cityName.trim());
-
-  if (cityError || !cityCustomers || cityCustomers.length === 0) return [];
-
-  const ids = (cityCustomers as { jobber_client_id: string }[]).map((row) => row.jobber_client_id);
-
+  // Starts from the short featured list, not the city's customers: a big
+  // city has too many customer ids for one request.
   const { data, error } = await supabaseServer
     .from("featured_gallery_photos")
     .select("jobber_client_id, photo_path, created_at")
-    .in("jobber_client_id", ids)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(1000);
 
-  if (error || !data) return [];
+  if (error || !data || data.length === 0) return [];
 
-  return (data as FeaturedGalleryPhotoRow[]).map((row) => ({
-    url: visitNotePhotoUrl(row.photo_path),
-    alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ`,
-  }));
+  const rows = data as FeaturedGalleryPhotoRow[];
+  const customers = await selectByIds<{ jobber_client_id: string; city: string | null; gallery_consent: boolean }>(
+    "customers",
+    "jobber_client_id, city, gallery_consent",
+    "jobber_client_id",
+    rows.map((r) => r.jobber_client_id)
+  );
+  if (customers.error) return [];
+
+  const wanted = cityName.trim().toLowerCase();
+  const inCity = new Set(
+    customers.rows
+      .filter((c) => c.gallery_consent && c.city?.trim().toLowerCase() === wanted)
+      .map((c) => c.jobber_client_id)
+  );
+
+  return rows
+    .filter((row) => inCity.has(row.jobber_client_id))
+    .slice(0, limit)
+    .map((row) => ({
+      url: visitNotePhotoUrl(row.photo_path),
+      alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ`,
+    }));
 }
 
 // How many homes in a city Valley Turf Revival has actually serviced

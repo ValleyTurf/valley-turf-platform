@@ -2,7 +2,7 @@
 
 **Valley Turf Revival**
 Queen Creek, AZ | (480) 331-4596 | valleyturfrevival@gmail.com
-Effective date: August 30, 2026
+Effective date: December 23, 2026
 
 These Terms of Service ("Terms") govern your use of services provided by Valley Turf Revival ("we," "us," or "our"). By requesting a quote, scheduling service, or otherwise engaging us, you agree to these Terms.
 
@@ -25,6 +25,10 @@ Payment is due upon receipt of invoice unless other arrangements have been made.
 ### Communications & Text Messaging
 
 By providing your phone number, you consent to receive service-related communications from us, including appointment alerts and invoice notifications by text message. Message and data rates may apply. You may opt out of text messages at any time by replying STOP. See our Privacy Policy for more detail on how we handle your information.
+
+### Photos of Our Work
+
+We take photos of your turf before and after service. We may show them on our website and in our marketing, with the city but never your name or address. If you'd rather we didn't use photos of your property, let us know at any time and we'll take them down.
 
 ### Satisfaction
 

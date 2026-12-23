@@ -115,7 +115,8 @@ export async function updateCustomerProfile(
   // consent with its own timestamp (same reasoning migration
   // 053_add_lead_sms_consent.sql's sms_consent/sms_consent_at pair keeps
   // real evidence of when consent happened, not just that it currently
-  // is true).
+  // is true). Customers switched on by default (migration 151) keep an
+  // empty timestamp: on, but never asked.
   const galleryConsent = formData.get("gallery_consent") === "on";
   const galleryConsentAt = galleryConsent
     ? before?.gallery_consent

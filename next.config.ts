@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   // streaming Route Handler (the officially recommended approach for
   // genuinely large uploads, but more work than this app's photo sizes
   // currently justify).
+  images: {
+    // Job photos picked for the website (Supabase Storage). Resized by
+    // next/image so a full-size phone photo doesn't slow the page.
+    remotePatterns: [
+      { protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/object/public/visit-photos/**" },
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "15mb",

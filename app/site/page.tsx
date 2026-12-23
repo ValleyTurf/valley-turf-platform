@@ -752,11 +752,12 @@ export default async function MarketingHomePage() {
                   className="relative aspect-square overflow-hidden rounded-xl"
                 >
 
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={photo.url}
                     alt={photo.alt}
-                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                    fill
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    className="object-cover transition duration-500 hover:scale-105"
                   />
 
                 </div>
@@ -901,7 +902,11 @@ export default async function MarketingHomePage() {
                 <Link href="/service-areas/chandler" className="font-bold text-white underline underline-offset-4">
                   turf sanitizing in Chandler
                 </Link>{" "}
-                and more.
+                and more. We also do{" "}
+                <Link href="/commercial-turf-cleaning" className="font-bold text-white underline underline-offset-4">
+                  HOA and commercial turf cleaning
+                </Link>
+                .
               </p>
 
               <Link

@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/currentUser";
 import { featurePhoto, unfeaturePhoto } from "@/lib/featuredGalleryPhotos";
 
+// The CRM page, plus the public pages that show picked photos (cached
+// for up to an hour otherwise).
+function refreshPages() {
+  revalidatePath("/gallery");
+  revalidatePath("/site");
+  revalidatePath("/site/service-areas/[city]", "page");
+}
+
 export async function featurePhotoAction(
   jobberClientId: string,
   jobberVisitId: string,
@@ -26,7 +34,7 @@ export async function featurePhotoAction(
     return result;
   }
 
-  revalidatePath("/gallery");
+  refreshPages();
 
   return { error: null };
 }
@@ -46,7 +54,7 @@ export async function unfeaturePhotoAction(
     return result;
   }
 
-  revalidatePath("/gallery");
+  refreshPages();
 
   return { error: null };
 }

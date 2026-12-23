@@ -26,7 +26,7 @@ export default function TermsAndConditionsPage() {
           Valley Turf Revival · Queen Creek, AZ · (480) 331-4596 ·
           valleyturfrevival@gmail.com
           <br />
-          Effective date: August 30, 2026
+          Effective date: December 23, 2026
         </p>
 
         <section className="mt-8 space-y-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
@@ -97,6 +97,17 @@ export default function TermsAndConditionsPage() {
                 Privacy Policy
               </a>{" "}
               for more detail on how we handle your information.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold">Photos of Our Work</h2>
+            <p className="mt-2">
+              We take photos of your turf before and after service. We may
+              show them on our website and in our marketing, with the city
+              but never your name or address. If you&apos;d rather we
+              didn&apos;t use photos of your property, let us know at any
+              time and we&apos;ll take them down.
             </p>
           </div>
 

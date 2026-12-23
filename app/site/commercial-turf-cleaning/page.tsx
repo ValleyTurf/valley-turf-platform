@@ -10,11 +10,15 @@ import { TURF_TASKS } from "../services";
 // options are the site's existing approved copy, and billing describes
 // what the CRM actually does (emailed invoices, pay online by card or
 // bank account, autopay). No client names, no claims about past jobs.
+// Expanded 2026-12-23: Google shows the site for "commercial turf
+// cleaning in phoenix", "hoa turf cleaning" and "multifamily turf
+// cleaning". Ryan: they do this work but have not won much of it yet, so
+// the page says what we can do, not who we already work for.
 
 export const metadata: Metadata = {
-  title: "Artificial Turf Cleaning for HOAs, Property Managers & Businesses",
+  title: "Commercial & HOA Turf Cleaning in Phoenix, AZ",
   description:
-    "Artificial turf cleaning and pet odor removal for HOA common areas, apartment and condo dog parks, daycares, schools, playgrounds and businesses in Queen Creek and the East Valley. Scheduled plans and easy billing.",
+    "Commercial artificial turf cleaning for HOAs, apartments and businesses in Phoenix and the East Valley. Dog parks, common areas, play areas. Free quotes.",
   alternates: { canonical: "/commercial-turf-cleaning" },
 };
 
@@ -33,7 +37,7 @@ const WHO: { title: string; body: string }[] = [
     body: "Common-area turf, pocket parks and pet stations get heavy use from the whole neighborhood. Regular cleaning keeps them looking good and keeps odor complaints down.",
   },
   {
-    title: "Apartments, condos and property managers",
+    title: "Apartments, condos and multifamily",
     body: "Community dog parks and pet relief areas are among the hardest-working turf there is. A set schedule keeps them clean without anyone on your team having to remember to book it.",
   },
   {
@@ -42,11 +46,49 @@ const WHO: { title: string; body: string }[] = [
   },
   {
     title: "Businesses",
-    body: "Offices, storefronts, patios and dog-friendly businesses with turf out front or out back. Clean turf is part of the first impression.",
+    body: "Offices, storefronts, patios, gyms and dog-friendly businesses with turf inside or out. Clean turf is part of the first impression.",
   },
 ];
 
+const PROBLEMS: { title: string; body: string }[] = [
+  {
+    title: "Pet odor residents complain about",
+    body: "Hosing down a dog run moves the problem around. We rinse through the infill, then treat it with a hydrogen peroxide-based spray that disinfects and deodorizes, because that's where the smell starts.",
+  },
+  {
+    title: "Turf that looks worn out",
+    body: "Heavy foot traffic packs the blades flat and makes good turf look old. Power brushing lifts it, and topping up thin infill helps it stay up between visits.",
+  },
+  {
+    title: "Leaves, grit and stuck messes",
+    body: "We clear debris, clean the edges along walks and walls, and pressure wash what's stuck to the blades.",
+  },
+];
+
+const QUOTE_DETAILS: string[] = [
+  "The property address and which turf areas you want cleaned.",
+  "Rough square footage of each area. A best guess is fine.",
+  "How the turf is used: dog park, play area, entry, patio.",
+  "A few photos, especially of problem spots.",
+  "How often you'd like it done, and who should get the invoice.",
+];
+
 const FAQS: FaqItem[] = [
+  {
+    question: "How often should a community dog park be cleaned?",
+    answer:
+      "Shared pet areas do best on a monthly schedule, since many dogs use the same small space. Quieter common areas can usually go quarterly or twice a year.",
+  },
+  {
+    question: "Is the treatment safe for pets and children?",
+    answer:
+      "Yes. The products we use are safe for kids and pets to be back on the turf shortly after treatment, and we'll tell you how long to keep the area closed.",
+  },
+  {
+    question: "Can you quote more than one area or property?",
+    answer:
+      "Yes. Send us the list and we'll price each area by square footage, so you can see what each one costs before you decide.",
+  },
   {
     question: "Can you clean on a regular schedule?",
     answer:
@@ -84,13 +126,23 @@ export default function CommercialTurfCleaningPage() {
           HOA &amp; commercial
         </p>
         <h1 className="mt-2 max-w-3xl text-4xl font-bold leading-tight" style={{ color: BRAND_GREEN }}>
-          Artificial turf cleaning for HOAs, property managers and businesses
+          Commercial turf cleaning for HOAs, apartments and businesses
         </h1>
         <p className="mt-5 max-w-3xl text-lg" style={{ color: MUTED_GRAY }}>
           Shared turf gets used harder than any backyard. Valley Turf Revival cleans and deodorizes
-          turf in common areas, dog parks, play areas and business properties across Queen Creek, San
-          Tan Valley, Gilbert, Chandler, Mesa and the rest of the Valley, on a schedule that fits the
-          property.
+          artificial turf in common areas, dog parks, play areas and business properties across{" "}
+          <Link href="/service-areas/phoenix" className="font-semibold underline" style={{ color: BRAND_GREEN }}>
+            Phoenix
+          </Link>
+          ,{" "}
+          <Link href="/service-areas/scottsdale" className="font-semibold underline" style={{ color: BRAND_GREEN }}>
+            Scottsdale
+          </Link>
+          ,{" "}
+          <Link href="/service-areas/mesa" className="font-semibold underline" style={{ color: BRAND_GREEN }}>
+            Mesa
+          </Link>
+          , Queen Creek and the rest of the Valley, on a schedule that fits the property.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <Link
@@ -106,10 +158,26 @@ export default function CommercialTurfCleaningPage() {
         </div>
 
         <h2 className="mt-14 text-2xl font-bold" style={{ color: BRAND_GREEN }}>
-          Who we work with
+          Properties we can help
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {WHO.map((item) => (
+            <section key={item.title} className="rounded-3xl bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold" style={{ color: BRAND_GREEN }}>
+                {item.title}
+              </h3>
+              <p className="mt-2 text-sm leading-6" style={{ color: MUTED_GRAY }}>
+                {item.body}
+              </p>
+            </section>
+          ))}
+        </div>
+
+        <h2 className="mt-14 text-2xl font-bold" style={{ color: BRAND_GREEN }}>
+          What we fix
+        </h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {PROBLEMS.map((item) => (
             <section key={item.title} className="rounded-3xl bg-white p-6 shadow-sm">
               <h3 className="text-lg font-bold" style={{ color: BRAND_GREEN }}>
                 {item.title}
@@ -147,6 +215,15 @@ export default function CommercialTurfCleaningPage() {
             </ul>
           </section>
         </div>
+
+        <h2 className="mt-14 text-2xl font-bold" style={{ color: BRAND_GREEN }}>
+          What to send for a fast quote
+        </h2>
+        <ul className="mt-4 max-w-3xl space-y-2 leading-7" style={{ color: MUTED_GRAY }}>
+          {QUOTE_DETAILS.map((item) => (
+            <li key={item}>&#10003; {item}</li>
+          ))}
+        </ul>
 
         <h2 className="mt-14 text-2xl font-bold" style={{ color: BRAND_GREEN }}>
           Questions

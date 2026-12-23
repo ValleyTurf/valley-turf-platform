@@ -121,7 +121,7 @@ export default async function ServiceAreaCityPage({
     area.nearbyFirst ? area.nearbyFirst.includes(a.slug) : a.region === area.region;
   const nearby = [...others.filter(isClose), ...others.filter((a) => !isClose(a))].slice(0, 8);
 
-  // Real local proof: photos from consenting customers in this city and
+  // Real local proof: photos picked for the website from this city and
   // how many homes here have actually been serviced.
   const [cityPhotos, servicedHomes, typicalTurf] = await Promise.all([
     getFeaturedGalleryPhotosForCity(area.name),
@@ -399,6 +399,12 @@ export default async function ServiceAreaCityPage({
             </Link>
           ))}
         </div>
+        <p className="mt-6 text-center text-sm" style={{ color: MUTED_GRAY }}>
+          Manage an HOA, apartment community or business?{" "}
+          <Link href="/commercial-turf-cleaning" className="font-bold underline" style={{ color: BRAND_GREEN }}>
+            See commercial turf cleaning
+          </Link>
+        </p>
       </section>
 
       {/* Written for this city (cityContent.ts) */}
@@ -448,7 +454,7 @@ export default async function ServiceAreaCityPage({
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center" style={{ color: MUTED_GRAY }}>
             {workImages ? (
-              <>Real {area.name} yards we&apos;ve cleaned, shared with the homeowners&apos; permission.</>
+              <>Real {area.name} yards we&apos;ve cleaned.</>
             ) : (
               <>Real yards, real results &mdash; no filters, just a deep clean.</>
             )}
@@ -457,8 +463,7 @@ export default async function ServiceAreaCityPage({
             <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {workImages.map((image) => (
                 <div key={image.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-sm">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image.src} alt={image.alt} className="h-full w-full object-cover" />
+                  <Image src={image.src} alt={image.alt} fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover" />
                 </div>
               ))}
             </div>

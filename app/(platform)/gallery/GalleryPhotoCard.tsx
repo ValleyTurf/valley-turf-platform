@@ -1,23 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { GalleryPhoto } from "@/lib/featuredGalleryPhotos";
+import { buttonClass } from "@/app/components/ui";
 import { featurePhotoAction, unfeaturePhotoAction } from "./actions";
 
-export type GalleryPhoto = {
-  jobberClientId: string;
-  customerName: string;
-  jobberVisitId: string;
-  photoPath: string;
-  photoUrl: string;
-  createdAt: string;
-  featured: boolean;
-};
-
-// Plain <img>, not next/image -- same reasoning as
-// app/components/PhotoGrid.tsx: these live in Supabase Storage, not an
-// optimizable local/remote asset Next's Image config knows about, and
-// this way no next.config.ts change is needed to render them.
 export default function GalleryPhotoCard({ photo }: { photo: GalleryPhoto }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -25,56 +14,57 @@ export default function GalleryPhotoCard({ photo }: { photo: GalleryPhoto }) {
 
   function handleToggle() {
     setError(null);
-
     startTransition(async () => {
       const result = photo.featured
         ? await unfeaturePhotoAction(photo.photoPath)
-        : await featurePhotoAction(
-            photo.jobberClientId,
-            photo.jobberVisitId,
-            photo.photoPath
-          );
-
+        : await featurePhotoAction(photo.jobberClientId, photo.sourceId, photo.photoPath);
       if (result.error) {
         setError(result.error);
         return;
       }
-
       router.refresh();
     });
   }
 
+  const taken = photo.takenAt
+    ? new Date(photo.takenAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "America/Phoenix",
+      })
+    : null;
+
   return (
     <div className="overflow-hidden rounded-xl border border-[#e7e2d5] bg-white">
-      {/* eslint-disable-next-line @next/next/no-img-element -- turf photos live in Supabase Storage, not an optimizable local/remote asset Next's Image config knows about */}
-      <img
-        src={photo.photoUrl}
-        alt={`Turf photo for ${photo.customerName}`}
-        className="h-32 w-full object-cover"
-      />
-
-      <div className="p-2">
-        <p className="truncate text-xs font-bold">{photo.customerName}</p>
-
-        {error && (
-          <p className="text-[10px] font-semibold text-[#991b1b]">{error}</p>
-        )}
-
+      <a
+        href={photo.photoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Open full size"
+        className="relative block aspect-square bg-[#f5f4ef]"
+      >
+        <Image
+          src={photo.photoUrl}
+          alt={`Turf photo for ${photo.customerName}`}
+          fill
+          sizes="256px"
+          className="object-cover"
+        />
+      </a>
+      <div className="space-y-2 p-2.5">
+        <div>
+          <p className="truncate text-sm font-semibold">{photo.customerName}</p>
+          <p className="truncate text-xs text-[#6b705c]">{[photo.city, taken].filter(Boolean).join(", ")}</p>
+        </div>
+        {error && <p className="text-xs font-semibold text-red-700">{error}</p>}
         <button
           type="button"
           onClick={handleToggle}
           disabled={isPending}
-          className={`mt-1 w-full rounded-lg px-2 py-1 text-[11px] font-bold transition disabled:opacity-60 ${
-            photo.featured
-              ? "border border-[#d9d4c6] text-[#6b705c] hover:bg-[#f7f6f1]"
-              : "bg-[#174734] text-white hover:bg-[#226246]"
-          }`}
+          className={`w-full ${buttonClass(photo.featured ? "secondary" : "primary", "sm")}`}
         >
-          {isPending
-            ? "…"
-            : photo.featured
-              ? "Un-feature"
-              : "Feature on Website"}
+          {isPending ? "Saving" : photo.featured ? "Take off website" : "Use on website"}
         </button>
       </div>
     </div>

@@ -56,6 +56,19 @@ export default function ServicesPage() {
         ))}
       </div>
 
+      <div className="mt-8 rounded-3xl bg-white p-8 shadow-sm">
+        <h2 className="text-2xl font-bold" style={{ color: BRAND_GREEN }}>
+          HOA &amp; commercial turf cleaning
+        </h2>
+        <p className="mt-3" style={{ color: MUTED_GRAY }}>
+          Dog parks, common areas, play areas and storefronts for HOAs, apartments and businesses, on
+          a set schedule.
+        </p>
+        <Link href="/commercial-turf-cleaning" className="mt-5 inline-block text-sm font-bold" style={{ color: GOLD }}>
+          Learn more &rarr;
+        </Link>
+      </div>
+
       <div className="mt-14 rounded-3xl p-10 text-center" style={{ background: BRAND_GREEN }}>
         <h2 className="text-2xl font-bold text-white">Not sure what your yard needs?</h2>
         <p className="mt-2 text-white/80">

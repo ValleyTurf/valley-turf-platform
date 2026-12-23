@@ -145,6 +145,8 @@ export async function removeVisitNotePhoto(
   // transient error), the photo is still gone from the app either way —
   // the DB update above is what actually matters — so we don't turn a
   // storage-only hiccup into a user-facing error.
+  // Off the website too, or the page would show a broken image.
+  await supabaseServer.from("featured_gallery_photos").delete().eq("photo_path", photoPath);
   await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
 
   return { error: null };

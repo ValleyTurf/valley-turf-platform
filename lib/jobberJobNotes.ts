@@ -89,6 +89,8 @@ export async function removeJobberJobNotePhoto(
     return { error: updateError.message };
   }
 
+  // Off the website too, or the page would show a broken image.
+  await supabaseServer.from("featured_gallery_photos").delete().eq("photo_path", photoPath);
   await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
 
   return { error: null };

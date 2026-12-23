@@ -3349,7 +3349,7 @@ export default async function CustomerDetailPage({
                         id="gallery_consent"
                         name="gallery_consent"
                         type="checkbox"
-                        defaultChecked={profile?.gallery_consent ?? false}
+                        defaultChecked={profile?.gallery_consent ?? true}
                         className="mt-0.5"
                       />
 
@@ -3358,12 +3358,11 @@ export default async function CustomerDetailPage({
                         className="text-xs text-[#174734]"
                       >
                         <span className="font-bold">
-                          OK to feature photos of this property in marketing
+                          OK to use photos of this property on the website
                         </span>
                         <br />
-                        Ask the customer first. Once checked, staff can pick
-                        visit photos of this property to show on the website
-                        under Marketing → Photo Gallery.
+                        On for everyone. Uncheck it if this customer asks us
+                        not to, and their photos come off the website.
                       </label>
                     </div>
                   </div>
