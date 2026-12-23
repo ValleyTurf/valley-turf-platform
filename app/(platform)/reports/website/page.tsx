@@ -97,7 +97,7 @@ function GoogleSearchSection({ view, days, google }: { view: SearchConsoleView; 
           hint="1 = top of Google"
         />
       </section>
-      <SearchExplorer queries={view.queries} pages={view.pages} />
+      <SearchExplorer queries={view.queries} pages={view.pages} opportunities={view.opportunities} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b705c]">
         <p>
           From Google Search Console ({view.site}), {view.startDate} to {view.endDate}. Google runs about 2-3 days

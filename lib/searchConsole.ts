@@ -9,6 +9,7 @@
 // without it the first property the account can see is used.
 import "server-only";
 import { buildSignedJwt, parseServiceAccountKey } from "@/lib/searchConsoleAuth";
+import { findOpportunities, type Opportunity } from "@/lib/searchOpportunitiesLogic";
 import { accessTokenFromRefresh, getGoogleConnection } from "@/lib/googleOAuth";
 
 const API = "https://www.googleapis.com/webmasters/v3";
@@ -79,6 +80,7 @@ export type SearchConsoleView =
       endDate: string;
       totals: { clicks: number; impressions: number; ctr: number; position: number };
       queries: SearchRow[];
+      opportunities: Opportunity[];
       pages: SearchRow[];
       byDay: { day: string; clicks: number; impressions: number }[];
     }
@@ -88,16 +90,18 @@ function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+function pathOf(url: string): string {
+  try {
+    return new URL(url).pathname || "/";
+  } catch {
+    return url;
+  }
+}
+
 function toRows(rows: Row[] | undefined, stripHost = false): SearchRow[] {
   return (rows ?? []).map((r) => {
-    let key = r.keys?.[0] ?? "";
-    if (stripHost) {
-      try {
-        key = new URL(key).pathname || "/";
-      } catch {
-        // keep as is
-      }
-    }
+    const raw = r.keys?.[0] ?? "";
+    const key = stripHost ? pathOf(raw) : raw;
     return { key, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position };
   });
 }
@@ -111,12 +115,19 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
     const base = { startDate: ymd(start), endDate: ymd(end) };
     const path = `/sites/${encodeURIComponent(site)}/searchAnalytics/query`;
     const query = (body: object) => google<{ rows?: Row[] }>(path, { method: "POST", body: JSON.stringify({ ...base, ...body }) });
+    // The same number of days right before, to show what's moving.
+    const before = {
+      startDate: ymd(new Date(start.getTime() - days * 24 * 3600 * 1000)),
+      endDate: ymd(new Date(start.getTime() - 24 * 3600 * 1000)),
+    };
 
-    const [totals, queries, pages, byDay] = await Promise.all([
+    const [totals, queries, pages, byDay, pairs, previous] = await Promise.all([
       query({ rowLimit: 1 }),
-      query({ dimensions: ["query"], rowLimit: 250 }),
+      query({ dimensions: ["query"], rowLimit: 1000 }),
       query({ dimensions: ["page"], rowLimit: 100 }),
       query({ dimensions: ["date"], rowLimit: 500 }),
+      query({ dimensions: ["query", "page"], rowLimit: 5000 }),
+      query({ ...before, dimensions: ["query"], rowLimit: 1000 }),
     ]);
 
     const t = totals.rows?.[0];
@@ -126,6 +137,16 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
       ...base,
       totals: { clicks: t?.clicks ?? 0, impressions: t?.impressions ?? 0, ctr: t?.ctr ?? 0, position: t?.position ?? 0 },
       queries: toRows(queries.rows),
+      opportunities: findOpportunities(
+        toRows(queries.rows),
+        (pairs.rows ?? []).map((r) => ({
+          query: r.keys?.[0] ?? "",
+          page: pathOf(r.keys?.[1] ?? ""),
+          impressions: r.impressions,
+          position: r.position,
+        })),
+        toRows(previous.rows)
+      ),
       pages: toRows(pages.rows, true),
       byDay: (byDay.rows ?? []).map((r) => ({ day: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions })),
     };

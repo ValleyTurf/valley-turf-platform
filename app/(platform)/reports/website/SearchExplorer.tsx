@@ -7,8 +7,10 @@
 import { useMemo, useState } from "react";
 import { SERVICE_AREAS } from "@/app/site/serviceAreas";
 import type { SearchRow } from "@/lib/searchConsole";
+import type { Opportunity } from "@/lib/searchOpportunitiesLogic";
+import { Badge } from "@/app/components/ui";
 
-type Tab = "searches" | "pages" | "cities";
+type Tab = "wins" | "searches" | "pages" | "cities";
 type SortKey = "impressions" | "clicks" | "ctr" | "position";
 
 const PAGE_SIZE = 15;
@@ -59,8 +61,75 @@ function Th({
   );
 }
 
-export default function SearchExplorer({ queries, pages }: { queries: SearchRow[]; pages: SearchRow[] }) {
-  const [tab, setTab] = useState<Tab>("searches");
+const KIND: Record<Opportunity["kind"], { label: string; tone: "good" | "info" | "warn" | "neutral" }> = {
+  "page-one": { label: "Page 1", tone: "good" },
+  "page-two": { label: "Page 2", tone: "info" },
+  "wrong-page": { label: "Wrong page showing", tone: "warn" },
+  "no-city-page": { label: "No page for this city", tone: "warn" },
+  "far-back": { label: "Far back", tone: "neutral" },
+};
+
+// Lower is better on Google, so a smaller number now means moving up.
+function Movement({ now, before }: { now: number; before: number | null }) {
+  if (before === null) return <span className="text-xs text-[#6b705c]">New</span>;
+  const change = before - now;
+  if (Math.abs(change) < 1) return <span className="text-xs text-[#6b705c]">Steady</span>;
+  return (
+    <span className={`text-xs font-semibold ${change > 0 ? "text-green-700" : "text-red-600"}`}>
+      {change > 0 ? "Up" : "Down"} {Math.round(Math.abs(change))} from {before.toFixed(0)}
+    </span>
+  );
+}
+
+function Wins({ rows }: { rows: Opportunity[] }) {
+  if (rows.length === 0) {
+    return <p className="p-5 text-sm text-[#6b705c]">Nothing stands out for these dates yet. Try 90 days.</p>;
+  }
+  return (
+    <ul className="divide-y divide-[#f0ece2]">
+      {rows.map((o) => (
+        <li key={o.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{o.search}</span>
+              <Badge tone={KIND[o.kind].tone}>{KIND[o.kind].label}</Badge>
+              {o.variants > 0 && <span className="text-xs text-[#6b705c]">+{o.variants} similar</span>}
+            </p>
+            <p className="mt-1 text-sm text-[#3f4536]">{o.todo}</p>
+            {o.page && (
+              <a
+                href={`https://valleyturfrevival.com${o.page}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-block break-all font-mono text-xs text-[#9c7a20] hover:underline"
+              >
+                {o.page}
+              </a>
+            )}
+          </div>
+          <div className="flex shrink-0 items-baseline gap-4 sm:block sm:text-right">
+            <p className="font-bold tabular-nums">Position {o.position.toFixed(0)}</p>
+            <Movement now={o.position} before={o.previousPosition} />
+            <p className="text-xs tabular-nums text-[#6b705c]">
+              Shown {o.shown.toLocaleString("en-US")}, {o.clicks} click{o.clicks === 1 ? "" : "s"}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function SearchExplorer({
+  queries,
+  pages,
+  opportunities,
+}: {
+  queries: SearchRow[];
+  pages: SearchRow[];
+  opportunities: Opportunity[];
+}) {
+  const [tab, setTab] = useState<Tab>("wins");
   const [filter, setFilter] = useState("");
   const [city, setCity] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -96,6 +165,9 @@ export default function SearchExplorer({ queries, pages }: { queries: SearchRow[
     <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
       <div className="space-y-3 border-b border-[#f0ece2] p-4">
         <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" className={tabClass(tab === "wins")} onClick={() => setTab("wins")}>
+            Easiest wins ({opportunities.length})
+          </button>
           <button type="button" className={tabClass(tab === "searches")} onClick={() => { setTab("searches"); setShowAll(false); }}>
             What people searched ({queries.length})
           </button>
@@ -107,7 +179,7 @@ export default function SearchExplorer({ queries, pages }: { queries: SearchRow[
           </button>
         </div>
 
-        {tab !== "cities" && (
+        {(tab === "searches" || tab === "pages") && (
           <>
             <input
               value={filter}
@@ -141,7 +213,9 @@ export default function SearchExplorer({ queries, pages }: { queries: SearchRow[
         )}
       </div>
 
-      {tab === "cities" ? (
+      {tab === "wins" ? (
+        <Wins rows={opportunities} />
+      ) : tab === "cities" ? (
         <table className="w-full text-sm">
           <thead className="bg-[#faf9f4] text-left text-xs uppercase tracking-[0.06em] text-[#6b705c]">
             <tr>
@@ -205,7 +279,7 @@ export default function SearchExplorer({ queries, pages }: { queries: SearchRow[
         </table>
       )}
 
-      {tab !== "cities" && rows.length > PAGE_SIZE && (
+      {(tab === "searches" || tab === "pages") && rows.length > PAGE_SIZE && (
         <div className="border-t border-[#f0ece2] p-3 text-center">
           <button type="button" onClick={() => setShowAll(!showAll)} className="text-sm font-bold text-[#9c7a20] hover:underline">
             {showAll ? "Show fewer" : `Show all ${rows.length}`}
