@@ -117,6 +117,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     icon: "megaphone",
     items: [
       { name: "Links & QR", href: "/codes", icon: "qr-code" },
+      { name: "Photo Gallery", href: "/gallery", icon: "image" },
       { name: "Marketing Return", href: "/revenue/marketing-return", icon: "trending-up" },
     ],
   },
