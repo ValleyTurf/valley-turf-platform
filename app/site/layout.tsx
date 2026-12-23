@@ -107,6 +107,7 @@ const ORGANIZATION_SCHEMA = {
 const NAV_LINKS = [
   { href: "/services", label: "Services" },
   { href: "/service-areas", label: "Service areas" },
+  { href: "/our-work", label: "Our work" },
   { href: "/turf-care-guide", label: "Turf care guide" },
   { href: "/reviews", label: "Reviews" },
   { href: "/about", label: "About" },
@@ -139,21 +140,21 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
 function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-black/5 bg-[#f5f4ef]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/branding/logo.svg" alt="Valley Turf Revival" className="h-10 w-auto" />
-          <span className="hidden text-sm font-bold uppercase tracking-[0.15em] sm:inline" style={{ color: BRAND_GREEN }}>
+          <span className="hidden whitespace-nowrap text-sm font-bold uppercase tracking-[0.15em] sm:inline md:hidden xl:inline" style={{ color: BRAND_GREEN }}>
             Valley Turf Revival
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-4 md:flex lg:gap-6">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-semibold transition-colors hover:opacity-70"
+              className="whitespace-nowrap text-sm font-semibold transition-colors hover:opacity-70"
               style={{ color: BRAND_GREEN }}
             >
               {link.label}
@@ -164,14 +165,14 @@ function SiteHeader() {
         <div className="flex items-center gap-3">
           <a
             href="tel:4803314596"
-            className="hidden text-sm font-semibold sm:inline"
+            className="hidden whitespace-nowrap text-sm font-semibold sm:inline md:hidden lg:inline"
             style={{ color: MUTED_GRAY }}
           >
             (480) 331-4596
           </a>
           <Link
             href="/request-quote"
-            className="rounded-full px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            className="whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90"
             style={{ background: BRAND_GREEN }}
           >
             Get a Free Quote
@@ -251,6 +252,11 @@ function SiteFooter() {
             <li>
               <Link href="/about" className="hover:underline" style={{ color: MUTED_GRAY }}>
                 About us
+              </Link>
+            </li>
+            <li>
+              <Link href="/our-work" className="hover:underline" style={{ color: MUTED_GRAY }}>
+                Our work
               </Link>
             </li>
             <li>

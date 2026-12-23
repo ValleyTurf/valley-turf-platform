@@ -160,7 +160,7 @@ export default async function MarketingHomePage() {
       icon: "✦",
       title: "Deep Turf Cleaning",
       text: "Remove dirt, debris, pet hair and built-up grime.",
-      href: "/services",
+      href: "/services/turf-cleaning",
     },
     {
       icon: "🐾",
@@ -172,25 +172,25 @@ export default async function MarketingHomePage() {
       icon: "✣",
       title: "Power Brushing & Grooming",
       text: "Lift flattened fibers and restore appearance.",
-      href: "/services",
+      href: "/services/turf-cleaning#included",
     },
     {
       icon: "⁙",
       title: "Infill Refresh & Replacement",
       text: "Inspect, redistribute and replenish infill.",
-      href: "/services",
+      href: "/turf-care-guide/artificial-turf-infill-when-to-add-more",
     },
     {
       icon: "✹",
       title: "Stain & Spot Treatment",
       text: "Remove tough stains and problem areas.",
-      href: "/services",
+      href: "/services/turf-cleaning#included",
     },
     {
       icon: "▦",
       title: "Maintenance Plans",
       text: "Monthly, bi-monthly, quarterly and semi-annual.",
-      href: "/services",
+      href: "/services/turf-cleaning#plans",
     },
   ];
 
@@ -544,7 +544,7 @@ export default async function MarketingHomePage() {
             </p>
 
             <Link
-              href="/services"
+              href="/our-work"
               className="mt-7 inline-flex rounded-xl bg-[#174734] px-6 py-3.5 text-sm font-black text-white"
             >
               View More Before & Afters →
@@ -707,7 +707,7 @@ export default async function MarketingHomePage() {
             </p>
 
             <Link
-              href="/reviews"
+              href="/our-work"
               className="mt-7 inline-flex rounded-xl bg-[#f1c343] px-6 py-3.5 text-sm font-black text-[#123e31]"
             >
               View Our Work →
@@ -1002,16 +1002,19 @@ export default async function MarketingHomePage() {
             <GuideCard
               image={GALLERY_IMAGES[1]}
               title="How to Get Dog Urine Smell Out of Artificial Turf"
+              slug="how-to-get-dog-urine-smell-out-of-artificial-turf"
             />
 
             <GuideCard
               image={GALLERY_IMAGES[2]}
               title="How Often Should Artificial Turf Be Cleaned in Arizona?"
+              slug="how-often-should-artificial-turf-be-cleaned-in-arizona"
             />
 
             <GuideCard
               image={GALLERY_IMAGES[3]}
               title="Phoenix Artificial Turf Maintenance Guide"
+              slug="phoenix-artificial-turf-maintenance-guide"
             />
 
           </div>
@@ -1167,13 +1170,15 @@ function Stars() {
 function GuideCard({
   image,
   title,
+  slug,
 }: {
   image: string;
   title: string;
+  slug: string;
 }) {
   return (
     <Link
-      href="/turf-care-guide"
+      href={`/turf-care-guide/${slug}`}
       className="group overflow-hidden rounded-xl border border-[#e4e9e3] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
     >
 

@@ -55,6 +55,9 @@ const BRAND_GREEN = "#174734";
 const MUTED_GRAY = "#6b705c";
 const GOLD = "#9c7a20";
 
+// How many of a city's photos its page shows; the rest are on /our-work.
+const CITY_PHOTOS = 8;
+
 // A couple of the real before/after photos used on the homepage -- not
 // claimed as being from this specific city, just real examples of the
 // work (same honesty rule as everywhere else on the site: no invented or
@@ -132,7 +135,8 @@ export default async function ServiceAreaCityPage({
     getSitePairs(4, area.name),
   ]);
   const content = CITY_CONTENT[area.slug];
-  const workImages = cityPhotos.length > 0 ? cityPhotos.map((p) => ({ src: p.url, alt: p.alt })) : null;
+  const workImages =
+    cityPhotos.length > 0 ? cityPhotos.slice(0, CITY_PHOTOS).map((p) => ({ src: p.url, alt: p.alt })) : null;
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { name: "Home", path: "/" },
@@ -499,6 +503,15 @@ export default async function ServiceAreaCityPage({
             ))}
           </div>
           )}
+          <p className="mt-8 text-center">
+            <Link
+              href={cityPhotos.length > CITY_PHOTOS ? `/our-work#${area.slug}` : "/our-work"}
+              className="font-bold underline"
+              style={{ color: BRAND_GREEN }}
+            >
+              {cityPhotos.length > CITY_PHOTOS ? `See all our ${area.name} photos` : "See more of our work"}
+            </Link>
+          </p>
         </div>
       </section>
 

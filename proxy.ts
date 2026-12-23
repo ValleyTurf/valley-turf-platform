@@ -188,6 +188,7 @@ const MARKETING_PATH_PREFIXES = [
   "/turf-care-guide",
   "/turf-cleaning-cost",
   "/commercial-turf-cleaning",
+  "/our-work",
 ];
 
 // "/" is special-cased separately below since app/page.tsx (the CRM's

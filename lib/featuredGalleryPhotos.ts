@@ -251,14 +251,11 @@ export async function getFeaturedGalleryPhotos(
     }));
 }
 
-// City pages on the marketing site (app/site/service-areas/[city]):
-// featured photos of homes in that city, newest pick first. Same check of
-// gallery_consent as above, so switching a customer off removes theirs.
-export async function getFeaturedGalleryPhotosForCity(
-  cityName: string,
-  limit = 8
-): Promise<FeaturedSitePhoto[]> {
-  // Starts from the short featured list, not the city's customers: a big
+// Every photo on the website with its city, newest pick first: the Our
+// Work page, and by city below. Same check of gallery_consent as above, so
+// switching a customer off removes theirs. No names or ids.
+export async function getFeaturedPhotosWithCity(): Promise<{ url: string; city: string | null }[]> {
+  // Starts from the short featured list, not a city's customers: a big
   // city has too many customer ids for one request.
   const { data, error } = await supabaseServer
     .from("featured_gallery_photos")
@@ -277,20 +274,20 @@ export async function getFeaturedGalleryPhotosForCity(
   );
   if (customers.error) return [];
 
-  const wanted = cityName.trim().toLowerCase();
-  const inCity = new Set(
-    customers.rows
-      .filter((c) => c.gallery_consent && c.city?.trim().toLowerCase() === wanted)
-      .map((c) => c.jobber_client_id)
+  const cityById = new Map(
+    customers.rows.filter((c) => c.gallery_consent).map((c) => [c.jobber_client_id, c.city?.trim() || null])
   );
 
   return rows
-    .filter((row) => inCity.has(row.jobber_client_id))
-    .slice(0, limit)
-    .map((row) => ({
-      url: visitNotePhotoUrl(row.photo_path),
-      alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ`,
-    }));
+    .filter((row) => cityById.has(row.jobber_client_id))
+    .map((row) => ({ url: visitNotePhotoUrl(row.photo_path), city: cityById.get(row.jobber_client_id) ?? null }));
+}
+
+export async function getFeaturedGalleryPhotosForCity(cityName: string): Promise<FeaturedSitePhoto[]> {
+  const wanted = cityName.trim().toLowerCase();
+  return (await getFeaturedPhotosWithCity())
+    .filter((photo) => photo.city?.toLowerCase() === wanted)
+    .map((photo) => ({ url: photo.url, alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ` }));
 }
 
 // How many homes in a city Valley Turf Revival has actually serviced

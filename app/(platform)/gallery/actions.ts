@@ -10,6 +10,7 @@ import { featurePhoto, hidePhotos, unfeaturePhoto, unhidePhoto } from "@/lib/fea
 function refreshPages() {
   revalidatePath("/gallery");
   revalidatePath("/site");
+  revalidatePath("/site/our-work");
   revalidatePath("/site/service-areas/[city]", "page");
 }
 

@@ -102,7 +102,7 @@ export default async function ServiceDetailPage({
           {details.intro}
         </p>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-3">
+        <div id="plans" className="mt-10 grid scroll-mt-28 gap-6 sm:grid-cols-3">
           {details.featured.map((item) => (
             <div key={item.title} className="rounded-2xl bg-white p-6 shadow-sm">
               <h2 className="text-base font-bold" style={{ color: BRAND_GREEN }}>
@@ -153,7 +153,7 @@ export default async function ServiceDetailPage({
           </div>
         )}
 
-        <div className="mt-14">
+        <div id="included" className="mt-14 scroll-mt-28">
           <h2 className="text-xl font-bold" style={{ color: BRAND_GREEN }}>
             What&apos;s Included
           </h2>
