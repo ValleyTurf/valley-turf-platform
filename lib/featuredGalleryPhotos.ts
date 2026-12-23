@@ -33,6 +33,8 @@ export type GalleryPhoto = {
   photoUrl: string;
   takenAt: string | null;
   featured: boolean;
+  // Passed over with "Don't use" (migration 152).
+  hidden: boolean;
 };
 
 type PhotoCustomerRow = {
@@ -66,7 +68,7 @@ type JobberNotePhotoRow = {
 // photo use switched off are left out. Throws when it can't be read, so
 // the page doesn't pretend there are no photos.
 export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
-  const [visitNotes, jobberNotes, featured] = await Promise.all([
+  const [visitNotes, jobberNotes, featured, hidden] = await Promise.all([
     fetchAllRows<VisitNotePhotoRow>((from, to) =>
       supabaseServer.from("visit_notes").select(NOTE_COLUMNS_VISIT).neq("photo_paths", "{}").order("id").range(from, to)
     ),
@@ -75,6 +77,9 @@ export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
     ),
     fetchAllRows<{ photo_path: string }>((from, to) =>
       supabaseServer.from("featured_gallery_photos").select("photo_path").order("photo_path").range(from, to)
+    ),
+    fetchAllRows<{ photo_path: string }>((from, to) =>
+      supabaseServer.from("hidden_gallery_photos").select("photo_path").order("photo_path").range(from, to)
     ),
   ]);
   const failed = visitNotes.error ?? jobberNotes.error ?? featured.error;
@@ -104,6 +109,9 @@ export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
   if (customers.error) throw new Error(`Could not load photos: ${customers.error}`);
   const customerById = new Map(customers.rows.map((c) => [c.jobber_client_id, c]));
 
+  // Before migration 152 is run nothing is hidden yet; the page still works.
+  if (hidden.error) console.error("Hidden gallery photos lookup failed:", hidden.error.message);
+  const hiddenPaths = new Set(hidden.data.map((r) => r.photo_path));
   const featuredPaths = new Set(featured.data.map((r) => r.photo_path));
   const seen = new Set<string>();
   const photos: GalleryPhoto[] = [];
@@ -127,6 +135,7 @@ export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
         photoUrl: visitNotePhotoUrl(path),
         takenAt: note.takenAt,
         featured: featuredPaths.has(path),
+        hidden: hiddenPaths.has(path),
       });
     }
   }
@@ -166,6 +175,24 @@ export async function unfeaturePhoto(
     .delete()
     .eq("photo_path", photoPath);
 
+  return { error: error?.message ?? null };
+}
+
+// "Don't use": takes photos out of the review list, not off the customer.
+export async function hidePhotos(
+  photoPaths: string[],
+  actorUserId: string | null
+): Promise<{ error: string | null }> {
+  if (photoPaths.length === 0) return { error: null };
+  const { error } = await supabaseServer.from("hidden_gallery_photos").upsert(
+    photoPaths.map((photo_path) => ({ photo_path, hidden_by_user_id: actorUserId })),
+    { onConflict: "photo_path", ignoreDuplicates: true }
+  );
+  return { error: error?.message ?? null };
+}
+
+export async function unhidePhoto(photoPath: string): Promise<{ error: string | null }> {
+  const { error } = await supabaseServer.from("hidden_gallery_photos").delete().eq("photo_path", photoPath);
   return { error: error?.message ?? null };
 }
 

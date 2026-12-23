@@ -45,6 +45,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "promo_campaigns" },
   { table: "promo_campaign_sends" },
   { table: "featured_gallery_photos" },
+  { table: "hidden_gallery_photos" },
   // Quotes
   { table: "quotes" },
   { table: "quote_tiers" },

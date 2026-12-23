@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/currentUser";
-import { featurePhoto, unfeaturePhoto } from "@/lib/featuredGalleryPhotos";
+import { featurePhoto, hidePhotos, unfeaturePhoto, unhidePhoto } from "@/lib/featuredGalleryPhotos";
 
 // The CRM page, plus the public pages that show picked photos (cached
 // for up to an hour otherwise).
@@ -57,4 +57,19 @@ export async function unfeaturePhotoAction(
   refreshPages();
 
   return { error: null };
+}
+
+// No page refresh here on purpose: the photo is already gone from the
+// screen (GalleryGrid), and reloading thousands of photos after every
+// click would make going through them slow.
+export async function hidePhotosAction(photoPaths: string[]): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+  if (!actor) return { error: "You must be signed in." };
+  return hidePhotos(photoPaths.slice(0, 100), actor.id);
+}
+
+export async function unhidePhotoAction(photoPath: string): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+  if (!actor) return { error: "You must be signed in." };
+  return unhidePhoto(photoPath);
 }
