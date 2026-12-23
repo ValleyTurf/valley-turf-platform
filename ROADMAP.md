@@ -506,6 +506,28 @@ Experience items, but not ready for any of them yet.
   requests, issue tickets and re-cleans, thread assignment, call
   wrap-up note.
 
+## Sixteenth list (December 2026) - payroll, ERP, subscriptions, website
+
+Proposed 2026-12-22. Ryan picked 1, 10 and 11 (built); no answer on the
+rest.
+
+1. ~~**Year-end tip report for W-2s.**~~ **Done.** Timecards > Tips by
+   Year (migration 149).
+2. **Overtime and Arizona sick time on Timecards.**
+3. **Budget vs. actual on Profit & Loss.**
+4. **Equipment register for depreciation.**
+5. **Earnings per crew hour** by service, city and customer.
+6. **Staying power**: how many new recurring customers last 3/6/12 months.
+7. **House handoff** when a customer moves.
+8. **Standby list** for canceled visits.
+9. **Goals** on the Dashboard.
+10. ~~**Google search opportunities.**~~ **Done.** Website & Speed >
+    Easiest wins.
+11. ~~**Unfinished quote rescue.**~~ **Done.** Leads (migration 150).
+12. **Crew spotted it**: photo of a problem becomes a draft quote.
+13. **Product safety sheets.**
+14. **See the portal as a customer.**
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
