@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Breadcrumbs, type BreadcrumbItem } from "../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../breadcrumbSchema";
 import { SimpleFaq, faqSchema, type FaqItem } from "../SimpleFaq";
+import { getFeaturedPhotosWithCity } from "@/lib/featuredGalleryPhotos";
 import { TURF_TASKS } from "../services";
 
 // HOA / property manager / commercial page (Ryan, 2026-12-16; these are
@@ -14,6 +16,31 @@ import { TURF_TASKS } from "../services";
 // cleaning in phoenix", "hoa turf cleaning" and "multifamily turf
 // cleaning". Ryan: they do this work but have not won much of it yet, so
 // the page says what we can do, not who we already work for.
+// Photos added 2026-12-24: Ryan picked these jobs. Captions say what the
+// place is, not whose it is.
+
+// Refreshed when a photo pick changes, hourly otherwise.
+export const revalidate = 3600;
+
+// Shown only while the photo is still on the website in Marketing > Photo
+// Gallery, so taking it off there takes it off here.
+const PHOTOS: { path: string; caption: string; alt: string }[] = [
+  {
+    path: "Z2lkOi8vSm9iYmVyL1Zpc2l0LzE5Nzg4MjIzMTA=/1a6cbaa4-af73-489a-8d12-2ceb46b327a3.jpg",
+    caption: "Community common area, Mesa",
+    alt: "Clean artificial turf in a community common area with a picnic shelter in Mesa, AZ",
+  },
+  {
+    path: "Z2lkOi8vSm9iYmVyL1Zpc2l0LzE5NzEyMDg0NjE=/0144e0f8-3c40-4921-86b7-8c4595105681.jpg",
+    caption: "Shared community turf, Mesa",
+    alt: "Large walled area of clean artificial turf at a community in Mesa, AZ",
+  },
+  {
+    path: "jobber-import/Z2lkOi8vSm9iYmVyL0pvYi8xMzM0NTI3OTU=/cb0be8f4-d02b-444d-b2b1-753ab6f7264c.jpg",
+    caption: "Batting cage, Mesa",
+    alt: "Clean artificial turf in a batting cage with a red batter's box in Mesa, AZ",
+  },
+];
 
 export const metadata: Metadata = {
   title: "Commercial & HOA Turf Cleaning in Phoenix, AZ",
@@ -46,7 +73,7 @@ const WHO: { title: string; body: string }[] = [
   },
   {
     title: "Businesses",
-    body: "Offices, storefronts, patios, gyms and dog-friendly businesses with turf inside or out. Clean turf is part of the first impression.",
+    body: "Offices, storefronts, patios, gyms, batting cages and dog-friendly businesses with turf inside or out. Clean turf is part of the first impression.",
   },
 ];
 
@@ -116,7 +143,13 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-export default function CommercialTurfCleaningPage() {
+export default async function CommercialTurfCleaningPage() {
+  const urlByPath = new Map((await getFeaturedPhotosWithCity()).map((p) => [p.path, p.url]));
+  const photos = PHOTOS.flatMap((p) => {
+    const url = urlByPath.get(p.path);
+    return url ? [{ ...p, url }] : [];
+  });
+
   return (
     <div>
       <script
@@ -161,6 +194,27 @@ export default function CommercialTurfCleaningPage() {
             or call (480) 331-4596
           </a>
         </div>
+
+        {photos.length > 0 && (
+          <div className="mt-12 grid gap-4 sm:grid-cols-3">
+            {photos.map((photo) => (
+              <figure key={photo.path}>
+                <div className="relative aspect-[3/4] overflow-hidden rounded-3xl">
+                  <Image
+                    src={photo.url}
+                    alt={photo.alt}
+                    fill
+                    sizes="(min-width: 1024px) 320px, (min-width: 640px) 33vw, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption className="mt-2 text-center text-sm font-semibold" style={{ color: MUTED_GRAY }}>
+                  {photo.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
 
         <h2 className="mt-14 text-2xl font-bold" style={{ color: BRAND_GREEN }}>
           Properties we can help

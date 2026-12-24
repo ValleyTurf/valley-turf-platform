@@ -533,12 +533,12 @@ rest.
 Proposed 2026-12-24, each one checked against the code and every list
 above first. No answer yet.
 
-1. **Quote page that sells.** Photos from their city, Google reviews and
+1. ~~**Quote page that sells.**~~ **Done.** Photos from their city, Google reviews and
    "insured" on the quote link; "I'm still interested" on expired quotes.
 2. **HOA and commercial prospect list**, with a one-page proposal.
 3. **Phone number per ad**, so a call records which ad it came from.
 4. **Chargeback alert.** Stripe disputes are not handled today.
-5. **Sign out removed team members right away.** A sign-in lasts up to 30
+5. ~~**Sign out removed team members right away.**~~ **Done.** A sign-in lasts up to 30
    days even after the login is turned off.
 6. **Take "Valley Turf" out of the code** so a second business can use it.
 
@@ -556,6 +556,10 @@ above first. No answer yet.
   reminders. Don't suggest chasing them (2026-12-24).
 - Not interested (2026-12-24): before/after photo buttons on My Day,
   receipt photos on expenses (second no), quote follow-up texts.
+- Website photos are resized by our own `app/photo`, not Vercel (its free
+  monthly limit broke the galleries on 2026-12-24). Keep it that way.
+- When a page is rewritten for Google, add it to
+  `app/site/pageUpdates.ts` so Easiest wins stops asking for it.
 - Interested later, he will say when: voice notes on My Day, access info
   link, the CTO and Customer Experience items, anything needing the
   Anthropic key.

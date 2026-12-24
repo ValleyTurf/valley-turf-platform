@@ -60,3 +60,24 @@ describe("searchOpportunitiesLogic", () => {
     expect(found.length).toBe(4);
   });
 });
+
+describe("pages we already updated", () => {
+  const rows = [
+    { key: "artificial turf cleaning phoenix", clicks: 0, impressions: 315, position: 27 },
+    { key: "turf cleaning near me", clicks: 0, impressions: 50, position: 15 },
+  ];
+  const pairs = [
+    { query: rows[0].key, page: "/turf-care-guide/phoenix-artificial-turf-maintenance-guide", impressions: 315, position: 27 },
+    { query: rows[1].key, page: "/", impressions: 50, position: 15 },
+  ];
+  const run = (startDate: string) =>
+    findOpportunities(rows, pairs, [], 20, { updates: { "/service-areas/phoenix": "2026-12-23" }, startDate, days: 28 });
+
+  it("wait on Google, after the ones still to do", () => {
+    const found = run("2026-11-25");
+    expect(found.map((o) => o.updated)).toEqual([null, { on: "2026-12-23", clearOn: "2027-01-22" }]);
+  });
+  it("go back to normal once every day is after the update", () => {
+    expect(run("2026-12-23").every((o) => o.updated === null)).toBe(true);
+  });
+});

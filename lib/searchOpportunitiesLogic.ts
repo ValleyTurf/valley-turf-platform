@@ -22,6 +22,9 @@ export type Opportunity = {
   kind: OpportunityKind;
   page: string | null; // page to work on (its current address)
   todo: string;
+  // We've rewritten the page, but these numbers still include days from
+  // before that. `clearOn` is when they won't.
+  updated: { on: string; clearOn: string } | null;
   score: number;
 };
 
@@ -97,8 +100,18 @@ export function findOpportunities(
   queries: QueryRow[],
   pairs: QueryPageRow[],
   previous: QueryRow[],
-  limit = 20
+  limit = 20,
+  // When each page was last rewritten, and the dates these rows cover.
+  worked: { updates: Record<string, string>; startDate: string; days: number } | null = null
 ): Opportunity[] {
+  const updatedFor = (page: string | null): Opportunity["updated"] => {
+    const on = page && worked ? worked.updates[page] : undefined;
+    if (!on || !worked || on <= worked.startDate) return null;
+    // Google's numbers run about two days behind.
+    const clear = new Date(Date.parse(`${on}T00:00:00Z`) + (worked.days + 2) * 86_400_000);
+    return { on, clearOn: clear.toISOString().slice(0, 10) };
+  };
+
   const groups = new Map<string, QueryRow[]>();
   for (const row of queries) {
     if (!isUsefulSearch(row.key)) continue;
@@ -171,9 +184,14 @@ export function findOpportunities(
       kind,
       page: target,
       todo,
+      updated: updatedFor(target),
       score: shown * closeness(position),
     });
   }
 
-  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+  // Still to do first, then the ones waiting on Google.
+  return out
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .sort((a, b) => Number(a.updated !== null) - Number(b.updated !== null));
 }

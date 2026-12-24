@@ -10,6 +10,7 @@
 import "server-only";
 import { buildSignedJwt, parseServiceAccountKey } from "@/lib/searchConsoleAuth";
 import { findOpportunities, type Opportunity } from "@/lib/searchOpportunitiesLogic";
+import { PAGE_UPDATES } from "@/app/site/pageUpdates";
 import { accessTokenFromRefresh, getGoogleConnection } from "@/lib/googleOAuth";
 
 const API = "https://www.googleapis.com/webmasters/v3";
@@ -145,7 +146,9 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
           impressions: r.impressions,
           position: r.position,
         })),
-        toRows(previous.rows)
+        toRows(previous.rows),
+        20,
+        { updates: PAGE_UPDATES, startDate: base.startDate, days }
       ),
       pages: toRows(pages.rows, true),
       byDay: (byDay.rows ?? []).map((r) => ({ day: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions })),

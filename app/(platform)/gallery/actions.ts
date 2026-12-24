@@ -11,6 +11,7 @@ function refreshPages() {
   revalidatePath("/gallery");
   revalidatePath("/site");
   revalidatePath("/site/our-work");
+  revalidatePath("/site/commercial-turf-cleaning");
   revalidatePath("/site/service-areas/[city]", "page");
 }
 

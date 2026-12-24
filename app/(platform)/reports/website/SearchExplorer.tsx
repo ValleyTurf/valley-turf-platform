@@ -9,6 +9,7 @@ import { SERVICE_AREAS } from "@/app/site/serviceAreas";
 import type { SearchRow } from "@/lib/searchConsole";
 import type { Opportunity } from "@/lib/searchOpportunitiesLogic";
 import { Badge } from "@/app/components/ui";
+import { formatDateOnly } from "@/lib/format";
 
 type Tab = "wins" | "searches" | "pages" | "cities";
 type SortKey = "impressions" | "clicks" | "ctr" | "position";
@@ -92,10 +93,18 @@ function Wins({ rows }: { rows: Opportunity[] }) {
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{o.search}</span>
-              <Badge tone={KIND[o.kind].tone}>{KIND[o.kind].label}</Badge>
+              {o.updated ? (
+                <Badge tone="good">Updated {formatDateOnly(o.updated.on)}</Badge>
+              ) : (
+                <Badge tone={KIND[o.kind].tone}>{KIND[o.kind].label}</Badge>
+              )}
               {o.variants > 0 && <span className="text-xs text-[#6b705c]">+{o.variants} similar</span>}
             </p>
-            <p className="mt-1 text-sm text-[#3f4536]">{o.todo}</p>
+            <p className="mt-1 text-sm text-[#3f4536]">
+              {o.updated
+                ? `Nothing to do. Waiting on Google: these numbers include days from before the update until ${formatDateOnly(o.updated.clearOn)}.`
+                : o.todo}
+            </p>
             {o.page && (
               <a
                 href={`https://valleyturfrevival.com${o.page}`}
