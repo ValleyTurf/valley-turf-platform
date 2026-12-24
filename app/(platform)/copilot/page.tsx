@@ -9,7 +9,7 @@ export const revalidate = 0;
 // app/(platform)/layout.tsx; this page's own role check below is
 // defense in depth, same relationship as crew-status/page.tsx has with
 // its own check.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getCurrentUser } from "@/lib/currentUser";
 import CopilotChat from "./CopilotChat";
 

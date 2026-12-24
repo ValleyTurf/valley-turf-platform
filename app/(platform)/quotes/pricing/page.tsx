@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { groupByService, TURF_SIZE_RANGES, type ServicePriceRow } from "@/lib/servicePricing";
 import { groupIncludedItems, type IncludedItemRow } from "@/lib/serviceIncludedItems";

@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { LEDGER_TYPES, ledgerTypeLabel, type LedgerType } from "../constants";
 import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";

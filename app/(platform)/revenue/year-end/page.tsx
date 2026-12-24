@@ -4,7 +4,7 @@ export const maxDuration = 60;
 
 // Year-End Books (Ryan, 2026-12-24): the balance sheet, the equipment list
 // and draws by owner. Loader: lib/yearEnd.ts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import type { ReactNode } from "react";
 import { Badge, buttonClass, Card, EmptyState, PageHeader, PageShell, StatTile } from "@/app/components/ui";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";

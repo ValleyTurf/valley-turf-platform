@@ -8,7 +8,7 @@ export const revalidate = 0;
 // Pipeline / Job Mix / Requests & Quotes picture of the business that
 // wasn't here before. Approved as a Design-canvas mockup first
 // (https://claude.ai/artifact/RmXa7rtrh5oej3n7vwhfXw) before this build.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { loadPayoutsView } from "@/lib/stripePayouts";
 import { supabaseServer } from "@/lib/supabase-server";

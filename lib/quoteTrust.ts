@@ -7,7 +7,7 @@ import { parseOneLineAddress } from "@/lib/addressParse";
 import { getSitePairs, type SitePair } from "@/lib/beforeAfter";
 import { getFeaturedPhotosWithCity } from "@/lib/featuredGalleryPhotos";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
-import { nearbyFirst } from "@/lib/quoteTrustLogic";
+import { pickPhotos, shortReview } from "@/lib/quoteTrustLogic";
 import { supabaseServer } from "@/lib/supabase-server";
 import { listFeaturedReviews } from "@/lib/websiteReviews";
 
@@ -45,17 +45,16 @@ export async function loadQuoteTrust(quote: {
       listFeaturedReviews(),
     ]);
 
-    const pairs = nearbyFirst(allPairs, city, 2);
-    const photos = nearbyFirst(allPhotos, city, 3);
+    const picked = pickPhotos(allPairs, allPhotos, city);
     // Same order as the website: the reviews picked in Settings, then
     // whatever Google sends, then the saved ones.
     const reviews = featured.length > 0 ? featured : live?.reviews?.length ? live.reviews : TESTIMONIALS;
 
     return {
-      photoCity: pairs.allInCity && photos.allInCity ? city : null,
-      pairs: pairs.items,
-      photos: photos.items.map(({ url, city: photoCity }) => ({ url, city: photoCity })),
-      reviews: reviews.slice(0, 2).map(({ name, quote: text }) => ({ name, quote: text })),
+      photoCity: picked.city,
+      pairs: picked.pairs,
+      photos: picked.photos.map(({ url, city: photoCity }) => ({ url, city: photoCity })),
+      reviews: reviews.slice(0, 2).map(({ name, quote: text }) => ({ name, quote: shortReview(text) })),
       rating: live?.rating || GOOGLE_RATING,
       reviewCount: live?.reviewCount || GOOGLE_REVIEW_COUNT,
     };

@@ -19,7 +19,7 @@ export const revalidate = 0;
 // the Revenue dashboard's Outstanding card) -- see each import below --
 // so this page can't silently drift from what clicking through to that
 // page would show.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency, formatNumber, formatPercent } from "@/lib/format";
 import { getActiveCrewSnapshot } from "@/lib/crewStatusSummary";

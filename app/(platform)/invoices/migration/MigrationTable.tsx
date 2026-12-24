@@ -3,7 +3,7 @@
 // Selectable customer list with a batch "send invite" action. Sends nothing
 // until the confirm step, and shows what happened to each customer after.
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { scheduleInvitesAction, sendInvitesAction } from "./actions";
 import { setManualInvoicingMode } from "../routing/actions";
 import type { MigrationRow, InviteResult } from "@/lib/nativeMigration";

@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 import { loadAllCustomerContacts } from "@/lib/leadCustomers";
 import { ArrowLeftIcon } from "@/app/components/icons";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import CopyLinkButton from "@/app/components/CopyLinkButton";

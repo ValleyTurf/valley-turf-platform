@@ -5,7 +5,7 @@
 // (same service colors, same daily $ total), in one continuous list. Scroll
 // past the end of the month and the next month loads on its own; "Earlier"
 // at the top loads the month before. Desktop keeps the month grid.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import AddJobModal from "@/app/components/AddJobModal";

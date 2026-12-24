@@ -2,8 +2,6 @@
 // website photos it serves. A job photo's small copy is made the first
 // time it's asked for and kept in storage; Vercel's edge keeps it after
 // that. Location and camera details in the photo file are left out.
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import sharp from "sharp";
 import { readPhotoRequest, smallCopyPath } from "@/lib/imageSizes";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -26,7 +24,8 @@ async function shrink(original: Uint8Array, width: number): Promise<Uint8Array> 
   return sharp(original)
     .rotate() // phones save photos sideways with a note to turn them
     .resize({ width, withoutEnlargement: true })
-    .webp({ quality: 75 })
+    // A little bigger file for much less work (we pay for CPU time).
+    .webp({ quality: 72, effort: 2 })
     .toBuffer();
 }
 
@@ -41,11 +40,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wid
   if (!photo) return notFound();
 
   try {
-    if (photo.kind === "site") {
-      const file = await readFile(join(process.cwd(), "public", photo.path)).catch(() => null);
-      return file ? picture(await shrink(file, photo.width)) : notFound();
-    }
-
     const copyPath = smallCopyPath(photo.path, photo.width);
     const copy = await stored(copyPath);
     if (copy) return picture(copy);

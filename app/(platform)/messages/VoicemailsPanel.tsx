@@ -1,7 +1,7 @@
 // Recent voicemails left by saved customers (callers who are not on file
 // show up in the Unknown senders list instead). Each one has a player, so a
 // voicemail is one tap away from the Messages page.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { loadVoicemailTranscripts } from "@/lib/voicemailTranscripts";
 

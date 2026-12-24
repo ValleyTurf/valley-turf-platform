@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import type { Metadata } from "next";
 import { SERVICES } from "../services";
 import { Breadcrumbs, type BreadcrumbItem } from "../Breadcrumbs";

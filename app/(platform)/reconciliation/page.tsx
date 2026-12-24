@@ -10,7 +10,7 @@ export const revalidate = 0;
 // tracked account, a starting-balance anchor editor, and a link into
 // that account's full transaction register
 // (app/(platform)/reconciliation/[accountId]) to work through it.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
 import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
 import StartingBalanceForm from "./StartingBalanceForm";

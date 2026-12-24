@@ -4,7 +4,7 @@ export const revalidate = 0;
 // Yard measuring tool: outline the turf on a satellite map to get its square
 // footage for a quote. Opened from a lead or customer (address and saved
 // result come from there), or on its own with ?address=.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import MeasureClient from "./MeasureClient";
 

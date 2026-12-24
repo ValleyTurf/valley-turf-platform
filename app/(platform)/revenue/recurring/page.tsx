@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 // Recurring-revenue (MRR) dashboard -- ROADMAP.md Fresh Ideas #4. All the
 // actual math lives in lib/recurringRevenue.ts; this page is display only.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrency } from "@/lib/format";
 import { getRecurringRevenueSummary } from "@/lib/recurringRevenue";
 

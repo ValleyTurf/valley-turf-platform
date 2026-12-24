@@ -14,7 +14,7 @@ export const revalidate = 0;
 // Tips is a separate column/section, sourced from lib/tips.ts's
 // invoice-tip → visit → assignee join, since tip income and wage pay
 // are conventionally reported separately.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { totalMinutes, formatHoursMinutes, minutesToDecimalHours, type ShiftSegment } from "@/lib/shiftHours";

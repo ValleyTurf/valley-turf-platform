@@ -6,7 +6,7 @@ export const revalidate = 0;
 // inline-style slate convention (this page is a direct sibling of it
 // within Settings) rather than the newer Tailwind gold/green palette
 // used on Expenses/Revenue/Materials.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import ConnectBankButton from "./ConnectBankButton";
 import SyncButton from "./SyncButton";

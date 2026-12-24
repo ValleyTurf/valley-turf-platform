@@ -13,7 +13,7 @@ export const revalidate = 0;
 // Deliberately just a list + toggle right now -- nothing here changes
 // how invoices actually get created yet. That's a separate, later step
 // once this list has been reviewed.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { listInvoicingModeRows } from "@/lib/invoicingMode";
 import ModeToggle from "./ModeToggle";
 import {

@@ -17,7 +17,7 @@
 // profitRange/marginTarget -- untouched. page.tsx builds that object
 // once (currentSearchParams) and passes it to every <Pagination> on
 // the page.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 
 type PaginationSearchParams = Record<string, string | undefined>;
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/Link";
 
 const MUTED_GRAY = "#6b705c";
 const BRAND_GREEN = "#174734";

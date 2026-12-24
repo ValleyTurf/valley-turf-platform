@@ -4,7 +4,7 @@ export const revalidate = 0;
 // Truck page: one place for the company truck. Maintenance tab = service
 // log entered by hand with what is coming due; Mileage tab = automatic
 // business mileage log (admin only, it is a tax record).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getCurrentUser } from "@/lib/currentUser";
 import MileageSection from "./MileageSection";
 import { formatCurrency } from "@/lib/format";

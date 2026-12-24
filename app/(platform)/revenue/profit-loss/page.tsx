@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOverheadCosts, calculateOverheadForRange } from "@/lib/overhead";
 import { EXPENSE_CATEGORIES, expenseCategoryLabel } from "../../expenses/constants";

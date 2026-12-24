@@ -13,7 +13,7 @@ export const revalidate = 0;
 // they already have access to. See hasAnyReportAccess in
 // lib/permissionRules.ts for how the Sidebar decides whether to even
 // show the "Reports" link itself.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { ICONS, type IconName } from "@/app/components/icons";
 
 function ReportIcon({ name }: { name: IconName }) {

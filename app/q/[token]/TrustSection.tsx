@@ -8,15 +8,12 @@ export default function TrustSection({ trust }: { trust: QuoteTrust }) {
 
   return (
     <div className="mt-10 space-y-10">
-      <ul className="flex flex-wrap justify-center gap-2 text-sm font-semibold">
-        <li className="rounded-full bg-white px-4 py-2 shadow-sm">
-          <span aria-hidden className="text-[#e0a800]">
-            ★
-          </span>{" "}
-          {trust.rating.toFixed(1)} from {trust.reviewCount} Google reviews
-        </li>
-        <li className="rounded-full bg-white px-4 py-2 shadow-sm">Insured</li>
-      </ul>
+      <p className="mx-auto w-fit rounded-full bg-white px-4 py-2 text-sm font-semibold shadow-sm">
+        <span aria-hidden className="text-[#e0a800]">
+          ★
+        </span>{" "}
+        {trust.rating.toFixed(1)} from {trust.reviewCount} Google reviews
+      </p>
 
       {(pairs.length > 0 || photos.length > 0) && (
         <section>
@@ -28,7 +25,7 @@ export default function TrustSection({ trust }: { trust: QuoteTrust }) {
               <BeforeAfterCard key={pair.id} pair={pair} className="aspect-[4/3] rounded-2xl" />
             ))}
             {photos.length > 0 && (
-              <div className="grid grid-cols-3 gap-2">
+              <div className={`grid gap-2 ${photos.length === 1 ? "grid-cols-1" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
                 {photos.map((photo) => (
                   <div key={photo.url} className="relative aspect-square overflow-hidden rounded-xl">
                     <Image

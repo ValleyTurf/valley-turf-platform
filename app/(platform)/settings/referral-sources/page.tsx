@@ -14,7 +14,7 @@ export const revalidate = 0;
 // itself lives in ReferralSourcesManager.tsx (a client component, since
 // add/rename/toggle need inline feedback the way
 // CustomerContactsSection.tsx's forms do).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { listAllReferralSources } from "@/lib/referralSource";
 import ReferralSourcesManager from "./ReferralSourcesManager";
 

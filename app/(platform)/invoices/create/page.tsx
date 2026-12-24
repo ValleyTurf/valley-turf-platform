@@ -5,7 +5,7 @@ export const revalidate = 0;
 // Jobber invoice yet, one card each, so staff can bill a job without
 // leaving this app. See lib/jobberInvoice.ts for the invoiceCreate
 // mutation itself and its schema-discovery history.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchJobDetails } from "@/lib/jobberJob";
 import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";

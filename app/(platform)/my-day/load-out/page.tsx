@@ -4,7 +4,7 @@ export const revalidate = 0;
 // Load-out list: a day's stops with the infill and OxyTurf each will
 // likely need and the equipment usually used there, plus what to load
 // (lib/loadOut.ts). Defaults to tomorrow; also emailed the evening before.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { buildLoadOut } from "@/lib/loadOut";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { formatQuantity } from "@/lib/loadOutLogic";

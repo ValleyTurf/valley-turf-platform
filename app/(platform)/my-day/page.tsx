@@ -12,7 +12,7 @@ export const revalidate = 0;
 // lib/permissionRules.ts's SECTION_PREFIXES, so (same as /schedule) every
 // role including staff can reach it without any new permission plumbing.
 import { Fragment } from "react";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { fetchJobDetails } from "@/lib/jobberJob";

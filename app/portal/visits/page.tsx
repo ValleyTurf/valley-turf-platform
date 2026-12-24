@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 // Past visits, newest first, with a photo count on each.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
 import { listPortalVisits } from "@/lib/portalVisits";

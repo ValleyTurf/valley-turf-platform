@@ -5,7 +5,7 @@ export const revalidate = 0;
 // for the website and the CRM, from data the app collects itself
 // (migration 146, /api/metrics/*). Vercel's own dashboards still work
 // alongside this.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { Card, EmptyState, PageShell, PageHeader, StatTile, buttonClass } from "@/app/components/ui";
 import { loadSpeedSummary, loadVisitsSummary, type SpeedSummary, type VitalSummary } from "@/lib/siteMetrics";
 import { formatVital, rateVital, VITAL_LABEL } from "@/lib/metricsLogic";

@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
 import { supabaseServer } from "@/lib/supabase-server";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";

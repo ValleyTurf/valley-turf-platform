@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 // Tax-time package (ROADMAP Top 10, second list, #8): one download for the
 // accountant, plus a quick look at the year before sending it.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { loadTaxPackageSummary } from "@/lib/taxPackage";
 import { formatCurrencyPrecise } from "@/lib/format";
 

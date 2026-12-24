@@ -5,7 +5,7 @@ export const revalidate = 0;
 // timeout.
 export const maxDuration = 60;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrencyPrecise, formatDateOnly, formatNumber } from "@/lib/format";
 import {
   getVisitDateRange,

@@ -5,7 +5,7 @@ export const revalidate = 0;
 // invoiced there, and whether it is safe to cancel (ROADMAP Top 10, second
 // list, #7). Everything is live; nothing here changes data. Customers move
 // off Jobber invoicing from /invoices/routing.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { loadJobberExit } from "@/lib/jobberExit";
 import { formatCurrencyPrecise } from "@/lib/format";
 

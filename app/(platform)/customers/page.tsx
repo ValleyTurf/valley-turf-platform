@@ -6,7 +6,7 @@ import { fetchHoldsByClient } from "@/lib/vacationHoldData";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { tagClass } from "@/lib/customerTagsLogic";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { escapeSearchValue } from "@/lib/searchUtils";

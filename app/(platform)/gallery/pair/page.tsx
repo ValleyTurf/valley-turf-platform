@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 // Make a before and after from two photos of one customer. Opened from a
 // photo on Marketing > Photo Gallery, which starts as the "before".
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { getGalleryPhotos } from "@/lib/featuredGalleryPhotos";

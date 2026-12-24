@@ -16,7 +16,7 @@ export const revalidate = 0;
 // (isTimeframe/getDateRange/getPhoenixToday) for the exact same
 // Phoenix-anchored day-boundary behavior and UI, applied here to
 // invoice_ratings.created_at instead of an invoice's issue_date.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly as formatDateLabel, formatNumber } from "@/lib/format";
 

@@ -1,7 +1,7 @@
 // Compact list of recent calls and voicemails on the Messages page. Missed
 // calls and voicemails get a Call back button (rings your cell from the
 // business number, then connects).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
 import { callKindLabel, needsCallback } from "@/lib/callLogLogic";
 import type { CallLogEntry } from "@/lib/callLog";

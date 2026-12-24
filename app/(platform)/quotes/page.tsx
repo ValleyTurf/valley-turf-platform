@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { listUnsentDraftQuotes } from "@/lib/draftQuotes";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatCurrency, formatDateOnly } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";

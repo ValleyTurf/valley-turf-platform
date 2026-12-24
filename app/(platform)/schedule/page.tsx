@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { StatTile, buttonClass } from "@/app/components/ui";
 import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency } from "@/lib/format";

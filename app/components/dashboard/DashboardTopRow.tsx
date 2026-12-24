@@ -6,7 +6,7 @@
 // amount (no aging/days-past-due -- he doesn't want that here). The two
 // panels are mutually exclusive (opening one closes the other) to keep
 // the page from growing two long lists at once.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { useState } from "react";
 import { ICONS, type IconName } from "@/app/components/icons";
 

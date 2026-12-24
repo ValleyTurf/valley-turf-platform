@@ -2,7 +2,7 @@
 
 import BusinessCallButton from "@/app/components/BusinessCallButton";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import ScheduleGrids from "./ScheduleGrids";
 import ScheduleMobileMonth from "./ScheduleMobileMonth";
 import ScheduleMapPanel from "./ScheduleMapPanel";

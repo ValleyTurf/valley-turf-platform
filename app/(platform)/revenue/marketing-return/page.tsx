@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 // Marketing return: what each channel cost and what it brought in. Math in
 // lib/marketingReturnLogic.ts, data in lib/marketingReturn.ts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrency } from "@/lib/format";
 import { loadMarketingReturn } from "@/lib/marketingReturn";
 import { listActiveReferralSources } from "@/lib/referralSource";

@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { TileIcon } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";

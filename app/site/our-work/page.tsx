@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import type { Metadata } from "next";
 import { getSitePairs } from "@/lib/beforeAfter";
 import { getFeaturedPhotosWithCity } from "@/lib/featuredGalleryPhotos";

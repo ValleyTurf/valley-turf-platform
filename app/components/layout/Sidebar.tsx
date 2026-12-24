@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 // Deliberately from lib/permissionRules, NOT lib/permissions — this is a

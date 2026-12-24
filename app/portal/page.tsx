@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
 import { supabaseServer } from "@/lib/supabase-server";
 import { loadPortalInvoices } from "@/lib/portalInvoices";

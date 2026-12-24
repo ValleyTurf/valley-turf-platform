@@ -4,7 +4,7 @@ export const revalidate = 0;
 // "My Info": the customer's own email and phone, extra contacts (a spouse,
 // a property manager) and their service address (read-only; changing where
 // we service goes through us).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
 import { getPortalAccount, listContactsForCustomer } from "@/lib/portalAccount";

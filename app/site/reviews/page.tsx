@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import type { Metadata } from "next";
 import { supabaseServer } from "@/lib/supabase-server";
 import { TESTIMONIALS, GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../testimonials";

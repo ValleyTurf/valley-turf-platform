@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/app/components/ui";
 import type { BeforeAfterPair } from "@/lib/beforeAfter";

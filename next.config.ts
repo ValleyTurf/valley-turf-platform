@@ -22,10 +22,6 @@ const nextConfig: NextConfig = {
     imageSizes: [PHOTO_WIDTHS[0]],
     deviceSizes: PHOTO_WIDTHS.slice(1),
   },
-  // The resizer reads the website's own pictures from disk.
-  outputFileTracingIncludes: {
-    "/photo/[width]/[...path]": ["./public/images/**/*"],
-  },
   experimental: {
     serverActions: {
       bodySizeLimit: "15mb",

@@ -11,7 +11,7 @@ export const revalidate = 0;
 // chose a Settings page over a one-off code change. Mirrors
 // settings/referral-sources/page.tsx's shell/inline-style convention;
 // the interactive rule list lives in ScheduleColorsManager.tsx.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { fetchServiceColorRules } from "@/lib/scheduleServiceColors";
 import ScheduleColorsManager from "./ScheduleColorsManager";
 

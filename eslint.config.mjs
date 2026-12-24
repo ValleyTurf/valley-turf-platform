@@ -19,6 +19,19 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["app/**/*.tsx"],
+    ignores: ["app/components/Link.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "next/link",
+          message: "Use @/app/components/Link: next/link loads every linked page in the background.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

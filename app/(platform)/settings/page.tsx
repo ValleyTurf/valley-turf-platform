@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { TileIcon } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { getCurrentUser } from "@/lib/currentUser";

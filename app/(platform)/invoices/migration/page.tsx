@@ -4,7 +4,7 @@ export const revalidate = 0;
 // Moves customers from paying through Jobber to paying natively. Each
 // customer saves a card through a secure link; once they do, they switch to
 // native invoicing and autopay automatically.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { listMigrationRows } from "@/lib/nativeMigration";
 import {
   ACTIVE_WINDOW_DAYS,

@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";

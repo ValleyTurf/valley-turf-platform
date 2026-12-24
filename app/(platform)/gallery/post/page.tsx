@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 // Turns a before and after, or one website photo, into a finished picture
 // and caption to post anywhere (Ryan, 2026-12-24). Nothing is sent from
 // here: it's downloaded, or shared from a phone.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { SERVICE_AREAS } from "@/app/site/serviceAreas";

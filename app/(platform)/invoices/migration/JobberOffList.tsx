@@ -3,7 +3,7 @@
 // The "Turn off in Jobber" to-do list: customers who switched to native
 // payments and still need their billing shut off in Jobber, newest first.
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { markJobberBillingOffAction } from "./actions";
 
 export type JobberOffRow = {

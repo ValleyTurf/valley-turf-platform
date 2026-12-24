@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 // Find and merge duplicate customers (ROADMAP third top-10 list #8).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getCurrentUser } from "@/lib/currentUser";
 import { loadDuplicateReview } from "@/lib/duplicateCustomers";
 import {

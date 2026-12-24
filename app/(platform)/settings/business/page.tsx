@@ -4,7 +4,7 @@ export const revalidate = 0;
 // Business Details: the name, phone, website and quote sign-off that used
 // to be typed into the code (ROADMAP Top 10, second list, #10). Customer
 // texts, emails and invoice PDFs read these. Admin only.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { getBusiness } from "@/lib/business";
 import { saveBusinessDetails } from "./actions";
 

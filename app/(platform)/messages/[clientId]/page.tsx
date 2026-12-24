@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";

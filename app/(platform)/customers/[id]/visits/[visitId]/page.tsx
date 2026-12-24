@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import PhotoGrid from "@/app/components/PhotoGrid";
 import { getContactHistoryForCustomer } from "@/lib/contactHistory";

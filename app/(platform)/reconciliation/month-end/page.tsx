@@ -6,7 +6,7 @@ export const revalidate = 0;
 // of when each month was closed. Closing saves a snapshot of the month's
 // numbers; if an invoice or expense is later added or edited, the month
 // shows "changed since close".
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrencyPrecise } from "@/lib/format";
 import {
   loadChecklist,

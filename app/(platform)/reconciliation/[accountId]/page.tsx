@@ -10,7 +10,7 @@ export const revalidate = 0;
 // (same full edit capability -- category, ledger_type, amount, date,
 // notes -- as /expenses and /expenses/journal already give, just
 // scoped to one account) rather than building a second editor.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";

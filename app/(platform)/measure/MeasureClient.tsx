@@ -5,7 +5,7 @@
 // pool). The math lives in lib/turfMeasureLogic.ts; this file is the map
 // and buttons. Uses Google's Maps JavaScript API (key restricted to this
 // site); no other map library.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { polygonAreaSqFt, rangeForSqFt, totalSqFt, type LatLng } from "@/lib/turfMeasureLogic";
 import { saveMeasurement } from "./actions";

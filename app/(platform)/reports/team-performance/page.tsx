@@ -6,7 +6,7 @@ export const revalidate = 0;
 // crew data, not for a coworker to see about coworkers" reasoning already
 // applied to /crew-status and /timecards. All the actual math lives in
 // lib/teamPerformance.ts; this page is display + the timeframe picker.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrency } from "@/lib/format";
 import { formatHoursMinutes } from "@/lib/shiftHours";
 import { toPhoenixDateString } from "@/lib/phoenixDate";

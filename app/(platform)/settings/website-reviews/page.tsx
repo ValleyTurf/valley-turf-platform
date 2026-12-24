@@ -5,7 +5,7 @@ export const revalidate = 0;
 // Google reviews the website shows. Google's current Places API only
 // returns 5 reviews it considers most relevant (not the newest), so
 // newer ones like Kelsey Burkhart's never came through on their own.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/currentUser";
 import { listFeaturedReviews } from "@/lib/websiteReviews";

@@ -8,7 +8,7 @@ export const revalidate = 0;
 // behind a URL you had to remember. Same three-bucket logic, now a real
 // page. Mirrors settings/bank-feed/page.tsx's shell/inline-style
 // convention (direct sibling within Settings).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { setAutoInvoice } from "./actions";
 import {

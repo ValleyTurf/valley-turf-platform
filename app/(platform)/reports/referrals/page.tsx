@@ -14,7 +14,7 @@ export const revalidate = 0;
 // disappear from this report. Gated via the marketing_analytics section
 // (lib/permissionRules.ts) since it's the same shape of report as
 // /analytics -- attribution counts, no dollar figures.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { listAllReferralSources } from "@/lib/referralSource";
 

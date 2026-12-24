@@ -6,7 +6,7 @@ export const revalidate = 0;
 // lib/visitLengths.ts). Applying a length changes the end time of every
 // upcoming visit for that job (start times stay) and is used for visits
 // generated later.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { loadVisitLengthSuggestions } from "@/lib/visitLengths";
 import { formatMinutes } from "@/lib/visitLengthLogic";
 import { applyVisitLengths } from "./actions";

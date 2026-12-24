@@ -9,7 +9,7 @@
 // this component, so any error thrown during that Server Component's
 // data fetching (including the explicit `throw new Error(...)` on a
 // Supabase query failure) lands here instead of crashing the app shell.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 
 export default function CustomerIntelligenceError({
   error,

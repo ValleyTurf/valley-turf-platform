@@ -5,41 +5,46 @@
 //
 // next.config.ts hands these same widths to next/image, so nothing asks
 // for a size that isn't here. Pure: the browser loads this file too.
-export const PHOTO_WIDTHS = [400, 800, 1200, 1920] as const;
+//
+// Job photos are resized by app/photo. The website's own pictures
+// (public/images) are resized ahead of time by scripts/size-images.mjs, so
+// showing them runs no code at all.
+import widths from "./photoWidths.json";
+
+export const PHOTO_WIDTHS: number[] = widths;
 
 const JOB_PHOTOS = "/storage/v1/object/public/visit-photos/";
+const SITE_IMAGES = "/images/";
 const RESIZABLE = /\.(jpe?g|png|webp)$/i;
 
 export function photoSrc(src: string, width: number): string {
   const size = PHOTO_WIDTHS.find((w) => w >= width) ?? PHOTO_WIDTHS[PHOTO_WIDTHS.length - 1];
   if (!RESIZABLE.test(src)) return src;
-  if (src.startsWith("/images/")) return `/photo/${size}/site${src}`;
+  if (src.startsWith(SITE_IMAGES)) return `${SITE_IMAGES}sized/${size}/${src.slice(SITE_IMAGES.length)}.webp`;
   const at = src.indexOf(JOB_PHOTOS);
-  return at > 0 ? `/photo/${size}/job/${src.slice(at + JOB_PHOTOS.length)}` : src;
+  return at > 0 ? `/photo/${size}/${src.slice(at + JOB_PHOTOS.length)}` : src;
 }
 
-export type PhotoRequest = { width: number; kind: "job" | "site"; path: string };
+export type PhotoRequest = { width: number; path: string };
 
-// Reads "/photo/<width>/<job|site>/<path>" back, or null for anything
+// Reads "/photo/<width>/<path>" back, or null for anything
 // that isn't one of our photos at one of our sizes.
 export function readPhotoRequest(width: string, parts: string[]): PhotoRequest | null {
   const size = PHOTO_WIDTHS.find((w) => String(w) === width);
-  const [kind, ...rest] = parts;
-  if (!size || (kind !== "job" && kind !== "site") || rest.length === 0) return null;
+  if (!size || parts.length === 0) return null;
 
   let segments: string[];
   try {
-    segments = rest.map((s) => decodeURIComponent(s));
+    segments = parts.map((s) => decodeURIComponent(s));
   } catch {
     return null;
   }
   if (segments.some((s) => !/^[\w=+ .-]+$/.test(s) || s.startsWith("."))) return null;
 
   const path = segments.join("/");
-  if (!RESIZABLE.test(path) || (kind === "site" && segments[0] !== "images")) return null;
   // Our own small copies aren't originals.
-  if (kind === "job" && segments[0] === SMALL_COPIES) return null;
-  return { width: size, kind, path };
+  if (!RESIZABLE.test(path) || segments[0] === SMALL_COPIES) return null;
+  return { width: size, path };
 }
 
 const SMALL_COPIES = "sized";

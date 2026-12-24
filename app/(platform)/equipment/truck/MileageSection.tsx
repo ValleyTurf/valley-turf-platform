@@ -2,7 +2,7 @@
 // Mileage log for the company vehicle. Daily routes are added up
 // automatically each night (app/api/ops/log-mileage); other business trips
 // are added by hand here. Exports to CSV for the tax preparer.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { loadMileageEntries } from "@/lib/mileageLog";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { deleteMileageEntry } from "./mileageActions";

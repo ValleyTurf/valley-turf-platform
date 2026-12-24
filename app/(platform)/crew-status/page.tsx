@@ -10,7 +10,7 @@ export const revalidate = 0;
 // see a roster of their coworkers' live clock activity) — enforced at
 // the route level via proxy.ts, this page's own role check below is
 // defense in depth in case that ever drifts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import LiveElapsed from "./LiveElapsed";

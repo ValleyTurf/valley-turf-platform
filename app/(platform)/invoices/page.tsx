@@ -11,7 +11,7 @@ export const revalidate = 0;
 // completed-visits-needing-an-invoice list. See jobber_invoices' own
 // header comment on why this table is the one place both invoicing paths
 // (native + real Jobber) show up side by side.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";

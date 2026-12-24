@@ -5,7 +5,7 @@ export const revalidate = 0;
 // the separate tip line on 2026 W-2s (box 12 code TP), plus a place to
 // say who got the tips that have no crew on the visit. Manager/admin only
 // through /timecards in lib/permissionRules.ts; checked again here.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getPhoenixTodayKey } from "@/lib/payPeriods";

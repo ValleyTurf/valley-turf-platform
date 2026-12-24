@@ -5,7 +5,7 @@ export const revalidate = 0;
 // a truck, add a service -- what it does to monthly profit and cash,
 // starting from the last 3 full months of real numbers. Math in
 // lib/whatIfLogic.ts, starting numbers in lib/whatIfBaseline.ts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/currentUser";
 import { loadWhatIfBaseline } from "@/lib/whatIfBaseline";

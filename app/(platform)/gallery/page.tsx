@@ -5,7 +5,7 @@ export const revalidate = 0;
 // the ones for the website. Picked photos show on the homepage and on the
 // page for that customer's city. See lib/featuredGalleryPhotos.ts and
 // migrations 073, 151, 152 and 153 (before and after pairs).
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { PageHeader, PageShell, Card, EmptyState, buttonClass } from "@/app/components/ui";
 import { PAGE_AREAS } from "@/app/site/serviceAreas";
 import { listBeforeAfterPairs } from "@/lib/beforeAfter";

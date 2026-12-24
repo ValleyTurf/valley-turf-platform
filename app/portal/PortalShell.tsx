@@ -2,7 +2,7 @@
 // function (not a page itself) — same "Shell" pattern app/q/[token]/page.tsx
 // uses, just with a nav bar since the portal has multiple pages instead
 // of one single-purpose link.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import type { ReactNode } from "react";
 
 const NAV_ITEMS = [

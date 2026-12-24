@@ -7,7 +7,7 @@ export const maxDuration = 120;
 // automatically on the 1st for the month that just ended and emailed to
 // the daily-email recipients; any month can be written or rewritten
 // here. See lib/cfoMemo.ts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getCfoMemo, listCfoMemoMonths } from "@/lib/cfoMemo";

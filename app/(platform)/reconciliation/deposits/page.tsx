@@ -12,7 +12,7 @@ export const revalidate = 0;
 // matched to its payout instead (lib/payoutMatches.ts, migration 135),
 // with what was in it shown from Stripe. Anything else that isn't a
 // customer payment (a transfer in) is still handled on the Journal page.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import {
   formatCurrencyPrecise as formatCurrency,
   formatDateOnly as formatDate,

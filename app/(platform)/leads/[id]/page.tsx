@@ -11,7 +11,7 @@ export const revalidate = 0;
 // on the leads row the whole time. This is that missing "click a lead,
 // see the whole form" view, reached from LeadsTable's Name column.
 import { describeAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";

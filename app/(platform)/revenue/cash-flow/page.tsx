@@ -5,7 +5,7 @@ export const revalidate = 0;
 // and the data gathering in lib/cashFlowForecast.ts; this page only
 // displays it, with the assumptions spelled out so the numbers can be
 // trusted (or argued with) rather than taken on faith.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { formatCurrency } from "@/lib/format";
 import { loadCashFlowForecast } from "@/lib/cashFlowForecast";
 

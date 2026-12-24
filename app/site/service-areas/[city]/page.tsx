@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { PAGE_AREAS, getPageArea, getServiceArea, type ServiceArea } from "../../serviceAreas";

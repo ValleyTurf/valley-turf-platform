@@ -1,5 +1,5 @@
 ﻿import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { SITE_URL } from "./config";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "./testimonials";
 import Script from "next/script";

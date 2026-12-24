@@ -535,8 +535,8 @@ above first. Ryan picked 1 and 5 (built). Not doing 3: few phone calls,
 most quotes come from the web, and QR codes already track ads. No answer
 on 2, 4 and 6.
 
-1. ~~**Quote page that sells.**~~ **Done.** Photos from their city, Google reviews and
-   "insured" on the quote link; "I'm still interested" on expired quotes.
+1. ~~**Quote page that sells.**~~ **Done.** Photos from their city, Google reviews on
+   the quote link (Ryan: no "insured" on quotes); "I'm still interested" on expired quotes.
 2. **HOA and commercial prospect list**, with a one-page proposal.
 3. **Phone number per ad**, so a call records which ad it came from.
 4. **Chargeback alert.** Stripe disputes are not handled today.
@@ -560,6 +560,10 @@ on 2, 4 and 6.
   receipt photos on expenses (second no), quote follow-up texts.
 - Website photos are resized by our own `app/photo`, not Vercel (its free
   monthly limit broke the galleries on 2026-12-24). Keep it that way.
+- Use `@/app/components/Link`, never `next/link` (eslint checks): it was
+  loading 14 to 55 pages for every page opened and eating the Vercel CPU
+  allowance. After changing `public/images`, run
+  `node scripts/size-images.mjs`.
 - When a page is rewritten for Google, add it to
   `app/site/pageUpdates.ts` so Easiest wins stops asking for it.
 - Interested later, he will say when: voice notes on My Day, access info

@@ -12,7 +12,7 @@ export const revalidate = 0;
 // GraphQL and so never shows native-only jobs at all -- this is the
 // first place a native job is visible outside its owning customer's
 // page.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";

@@ -16,7 +16,7 @@ export const maxDuration = 300;
 // runs on a schedule -- see lib/promoCampaigns.ts's header comment.
 import { listAllTags } from "@/lib/customerTags";
 import { tagClass } from "@/lib/customerTagsLogic";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import {
   RECURRING_STATUS_OPTIONS,
   CAMPAIGN_CATEGORY_OPTIONS,

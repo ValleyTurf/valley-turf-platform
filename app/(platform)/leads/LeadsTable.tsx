@@ -9,7 +9,7 @@
 // the same "type and see it narrow immediately" feel the predictive
 // search elsewhere in the app has, just without a network call.
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { setLeadStatus, deleteLead, createCustomerForLead } from "./actions";
 import {
   LEAD_STAGE_ORDER,

@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 // One completed visit and its photos. A visit that is not this customer's
 // (or not finished) is a plain 404, so ids can't be guessed across accounts.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { notFound, redirect } from "next/navigation";
 import PhotoGrid from "@/app/components/PhotoGrid";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";

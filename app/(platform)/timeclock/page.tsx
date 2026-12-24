@@ -14,7 +14,7 @@ export const revalidate = 0;
 // paychecks actually get cut. Tips are pulled in per day from
 // lib/tips.ts (split evenly across whoever's assigned to the job) and
 // combined with hourly_rate × hours worked into a daily pay figure.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { totalMinutes, formatHoursMinutes, minutesToDecimalHours, type ShiftSegment } from "@/lib/shiftHours";

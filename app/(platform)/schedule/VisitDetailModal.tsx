@@ -2,7 +2,7 @@
 
 import { tagClass } from "@/lib/customerTagsLogic";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
-import Link from "next/link";
+import Link from "@/app/components/Link";
 import { useState, useTransition } from "react";
 import type { AssignableUser, ScheduleVisit } from "./types";
 import { phoenixDateTimeParts } from "./timeHelpers";

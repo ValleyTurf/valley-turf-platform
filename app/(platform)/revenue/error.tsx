@@ -15,7 +15,7 @@
 // Bonus over the old try/catch: reset() re-runs the segment without a
 // full page reload, so a transient Supabase hiccup can be retried
 // in place.
-import Link from "next/link";
+import Link from "@/app/components/Link";
 
 export default function RevenueError({
   error,
