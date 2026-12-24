@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | Valley Turf Revival",
   },
   description:
-    "Professional artificial turf cleaning and pet odor removal serving Queen Creek and the Phoenix Metro Area. Free quotes, licensed & experienced crews.",
+    "Professional artificial turf cleaning and pet odor removal serving Queen Creek and the Phoenix Metro Area. Free quotes from an insured, family-owned company.",
   robots: {
     index: true,
     follow: true,

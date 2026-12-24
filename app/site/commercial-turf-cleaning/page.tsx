@@ -75,6 +75,11 @@ const QUOTE_DETAILS: string[] = [
 
 const FAQS: FaqItem[] = [
   {
+    question: "Are you insured?",
+    answer:
+      "Yes, we carry general liability insurance. If your HOA or management company has specific insurance requirements, include them with your quote request.",
+  },
+  {
     question: "How often should a community dog park be cleaned?",
     answer:
       "Shared pet areas do best on a monthly schedule, since many dogs use the same small space. Quieter common areas can usually go quarterly or twice a year.",
@@ -208,6 +213,7 @@ export default function CommercialTurfCleaningPage() {
               Scheduled service and easy billing
             </h2>
             <ul className="mt-3 space-y-2 text-sm leading-6" style={{ color: MUTED_GRAY }}>
+              <li>&#10003; Covered by general liability insurance</li>
               <li>&#10003; Monthly, every other month, quarterly, semi-annual or custom plans</li>
               <li>&#10003; Visit reminders before each scheduled cleaning</li>
               <li>&#10003; Invoices by email after each visit</li>
