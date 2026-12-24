@@ -558,6 +558,11 @@ on 2, 4 and 6.
   reminders. Don't suggest chasing them (2026-12-24).
 - Not interested (2026-12-24): before/after photo buttons on My Day,
   receipt photos on expenses (second no), quote follow-up texts.
+- Jobber and QuickBooks are fully disconnected (2026-12-24, migration
+  158): no syncs, webhooks, sign-ins or pushes. The jobber_* tables and
+  names stay because they hold this app's own data. Everyone is billed
+  from the CRM. The same-month double-billing check stays; it stops
+  mattering after December 2026.
 - Website photos are resized by our own `app/photo`, not Vercel (its free
   monthly limit broke the galleries on 2026-12-24). Keep it that way.
 - Use `@/app/components/Link`, never `next/link` (eslint checks): it was

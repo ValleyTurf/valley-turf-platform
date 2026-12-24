@@ -77,7 +77,7 @@ async function checkInvoiceSubjects(): Promise<Check> {
       detail: `${formatPercent(nullRate)} of invoices are missing a subject (${
         totalCount - subjectCount
       } of ${totalCount}).`,
-      hint: "The invoice sync may have stopped saving the subject field — check app/api/jobber/sync-invoices/route.ts.",
+      hint: "Something may have stopped saving the subject when an invoice is created.",
     };
   }
 
@@ -135,7 +135,7 @@ async function checkJobStatusValues(): Promise<Check> {
       name: "Job status values",
       status: "warn",
       detail: parts.join("; "),
-      hint: "Known values are archived, upcoming, requires_invoicing. New values may mean Jobber added a status or the sync changed.",
+      hint: "Known values are archived, upcoming, requires_invoicing. New values may mean the app started saving a different status.",
     };
   }
 
@@ -329,51 +329,6 @@ async function checkMaterialsExist(): Promise<Check> {
     name: "Materials configured",
     status: "pass",
     detail: `${names.length} material${names.length === 1 ? "" : "s"} defined: ${names.join(", ")}.`,
-  };
-}
-
-async function checkSyncFreshness(): Promise<Check> {
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("last_synced_at")
-    .order("last_synced_at", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    return {
-      name: "Customer sync freshness",
-      status: "fail",
-      detail: `Query failed: ${error.message}`,
-    };
-  }
-
-  if (!data?.last_synced_at) {
-    return {
-      name: "Customer sync freshness",
-      status: "warn",
-      detail: "No sync timestamp found — customers may never have been synced.",
-    };
-  }
-
-  const lastSynced = new Date(data.last_synced_at);
-  const daysAgo = Math.floor(
-    (Date.now() - lastSynced.getTime()) / (1000 * 60 * 60 * 24)
-  );
-
-  if (daysAgo > 30) {
-    return {
-      name: "Customer sync freshness",
-      status: "warn",
-      detail: `Last synced ${daysAgo} days ago.`,
-      hint: "Customer sync now runs automatically via webhooks and a daily backup job. If this persists, check /settings/jobber for sync status.",
-    };
-  }
-
-  return {
-    name: "Customer sync freshness",
-    status: "pass",
-    detail: `Last synced ${daysAgo === 0 ? "today" : `${daysAgo} day${daysAgo === 1 ? "" : "s"} ago`}.`,
   };
 }
 
@@ -578,9 +533,6 @@ export default async function HealthPage() {
     checkInvoiceCountConsistency(),
     checkOverheadCostsExist(),
     checkMaterialsExist(),
-    checkWebhookBacklog(),
-    checkSyncFreshness(),
-    checkJobberSyncStatus(),
     checkWeeklyBackup(),
     checkScheduledJobs(),
     checkBusinessPhoneLine(),
@@ -675,122 +627,4 @@ export default async function HealthPage() {
       </div>
     </main>
   );
-}
-
-async function checkWebhookBacklog(): Promise<Check> {
-  const { count: failedCount } = await supabaseServer
-    .from("jobber_webhook_events")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "failed");
-
-  const staleThreshold = new Date(
-    Date.now() - 24 * 60 * 60 * 1000
-  ).toISOString();
-
-  const { count: stalePendingCount } = await supabaseServer
-    .from("jobber_webhook_events")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "pending")
-    .lt("created_at", staleThreshold);
-
-  const failed = failedCount ?? 0;
-  const stalePending = stalePendingCount ?? 0;
-
-  if (failed > 0) {
-    return {
-      name: "Webhook processing backlog",
-      status: "fail",
-      detail: `${failed} webhook event${
-        failed === 1 ? "" : "s"
-      } permanently failed (hit max retry attempts) and need${
-        failed === 1 ? "s" : ""
-      } a manual reset.`,
-      hint: "Reset in Supabase: update jobber_webhook_events set status='pending', attempts=0, error_message=null where status='failed'; then trigger /api/jobber/process-webhooks.",
-    };
-  }
-
-  if (stalePending > 0) {
-    return {
-      name: "Webhook processing backlog",
-      status: "warn",
-      detail: `${stalePending} webhook event${
-        stalePending === 1 ? "" : "s"
-      } have been pending for over 24 hours - the sync cron may not be keeping up.`,
-      hint: "Check /settings/jobber for sync status, or manually trigger /api/jobber/process-webhooks.",
-    };
-  }
-
-  return {
-    name: "Webhook processing backlog",
-    status: "pass",
-    detail: "No failed or stale pending webhook events.",
-  };
-}
-
-async function checkJobberSyncStatus(): Promise<Check> {
-  const { data, error } = await supabaseServer
-    .from("jobber_sync_status")
-    .select("sync_type, status, last_completed_at, last_error")
-    // The weekly backup has its own check (it runs weekly, so the 3-day
-    // staleness rule below would always flag it).
-    .neq("sync_type", "weekly-backup");
-
-  if (error) {
-    return {
-      name: "Jobber sync status",
-      status: "fail",
-      detail: `Query failed: ${error.message}`,
-    };
-  }
-
-  const rows = data ?? [];
-
-  const failed = rows.filter((row) => row.status === "failed");
-
-  if (failed.length > 0) {
-    const names = failed.map((row) => row.sync_type).join(", ");
-
-    return {
-      name: "Jobber sync status",
-      status: "fail",
-      detail: `${failed.length} sync${
-        failed.length === 1 ? "" : "s"
-      } currently failing: ${names}.`,
-      hint: failed[0].last_error
-        ? `Latest error (${failed[0].sync_type}): ${failed[0].last_error}`
-        : "Check /settings/jobber for details.",
-    };
-  }
-
-  const staleThresholdDays = 3;
-  const now = Date.now();
-
-  const stale = rows.filter((row) => {
-    if (!row.last_completed_at) return true;
-
-    const daysAgo =
-      (now - new Date(row.last_completed_at).getTime()) /
-      (1000 * 60 * 60 * 24);
-
-    return daysAgo > staleThresholdDays;
-  });
-
-  if (stale.length > 0) {
-    const names = stale.map((row) => row.sync_type).join(", ");
-
-    return {
-      name: "Jobber sync status",
-      status: "warn",
-      detail: `${stale.length} sync${
-        stale.length === 1 ? "" : "s"
-      } haven't completed in over ${staleThresholdDays} days: ${names}.`,
-      hint: "Check /settings/jobber for sync status, or trigger a manual sync.",
-    };
-  }
-
-  return {
-    name: "Jobber sync status",
-    status: "pass",
-    detail: `All ${rows.length} tracked syncs completed successfully within the last ${staleThresholdDays} days.`,
-  };
 }

@@ -5,7 +5,6 @@
 import { useState, useTransition } from "react";
 import Link from "@/app/components/Link";
 import { scheduleInvitesAction, sendInvitesAction } from "./actions";
-import { setManualInvoicingMode } from "../routing/actions";
 import type { MigrationRow, InviteResult } from "@/lib/nativeMigration";
 import {
   MAX_TEMPLATE_LENGTH,
@@ -15,10 +14,9 @@ import {
 } from "@/lib/nativeMigrationLogic";
 
 const STAGE_LABEL: Record<MigrationRow["stage"], { text: string; className: string }> = {
-  not_invited: { text: "Not invited", className: "bg-slate-100 text-slate-700" },
-  invited: { text: "Invited", className: "bg-amber-100 text-amber-800" },
+  not_invited: { text: "Not asked", className: "bg-slate-100 text-slate-700" },
+  invited: { text: "Asked", className: "bg-amber-100 text-amber-800" },
   card_saved: { text: "Card saved", className: "bg-green-100 text-green-800" },
-  switched: { text: "Native", className: "bg-green-200 text-green-900" },
 };
 
 function formatDay(iso: string | null): string {
@@ -53,7 +51,6 @@ export default function MigrationTable({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<InviteResult[] | null>(null);
-  const [switched, setSwitched] = useState<Set<string>>(new Set());
   const [isPending, startTransition] = useTransition();
 
   const scheduled = new Set(scheduledIds);
@@ -100,21 +97,9 @@ export default function MigrationTable({
     });
   }
 
-  function switchNow(row: MigrationRow) {
-    setError(null);
-    startTransition(async () => {
-      const outcome = await setManualInvoicingMode(row.jobberClientId, true, row.name);
-      if (outcome.error) {
-        setError(outcome.error);
-        return;
-      }
-      setSwitched((current) => new Set(current).add(row.jobberClientId));
-    });
-  }
-
   return (
     <div className="mt-5">
-      {view !== "switched" && (
+      {view !== "saved" && (
         <div className="mb-4 rounded-2xl bg-white p-4 shadow">
           <label className="block text-sm font-bold" htmlFor="invite-message">
             Your message
@@ -162,7 +147,7 @@ export default function MigrationTable({
         </div>
       )}
 
-      {view !== "switched" && (
+      {view !== "saved" && (
         <div className="mb-3 flex flex-wrap items-center gap-3">
           {windowOpen && (
             <button
@@ -211,8 +196,7 @@ export default function MigrationTable({
           </p>
           <p className="mt-1 text-[#6b705c]">
             Each gets the message you wrote above, with their own name and link. Customers with no
-            phone number get it by email instead. Once they save a card or bank account, they switch to native
-            invoicing automatically.
+            phone number get it by email instead.
             {confirming === "schedule"
               ? " Nothing is sent now. You can cancel the batch any time before it goes out, and anyone who saves a card, opts out or is invited by then is skipped."
               : ""}
@@ -273,12 +257,11 @@ export default function MigrationTable({
         ) : (
           <ul className="divide-y divide-[#f0eee6]">
             {rows.map((row) => {
-              const stage = switched.has(row.jobberClientId) ? STAGE_LABEL.switched : STAGE_LABEL[row.stage];
-              const canSelect =
-                invitable.includes(row) && !switched.has(row.jobberClientId) && !scheduled.has(row.jobberClientId);
+              const stage = STAGE_LABEL[row.stage];
+              const canSelect = invitable.includes(row) && !scheduled.has(row.jobberClientId);
               return (
                 <li key={row.jobberClientId} className="flex items-center gap-3 px-4 py-3">
-                  {view !== "switched" && (
+                  {view !== "saved" && (
                     <input
                       type="checkbox"
                       checked={selected.has(row.jobberClientId)}
@@ -298,27 +281,17 @@ export default function MigrationTable({
                     <p className="text-xs text-[#6b705c]">
                       {row.phone ? "Has phone" : row.email ? "Email only" : "No phone or email"}
                       {row.optedOut ? " · Opted out of messages" : ""}
-                      {row.cardInJobber ? " · Card in Jobber" : ""}
+                      {row.cardInJobber ? " · Had a card in Jobber" : ""}
                       {row.cardLast4 ? ` · Saved card ending ${row.cardLast4}` : ""}
                       {scheduled.has(row.jobberClientId) ? " · Scheduled to send" : ""}
                       {row.lastInvitedAt
-                        ? ` · Invited ${formatDay(row.lastInvitedAt)} by ${row.lastInviteChannel === "email" ? "email" : "text"}`
+                        ? ` · Asked ${formatDay(row.lastInvitedAt)} by ${row.lastInviteChannel === "email" ? "email" : "text"}`
                         : ""}
                     </p>
                   </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${stage.className}`}>
                     {stage.text}
                   </span>
-                  {row.stage === "card_saved" && !switched.has(row.jobberClientId) && (
-                    <button
-                      type="button"
-                      onClick={() => switchNow(row)}
-                      disabled={isPending}
-                      className="rounded-lg border border-[#174734] px-2.5 py-1 text-xs font-bold disabled:opacity-60"
-                    >
-                      Switch to native
-                    </button>
-                  )}
                 </li>
               );
             })}

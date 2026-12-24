@@ -7,14 +7,12 @@ export const REINVITE_AFTER_DAYS = 3;
 export const INVITE_WINDOW_START_HOUR = 9;
 export const INVITE_WINDOW_END_HOUR = 18;
 
-export type MigrationStage = "switched" | "card_saved" | "invited" | "not_invited";
+export type MigrationStage = "card_saved" | "invited" | "not_invited";
 
 export function migrationStage(input: {
-  native: boolean;
   cardSaved: boolean;
   lastInvitedAt: string | null;
 }): MigrationStage {
-  if (input.native) return "switched";
   if (input.cardSaved) return "card_saved";
   if (input.lastInvitedAt) return "invited";
   return "not_invited";
@@ -69,14 +67,12 @@ export function daysBetween(fromIso: string, now: Date): number {
 }
 
 export type InviteSkipReason =
-  | "already_native"
   | "card_saved"
   | "opted_out"
   | "invited_recently"
   | "no_contact";
 
 export function inviteSkipReason(input: {
-  native: boolean;
   cardSaved: boolean;
   optedOut: boolean;
   hasPhone: boolean;
@@ -84,7 +80,6 @@ export function inviteSkipReason(input: {
   lastInvitedAt: string | null;
   now: Date;
 }): InviteSkipReason | null {
-  if (input.native) return "already_native";
   if (input.cardSaved) return "card_saved";
   if (input.optedOut) return "opted_out";
   if (!input.hasPhone && !input.hasEmail) return "no_contact";
@@ -95,8 +90,7 @@ export function inviteSkipReason(input: {
 }
 
 export const SKIP_REASON_TEXT: Record<InviteSkipReason, string> = {
-  already_native: "Already on native invoicing",
-  card_saved: "Already saved a card (switch them instead)",
+  card_saved: "Already saved a card",
   opted_out: "Opted out of messages",
   invited_recently: `Invited in the last ${REINVITE_AFTER_DAYS} days`,
   no_contact: "No phone or email on file",

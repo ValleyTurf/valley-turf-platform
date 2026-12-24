@@ -14,10 +14,9 @@ import {
 
 describe("migrationStage", () => {
   it("orders the stages", () => {
-    expect(migrationStage({ native: true, cardSaved: true, lastInvitedAt: "x" })).toBe("switched");
-    expect(migrationStage({ native: false, cardSaved: true, lastInvitedAt: "x" })).toBe("card_saved");
-    expect(migrationStage({ native: false, cardSaved: false, lastInvitedAt: "2026-11-20" })).toBe("invited");
-    expect(migrationStage({ native: false, cardSaved: false, lastInvitedAt: null })).toBe("not_invited");
+    expect(migrationStage({ cardSaved: true, lastInvitedAt: "x" })).toBe("card_saved");
+    expect(migrationStage({ cardSaved: false, lastInvitedAt: "2026-11-20" })).toBe("invited");
+    expect(migrationStage({ cardSaved: false, lastInvitedAt: null })).toBe("not_invited");
   });
 });
 
@@ -38,7 +37,6 @@ describe("invite window (Phoenix time, UTC-7)", () => {
 
 describe("inviteSkipReason", () => {
   const base = {
-    native: false,
     cardSaved: false,
     optedOut: false,
     hasPhone: true,
@@ -49,8 +47,7 @@ describe("inviteSkipReason", () => {
   it("allows a fresh customer", () => {
     expect(inviteSkipReason(base) === null).toBe(true);
   });
-  it("skips native, card saved, opted out and no contact", () => {
-    expect(inviteSkipReason({ ...base, native: true })).toBe("already_native");
+  it("skips card saved, opted out and no contact", () => {
     expect(inviteSkipReason({ ...base, cardSaved: true })).toBe("card_saved");
     expect(inviteSkipReason({ ...base, optedOut: true })).toBe("opted_out");
     expect(inviteSkipReason({ ...base, hasPhone: false })).toBe("no_contact");

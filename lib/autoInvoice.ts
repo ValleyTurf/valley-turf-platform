@@ -29,7 +29,7 @@ export async function autoInvoiceEnabled(): Promise<boolean> {
 }
 
 export type AutoInvoiceOutcome =
-  | { status: "off" | "not_native" | "already_invoiced" }
+  | { status: "off" | "already_invoiced" }
   | { status: "invoiced"; invoiceNumber: string | null; total: number; autopayCharged: boolean }
   | { status: "skipped"; reason: string };
 
@@ -55,14 +55,6 @@ export async function autoInvoiceVisit(visitId: string, actor: AuditActor): Prom
 
   if (!visit || !visit.jobber_client_id) return { status: "skipped", reason: "Visit has no customer." };
   if (visit.jobber_invoice_id || visit.invoice_dismissed_at) return { status: "already_invoiced" };
-
-  const { data: customer } = await supabaseServer
-    .from("customers")
-    .select("native_invoicing_enabled")
-    .eq("jobber_client_id", visit.jobber_client_id)
-    .maybeSingle();
-
-  if (customer?.native_invoicing_enabled !== true) return { status: "not_native" };
 
   const name = (visit.customer_name as string | null) ?? "Customer";
 

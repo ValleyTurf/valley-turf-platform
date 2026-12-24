@@ -327,8 +327,7 @@ export default async function AutopaySettingsPage({
 
           <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
             Every customer who has started, finished, or turned off native
-            autopay enrollment through this app. Doesn&apos;t include
-            anything set up on the Jobber side.
+            autopay enrollment through this app.
           </p>
         </div>
 

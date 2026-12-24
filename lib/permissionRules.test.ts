@@ -125,7 +125,7 @@ describe("isPathAllowedForRole", () => {
       )
     ).toBe(false);
     expect(
-      isPathAllowedForRole("/settings/jobber", "manager", ALL_ALLOWED)
+      isPathAllowedForRole("/settings/bank-feed", "manager", ALL_ALLOWED)
     ).toBe(true);
   });
 

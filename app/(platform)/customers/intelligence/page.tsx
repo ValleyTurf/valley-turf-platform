@@ -886,7 +886,7 @@ export default async function CustomerIntelligencePage({
 
             <p className="mt-1 text-[#6b705c]">
               Customers with 3+ invoices and no recurring-service history
-              in synced Jobber service data.
+              on file.
             </p>
 
             <div className="mt-6 space-y-3">

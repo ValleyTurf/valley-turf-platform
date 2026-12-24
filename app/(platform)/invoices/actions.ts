@@ -6,12 +6,8 @@
 // that needs inline error/success feedback without a full page
 // navigation, called via useTransition.
 //
-// Invoices are created only in this app. A customer still marked for
-// Jobber billing (customers.native_invoicing_enabled false, set on
-// /invoices/routing) gets an error asking to switch them first -- the
-// path that created invoices in Jobber was removed with the Jobber
-// disconnect (2026-12-20). Native customers get a native invoice
-// (lib/invoices.ts, the same tables Stage 3-6 already built and proved
+// Every customer is invoiced from this app; Jobber and QuickBooks are
+// disconnected (2026-12-24). Each invoice is a native one (lib/invoices.ts, the same tables Stage 3-6 already built and proved
 // out via /invoice-test), mirrored into jobber_invoices/jobber_payments
 // (lib/payments.ts) so Revenue/Transactions/Job Costing Analytics/
 // Dashboard/Reactivation keep working unchanged, with an autopay charge
@@ -30,7 +26,6 @@ import {
   mirrorNativeInvoiceInJobberTables,
   recordManualInvoicePayment,
 } from "@/lib/payments";
-import { pushInvoiceToQuickbooks } from "@/lib/quickbooks";
 import { generateInvoicePdf } from "@/lib/invoicePdf";
 import {
   sendInvoiceEmail,
@@ -237,41 +232,6 @@ async function createNativeInvoiceForVisit(
     dueDate: invoice.dueDate,
     total: invoice.total,
   });
-
-  // Stage 8: push to QuickBooks right away, same timing as the
-  // jobber_invoices mirror above -- best-effort, never blocks invoice
-  // creation. Jobber already syncs its own invoices to QuickBooks, so
-  // this only needs to cover native invoices (the gap Jobber's sync
-  // can't see). Failure just leaves quickbooks_push_error set for
-  // later follow-up rather than failing the whole action.
-  const qbPushResult = await pushInvoiceToQuickbooks({
-    invoiceId: invoice.id,
-    jobberClientId: clientId,
-    customerName,
-    customerEmail,
-    customerPhone,
-    invoiceNumber: invoice.invoiceNumber,
-    issueDate: invoice.issueDate,
-    dueDate: invoice.dueDate,
-    lineItems: lineItems.map((item) => ({
-      description: item.description,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-    })),
-  });
-
-  if (qbPushResult.ok) {
-    await supabaseServer
-      .from("invoices")
-      .update({ quickbooks_invoice_id: qbPushResult.quickbooksInvoiceId, quickbooks_push_error: null })
-      .eq("id", invoice.id);
-  } else {
-    console.error(`QuickBooks push failed for invoice ${invoice.invoiceNumber}:`, qbPushResult.error);
-    await supabaseServer
-      .from("invoices")
-      .update({ quickbooks_push_error: qbPushResult.error })
-      .eq("id", invoice.id);
-  }
 
   let autopayCharged = false;
   // Set only for a customer on a held autopay schedule -- replaces the
@@ -554,57 +514,22 @@ export async function createInvoice(
     }
   }
 
-  const price = lineItemsTotal(trimmedLineItems);
-  const trimmedTitle = summarizeLineItems(trimmedLineItems);
   const trimmedSubject = subject.trim();
 
-  // Stage 7 branch point -- everything below this lookup is unchanged
-  // from before the cutover for any customer not explicitly marked
-  // native on /invoices/routing (default false, the safe/current
-  // behavior).
-  const { data: routingRow, error: routingError } = await supabaseServer
-    .from("customers")
-    .select("native_invoicing_enabled")
-    .eq("jobber_client_id", clientId)
-    .maybeSingle();
-
-  if (routingError) {
-    return {
-      error: `Could not determine invoicing mode: ${routingError.message}`,
-      invoiceNumber: null,
-      jobberWebUri: null,
-    };
-  }
-
-  if (routingRow?.native_invoicing_enabled) {
-    return createNativeInvoiceForVisit(
-      {
-        visitId,
-        clientId,
-        customerName,
-        lineItems: trimmedLineItems,
-        cost,
-        subject: trimmedSubject,
-        dueNetDays,
-        markSent,
-        allowJobberOverlap,
-      },
-      actor
-    );
-  }
-
-  // Jobber disconnect (2026-12-20): invoices are no longer created in
-  // Jobber from this app. A customer still set to Jobber billing has to be
-  // switched to native first (Invoices > Routing), so nothing is billed in
-  // two places by accident.
-  void price;
-  void trimmedTitle;
-  return {
-    error:
-      "This customer is still set to be billed in Jobber. Switch them to native on Invoices > Routing to invoice them here, or bill this one in Jobber.",
-    invoiceNumber: null,
-    jobberWebUri: null,
-  };
+  return createNativeInvoiceForVisit(
+    {
+      visitId,
+      clientId,
+      customerName,
+      lineItems: trimmedLineItems,
+      cost,
+      subject: trimmedSubject,
+      dueNetDays,
+      markSent,
+      allowJobberOverlap,
+    },
+    actor
+  );
 }
 
 export type ResendInvoiceResult = {

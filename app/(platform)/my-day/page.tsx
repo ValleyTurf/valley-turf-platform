@@ -95,7 +95,6 @@ type CustomerContact = {
   // still on Jobber's own billing keeps being invoiced there, same as
   // today, so this stays false/null for them and the Ready to Invoice
   // block below just never renders for that visit.
-  native_invoicing_enabled: boolean | null;
 };
 
 type VisitCostRow = {
@@ -468,7 +467,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
       ? supabaseServer
           .from("customers")
           .select(
-            "jobber_client_id, phone, address_line_1, city, state, gate_code, service_instructions, latitude, longitude, native_invoicing_enabled"
+            "jobber_client_id, phone, address_line_1, city, state, gate_code, service_instructions, latitude, longitude"
           )
           .in("jobber_client_id", clientIds)
       : Promise.resolve({ data: [] as CustomerContact[] }),
@@ -1010,18 +1009,13 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                 ? contactMap.get(visit.jobber_client_id) ?? null
                 : null;
               // Ready to Invoice only shows for a completed visit that
-              // hasn't already been billed or waved off, and only for a
-              // customer this app actually invoices natively -- someone
-              // still on Jobber's own billing gets invoiced there, same
-              // as always, so this stays hidden for them rather than
-              // risking a duplicate or a Jobber-side invoice this app
-              // can't actually create.
+              // hasn't already been billed or waved off.
               const readyToInvoice =
                 canInvoice &&
                 (visit.visit_status ?? "").toUpperCase() === "COMPLETED" &&
                 !visit.jobber_invoice_id &&
                 !visit.invoice_dismissed_at &&
-                Boolean(contact?.native_invoicing_enabled);
+                Boolean(contact);
               const badge = statusMeta(visit.visit_status);
               const service = visitServiceLabel(visit.title);
               const addOnNames = visit.jobber_job_id

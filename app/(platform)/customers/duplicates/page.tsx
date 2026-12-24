@@ -16,13 +16,11 @@ function CustomerCard({
   customer,
   invoices,
   jobs,
-  stillOnJobber,
   suggested,
 }: {
   customer: DupCustomer;
   invoices: number;
   jobs: number;
-  stillOnJobber: boolean;
   suggested: boolean;
 }) {
   return (
@@ -49,9 +47,6 @@ function CustomerCard({
           {invoices} {invoices === 1 ? "invoice" : "invoices"}, {jobs}{" "}
           {jobs === 1 ? "job" : "jobs"}
         </p>
-        {stillOnJobber ? (
-          <p className="font-semibold text-[#a15c07]">Still invoiced in Jobber</p>
-        ) : null}
       </div>
     </div>
   );
@@ -119,14 +114,12 @@ export default async function DuplicateCustomersPage() {
                     customer={pair.a}
                     invoices={act(pair.a.id).invoices}
                     jobs={act(pair.a.id).jobs}
-                    stillOnJobber={review.stillOnJobber.has(pair.a.id)}
                     suggested={keepSide === "a"}
                   />
                   <CustomerCard
                     customer={pair.b}
                     invoices={act(pair.b.id).invoices}
                     jobs={act(pair.b.id).jobs}
-                    stillOnJobber={review.stillOnJobber.has(pair.b.id)}
                     suggested={keepSide === "b"}
                   />
                 </div>

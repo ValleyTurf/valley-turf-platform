@@ -5,8 +5,6 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import { getBusiness } from "@/lib/business";
 import { getOrCreateEnrollmentToken } from "@/lib/autopay";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
-import { setInvoicingMode } from "@/lib/invoicingMode";
-import { recordAuditLog } from "@/lib/auditLog";
 import {
   defaultInviteTemplate,
   firstNameFor,
@@ -37,7 +35,6 @@ type CustomerRow = {
   phone: string | null;
   email: string | null;
   notifications_opted_out: boolean | null;
-  native_invoicing_enabled: boolean | null;
   invoicing_mode_source: string | null;
   permanently_canceled_at: string | null;
 };
@@ -63,7 +60,7 @@ export async function listMigrationRows(): Promise<MigrationRow[]> {
       supabaseServer
         .from("customers")
         .select(
-          "jobber_client_id, full_name, phone, email, notifications_opted_out, native_invoicing_enabled, invoicing_mode_source, permanently_canceled_at"
+          "jobber_client_id, full_name, phone, email, notifications_opted_out, invoicing_mode_source, permanently_canceled_at"
         )
         .not("jobber_client_id", "is", null)
         .order("full_name", { ascending: true })
@@ -109,7 +106,6 @@ export async function listMigrationRows(): Promise<MigrationRow[]> {
         cardInJobber: customer.invoicing_mode_source === "auto_has_card",
         cardLast4: cardByClient.get(id) ?? null,
         stage: migrationStage({
-          native: customer.native_invoicing_enabled === true,
           cardSaved,
           lastInvitedAt: invite?.sent_at ?? null,
         }),
@@ -151,7 +147,6 @@ export async function sendMigrationInvites(params: {
     }
 
     const skip = inviteSkipReason({
-      native: row.stage === "switched",
       cardSaved: row.stage === "card_saved",
       optedOut: row.optedOut,
       hasPhone: Boolean(row.phone),
@@ -279,11 +274,8 @@ export async function emailAutopayLink(params: {
   return { ok: true, email: customer.email };
 }
 
-// Called when a customer saves a card (Stripe setup_intent.succeeded). If
-// they were invited through the migration tool and are still on Jobber
-// invoicing, switch them to native so their next invoice is created and
-// charged here. A customer who just saved a card on their own (never
-// invited) is left alone.
+// Called when a customer saves a card (Stripe setup_intent.succeeded):
+// closes any "please save a card" request they were sent.
 export async function completeMigrationAfterCardSaved(jobberClientId: string): Promise<boolean> {
   const { data: invite } = await supabaseServer
     .from("native_migration_invites")
@@ -295,33 +287,6 @@ export async function completeMigrationAfterCardSaved(jobberClientId: string): P
     .maybeSingle();
 
   if (!invite) return false;
-
-  const { data: customer } = await supabaseServer
-    .from("customers")
-    .select("full_name, native_invoicing_enabled")
-    .eq("jobber_client_id", jobberClientId)
-    .maybeSingle();
-
-  if (!customer) return false;
-
-  if (customer.native_invoicing_enabled !== true) {
-    const { error } = await setInvoicingMode(jobberClientId, true, "manual");
-
-    if (error) {
-      console.error(`Failed to switch ${jobberClientId} to native after card save: ${error}`);
-      return false;
-    }
-
-    await recordAuditLog({
-      actor: null,
-      action: "update",
-      entityType: "invoicing_mode",
-      entityId: jobberClientId,
-      entityLabel: (customer.full_name as string | null) ?? "Customer",
-      after: { native_invoicing_enabled: true, invoicing_mode_source: "manual" },
-      note: "Switched to native invoicing automatically after saving a card (migration invite)",
-    });
-  }
 
   await supabaseServer
     .from("native_migration_invites")

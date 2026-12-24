@@ -77,7 +77,7 @@ export default function DismissedVisitCard({
             Visit completed {formatDateTime(completedAt)}
           </p>
           <p className="mt-1 text-xs font-semibold text-[#9c7a20]">
-            Marked invoiced in Jobber {formatDateTime(dismissedAt)}
+            Marked already invoiced {formatDateTime(dismissedAt)}
             {dismissedByName ? ` by ${dismissedByName}` : ""}
           </p>
         </div>

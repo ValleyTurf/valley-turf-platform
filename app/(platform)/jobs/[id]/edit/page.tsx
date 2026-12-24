@@ -127,8 +127,7 @@ export default async function JobEditPage({
           <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">Couldn&apos;t load this job</p>
             <p className="mt-1 text-sm text-[#6b705c]">
-              It may have been deleted in Jobber, or this app&apos;s Jobber
-              connection needs attention.
+              It may have been deleted.
             </p>
           </section>
         ) : (

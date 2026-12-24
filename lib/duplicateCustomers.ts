@@ -21,14 +21,12 @@ type CustomerRow = {
   phone: string | null;
   address_line_1: string | null;
   city: string | null;
-  native_invoicing_enabled: boolean | null;
 };
 
 export type DuplicateReview = {
   pairs: (DupPair & { suggested: "a" | "b" })[];
   totalPairs: number;
   activity: Map<string, ActivityCounts>;
-  stillOnJobber: Set<string>;
 };
 
 async function loadAllCustomers(): Promise<CustomerRow[]> {
@@ -38,7 +36,7 @@ async function loadAllCustomers(): Promise<CustomerRow[]> {
     const { data, error } = await supabaseServer
       .from("customers")
       .select(
-        "jobber_client_id, full_name, email, phone, address_line_1, city, native_invoicing_enabled"
+        "jobber_client_id, full_name, email, phone, address_line_1, city"
       )
       .order("jobber_client_id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
@@ -111,12 +109,6 @@ export async function loadDuplicateReview(): Promise<DuplicateReview> {
     ])
   );
 
-  const stillOnJobber = new Set(
-    customers
-      .filter((row) => row.native_invoicing_enabled === false)
-      .map((row) => row.jobber_client_id)
-  );
-
   return {
     pairs: shown.map((pair) => ({
       ...pair,
@@ -124,6 +116,5 @@ export async function loadDuplicateReview(): Promise<DuplicateReview> {
     })),
     totalPairs: allPairs.length,
     activity,
-    stillOnJobber,
   };
 }

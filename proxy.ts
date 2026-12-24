@@ -16,11 +16,9 @@ const PUBLIC_PATHS = [
   "/login",
   "/api/login",
   "/api/logout",
-  // Jobber POSTs directly to this one — no session, no cron secret.
-  "/api/jobber/webhook",
   // Stripe POSTs directly to this one too — no session, no cron secret.
   // Guards itself internally via the stripe-signature header check (see
-  // route.ts) instead, same as the Jobber webhook above.
+  // route.ts) instead.
   "/api/webhooks/stripe",
   // Resend POSTs directly to this one too — guards itself internally via
   // the svix-signature header check (see route.ts), same pattern as the
@@ -52,11 +50,6 @@ const PUBLIC_PATHS = [
   "/api/metrics",
   // Unfinished quote form beacon, same rules (app/api/quote-drafts).
   "/api/quote-drafts",
-  // Called by an external automation (Jobber automation / Zapier), not
-  // from inside this app. Guards itself internally with its own
-  // LEADS_WEBHOOK_SECRET bearer check (see route.ts) rather than a
-  // session cookie, since the caller has no browser session.
-  "/api/leads",
   // PWA installability assets — none of these carry sensitive data, and
   // all of them need to be fetchable with no session cookie present.
   // Before this, they all silently 302'd to /login (HTML) instead of
@@ -111,14 +104,6 @@ const PUBLIC_PATHS = [
 // cron-triggered requests once CRON_SECRET is set as an env var, so we
 // accept that instead of a session for just these paths.
 const CRON_PATHS = [
-  // sync-customers/sync-jobs/sync-visits removed (Jobber Independence
-  // cutover, 2026-09) — those routes are now permanently disabled (see
-  // their own files' header comments), not just off this cron list.
-  "/api/jobber/sync-invoices",
-  "/api/jobber/sync-payments",
-  "/api/jobber/sync-payouts",
-  "/api/jobber/sync-payment-fees",
-  "/api/jobber/process-webhooks",
   // Tier 2 Stage 3 (Jobber Independence Roadmap) — tops up native
   // recurring jobs' future visits. Not a Jobber route at all, but reuses
   // this same CRON_SECRET mechanism since it's the same "Vercel Cron

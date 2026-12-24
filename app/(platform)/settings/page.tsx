@@ -47,14 +47,6 @@ const settingsSections: SettingsSection[] = [
     adminOnly: true,
   },
   {
-    title: "Jobber Sync",
-    description:
-      "Monitor Jobber synchronization, run manual syncs, review webhook activity, and manage automated data updates.",
-    href: "/settings/jobber",
-    icon: "refresh-cw",
-    status: "Connected",
-  },
-  {
     title: "Bank Feed",
     description:
       "Connect a bank account to pull in expenses automatically from 10/1/2026 forward, instead of typing them in by hand.",
@@ -70,14 +62,6 @@ const settingsSections: SettingsSection[] = [
     icon: "tag",
     status: "Edit",
     adminOnly: true,
-  },
-  {
-    title: "Leaving Jobber",
-    description:
-      "What still depends on Jobber right now (customers invoiced there, unpaid Jobber invoices, payments, daily syncs) and whether it is safe to cancel.",
-    href: "/settings/jobber-exit",
-    icon: "door-open",
-    status: "Check",
   },
   {
     title: "Autopay",

@@ -255,13 +255,6 @@ export default async function CreateInvoicesPage({
             >
               ← All Invoices
             </Link>
-
-            <Link
-              href="/invoices/routing"
-              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Stage 7: Invoicing Routing
-            </Link>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -333,7 +326,7 @@ export default async function CreateInvoicesPage({
               <p className="text-sm text-[#6b705c]">
                 {search
                   ? "No dismissed visits found for that search."
-                  : "Nothing dismissed — every \"Already invoiced in Jobber\" click shows up here."}
+                  : "Nothing dismissed — every \"Already invoiced\" click shows up here."}
               </p>
             </section>
           ) : (

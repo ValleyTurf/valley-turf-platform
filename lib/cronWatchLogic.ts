@@ -185,10 +185,6 @@ export type WatchedJob = {
 // vercel.json that is not here or in UNTRACKED_PATHS fails the unit test
 // (lib/cronWatch.test.ts), so a new cron cannot be added and forgotten.
 export const JOB_REGISTRY: Record<string, { syncType: string; label: string }> = {
-  "/api/jobber/sync-invoices": { syncType: "invoices", label: "Jobber invoice sync" },
-  "/api/jobber/sync-payments": { syncType: "payments", label: "Jobber payment sync" },
-  "/api/jobber/sync-payouts": { syncType: "payouts", label: "Jobber payout sync" },
-  "/api/jobber/sync-payment-fees": { syncType: "payment-fees", label: "Jobber card fee sync" },
   "/api/jobs/generate-recurring-visits": { syncType: "native-recurring-visits", label: "Recurring visit generation" },
   "/api/visits/send-reminders": { syncType: "visit-reminders", label: "Visit reminders" },
   "/api/visits/send-review-requests": { syncType: "review-requests", label: "Review requests" },
@@ -204,9 +200,8 @@ export const JOB_REGISTRY: Record<string, { syncType: string; label: string }> =
   "/api/ops/check-scheduled-jobs": { syncType: "job-watchdog", label: "This watchdog" },
 };
 
-// Cron paths that deliberately do not record runs. The Jobber webhook
-// processor has its own backlog check on System Health.
-export const UNTRACKED_PATHS = ["/api/jobber/process-webhooks"];
+// Cron paths that deliberately do not record runs.
+export const UNTRACKED_PATHS: string[] = [];
 
 type CronEntry = { path: string; schedule: string };
 

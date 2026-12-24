@@ -44,7 +44,6 @@ import { fetchJobDetails } from "@/lib/jobberJob";
 import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";
 import { createInvoice, getInvoiceById, type Invoice } from "@/lib/invoices";
 import { mirrorNativeInvoiceInJobberTables } from "@/lib/payments";
-import { pushInvoiceToQuickbooks } from "@/lib/quickbooks";
 import { sendInvoiceCopy } from "@/lib/invoiceDelivery";
 import { chargeInvoiceAndSendReceipt } from "@/lib/autopayCharge";
 import { loadEnrolledSchedules } from "@/lib/autopaySchedule";
@@ -419,7 +418,7 @@ export type PrepayResult = {
 // Phase 1: create the month-ahead invoice for one plan and attach its
 // visits. Does not charge.
 async function createPrepayInvoice(plan: PrepayPlan): Promise<Invoice | { error: string }> {
-  const { serviceAddress, email, phone } = await buildServiceAddress(plan.clientId);
+  const { serviceAddress } = await buildServiceAddress(plan.clientId);
   const subject = `Service for ${formatPrepayMonth(plan.period)} (paid ahead)`;
 
   const lineItems = plan.visits.flatMap((visit) =>
@@ -484,36 +483,6 @@ async function createPrepayInvoice(plan: PrepayPlan): Promise<Invoice | { error:
     dueDate: invoice.dueDate,
     total: invoice.total,
   });
-
-  // Best-effort, same as every other native invoice.
-  try {
-    const qb = await pushInvoiceToQuickbooks({
-      invoiceId: invoice.id,
-      jobberClientId: plan.clientId,
-      customerName: plan.customerName,
-      customerEmail: email,
-      customerPhone: phone,
-      invoiceNumber: invoice.invoiceNumber,
-      issueDate: invoice.issueDate,
-      dueDate: invoice.dueDate,
-      lineItems: lineItems.map((item) => ({
-        description: item.description,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-      })),
-    });
-
-    await supabaseServer
-      .from("invoices")
-      .update(
-        qb.ok
-          ? { quickbooks_invoice_id: qb.quickbooksInvoiceId, quickbooks_push_error: null }
-          : { quickbooks_push_error: qb.error }
-      )
-      .eq("id", invoice.id);
-  } catch (error) {
-    console.error(`QuickBooks push failed for ${invoice.invoiceNumber}:`, error);
-  }
 
   return invoice;
 }

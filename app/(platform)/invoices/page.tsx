@@ -234,11 +234,8 @@ export default async function InvoicesPage({
                   <Link href="/job-costing-analytics" className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
                     Job costing analytics
                   </Link>
-                  <Link href="/invoices/routing" className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
-                    Invoicing routing
-                  </Link>
                   <Link href="/invoices/migration" className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
-                    Move customers to native
+                    Ask for a saved card
                   </Link>
                 </div>
               </details>

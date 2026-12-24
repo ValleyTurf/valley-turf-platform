@@ -15,7 +15,6 @@
 // Bonus over the old try/catch: reset() re-runs the segment without a
 // full page reload, so a transient Supabase hiccup can be retried
 // in place.
-import Link from "@/app/components/Link";
 
 export default function RevenueError({
   error,
@@ -48,20 +47,6 @@ export default function RevenueError({
             >
               Try Again
             </button>
-
-            <Link
-              href="/api/jobber/sync-invoices"
-              className="rounded-xl bg-[#d4af37] px-5 py-3 text-sm font-bold text-[#174734]"
-            >
-              Sync Invoices
-            </Link>
-
-            <Link
-              href="/api/jobber/sync-payments"
-              className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white"
-            >
-              Sync Payments
-            </Link>
           </div>
         </section>
       </div>

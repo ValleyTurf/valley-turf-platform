@@ -58,7 +58,7 @@ export const SECTIONS: { id: PermissionSection; label: string; description: stri
     id: "settings_audit",
     label: "Settings & Audit Log",
     description:
-      "Jobber Sync status, System Health, and the Audit Log. Does not include Team or Data Backup — those stay admin-only.",
+      "System Health and the Audit Log. Does not include Team or Data Backup — those stay admin-only.",
   },
   {
     id: "quotes",
@@ -69,7 +69,7 @@ export const SECTIONS: { id: PermissionSection; label: string; description: stri
   {
     id: "jobs",
     label: "Jobs",
-    description: "Creating new jobs in Jobber directly from this app.",
+    description: "Creating new jobs.",
   },
   {
     id: "customer_portal",

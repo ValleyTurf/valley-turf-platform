@@ -304,9 +304,7 @@ export default function ManageJobForm({
             Update recurring schedule
           </label>
           <p className="mt-1 text-xs text-[#6b705c]">
-            This app can&apos;t read back a job&apos;s current cadence from
-            Jobber, so this is off by default — turn it on only to set a
-            new one.
+            Off by default. Turn it on only to set a new schedule.
           </p>
 
           {updateSchedule && (

@@ -255,7 +255,7 @@ export default function InvoiceCard({
   if (dismissed) {
     return (
       <article className="rounded-2xl border border-[#e2e6e0] bg-[#f6f7f4] p-4 shadow">
-        <p className="font-bold text-[#56655c]">Marked as invoiced in Jobber</p>
+        <p className="font-bold text-[#56655c]">Marked as already invoiced</p>
         <p className="mt-1 text-sm text-[#6b705c]">
           {visit.customer_name} — {visitServiceLabel(visit.title) ?? defaultTitle}
         </p>
@@ -347,7 +347,7 @@ export default function InvoiceCard({
             onClick={dismissAsInvoicedInJobber}
             className="w-full text-center text-xs font-semibold text-[#9c7a20] hover:underline disabled:opacity-60"
           >
-            {isDismissPending ? "Marking…" : "Already invoiced in Jobber — remove from this list"}
+            {isDismissPending ? "Marking…" : "Already invoiced, remove from this list"}
           </button>
 
           {dismissError && (

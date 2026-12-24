@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
 import { sendMigrationInvites, type InviteResult } from "@/lib/nativeMigration";
-import { setJobberBillingOff } from "@/lib/jobberBillingOff";
 import { cancelBatch, listPendingBatches, scheduleBatch } from "@/lib/nativeMigrationSchedule";
 import {
   describeOpening,
@@ -72,7 +71,7 @@ export async function sendInvitesAction(
     entityType: "native_migration_invites",
     entityLabel: `${sent} of ${ids.length} invites sent`,
     after: { requested: ids.length, sent, message: template.trim() },
-    note: "Sent 'save a card' invites to move customers from Jobber payments to native",
+    note: "Asked customers to save a card or bank account",
   });
 
   revalidatePath("/invoices/migration");
@@ -166,41 +165,4 @@ export async function cancelScheduledBatchAction(batchId: string): Promise<{ err
 
   revalidatePath("/invoices/migration");
   return { error: null };
-}
-
-export type JobberBillingOffResult = { error: string | null; count: number };
-
-// Marks customers as "billing turned off in Jobber" (or puts them back on
-// the to-do list with done = false). Manager or admin only.
-export async function markJobberBillingOffAction(
-  jobberClientIds: string[],
-  done: boolean
-): Promise<JobberBillingOffResult> {
-  const actor = await getCurrentUser();
-
-  if (!actor) return { error: "You must be signed in.", count: 0 };
-
-  if (actor.role === "staff") {
-    return { error: "Only an admin or manager can change this.", count: 0 };
-  }
-
-  const ids = Array.from(new Set(jobberClientIds)).filter(Boolean);
-
-  if (ids.length === 0) return { error: "Nothing selected.", count: 0 };
-
-  const result = await setJobberBillingOff(ids, done);
-
-  if (!result.ok) return { error: result.error, count: 0 };
-
-  await recordAuditLog({
-    actor,
-    action: "update",
-    entityType: "jobber_billing_off",
-    entityLabel: `${result.count} customer${result.count === 1 ? "" : "s"} ${done ? "marked off in Jobber" : "put back on the Jobber to-do list"}`,
-    after: { count: result.count, done },
-  });
-
-  revalidatePath("/invoices/migration");
-
-  return { error: null, count: result.count };
 }

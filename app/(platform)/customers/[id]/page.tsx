@@ -1153,7 +1153,6 @@ type CustomerProfile = {
   referral_campaign_id: string | null;
   gallery_consent: boolean;
   notifications_opted_out: boolean;
-  native_invoicing_enabled: boolean | null;
 };
 
 async function getCustomerProfile(
@@ -1178,7 +1177,6 @@ async function getCustomerProfile(
         referral_campaign_id,
         gallery_consent,
         notifications_opted_out,
-        native_invoicing_enabled
       `
     )
     .eq("jobber_client_id", jobberClientId)
@@ -1913,9 +1911,7 @@ export default async function CustomerDetailPage({
 
             <p className="mt-4 text-[#6b705c]">
               {error ??
-                (isNativeId(decodedId)
-                  ? "This customer could not be found."
-                  : "No customer information was returned by Jobber.")}
+                "This customer could not be found."}
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1925,15 +1921,6 @@ export default async function CustomerDetailPage({
               >
                 Back to Customers
               </Link>
-
-              {!isNativeId(decodedId) && (
-                <Link
-                  href="/api/jobber/connect"
-                  className="rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold"
-                >
-                  Reconnect Jobber
-                </Link>
-              )}
             </div>
           </section>
         </div>
@@ -2398,16 +2385,6 @@ export default async function CustomerDetailPage({
         ? { label: "Autopay off", className: "bg-slate-100 text-slate-700" }
         : { label: "No card or bank on file", className: "bg-slate-100 text-slate-700" }
   );
-  statusChips.push({
-    // What actually decides how the next invoice is made is the routing
-    // setting (Invoices > Routing), not whether native invoices already
-    // exist, so the chip follows that setting.
-    label:
-      isNativeId(decodedId) || profile?.native_invoicing_enabled === true
-        ? "Native invoicing"
-        : "Jobber invoicing",
-    className: "bg-slate-100 text-slate-700",
-  });
   statusChips.push(
     profile?.notifications_opted_out
       ? { label: "Opted out of messages", className: "bg-amber-100 text-amber-800" }
@@ -3145,10 +3122,6 @@ export default async function CustomerDetailPage({
               <h2 className="text-lg font-bold">
                 Property Profile
               </h2>
-
-              <p className="mt-1 text-xs text-[#6b705c]">
-                Not synced from Jobber — managed here directly.
-              </p>
 
               <form
                 action={updateCustomerProfile.bind(null, decodedId)}
@@ -4304,7 +4277,7 @@ export default async function CustomerDetailPage({
                         )}
                         {jobberRefundHint && (
                           <p className="mt-1 text-right text-[11px] text-[#6b705c]">
-                            Taken through Jobber. To refund it, use Refund on the payment in Jobber.
+                            Taken through Jobber, before we moved. It can&apos;t be refunded from here.
                           </p>
                         )}
                       </div>
@@ -4429,13 +4402,6 @@ export default async function CustomerDetailPage({
               <h2 className="text-lg font-bold">
                 Past Invoices
               </h2>
-              <p className="mt-1 text-xs text-[#6b705c]">
-                Jobber invoices link out to view there. Invoices created
-                directly in this app expand in place -- tap one to see its
-                line items and payment, or resend if a customer says they
-                never got it.
-              </p>
-
               <div className="mt-3 space-y-2">
                 {invoicesPagination.pageItems.length > 0 ? (
                   invoicesPagination.pageItems.map((row) => {
