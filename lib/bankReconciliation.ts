@@ -46,9 +46,12 @@ export type TrackedAccountBalance = {
 // convention is positive = money out, negative = money in (migration
 // 096 / commit 7e5c92e), so subtracting the signed sum both pays the
 // balance down for a real expense and adds it back for a deposit.
-export async function getTrackedAccountsWithBalances(): Promise<
-  TrackedAccountBalance[]
-> {
+//
+// `asOf` stops the in-app balance at the end of that day (the balance
+// sheet); left out, it runs through everything imported so far.
+export async function getTrackedAccountsWithBalances(
+  asOf?: string
+): Promise<TrackedAccountBalance[]> {
   const { data: connections } = await supabaseServer
     .from("bank_connections")
     .select("id, institution_name")
@@ -101,6 +104,7 @@ export async function getTrackedAccountsWithBalances(): Promise<
                 .select("amount, description, vendor")
                 .eq("bank_account_id", account.id)
                 .gte("expense_date", account.starting_balance_date)
+                .lte("expense_date", asOf ?? "9999-12-31")
                 .order("id", { ascending: true })
                 .range(from, to)
           )

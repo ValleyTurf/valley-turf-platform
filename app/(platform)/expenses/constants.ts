@@ -89,7 +89,8 @@ export type LedgerType =
   | "loan_payment"
   | "internal_transfer"
   | "owner_contribution"
-  | "revenue_deposit";
+  | "revenue_deposit"
+  | "other_income";
 
 export const LEDGER_TYPES: { value: LedgerType; label: string }[] = [
   { value: "owner_draw", label: "Owner Draw" },
@@ -104,6 +105,8 @@ export const LEDGER_TYPES: { value: LedgerType; label: string }[] = [
   // what it actually is, while still excluded from the P&L/job-costing
   // double count the same way the other four are.
   { value: "revenue_deposit", label: "Revenue (Already Recorded)" },
+  // Migration 155: money the bank paid us, not a customer.
+  { value: "other_income", label: "Interest & Dividends" },
 ];
 
 const LEDGER_LABEL_BY_VALUE = new Map(

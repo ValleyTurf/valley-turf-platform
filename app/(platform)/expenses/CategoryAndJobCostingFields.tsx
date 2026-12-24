@@ -77,6 +77,16 @@ export default function CategoryAndJobCostingFields({
               Journal
             </a>{" "}
             page.
+            {(ledgerType === "owner_draw" || ledgerType === "owner_contribution") && (
+              <>
+                {" "}
+                Pick whose it is on{" "}
+                <a href="/revenue/year-end?tab=owners" className="underline">
+                  Year-End Books
+                </a>
+                .
+              </>
+            )}
           </p>
         )}
       </div>

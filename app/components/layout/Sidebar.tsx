@@ -88,6 +88,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
       { name: "Reports", href: "/reports", icon: "chart-column" },
       { name: "Expenses", href: "/expenses", icon: "banknote" },
       { name: "Reconciliation", href: "/reconciliation", icon: "landmark" },
+      { name: "Year-End Books", href: "/revenue/year-end", icon: "notebook-pen" },
     ],
   },
   {
@@ -170,7 +171,8 @@ function isItemActive(pathname: string, href: string): boolean {
     return (
       pathname === "/revenue" ||
       (pathname.startsWith("/revenue/") &&
-        !pathname.startsWith("/revenue/marketing-return"))
+        !pathname.startsWith("/revenue/marketing-return") &&
+        !pathname.startsWith("/revenue/year-end"))
     );
   }
 

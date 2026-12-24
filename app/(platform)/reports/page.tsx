@@ -132,6 +132,13 @@ const REPORT_CARDS: ReportCard[] = [
     icon: "wallet",
   },
   {
+    title: "Year-End Books",
+    description:
+      "Balance sheet, owner draws and equipment, ready for the accountant.",
+    href: "/revenue/year-end",
+    icon: "landmark",
+  },
+  {
     title: "CFO Memo",
     description:
       "A plain-English monthly money memo written from your books: what changed, cash, and three things to do.",

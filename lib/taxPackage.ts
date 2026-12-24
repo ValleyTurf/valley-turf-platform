@@ -89,7 +89,7 @@ type LoadedYear = {
   unreviewedBankRows: number;
 };
 
-async function loadYear(year: number): Promise<LoadedYear> {
+export async function loadYear(year: number): Promise<LoadedYear> {
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
 
@@ -172,7 +172,11 @@ export async function loadTaxPackageSummary(year: number): Promise<TaxPackageSum
   };
 }
 
-export async function buildTaxPackageZip(year: number): Promise<Buffer> {
+// `extra` adds the year-end books files (lib/yearEndFiles.ts).
+export async function buildTaxPackageZip(
+  year: number,
+  extra: { entries: ZipEntry[]; readme: string[] } = { entries: [], readme: [] }
+): Promise<Buffer> {
   const [loaded, overheadCosts, transactions] = await Promise.all([
     loadYear(year),
     fetchOverheadCosts(),
@@ -286,6 +290,7 @@ export async function buildTaxPackageZip(year: number): Promise<Buffer> {
         csvOrHeader(methodTotals, "paid_with,payments,collected,tips,processing_fees")
       ),
     },
+    ...extra.entries,
     {
       name: "README.txt",
       data: Buffer.from(
@@ -293,7 +298,7 @@ export async function buildTaxPackageZip(year: number): Promise<Buffer> {
           year,
           generatedOn: new Date().toISOString().slice(0, 10),
           unreviewedBankRows: loaded.unreviewedBankRows,
-        })
+        }) + (extra.readme.length > 0 ? `\n${extra.readme.join("\n")}\n` : "")
       ),
     },
   ];

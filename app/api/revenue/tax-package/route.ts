@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { buildTaxPackageZip } from "@/lib/taxPackage";
+import { yearEndFiles } from "@/lib/yearEndFiles";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const zip = await buildTaxPackageZip(year);
+    const zip = await buildTaxPackageZip(year, await yearEndFiles(year));
 
     return new NextResponse(new Uint8Array(zip), {
       status: 200,

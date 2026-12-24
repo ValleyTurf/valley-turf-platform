@@ -266,6 +266,12 @@ export default async function ProfitAndLossPage() {
 
           <div className="flex flex-wrap gap-3">
             <Link
+              href="/revenue/year-end"
+              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
+            >
+              Year-End Books
+            </Link>
+            <Link
               href="/revenue/tax-package"
               className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
             >
@@ -279,28 +285,6 @@ export default async function ProfitAndLossPage() {
             </Link>
           </div>
         </header>
-
-        <section className="mt-6 rounded-2xl border border-[#d4af37]/40 bg-white p-5 shadow">
-          <p className="text-sm text-[#6b705c]">
-            <span className="font-bold text-[#9c7a20]">What&apos;s in this number:</span>{" "}
-            revenue (every invoice issued, native and Jobber-sourced),
-            minus fixed/recurring overhead (Materials &amp; Costs &rarr;
-            Overhead Costs), minus everything logged on the{" "}
-            <Link href="/expenses" className="underline">
-              Expenses
-            </Link>{" "}
-            page.
-            <br />
-            <span className="font-bold text-[#9c7a20]">
-              What&apos;s not in it yet:
-            </span>{" "}
-            per-job materials and labor cost (that lives in Job Costing
-            Analytics and isn&apos;t wired in here yet), and there&apos;s no
-            bank feed -- every expense here was typed in by hand. Net Profit
-            below will run higher than Job Costing Analytics&apos; own
-            profit figure for that reason, not because the numbers disagree.
-          </p>
-        </section>
 
         <section className="mt-6 overflow-x-auto rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">{currentYear} Month by Month</h2>

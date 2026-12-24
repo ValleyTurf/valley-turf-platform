@@ -104,6 +104,12 @@ export default async function TaxPackagePage({ searchParams }: PageProps) {
           >
             Download {year} tax package (ZIP)
           </a>
+          <Link
+            href={`/revenue/year-end?year=${year}`}
+            className="ml-3 text-sm font-semibold underline decoration-[#d4af37] decoration-2 underline-offset-2"
+          >
+            Year-End Books
+          </Link>
           <p className="mt-2 text-xs text-[#6b705c]">
             A README inside explains each file and how the numbers are worked out.
           </p>
