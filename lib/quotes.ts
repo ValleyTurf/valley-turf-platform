@@ -38,7 +38,20 @@ export function computeDisplayStatus(
     return status;
   }
 
-  return expiry.getTime() < now.getTime() ? "expired" : status;
+  return endOfValidity(expiry).getTime() < now.getTime() ? "expired" : status;
+}
+
+// "Valid until Dec 24" is saved as a bare date, which the database keeps
+// as midnight UTC: 5pm on the 23rd in Phoenix. It means through the end of
+// the 24th here, so run to midnight Phoenix time (07:00 UTC the next day).
+function endOfValidity(expiry: Date): Date {
+  const bareDate = expiry.getTime() % 86_400_000 === 0;
+  return bareDate ? new Date(expiry.getTime() + 31 * 3_600_000) : expiry;
+}
+
+// A new "Valid until" date, counted from today in Phoenix.
+export function validUntil(todayInPhoenix: string, days: number): string {
+  return new Date(Date.parse(`${todayInPhoenix}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 export function canEditQuote(status: QuoteStatus): boolean {

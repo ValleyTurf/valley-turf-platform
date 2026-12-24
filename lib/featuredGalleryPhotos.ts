@@ -254,7 +254,7 @@ export async function getFeaturedGalleryPhotos(
 // Every photo on the website with its city, newest pick first: the Our
 // Work page, and by city below. Same check of gallery_consent as above, so
 // switching a customer off removes theirs. No names or ids.
-export async function getFeaturedPhotosWithCity(): Promise<{ url: string; city: string | null }[]> {
+export async function getFeaturedPhotosWithCity(): Promise<{ url: string; path: string; city: string | null }[]> {
   // Starts from the short featured list, not a city's customers: a big
   // city has too many customer ids for one request.
   const { data, error } = await supabaseServer
@@ -280,7 +280,7 @@ export async function getFeaturedPhotosWithCity(): Promise<{ url: string; city: 
 
   return rows
     .filter((row) => cityById.has(row.jobber_client_id))
-    .map((row) => ({ url: visitNotePhotoUrl(row.photo_path), city: cityById.get(row.jobber_client_id) ?? null }));
+    .map((row) => ({ url: visitNotePhotoUrl(row.photo_path), path: row.photo_path, city: cityById.get(row.jobber_client_id) ?? null }));
 }
 
 export async function getFeaturedGalleryPhotosForCity(cityName: string): Promise<FeaturedSitePhoto[]> {

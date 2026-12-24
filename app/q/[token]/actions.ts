@@ -20,6 +20,7 @@ import {
   sendQuoteViewedAlert,
   sendQuoteAcceptedAlert,
   sendQuoteDeclinedAlert,
+  sendQuoteInterestAlert,
 } from "@/lib/notifications";
 
 // Staff-facing "here's what's live" link -- same hardcoded production
@@ -193,6 +194,46 @@ export async function declineQuote(
   const note = typeof rawNote === "string" ? rawNote.trim() || null : null;
 
   await respond(token, "declined", note);
+}
+
+// "I'm still interested" on an expired quote. Tells staff once; the price
+// is theirs to renew from the quote's page in the CRM.
+export async function requestQuoteRenewal(token: string): Promise<void> {
+  const { data: quote } = await supabaseServer
+    .from("quotes")
+    .select("id, quote_number, status, expires_at, recipient_name")
+    .eq("public_token", token)
+    .maybeSingle();
+
+  if (
+    !quote ||
+    !isQuoteStatus(quote.status) ||
+    computeDisplayStatus(quote.status, quote.expires_at) !== "expired"
+  ) {
+    redirect(`/q/${token}?result=error`);
+  }
+
+  const { data: marked, error } = await supabaseServer
+    .from("quotes")
+    .update({ renewal_requested_at: new Date().toISOString() })
+    .eq("id", quote.id)
+    .is("renewal_requested_at", null)
+    .select("id");
+
+  // An error means migration 157 hasn't been run; still pass it on.
+  if (error) console.error("Couldn't save the renewal request:", error.message);
+
+  if (error || (marked ?? []).length > 0) {
+    await sendQuoteInterestAlert({
+      quoteNumber: quote.quote_number,
+      recipientName: quote.recipient_name,
+      quoteUrl: `https://go.valleyturfrevival.com/quotes/${quote.id}`,
+    });
+    revalidatePath("/quotes");
+    revalidatePath(`/quotes/${quote.id}`);
+  }
+
+  redirect(`/q/${token}?result=interested`);
 }
 
 // Best-effort "first viewed" timestamp — never blocks or errors the

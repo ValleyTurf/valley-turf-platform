@@ -55,7 +55,13 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
     query = query.ilike("recipient_name", `%${escapeSearchValue(search)}%`);
   }
 
-  const [{ data, error }, unsentDrafts] = await Promise.all([query, listUnsentDraftQuotes()]);
+  const [{ data, error }, unsentDrafts, { data: renewals }] = await Promise.all([
+    query,
+    listUnsentDraftQuotes(),
+    // Separate so the list still loads before migration 157 is run.
+    supabaseServer.from("quotes").select("id").not("renewal_requested_at", "is", null).limit(200),
+  ]);
+  const stillInterested = new Set((renewals ?? []).map((row) => row.id as string));
   const allQuotes = (data ?? []) as QuoteRow[];
 
   const quotes = allQuotes.filter((quote) => {
@@ -223,6 +229,11 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-4 sm:text-right">
+                    {displayStatus === "expired" && stillInterested.has(quote.id) && (
+                      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
+                        Still interested
+                      </span>
+                    )}
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_BADGE_CLASSES[displayStatus]}`}
                     >

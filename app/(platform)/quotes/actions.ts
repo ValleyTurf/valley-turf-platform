@@ -6,13 +6,16 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   generatePublicToken,
   allowedStatusTransitions,
+  computeDisplayStatus,
   isQuoteStatus,
   canEditQuote,
   TIER_KEYS,
   DEFAULT_TIER_NAMES,
+  validUntil,
   type QuoteStatus,
   type TierKey,
 } from "@/lib/quotes";
@@ -333,45 +336,17 @@ export async function deleteDraftQuote(id: string): Promise<void> {
 // different channel each.
 export type QuoteSendChannel = "email" | "text" | "both";
 
-// The actual "Send" action (Sept 2026) — distinct from markQuoteStatus's
-// "Mark Sent" button below, which only flips the status for a quote
-// staff already handed over some other way (in person, printed). This
-// is the real send: emails and/or texts the customer the public
-// /q/[token] link per the chosen channel, using the fixed templates in
-// lib/notifications.ts, then moves the quote to "sent" -- only once at
-// least one channel actually went out, so a total send failure leaves
-// the quote in "draft" rather than silently marking it sent with
-// nothing delivered.
-//
-// quote.customer_id is already customers.jobber_client_id (see
-// QuoteRecipientPicker's PickerCustomer type) — passed straight through
-// as the jobberClientId param the send functions use for contact-history
-// logging, no extra lookup needed. A lead-based quote has no customer_id
-// at all, so that logging is just skipped for it, same as every other
-// lead-sourced send in this app.
-export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<void> {
-  const actor = await getCurrentUser();
+type DeliverableQuote = {
+  recipient_name: string;
+  recipient_email: string | null;
+  recipient_phone: string | null;
+  public_token: string;
+  customer_id: string | null;
+};
 
-  if (!actor) {
-    throw new Error("You must be signed in to send a quote.");
-  }
-
-  const { data: quote, error: fetchError } = await supabaseServer
-    .from("quotes")
-    .select(
-      "id, status, recipient_name, recipient_email, recipient_phone, public_token, customer_id"
-    )
-    .eq("id", id)
-    .single();
-
-  if (fetchError || !quote) {
-    throw new Error("Quote not found.");
-  }
-
-  if (!isQuoteStatus(quote.status) || quote.status !== "draft") {
-    throw new Error("Only draft quotes can be sent.");
-  }
-
+// Sends the quote link and returns what went out ("email + text"). Throws
+// when nothing did.
+async function deliverQuote(quote: DeliverableQuote, channel: QuoteSendChannel): Promise<string> {
   if (!quote.recipient_email && !quote.recipient_phone) {
     throw new Error("This quote has no email or phone on file to send to.");
   }
@@ -413,6 +388,50 @@ export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<
     );
   }
 
+  return [emailSent ? "email" : null, smsSent ? "text" : null].filter(Boolean).join(" + ");
+}
+
+// The actual "Send" action (Sept 2026) — distinct from markQuoteStatus's
+// "Mark Sent" button below, which only flips the status for a quote
+// staff already handed over some other way (in person, printed). This
+// is the real send: emails and/or texts the customer the public
+// /q/[token] link per the chosen channel, using the fixed templates in
+// lib/notifications.ts, then moves the quote to "sent" -- only once at
+// least one channel actually went out, so a total send failure leaves
+// the quote in "draft" rather than silently marking it sent with
+// nothing delivered.
+//
+// quote.customer_id is already customers.jobber_client_id (see
+// QuoteRecipientPicker's PickerCustomer type) — passed straight through
+// as the jobberClientId param the send functions use for contact-history
+// logging, no extra lookup needed. A lead-based quote has no customer_id
+// at all, so that logging is just skipped for it, same as every other
+// lead-sourced send in this app.
+export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<void> {
+  const actor = await getCurrentUser();
+
+  if (!actor) {
+    throw new Error("You must be signed in to send a quote.");
+  }
+
+  const { data: quote, error: fetchError } = await supabaseServer
+    .from("quotes")
+    .select(
+      "id, status, recipient_name, recipient_email, recipient_phone, public_token, customer_id"
+    )
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !quote) {
+    throw new Error("Quote not found.");
+  }
+
+  if (!isQuoteStatus(quote.status) || quote.status !== "draft") {
+    throw new Error("Only draft quotes can be sent.");
+  }
+
+  const channels = await deliverQuote(quote, channel);
+
   const { error: updateError } = await supabaseServer
     .from("quotes")
     .update({
@@ -426,10 +445,6 @@ export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<
     throw new Error(`Sent, but failed to update the quote's status: ${updateError.message}`);
   }
 
-  const channels = [emailSent ? "email" : null, smsSent ? "text" : null]
-    .filter(Boolean)
-    .join(" + ");
-
   await recordAuditLog({
     actor,
     action: "update",
@@ -439,6 +454,61 @@ export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<
     before: { status: quote.status },
     after: { status: "sent" },
     note: `Sent via ${channels}`,
+  });
+
+  revalidatePath("/quotes");
+  revalidatePath(`/quotes/${id}`);
+}
+
+const RENEW_DAYS = 30;
+
+// Makes an expired quote good again at the same price, and sends the link
+// if asked to.
+export async function renewQuote(id: string, channel: QuoteSendChannel | null): Promise<void> {
+  const actor = await getCurrentUser();
+
+  if (!actor) {
+    throw new Error("You must be signed in to renew a quote.");
+  }
+
+  const { data: quote, error: fetchError } = await supabaseServer
+    .from("quotes")
+    .select("id, status, expires_at, recipient_name, recipient_email, recipient_phone, public_token, customer_id")
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !quote) {
+    throw new Error("Quote not found.");
+  }
+
+  if (!isQuoteStatus(quote.status) || computeDisplayStatus(quote.status, quote.expires_at) !== "expired") {
+    throw new Error("Only an expired quote can be renewed.");
+  }
+
+  const expiresAt = validUntil(toPhoenixDateString(new Date().toISOString()) ?? "", RENEW_DAYS);
+  const { error } = await supabaseServer
+    .from("quotes")
+    .update({ status: "sent", expires_at: expiresAt, updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) {
+    throw new Error(`Failed to renew the quote: ${error.message}`);
+  }
+
+  // Separate, so renewing still works before migration 157 is run.
+  await supabaseServer.from("quotes").update({ renewal_requested_at: null }).eq("id", id);
+
+  const channels = channel ? await deliverQuote(quote, channel) : null;
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "quote",
+    entityId: id,
+    entityLabel: `Quote for ${quote.recipient_name}`,
+    before: { expires_at: quote.expires_at },
+    after: { expires_at: expiresAt },
+    note: channels ? `Renewed and sent via ${channels}` : "Renewed",
   });
 
   revalidatePath("/quotes");

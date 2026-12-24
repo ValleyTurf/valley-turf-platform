@@ -7,6 +7,7 @@ import {
   quoteStatusLabel,
   generatePublicToken,
   QUOTE_STATUSES,
+  validUntil,
 } from "./quotes";
 
 describe("isQuoteStatus", () => {
@@ -125,5 +126,19 @@ describe("generatePublicToken", () => {
   it("returns a different token on every call", () => {
     const tokens = new Set(Array.from({ length: 20 }, () => generatePublicToken()));
     expect(tokens.size).toBe(20);
+  });
+});
+
+describe("valid until dates", () => {
+  // The database hands a bare "2026-12-24" back as midnight UTC.
+  const until = "2026-12-24T00:00:00+00:00";
+
+  it("last through the end of that day in Phoenix", () => {
+    expect(computeDisplayStatus("sent", until, new Date("2026-12-24T23:00:00Z"))).toBe("sent");
+    expect(computeDisplayStatus("sent", until, new Date("2026-12-25T06:59:00Z"))).toBe("sent");
+    expect(computeDisplayStatus("sent", until, new Date("2026-12-25T07:01:00Z"))).toBe("expired");
+  });
+  it("renew counts days from today", () => {
+    expect(validUntil("2026-12-24", 30)).toBe("2027-01-23");
   });
 });

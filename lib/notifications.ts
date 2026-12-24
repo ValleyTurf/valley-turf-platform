@@ -1472,6 +1472,23 @@ export async function sendQuoteAcceptedAlert(alert: QuoteStatusAlert): Promise<v
   await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
 }
 
+// "I'm still interested" on an expired quote. quoteUrl is the CRM page
+// here, since that's where it gets renewed.
+export async function sendQuoteInterestAlert(alert: QuoteStatusAlert): Promise<void> {
+  const name = alert.recipientName || "A customer";
+  const subject = `Still interested: ${name}, expired quote #${alert.quoteNumber}`;
+  const html = `
+    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
+      <p style="font-size: 16px; font-weight: bold;">Still interested in an expired quote</p>
+      <p><strong>Customer:</strong> ${escapeHtml(alert.recipientName)}</p>
+      <p><strong>Quote:</strong> #${alert.quoteNumber}</p>
+      <p><a href="${alert.quoteUrl}">Open it to renew</a></p>
+    </div>
+  `;
+  const sms = `${name} is still interested in expired quote #${alert.quoteNumber}. Renew it: ${alert.quoteUrl}`;
+  await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
+}
+
 export type QuoteDeclinedAlert = QuoteStatusAlert & { responseNote: string | null };
 
 export async function sendQuoteDeclinedAlert(alert: QuoteDeclinedAlert): Promise<void> {

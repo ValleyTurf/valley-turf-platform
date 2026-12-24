@@ -9,6 +9,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import CopyLinkButton from "@/app/components/CopyLinkButton";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
 import { formatCurrency, formatDateOnly } from "@/lib/format";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   computeDisplayStatus,
   quoteStatusLabel,
@@ -27,6 +28,7 @@ import {
   deleteDraftQuote,
   retryQuoteJobConversion,
   linkQuoteToCustomer,
+  renewQuote,
   sendQuote,
 } from "../actions";
 
@@ -157,6 +159,13 @@ export default async function QuoteDetailPage({
   }
 
   const displayStatus = computeDisplayStatus(quote.status, quote.expires_at);
+
+  // On its own so the page still opens before migration 157 is run.
+  const { data: renewal } =
+    displayStatus === "expired"
+      ? await supabaseServer.from("quotes").select("renewal_requested_at").eq("id", quote.id).maybeSingle()
+      : { data: null };
+  const stillInterestedOn = toPhoenixDateString(renewal?.renewal_requested_at as string | null | undefined);
   const transitions = allowedStatusTransitions(quote.status);
   const shareUrl = `https://go.valleyturfrevival.com/q/${quote.public_token}`;
 
@@ -458,6 +467,47 @@ export default async function QuoteDetailPage({
                 Add an email or phone number to this quote to send it directly.
               </p>
             )}
+          </section>
+        )}
+
+        {displayStatus === "expired" && (
+          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+            <p className="text-xs font-bold text-[#9c7a20]">Renew for 30 Days</p>
+            {stillInterestedOn && (
+              <p className="mt-2 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
+                {quote.recipient_name} said they&apos;re still interested on {formatDateOnly(stillInterestedOn)}.
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {quote.recipient_phone && (
+                <form action={renewQuote.bind(null, quote.id, "text")}>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
+                  >
+                    Renew &amp; Text
+                  </button>
+                </form>
+              )}
+              {quote.recipient_email && (
+                <form action={renewQuote.bind(null, quote.id, "email")}>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
+                  >
+                    Renew &amp; Email
+                  </button>
+                </form>
+              )}
+              <form action={renewQuote.bind(null, quote.id, null)}>
+                <button
+                  type="submit"
+                  className="rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
+                >
+                  Renew Only
+                </button>
+              </form>
+            </div>
           </section>
         )}
 

@@ -14,12 +14,16 @@ import {
   type QuoteAddon,
 } from "@/lib/quotes";
 import { findIncludedItems } from "@/lib/serviceIncludedItems";
-import { acceptQuote, acceptQuoteTier, declineQuote, markQuoteViewed } from "./actions";
+import { loadQuoteTrust } from "@/lib/quoteTrust";
+import { acceptQuote, acceptQuoteTier, declineQuote, markQuoteViewed, requestQuoteRenewal } from "./actions";
+import TrustSection from "./TrustSection";
 
 type PublicQuote = {
   id: string;
   quote_number: number;
+  customer_id: string | null;
   recipient_name: string;
+  recipient_address: string | null;
   service_category: string | null;
   turf_size_range: string | null;
   description: string;
@@ -63,7 +67,7 @@ export default async function PublicQuotePage({
   const { data, error } = await supabaseServer
     .from("quotes")
     .select(
-      "id, quote_number, recipient_name, service_category, turf_size_range, description, price_total, pricing_mode, selected_tier_id, status, expires_at, response_note"
+      "id, quote_number, customer_id, recipient_name, recipient_address, service_category, turf_size_range, description, price_total, pricing_mode, selected_tier_id, status, expires_at, response_note"
     )
     .eq("public_token", token)
     .single();
@@ -128,6 +132,12 @@ export default async function PublicQuotePage({
     // be live yet.
     await markQuoteViewed(quote.id);
   }
+
+  // Only while there's still a decision to make.
+  const trust =
+    displayStatus === "sent" || displayStatus === "expired"
+      ? await loadQuoteTrust({ customerId: quote.customer_id, address: quote.recipient_address })
+      : null;
 
   const serviceHeader = [quote.turf_size_range ? `${quote.turf_size_range} Sq Ft` : null, quote.service_category]
     .filter(Boolean)
@@ -269,9 +279,25 @@ export default async function PublicQuotePage({
       )}
 
       {displayStatus === "expired" && (
-        <p className="mt-6 rounded-xl bg-amber-50 p-4 text-center text-sm font-semibold text-amber-800">
-          This quote has expired. Contact us for an updated price.
-        </p>
+        <div className="mt-6 rounded-xl bg-amber-50 p-5 text-center text-amber-800">
+          {result === "interested" ? (
+            <p className="text-sm font-semibold">
+              Thanks! We&apos;ll be in touch with an updated price, usually within one business day.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm font-semibold">This quote has expired, but we&apos;d still love to help.</p>
+              <form action={requestQuoteRenewal.bind(null, token)} className="mt-4">
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#174734] px-5 py-4 text-base font-bold text-white transition hover:bg-[#226246]"
+                >
+                  I&apos;m still interested
+                </button>
+              </form>
+            </>
+          )}
+        </div>
       )}
 
       {displayStatus === "accepted" && quote.pricing_mode === "flat" && (
@@ -346,6 +372,7 @@ export default async function PublicQuotePage({
           </details>
         </div>
       )}
+      {trust && <TrustSection trust={trust} />}
     </Shell>
   );
 }
