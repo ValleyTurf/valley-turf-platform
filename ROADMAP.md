@@ -563,6 +563,13 @@ on 2, 4 and 6.
   names stay because they hold this app's own data. Everyone is billed
   from the CRM. The same-month double-billing check stays; it stops
   mattering after December 2026.
+- Job costs are entered by hand on Log Job Costs. The automatic fill
+  (thirteenth list 2) was built 2026-12-20 and removed 2026-12-24: it left
+  out crew who didn't run the timer and all drive time. Don't bring it
+  back. The page only shows timer time and truck miles as a guide.
+- Dates: "today" is `phoenixToday()` and a saved day is `phoenixDayOf()`
+  (`lib/phoenixDate.ts`); show dates with `formatDateOnly`. UTC days are
+  already tomorrow after 5pm here.
 - Website photos are resized by our own `app/photo`, not Vercel (its free
   monthly limit broke the galleries on 2026-12-24). Keep it that way.
 - Use `@/app/components/Link`, never `next/link` (eslint checks): it was

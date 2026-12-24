@@ -12,14 +12,13 @@ import {
 } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import { selectByIds } from "@/lib/selectByIds";
-import { fillCostsFromMileageAndTimers } from "./actions";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 
 type JobCostsPageProps = {
   searchParams: Promise<{
     q?: string;
     page?: string;
     show?: string;
-    filled?: string;
   }>;
 };
 
@@ -211,13 +210,6 @@ export default async function JobCostsPage({
 }: JobCostsPageProps) {
   const params = await searchParams;
 
-  // Result of "Fill from mileage & timers" (fuel-labor counts).
-  const filledMatch = params.filled?.match(/^(\d+)-(\d+)$/);
-  const filledNote = filledMatch
-    ? Number(filledMatch[1]) + Number(filledMatch[2]) === 0
-      ? "Nothing new to fill: every finished visit in the last 31 days already has its fuel and labor, or there's no mileage or timer time for it."
-      : `Filled ${filledMatch[1]} fuel and ${filledMatch[2]} labor entr${Number(filledMatch[1]) + Number(filledMatch[2]) === 1 ? "y" : "ies"} from the mileage log and job timers.`
-    : null;
   const search = String(params.q ?? "").trim();
   const showAll = params.show === "all";
 
@@ -446,6 +438,31 @@ export default async function JobCostsPage({
       supabaseServer.from("users").select("id, name"),
     ]);
 
+  // The Truck mileage log's miles for each day on this page, shown beside
+  // Fuel as a guide. Never saved on its own (Ryan, 2026-12-24: costs that
+  // filled themselves in left out crew who didn't run the timer and all
+  // drive time, so he enters every visit by hand).
+  const dayOfVisit = (visit: VisitRow) => toPhoenixDateString(visit.completed_at ?? visit.start_at) ?? "";
+  const pageDays = [...new Set(visits.map(dayOfVisit).filter(Boolean))];
+  const { data: mileageRows } =
+    pageDays.length > 0
+      ? await supabaseServer
+          .from("mileage_entries")
+          .select("trip_date, miles")
+          .eq("kind", "route")
+          .in("trip_date", pageDays)
+      : { data: [] };
+  const mileageNoteByDay = new Map<string, string>();
+  for (const row of (mileageRows ?? []) as { trip_date: string; miles: number | string }[]) {
+    const miles = toNumber(row.miles);
+    if (miles <= 0) continue;
+    const count = allVisits.filter((v) => v.completed_at && dayOfVisit(v) === row.trip_date).length;
+    mileageNoteByDay.set(
+      row.trip_date,
+      `Truck log: ${miles} mi that day${count > 1 ? `, ${count} visits` : ""}`
+    );
+  }
+
   const equipmentUsageSet = new Set<string>();
   for (const row of (equipmentUsageResult.data ??
     []) as EquipmentUsageRow[]) {
@@ -558,23 +575,8 @@ export default async function JobCostsPage({
               {showAll ? "Show Unlogged Only" : "Show All Visits"}
             </Link>
 
-            <form action={fillCostsFromMileageAndTimers}>
-              <button
-                type="submit"
-                className="rounded-xl bg-[#174734] px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-              >
-                Fill from mileage &amp; timers
-              </button>
-            </form>
           </div>
 
-          {filledNote && (
-            <p className="rounded-xl bg-[#eef4ee] px-4 py-3 text-sm font-semibold text-[#174734]">{filledNote}</p>
-          )}
-          <p className="text-xs text-[#6b705c]">
-            Fuel (from the Truck mileage log) and Labor (from job timers) now fill in on their own each
-            morning for the day before. Anything you type is never changed.
-          </p>
         </header>
 
         {materials.length === 0 ? (
@@ -757,6 +759,13 @@ export default async function JobCostsPage({
                                     ⏱ from timer
                                   </span>
                                 )}
+                                {fuelMaterialIds.has(material.id) &&
+                                  savedValue === undefined &&
+                                  mileageNoteByDay.has(dayOfVisit(visit)) && (
+                                    <span className="mt-0.5 block text-[10px] font-normal text-[#6b705c]">
+                                      {mileageNoteByDay.get(dayOfVisit(visit))}
+                                    </span>
+                                  )}
                                 <input
                                   type={isTime ? "text" : "number"}
                                   inputMode={isTime ? "text" : "decimal"}

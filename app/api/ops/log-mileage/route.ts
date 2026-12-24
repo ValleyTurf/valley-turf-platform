@@ -3,7 +3,6 @@
 // cron routes.
 import { NextResponse } from "next/server";
 import { generateMileageForDate } from "@/lib/mileageLog";
-import { fillVisitCostsForDate } from "@/lib/autoVisitCosts";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   checkNotAlreadyRunning,
@@ -41,22 +40,12 @@ export async function GET() {
     if (!yesterday) throw new Error("Could not work out yesterday's date.");
     const result = await generateMileageForDate(yesterday);
 
-    // Then fill yesterday's Fuel (from these miles) and Labor (from job
-    // timers) on Log Job Costs. Never fails the mileage run.
-    let costs: Awaited<ReturnType<typeof fillVisitCostsForDate>> | { error: string };
-    try {
-      costs = await fillVisitCostsForDate(yesterday);
-    } catch (fillError) {
-      costs = { error: fillError instanceof Error ? fillError.message : String(fillError) };
-      console.error("Auto job costs failed:", fillError);
-    }
-
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: result.status === "saved" ? result.stops : 0,
       recordsSaved: result.status === "saved" ? 1 : 0,
       pagesProcessed: 1,
       throttleRetries: 0,
-      metadata: { date: yesterday, ...result, costs },
+      metadata: { date: yesterday, ...result },
     });
 
     return NextResponse.json({ success: true, date: yesterday, ...result });

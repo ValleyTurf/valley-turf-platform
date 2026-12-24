@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { requireAdmin } from "@/lib/currentUser";
 import { generateMileageForDate } from "@/lib/mileageLog";
-import { fillVisitCostsForDate } from "@/lib/autoVisitCosts";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 
 export type MileageActionResult = { error: string | null; message?: string };
@@ -87,10 +86,6 @@ export async function recalculateMileage(
   for (const day of days) {
     try {
       const result = await generateMileageForDate(day);
-      // Fill any still-empty Fuel/Labor for that day's visits too.
-      await fillVisitCostsForDate(day).catch((fillError) =>
-        console.error(`Auto job costs failed for ${day}:`, fillError)
-      );
       if (result.status === "saved") {
         if (result.miles === 0 && result.incomplete) unmeasured++;
         else {
