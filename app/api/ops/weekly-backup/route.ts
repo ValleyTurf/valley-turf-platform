@@ -1,9 +1,11 @@
 // Weekly automatic data backup -- cron entry point. Builds the ZIP, saves
-// it to the private "backups" bucket (newest 8 kept), and emails the
+// it to the private "backups" bucket (newest 8 kept), copies it to Google
+// Drive when that's connected (lib/driveBackup.ts), and emails the
 // digest recipients a 7-day download link. A failure also emails them, so
 // a backup that silently stops running gets noticed.
 import { NextResponse } from "next/server";
 import { buildBackup, storeBackup } from "@/lib/backup";
+import { copyBackupToDrive } from "@/lib/driveBackup";
 import { sendBackupEmail } from "@/lib/notifications";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -50,6 +52,7 @@ export async function GET() {
 
     const built = await buildBackup();
     const stored = await storeBackup(built);
+    const drive = await copyBackupToDrive(built.fileName, built.zip);
 
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: built.summary.rows,
@@ -62,6 +65,7 @@ export async function GET() {
         tables: built.summary.tables,
         failedTables: built.summary.failedTables,
         deletedOld: stored.deletedOld,
+        driveError: drive.connected ? drive.error : null,
       },
     });
 
@@ -74,6 +78,7 @@ export async function GET() {
         rows: built.summary.rows,
         failedTables: built.summary.failedTables,
         downloadUrl: stored.downloadUrl,
+        drive,
       });
     }
 

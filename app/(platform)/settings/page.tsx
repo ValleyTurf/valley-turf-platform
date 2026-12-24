@@ -131,11 +131,10 @@ const settingsSections: SettingsSection[] = [
   {
     title: "Data Backup",
     description:
-      "A backup also saves and emails you a link automatically every Sunday (newest 8 kept). Use this to download one right now: a ZIP of CSV files covering customers, invoices, expenses, job costing data, and everything else that only lives here.",
-    href: "/api/backup/export",
+      "The automatic Sunday backup, a copy in your Google Drive, and a download any time.",
+    href: "/settings/backup",
     icon: "save",
-    status: "Download",
-    external: true,
+    status: "Manage",
     adminOnly: true,
   },
 ];

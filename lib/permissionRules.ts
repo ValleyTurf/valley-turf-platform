@@ -180,6 +180,7 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
 export const ALWAYS_ADMIN_ONLY_PREFIXES = [
   "/team",
   "/api/backup",
+  "/settings/backup",
   "/settings/permissions",
   // Tier 3 (Jobber Independence Roadmap) — controls automated
   // customer-facing messaging (visit reminders, review requests). Same

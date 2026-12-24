@@ -542,7 +542,7 @@ async function checkWeeklyBackup(): Promise<Check> {
     };
   }
 
-  const meta = (run.metadata ?? {}) as { failedTables?: string[] };
+  const meta = (run.metadata ?? {}) as { failedTables?: string[]; driveError?: string | null };
 
   if ((meta.failedTables ?? []).length > 0) {
     return {
@@ -550,6 +550,15 @@ async function checkWeeklyBackup(): Promise<Check> {
       status: "warn",
       detail: `Last backup was missing ${meta.failedTables!.length} table(s): ${meta.failedTables!.join(", ")}.`,
       hint: "The backup email lists them too. Usually a table was renamed or removed.",
+    };
+  }
+
+  if (meta.driveError) {
+    return {
+      name: "Weekly backup",
+      status: "warn",
+      detail: `The backup was saved, but the Google Drive copy failed: ${meta.driveError}`,
+      hint: "Settings > Data Backup has the Google Drive connection.",
     };
   }
 

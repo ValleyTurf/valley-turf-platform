@@ -24,6 +24,7 @@
 // a staff member's own one-off decision to reach out, not an automated
 // notification -- and neither are the internal staff alerts at the
 // bottom of this file, which were never customer-facing to begin with.
+import type { DriveCopy } from "@/lib/driveBackup";
 import { isBankMethod } from "@/lib/paymentMethodLabel";
 import "server-only";
 import { getUnreadMessageCount, logContactHistory } from "@/lib/contactHistory";
@@ -2529,6 +2530,7 @@ export type BackupEmailData =
       rows: number;
       failedTables: string[];
       downloadUrl: string | null;
+      drive: DriveCopy;
     }
   | { ok: false; error: string };
 
@@ -2563,6 +2565,13 @@ export async function sendBackupEmail(
         data.downloadUrl
           ? `<p><a href="${data.downloadUrl}">Download the backup</a> (link works for 7 days).</p>`
           : "<p>The file is stored in the private backups bucket.</p>"
+      }
+      ${
+        !data.drive.connected
+          ? ""
+          : data.drive.error
+            ? `<p style="color: #b42318;"><strong>The Google Drive copy failed:</strong> ${escapeHtml(data.drive.error)}</p>`
+            : "<p>A copy is in your Google Drive.</p>"
       }
       <p>The newest 8 weekly backups are kept automatically.</p>
     </div>`
