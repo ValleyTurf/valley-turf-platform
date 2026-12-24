@@ -531,7 +531,9 @@ rest.
 ## Seventeenth list (December 2026)
 
 Proposed 2026-12-24, each one checked against the code and every list
-above first. No answer yet.
+above first. Ryan picked 1 and 5 (built). Not doing 3: few phone calls,
+most quotes come from the web, and QR codes already track ads. No answer
+on 2, 4 and 6.
 
 1. ~~**Quote page that sells.**~~ **Done.** Photos from their city, Google reviews and
    "insured" on the quote link; "I'm still interested" on expired quotes.
