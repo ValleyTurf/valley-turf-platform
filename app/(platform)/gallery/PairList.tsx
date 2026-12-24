@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/app/components/ui";
 import type { BeforeAfterPair } from "@/lib/beforeAfter";
@@ -45,14 +46,19 @@ export default function PairList({ pairs }: { pairs: BeforeAfterPair[] }) {
                 <p className="truncate text-sm font-semibold">{pair.customerName}</p>
                 <p className="truncate text-xs text-[#6b705c]">{pair.city}</p>
               </div>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => remove(pair.id)}
-                className={`shrink-0 ${buttonClass("secondary", "sm")}`}
-              >
-                Take off website
-              </button>
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                <Link href={`/gallery/post?pair=${pair.id}`} className={buttonClass("primary", "sm")}>
+                  Make a post
+                </Link>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => remove(pair.id)}
+                  className={buttonClass("secondary", "sm")}
+                >
+                  Take off website
+                </button>
+              </div>
             </div>
           </div>
         ))}

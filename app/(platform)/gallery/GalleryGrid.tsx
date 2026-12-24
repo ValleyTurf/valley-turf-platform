@@ -129,13 +129,21 @@ export default function GalleryGrid({
                 </>
               )}
               {view === "website" && (
-                <button
-                  type="button"
-                  onClick={() => act([photo], () => unfeaturePhotoAction(photo.photoPath))}
-                  className={`w-full ${buttonClass("secondary", "sm")}`}
-                >
-                  Take off website
-                </button>
+                <>
+                  <Link
+                    href={`/gallery/post?${new URLSearchParams({ client: photo.jobberClientId, photo: photo.photoPath })}`}
+                    className={`w-full ${buttonClass("primary", "sm")}`}
+                  >
+                    Make a post
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => act([photo], () => unfeaturePhotoAction(photo.photoPath))}
+                    className={`w-full ${buttonClass("secondary", "sm")}`}
+                  >
+                    Take off website
+                  </button>
+                </>
               )}
               {view === "hidden" && (
                 <button
