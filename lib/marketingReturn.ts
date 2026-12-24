@@ -9,11 +9,15 @@ import {
   NOT_RECORDED,
   buildChannelRows,
   channelForLead,
-  channelForSpend,
   newCustomersFromInvoices,
+  splitSpend,
   UNASSIGNED,
   type ChannelRow,
+  type SpendRule,
 } from "@/lib/marketingReturnLogic";
+
+export type NeedsSource = { clientId: string; name: string; city: string | null; revenue: number };
+export type SpendRuleRow = SpendRule & { id: string };
 
 export type MarketingReturnData = {
   days: number;
@@ -23,6 +27,8 @@ export type MarketingReturnData = {
   labels: Record<string, string>;
   unassignedVendors: Array<{ vendor: string; amount: number }>;
   hasHowHeard: boolean;
+  needsSource: NeedsSource[];
+  spendRules: SpendRuleRow[];
 };
 
 async function pageAll<T>(
@@ -45,23 +51,42 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
   const startDate = addDays(today, -days);
 
   // Spend: marketing expenses in the window (positive = money out).
-  const expenses = await pageAll<{ vendor: string | null; description: string | null; amount: number | string }>(
+  const expenses = await pageAll<{ vendor: string | null; description: string | null; amount: number | string; expense_date: string }>(
     (from, to) =>
       supabaseServer
         .from("expenses")
-        .select("vendor, description, amount")
+        .select("vendor, description, amount, expense_date")
         .eq("category", "marketing")
         .gte("expense_date", startDate)
+        .order("id")
         .range(from, to)
   );
 
+  // Before migration 154 is run there are no rules; the word list still
+  // matches the common ad vendors.
+  const { data: ruleRows, error: rulesError } = await supabaseServer
+    .from("marketing_spend_rules")
+    .select("id, vendor, channel, share, starts_on, ends_on")
+    .order("vendor")
+    .order("starts_on", { nullsFirst: true });
+  if (rulesError) console.error("Marketing spend rules lookup failed:", rulesError.message);
+  const spendRules: SpendRuleRow[] = (ruleRows ?? []).map((r) => ({
+    id: r.id as string,
+    vendor: r.vendor as string,
+    channel: r.channel as string,
+    share: toNumber(r.share as number | string),
+    startsOn: r.starts_on as string | null,
+    endsOn: r.ends_on as string | null,
+  }));
+
   const spend = expenses
-    .map((e) => ({
-      channel: channelForSpend(e.vendor, e.description),
-      vendor: (e.vendor ?? e.description ?? "Unknown").trim() || "Unknown",
-      amount: toNumber(e.amount),
-    }))
-    .filter((e) => e.amount > 0);
+    .filter((e) => toNumber(e.amount) > 0)
+    .flatMap((e) =>
+      splitSpend(
+        { vendor: e.vendor, description: e.description, date: String(e.expense_date).slice(0, 10), amount: toNumber(e.amount) },
+        spendRules
+      ).map((part) => ({ ...part, vendor: (e.vendor ?? e.description ?? "Unknown").trim() || "Unknown" }))
+    );
 
   const unassignedByVendor = new Map<string, number>();
   for (const s of spend) {
@@ -126,10 +151,31 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
 
   const newCustomers = newCustomersFromInvoices(invoices, startDate);
 
-  const sources = await pageAll<{ jobber_client_id: string; referral_source: string | null }>((from, to) =>
-    supabaseServer.from("customers").select("jobber_client_id, referral_source").range(from, to)
+  const sources = await pageAll<{
+    jobber_client_id: string;
+    referral_source: string | null;
+    full_name: string | null;
+    company_name: string | null;
+    city: string | null;
+  }>((from, to) =>
+    supabaseServer
+      .from("customers")
+      .select("jobber_client_id, referral_source, full_name, company_name, city")
+      .order("jobber_client_id")
+      .range(from, to)
   );
   const sourceById = new Map(sources.map((c) => [c.jobber_client_id, c.referral_source]));
+
+  const revenueById = new Map(newCustomers.map((c) => [c.clientId, c.revenue]));
+  const needsSource: NeedsSource[] = sources
+    .filter((c) => !c.referral_source && revenueById.has(c.jobber_client_id))
+    .map((c) => ({
+      clientId: c.jobber_client_id,
+      name: c.full_name || c.company_name || "Unnamed customer",
+      city: c.city?.trim() || null,
+      revenue: revenueById.get(c.jobber_client_id) ?? 0,
+    }))
+    .sort((a, b) => b.revenue - a.revenue);
 
   const { rows, total } = buildChannelRows({
     spend: spend.map((s) => ({ channel: s.channel, amount: s.amount })),
@@ -157,5 +203,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
       .map(([vendor, amount]) => ({ vendor, amount }))
       .sort((a, b) => b.amount - a.amount),
     hasHowHeard,
+    needsSource,
+    spendRules,
   };
 }

@@ -6,6 +6,7 @@ import {
   channelForLead,
   channelForSpend,
   newCustomersFromInvoices,
+  splitSpend,
 } from "./marketingReturnLogic";
 
 describe("channelForSpend", () => {
@@ -19,6 +20,44 @@ describe("channelForSpend", () => {
   it("leaves unknown vendors unassigned", () => {
     expect(channelForSpend("Mystery Co", null)).toBe(UNASSIGNED);
     expect(channelForSpend(null, null)).toBe(UNASSIGNED);
+  });
+});
+
+describe("splitSpend", () => {
+  const n2 = (channel: string, share: number, startsOn: string | null, endsOn: string | null) => ({
+    vendor: "N2 Company",
+    channel,
+    share,
+    startsOn,
+    endsOn,
+  });
+  const rules = [
+    n2("sky_crossing", 1, null, "2026-01-31"),
+    n2("sky_crossing", 0.5, "2026-02-01", null),
+    n2("seville", 0.5, "2026-02-01", "2026-06-30"),
+    n2("dc_ranch", 0.5, "2026-07-01", null),
+  ];
+  const bill = (date: string, amount: number) => ({ vendor: "N2 Company", description: null, date, amount });
+
+  it("splits a bill between the magazines it covered that month", () => {
+    expect(splitSpend(bill("2026-01-05", 300), rules)).toEqual([{ channel: "sky_crossing", amount: 300 }]);
+    expect(splitSpend(bill("2026-03-05", 520), rules)).toEqual([
+      { channel: "sky_crossing", amount: 260 },
+      { channel: "seville", amount: 260 },
+    ]);
+    expect(splitSpend(bill("2026-12-05", 520), rules)).toEqual([
+      { channel: "sky_crossing", amount: 260 },
+      { channel: "dc_ranch", amount: 260 },
+    ]);
+  });
+  it("keeps what no rule covers visible, and falls back to the word list", () => {
+    expect(splitSpend(bill("2026-12-05", 100), [n2("dc_ranch", 0.5, null, null)])).toEqual([
+      { channel: "dc_ranch", amount: 50 },
+      { channel: UNASSIGNED, amount: 50 },
+    ]);
+    expect(splitSpend({ vendor: "Facebook", description: null, date: "2026-12-05", amount: 20 }, rules)).toEqual([
+      { channel: "facebook", amount: 20 },
+    ]);
   });
 });
 

@@ -44,6 +44,7 @@ export default function ReferralSourceField({
   customers,
   campaigns,
   options,
+  required = false,
 }: {
   initialSource?: string | null;
   initialReferredBy?: ReferralPickerCustomer | null;
@@ -51,6 +52,8 @@ export default function ReferralSourceField({
   customers: ReferralPickerCustomer[];
   campaigns: ReferralQrCampaign[];
   options: ReferralSourceOption[];
+  // New Customer form: has to be answered ("Didn't say" is an option).
+  required?: boolean;
 }) {
   const [source, setSource] = useState<string>(initialSource ?? "");
   const [search, setSearch] = useState("");
@@ -69,17 +72,20 @@ export default function ReferralSourceField({
     <div className="space-y-3">
       <div>
         <label htmlFor="referral_source" className="text-xs font-bold text-[#9c7a20]">
-          How did you hear about us?{" "}
-          <span className="font-normal text-[#6b705c]">(optional)</span>
+          How did you hear about us?
+          {!required && <span className="font-normal text-[#6b705c]"> (optional)</span>}
         </label>
         <select
           id="referral_source"
           name="referral_source"
+          required={required}
           value={source}
           onChange={(e) => setSource(e.target.value)}
           className={`${inputClasses} bg-white`}
         >
-          <option value="">Not set</option>
+          <option value="" disabled={required}>
+            {required ? "Pick one" : "Not set"}
+          </option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

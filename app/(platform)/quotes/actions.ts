@@ -187,6 +187,7 @@ export async function createQuote(
       email: cleanText(formData.get("recipient_email")),
       phone: cleanText(formData.get("recipient_phone")),
       address: cleanText(formData.get("recipient_address")),
+      howHeard: cleanText(formData.get("how_heard")),
     },
   });
 

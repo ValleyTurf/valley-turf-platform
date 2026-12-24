@@ -31,6 +31,40 @@ export function channelForSpend(vendor: string | null, description: string | nul
   return UNASSIGNED;
 }
 
+export type SpendRule = {
+  vendor: string;
+  channel: string;
+  share: number;
+  startsOn: string | null;
+  endsOn: string | null;
+};
+
+// Splits one expense across channels using the saved rules
+// (marketing_spend_rules, migration 154). Whatever the rules don't cover
+// stays "unassigned"; with no matching rule, the word list above decides.
+export function splitSpend(
+  expense: { vendor: string | null; description: string | null; date: string; amount: number },
+  rules: SpendRule[]
+): Array<{ channel: string; amount: number }> {
+  const vendor = (expense.vendor ?? expense.description ?? "").toLowerCase();
+  const matched = rules.filter(
+    (r) =>
+      vendor.includes(r.vendor.toLowerCase()) &&
+      (!r.startsOn || expense.date >= r.startsOn) &&
+      (!r.endsOn || expense.date <= r.endsOn)
+  );
+  if (matched.length === 0) {
+    return [{ channel: channelForSpend(expense.vendor, expense.description), amount: expense.amount }];
+  }
+
+  const covered = matched.reduce((sum, r) => sum + r.share, 0);
+  // Overlapping rules never add up to more than was spent.
+  const scale = covered > 1 ? 1 / covered : 1;
+  const parts = matched.map((r) => ({ channel: r.channel, amount: expense.amount * r.share * scale }));
+  if (covered < 0.999) parts.push({ channel: UNASSIGNED, amount: expense.amount * (1 - covered) });
+  return parts;
+}
+
 // A lead's channel: what they said on the form, else QR scans count as QR
 // code, else not recorded.
 // What the lead told us first; otherwise where the website saw them come

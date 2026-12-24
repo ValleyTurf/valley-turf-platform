@@ -36,6 +36,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "customer_intelligence_exclusions" },
   { table: "recurring_customers" },
   { table: "referral_sources" },
+  { table: "marketing_spend_rules" },
   { table: "unknown_contacts" },
   // Marketing
   { table: "campaigns" },

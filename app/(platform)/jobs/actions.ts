@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
 import { createNativeJob, type RecurrenceFrequency } from "@/lib/nativeJobs";
 import { createNativeCustomer } from "@/lib/nativeCustomers";
+import { isReferralSource } from "@/lib/referralSource";
 import type { ActionState } from "./actionState";
 
 function cleanText(value: FormDataEntryValue | null): string | null {
@@ -103,6 +104,9 @@ export async function createJob(
       return { error: "Enter the new customer's name." };
     }
 
+    const pickedSource = cleanText(formData.get("new_referral_source"));
+    const referralSource = (await isReferralSource(pickedSource)) ? pickedSource : null;
+
     const customerResult = await createNativeCustomer({
       fullName: newFullName,
       email: cleanText(formData.get("new_email")),
@@ -111,6 +115,7 @@ export async function createJob(
       city: cleanText(formData.get("new_city")),
       state: cleanText(formData.get("new_state")),
       zip: cleanText(formData.get("new_zip")),
+      referralSource,
     });
 
     if (!customerResult.ok) {
@@ -135,6 +140,7 @@ export async function createJob(
         city: cleanText(formData.get("new_city")),
         state: cleanText(formData.get("new_state")),
         postal_code: cleanText(formData.get("new_zip")),
+        referral_source: referralSource,
       },
     });
   }

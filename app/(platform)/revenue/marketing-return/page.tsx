@@ -6,6 +6,8 @@ export const revalidate = 0;
 import Link from "next/link";
 import { formatCurrency } from "@/lib/format";
 import { loadMarketingReturn } from "@/lib/marketingReturn";
+import { listActiveReferralSources } from "@/lib/referralSource";
+import { NeedsSourceList, SpendMatching } from "./SourceFixes";
 import { NOT_RECORDED, UNASSIGNED } from "@/lib/marketingReturnLogic";
 
 const RANGES = [
@@ -28,7 +30,7 @@ export default async function MarketingReturnPage({
   const requested = Number(params.days);
   const days = RANGES.some((r) => r.days === requested) ? requested : 90;
 
-  const data = await loadMarketingReturn(days);
+  const [data, sourceOptions] = await Promise.all([loadMarketingReturn(days), listActiveReferralSources()]);
   const label = (channel: string) => data.labels[channel] ?? channel;
   const recorded = data.rows.filter((r) => r.channel !== NOT_RECORDED && r.channel !== UNASSIGNED);
   const notRecorded = data.rows.find((r) => r.channel === NOT_RECORDED);
@@ -137,6 +139,14 @@ export default async function MarketingReturnPage({
           )}
         </section>
 
+        <NeedsSourceList key={`${days}-${data.needsSource.length}`} customers={data.needsSource} options={sourceOptions} />
+        <SpendMatching
+          unmatched={data.unassignedVendors}
+          rules={data.spendRules}
+          options={sourceOptions}
+          labels={data.labels}
+        />
+
         <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
           <h2 className="text-lg font-bold">Reading this page</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#4b5043]">
@@ -147,35 +157,18 @@ export default async function MarketingReturnPage({
             </li>
             <li>
               Spend comes from expenses in the Marketing &amp; Advertising category, matched to a channel
-              by vendor name (Google, Facebook, Nextdoor, print shops and so on).
+              by vendor name. A bill that covers two channels is split between them.
             </li>
             <li>
               {notRecorded && notRecorded.customers > 0
-                ? `${notRecorded.customers} new customer${notRecorded.customers === 1 ? "" : "s"} (${formatCurrency(notRecorded.revenue)}) and ${notRecorded.leads} lead${notRecorded.leads === 1 ? "" : "s"} have no source recorded, so no channel gets credit for them. `
+                ? `${notRecorded.customers} new customer${notRecorded.customers === 1 ? "" : "s"} (${formatCurrency(notRecorded.revenue)}) and ${notRecorded.leads} lead${notRecorded.leads === 1 ? "" : "s"} have no source recorded, so no channel gets credit for them. Fill in the ones you know above. `
                 : ""}
               {data.hasHowHeard
-                ? "The website quote form now asks how people heard about you. For customers who call, set Referral Source when you add them."
+                ? "Adding a customer, job or quote for someone new now asks how they heard about you, and so does the website form."
                 : "Run migration 128 so the quote form can save how people heard about you."}
             </li>
             <li>Small numbers swing a lot. Judge a channel on at least a few months and several customers.</li>
           </ul>
-
-          {data.unassignedVendors.length > 0 && (
-            <div className="mt-5">
-              <p className="text-sm font-bold">Marketing spend not matched to a channel</p>
-              <ul className="mt-2 space-y-1 text-sm text-[#4b5043]">
-                {data.unassignedVendors.map((v) => (
-                  <li key={v.vendor}>
-                    {v.vendor}: {formatCurrency(v.amount)}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-[#6b705c]">
-                These are counted in the total spend. Tell me which channel each belongs to and I will add
-                a rule.
-              </p>
-            </div>
-          )}
         </section>
       </div>
     </main>

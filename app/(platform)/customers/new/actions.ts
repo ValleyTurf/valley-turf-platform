@@ -65,6 +65,10 @@ export async function createCustomer(
     return { error: "Enter the customer's name." };
   }
 
+  if (!referralSource) {
+    return { error: "Pick how they heard about you. If you don't know, choose Didn't say." };
+  }
+
   const result = await createNativeCustomer({
     fullName,
     email,

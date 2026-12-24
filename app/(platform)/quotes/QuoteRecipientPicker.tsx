@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import HowHeardSelect from "@/app/components/HowHeardSelect";
 
 export type PickerCustomer = {
   id: string; // customers.jobber_client_id
@@ -273,6 +274,16 @@ export default function QuoteRecipientPicker({
             className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
           />
         </div>
+
+        {mode === "new" && (
+          <div className="sm:col-span-2">
+            <span className="text-xs font-bold text-[#9c7a20]">How did they hear about us?</span>
+            <HowHeardSelect
+              name="how_heard"
+              className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

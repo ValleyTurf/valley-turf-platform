@@ -29,6 +29,7 @@ describe("parseAttribution", () => {
     expect(channelFromAttribution(parseAttribution("https://valleyturfrevival.com/", "https://l.facebook.com/", own, now))).toBe("facebook");
     expect(channelFromAttribution(parseAttribution("https://valleyturfrevival.com/", "https://www.google.com/", own, now))).toBe("google");
     expect(channelFromAttribution(parseAttribution("https://valleyturfrevival.com/", "https://nextdoor.com/p/1", own, now))).toBe("nextdoor");
+    expect(channelFromAttribution(parseAttribution("https://valleyturfrevival.com/", "https://www.tiktok.com/", own, now))).toBe("tiktok");
     expect(channelFromAttribution(parseAttribution("https://valleyturfrevival.com/", "https://www.yelp.com/", own, now))).toBeNull();
   });
 });

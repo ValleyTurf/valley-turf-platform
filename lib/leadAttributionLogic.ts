@@ -97,6 +97,7 @@ export function channelFromAttribution(attribution: Attribution | null): string 
     return "facebook";
   }
   if (source.includes("nextdoor") || host.includes("nextdoor.com")) return "nextdoor";
+  if (source.includes("tiktok") || host.includes("tiktok.com")) return "tiktok";
 
   return null;
 }
@@ -108,7 +109,7 @@ export function describeAttribution(attribution: Attribution | null): string | n
   const paid =
     Boolean(attribution.gclid) || /cpc|ppc|paid|ads?$/i.test(attribution.utmMedium ?? "");
   const channel = channelFromAttribution(attribution);
-  const names: Record<string, string> = { google: "Google", facebook: "Facebook", instagram: "Instagram", nextdoor: "Nextdoor" };
+  const names: Record<string, string> = { google: "Google", facebook: "Facebook", instagram: "Instagram", nextdoor: "Nextdoor", tiktok: "TikTok" };
 
   let text: string;
   if (channel) text = `${names[channel]}${paid ? " Ads" : ""}`;

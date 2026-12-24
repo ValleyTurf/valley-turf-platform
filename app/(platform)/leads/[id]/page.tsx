@@ -22,6 +22,7 @@ import { elapsedMinutes, firstQuoteSentAt, formatDuration } from "@/lib/quoteSpe
 import { computeDisplayStatus, isQuoteStatus, quoteStatusLabel } from "@/lib/quotes";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
 import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
+import { referralSourceLabel } from "@/lib/referralSource";
 
 type LeadDetail = {
   id: string;
@@ -137,9 +138,11 @@ export default async function LeadDetailPage({
     .select("how_heard")
     .eq("id", leadId)
     .maybeSingle();
-  const howHeardLabel = HOW_HEARD_OPTIONS.find(
-    (option) => option.value === (heardData as { how_heard?: string | null } | null)?.how_heard
-  )?.label;
+  const howHeard = (heardData as { how_heard?: string | null } | null)?.how_heard ?? null;
+  // Leads added with a quote can use any source, not just the form's list.
+  const howHeardLabel =
+    HOW_HEARD_OPTIONS.find((option) => option.value === howHeard)?.label ??
+    (howHeard ? await referralSourceLabel(howHeard) : undefined);
 
   // Where the website saw them come from (migration 138), read on its own
   // for the same reason.

@@ -124,6 +124,7 @@ export default function NewCustomerForm({
         customers={customers}
         campaigns={campaigns}
         options={referralSourceOptions}
+        required={referralSourceOptions.length > 0}
       />
 
       {state.error && (

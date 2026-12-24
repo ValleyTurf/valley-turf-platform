@@ -19,12 +19,15 @@ import { normalizeEmail, normalizePhone } from "@/lib/matching";
 import { splitName } from "@/lib/personName";
 import { parseOneLineAddress } from "@/lib/addressParse";
 import { createNativeCustomer } from "@/lib/nativeCustomers";
+import { isReferralSource } from "@/lib/referralSource";
 
 export type QuoteRecipient = {
   name: string;
   email: string | null;
   phone: string | null;
   address: string | null;
+  // referral_sources value; the new customer gets it from the lead.
+  howHeard?: string | null;
 };
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -51,6 +54,7 @@ export async function findCustomerByContact(
 export async function createLeadForQuoteRecipient(recipient: QuoteRecipient): Promise<Outcome<string>> {
   const { firstName, lastName } = splitName(recipient.name);
   const address = parseOneLineAddress(recipient.address);
+  const howHeard = recipient.howHeard && (await isReferralSource(recipient.howHeard)) ? recipient.howHeard : null;
 
   const { data, error } = await supabaseServer
     .from("leads")
@@ -65,6 +69,7 @@ export async function createLeadForQuoteRecipient(recipient: QuoteRecipient): Pr
       zip: address.zip,
       source: "Quote",
       status: "contacted",
+      ...(howHeard ? { how_heard: howHeard } : {}),
       notes: "Added automatically when a quote was created for them.",
     })
     .select("id")

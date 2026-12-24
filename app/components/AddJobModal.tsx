@@ -22,6 +22,7 @@ import { useActionState, useState } from "react";
 import { createJob } from "@/app/(platform)/jobs/actions";
 import { initialActionState } from "@/app/(platform)/jobs/actionState";
 import CustomerTypeahead from "./CustomerTypeahead";
+import HowHeardSelect from "./HowHeardSelect";
 
 export type PresetCustomer = { id: string; name: string };
 
@@ -253,10 +254,7 @@ export default function AddJobModal({
                       className={fieldClass}
                     />
                   </div>
-                  <p className="text-xs text-[#6b705c]">
-                    Referral source and any other details can be filled in
-                    on their customer page afterward.
-                  </p>
+                  <HowHeardSelect name="new_referral_source" className={fieldClass} />
                 </div>
               )}
             </div>
