@@ -95,6 +95,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "equipment_assets" },
   { table: "balance_sheets" },
   { table: "balance_sheet_items" },
+  { table: "books_documents" },
   // Messaging
   { table: "contact_history" },
   { table: "portal_messages" },

@@ -44,7 +44,7 @@ export default async function BackupPage({ searchParams }: PageProps) {
 
       <Card title="Backup" icon="save">
         <p className="text-sm">
-          {latest ? `Last one: ${day(latest.createdAt)}.` : "None yet."} Runs every Sunday. Photos aren&apos;t included.
+          {latest ? `Last one: ${day(latest.createdAt)}.` : "None yet."} Runs every Sunday. Photos and document files aren&apos;t included.
         </p>
         <div className="mt-4 flex flex-wrap items-start gap-3">
           <BackupNow />

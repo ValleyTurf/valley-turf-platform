@@ -39,6 +39,7 @@ import {
   saveYearEnd,
   setAccountOnSheet,
 } from "./actions";
+import DocumentsTab from "./DocumentsTab";
 import MovementSelect from "./MovementSelect";
 
 type PageProps = { searchParams: Promise<{ year?: string; tab?: string; edit?: string }> };
@@ -47,6 +48,7 @@ const TABS = [
   { key: "sheet", label: "Balance Sheet" },
   { key: "owners", label: "Owner Draws" },
   { key: "equipment", label: "Equipment" },
+  { key: "documents", label: "Documents" },
 ] as const;
 
 const input =
@@ -67,17 +69,6 @@ export default async function YearEndPage({ searchParams }: PageProps) {
       : defaultBooksYear(today, FIRST_BOOKS_YEAR);
   const tab = TABS.find((t) => t.key === params.tab)?.key ?? "sheet";
   const years = Array.from({ length: thisYear - FIRST_BOOKS_YEAR + 1 }, (_, i) => thisYear - i);
-
-  if (!(await yearEndReady())) {
-    return (
-      <PageShell maxWidth="max-w-5xl">
-        <PageHeader kicker="Financial" title="Year-End Books" />
-        <EmptyState icon="notebook-pen" title="Run migration 155 in Supabase first" />
-      </PageShell>
-    );
-  }
-
-  const books = await loadYearEndBooks(year);
 
   return (
     <PageShell maxWidth="max-w-5xl">
@@ -105,7 +96,7 @@ export default async function YearEndPage({ searchParams }: PageProps) {
             </Link>
           ))}
         </nav>
-        {years.length > 1 && (
+        {years.length > 1 && tab !== "documents" && (
           <nav className="flex gap-2">
             {years.map((y) => (
               <Link
@@ -122,11 +113,33 @@ export default async function YearEndPage({ searchParams }: PageProps) {
         )}
       </div>
 
-      {tab === "sheet" && <SheetTab books={books} editStart={params.edit === "start"} />}
-      {tab === "owners" && <OwnersTab books={books} />}
-      {tab === "equipment" && <EquipmentTab books={books} today={today} />}
+      {tab === "documents" ? (
+        <DocumentsTab thisYear={thisYear} defaultYear={year} />
+      ) : (
+        <BooksTab tab={tab} year={year} today={today} editStart={params.edit === "start"} />
+      )}
     </PageShell>
   );
+}
+
+async function BooksTab({
+  tab,
+  year,
+  today,
+  editStart,
+}: {
+  tab: "sheet" | "owners" | "equipment";
+  year: number;
+  today: string;
+  editStart: boolean;
+}) {
+  if (!(await yearEndReady())) {
+    return <EmptyState icon="notebook-pen" title="Run migration 155 in Supabase first" />;
+  }
+  const books = await loadYearEndBooks(year);
+  if (tab === "owners") return <OwnersTab books={books} />;
+  if (tab === "equipment") return <EquipmentTab books={books} today={today} />;
+  return <SheetTab books={books} editStart={editStart} />;
 }
 
 function Row({ name, amount, strong }: { name: ReactNode; amount: ReactNode; strong?: boolean }) {

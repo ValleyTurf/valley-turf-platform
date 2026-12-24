@@ -4,21 +4,12 @@
 // permission).
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
+import { requireBooks } from "@/lib/booksAccess";
 import { recordAuditLog, type AuditAction } from "@/lib/auditLog";
 import { FIRST_BOOKS_YEAR, loadOwners, loadYearEndBooks, phoenixToday } from "@/lib/yearEnd";
 import { ASSET_GROUPS, GROUP_LABEL, LIABILITY_GROUPS, sheetTotals, type SheetLine } from "@/lib/yearEndLogic";
 
 const PATH = "/revenue/year-end";
-
-async function requireBooks() {
-  const user = await getCurrentUser();
-  if (!user || !isPathAllowedForRole(PATH, user.role, await getRolePermissions())) {
-    throw new Error("You don't have access to Financials.");
-  }
-  return user;
-}
 
 type Actor = Awaited<ReturnType<typeof requireBooks>>;
 
