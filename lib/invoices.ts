@@ -8,6 +8,7 @@
 // top of this.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixToday } from "@/lib/phoenixDate";
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "void";
 
@@ -244,6 +245,9 @@ export async function createInvoice(
       customer_name: customerName,
       status: "draft",
       total,
+      // Set here because the column's default (current_date) is the UTC
+      // day, which is tomorrow for anything invoiced after 5pm.
+      issue_date: phoenixToday(),
       due_date: dueDate ?? null,
       message: message ?? null,
       created_by_user_id: createdByUserId,

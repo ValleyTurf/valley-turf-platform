@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -50,7 +51,7 @@ function monthBounds(month: string): { start: string; end: string; isCurrentMont
   const start = `${month}-01`;
   const monthStartDate = new Date(year, m - 1, 1);
   const monthEndExclusive = new Date(year, m, 1);
-  const today = new Date();
+  const today = new Date(`${phoenixToday()}T12:00:00`);
   const isCurrentMonth =
     today.getFullYear() === monthStartDate.getFullYear() &&
     today.getMonth() === monthStartDate.getMonth();

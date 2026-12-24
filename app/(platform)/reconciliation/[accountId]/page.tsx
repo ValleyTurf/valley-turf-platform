@@ -15,7 +15,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
-import { toNumber, formatCurrencyPrecise as formatCurrency } from "@/lib/format";
+import { toNumber, formatCurrencyPrecise as formatCurrency, formatDateOnly } from "@/lib/format";
 import ExpenseRowItem, { type ExpenseRow } from "../../expenses/ExpenseRowItem";
 import StartingBalanceForm from "../StartingBalanceForm";
 import { loanRowEffect } from "@/lib/loanPayments";
@@ -180,7 +180,7 @@ export default async function ReconciliationAccountPage({
               </p>
               <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                 {account.startingBalance !== null
-                  ? `since ${formatDate(account.startingBalanceDate)}`
+                  ? `since ${formatDateOnly(account.startingBalanceDate)}`
                   : "--"}
               </p>
             </div>

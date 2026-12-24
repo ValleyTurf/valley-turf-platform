@@ -3,6 +3,7 @@
 // the same sources the Profit & Loss and Transactions pages read.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { fetchOverheadCosts, calculateOverheadForRange } from "@/lib/overhead";
 import { getTransactions } from "@/lib/transactions";
 import { rowsToCsv } from "@/lib/csv";
@@ -296,7 +297,7 @@ export async function buildTaxPackageZip(
       data: Buffer.from(
         readmeText({
           year,
-          generatedOn: new Date().toISOString().slice(0, 10),
+          generatedOn: phoenixToday(),
           unreviewedBankRows: loaded.unreviewedBankRows,
         }) + (extra.readme.length > 0 ? `\n${extra.readme.join("\n")}\n` : "")
       ),

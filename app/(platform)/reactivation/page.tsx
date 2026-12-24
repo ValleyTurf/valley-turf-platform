@@ -26,7 +26,7 @@ import {
   type ReactivationStatus,
   type RecontactInterval,
 } from "@/lib/reactivation";
-import { formatCurrency, formatNumber, formatPercent, toNumber } from "@/lib/format";
+import { formatCurrency, formatDateOnly as formatDate, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
 import { ComposeSmsForm } from "@/app/components/ComposeSmsForm";
@@ -177,20 +177,6 @@ function customerName(customer: Customer) {
     .join(" ");
 
   return fullName || customer.company_name || "Unnamed Customer";
-}
-
-function formatDate(date: string | null) {
-  if (!date) return "—";
-
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(parsed);
 }
 
 async function fetchAllCustomers(): Promise<Customer[]> {

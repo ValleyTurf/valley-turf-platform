@@ -7,7 +7,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
 import { toNumber } from "@/lib/format";
-import { toPhoenixDateString } from "@/lib/phoenixDate";
+import { phoenixToday, toPhoenixDateString } from "@/lib/phoenixDate";
 
 export type MaterialOption = {
   id: string;
@@ -94,7 +94,7 @@ export async function getMaterialsList(): Promise<MaterialOption[]> {
 }
 
 export async function getEquipmentList(): Promise<EquipmentOption[]> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = phoenixToday();
 
   // equipment_usage_summary (the same view /materials reads for its
   // "next use" column) rather than the bare equipment table -- that's
@@ -823,7 +823,7 @@ export async function loadVisitFinancials(params: {
   // breakdown. See getOverheadSharePerInvoiceByMonth for why
   // month-of-visit is the right key.
   const overheadMonths = visits
-    .map((visit) => visit.start_at?.slice(0, 7))
+    .map((visit) => toPhoenixDateString(visit.start_at)?.slice(0, 7))
     .filter((month): month is string => Boolean(month));
   const overheadByMonth = await getOverheadSharePerInvoiceByMonth(overheadMonths);
 
@@ -834,7 +834,7 @@ export async function loadVisitFinancials(params: {
   );
 
   for (const visit of visits) {
-    const month = visit.start_at?.slice(0, 7);
+    const month = toPhoenixDateString(visit.start_at)?.slice(0, 7);
     const breakdown = breakdownMap.get(visit.jobber_visit_id);
     if (!breakdown || !month) continue;
 

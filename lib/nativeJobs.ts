@@ -15,6 +15,7 @@
 // the prefix and branching on the `source` column agree by construction.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixToday } from "@/lib/phoenixDate";
 import {
   occurrencesInWindow,
   type RecurrenceFrequency,
@@ -548,7 +549,7 @@ export async function generateUpcomingNativeVisits(): Promise<{
   errors: string[];
 }> {
   const windowEnd = addDays(
-    new Date().toISOString().slice(0, 10),
+    phoenixToday(),
     RECURRING_WINDOW_DAYS
   );
 
@@ -638,7 +639,7 @@ export async function generateUpcomingNativeVisits(): Promise<{
   // skipped here, but the cursor still moves past them so they aren't
   // generated later either.
   const holdsByClient = await fetchHoldsByClient(
-    new Date().toISOString().slice(0, 10),
+    phoenixToday(),
     clientIds as string[]
   );
 

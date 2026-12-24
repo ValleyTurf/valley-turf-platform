@@ -1,6 +1,7 @@
 import "server-only";
 
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
 import { toNumber } from "@/lib/format";
 import { dropVoidInvoices } from "@/lib/voidInvoiceFilter";
@@ -314,7 +315,7 @@ export async function fetchCostBreakdownForInvoices(
     bucket.visitCount = visits.length;
 
     for (const visit of visits) {
-      const visitDate = visit.start_at.slice(0, 10);
+      const visitDate = phoenixDayOf(visit.start_at);
       if (!bucket.firstVisitDate || visitDate < bucket.firstVisitDate) {
         bucket.firstVisitDate = visitDate;
       }
@@ -410,7 +411,7 @@ export async function fetchCostBreakdownForInvoices(
       .in("jobber_visit_id", visitIds);
   if (equipmentUsageError) throw equipmentUsageError;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = phoenixToday();
   const { data: equipmentRateData, error: equipmentRateError } =
     await supabaseServer
       .from("equipment_usage_summary")

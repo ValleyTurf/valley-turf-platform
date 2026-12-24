@@ -9,6 +9,7 @@
 // balance_transaction. Built on the same queue/claim/retry shape as
 // lib/jobberWebhookProcessor.ts's processPendingWebhookEvents().
 import { paymentPushContent } from "@/lib/paymentPushFormat";
+import { phoenixDayOf } from "@/lib/phoenixDate";
 import "server-only";
 import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -341,7 +342,7 @@ async function handlePaymentIntentSucceeded(
     await recordStripeProcessingFeeExpense({
       chargeId,
       feeAmount,
-      expenseDate: paidAt.slice(0, 10),
+      expenseDate: phoenixDayOf(paidAt),
     });
   }
 

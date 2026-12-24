@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { LEDGER_TYPES, ledgerTypeLabel, type LedgerType } from "../constants";
 import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
@@ -38,11 +39,11 @@ type GroupTotal = {
 };
 
 function startOfYear(): string {
-  return `${new Date().getFullYear()}-01-01`;
+  return `${phoenixToday().slice(0, 4)}-01-01`;
 }
 
 function todayLocal(): string {
-  return new Date().toISOString().slice(0, 10);
+  return phoenixToday();
 }
 
 function buildGroupTotals(expenses: ExpenseRow[]): GroupTotal[] {

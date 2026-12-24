@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOverheadCosts, calculateOverheadForRange } from "@/lib/overhead";
 import { EXPENSE_CATEGORIES, expenseCategoryLabel } from "../../expenses/constants";
@@ -61,12 +62,12 @@ type MonthBucket = {
 // table itself becomes the year-to-date view instead of always trailing
 // 6 months behind whatever "now" is.
 function monthsElapsedThisYear(): number {
-  return new Date().getMonth() + 1; // January = 1 ... current month inclusive
+  return Number(phoenixToday().slice(5, 7)); // January = 1 ... current month inclusive
 }
 
 function buildMonthBuckets(count: number): MonthBucket[] {
   const buckets: MonthBucket[] = [];
-  const today = new Date();
+  const today = new Date(`${phoenixToday()}T12:00:00`);
 
   for (let i = count - 1; i >= 0; i--) {
     const monthStart = new Date(today.getFullYear(), today.getMonth() - i, 1);
@@ -178,7 +179,7 @@ const CATEGORY_GROUP = new Map<string, "cogs" | "payroll" | "opex">(
 );
 
 export default async function ProfitAndLossPage() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number(phoenixToday().slice(0, 4));
   const months = buildMonthBuckets(monthsElapsedThisYear());
   const rangeStart = months[0].start;
   const rangeEnd = months[months.length - 1].end;

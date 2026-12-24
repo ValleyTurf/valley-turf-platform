@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
 import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
@@ -38,7 +39,7 @@ type OverheadByMonthRow = {
 };
 
 function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
+  return phoenixToday().slice(0, 7);
 }
 
 function monthBounds(month: string): { start: string; end: string } {

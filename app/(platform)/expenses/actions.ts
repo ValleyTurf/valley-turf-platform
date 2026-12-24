@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
@@ -74,7 +75,7 @@ function cleanLedgerType(value: FormDataEntryValue | null): LedgerType | null {
 
 function cleanDate(value: FormDataEntryValue | null): string {
   if (typeof value !== "string" || value.trim() === "") {
-    return new Date().toISOString().slice(0, 10);
+    return phoenixToday();
   }
 
   return value;

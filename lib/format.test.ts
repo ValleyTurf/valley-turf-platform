@@ -62,6 +62,14 @@ describe("formatDateOnly", () => {
     expect(formatDateOnly("2026-07-24T15:30:00Z")).toBe("Jul 24, 2026");
   });
 
+  it("keeps a plain date that came back as midnight UTC (quote Valid until)", () => {
+    expect(formatDateOnly("2026-12-24T00:00:00+00:00")).toBe("Dec 24, 2026");
+  });
+
+  it("shows an evening timestamp as that Phoenix day, not the next one", () => {
+    expect(formatDateOnly("2026-12-15T00:52:00Z")).toBe("Dec 14, 2026");
+  });
+
   it("returns the fallback for a missing value", () => {
     expect(formatDateOnly(null)).toBe("—");
     expect(formatDateOnly(undefined)).toBe("—");

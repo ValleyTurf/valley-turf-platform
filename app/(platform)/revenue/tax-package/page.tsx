@@ -4,6 +4,7 @@ export const revalidate = 0;
 // Tax-time package (ROADMAP Top 10, second list, #8): one download for the
 // accountant, plus a quick look at the year before sending it.
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { loadTaxPackageSummary } from "@/lib/taxPackage";
 import { formatCurrencyPrecise } from "@/lib/format";
 
@@ -11,7 +12,7 @@ type PageProps = { searchParams: Promise<{ year?: string }> };
 
 export default async function TaxPackagePage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(phoenixToday().slice(0, 4));
   const requested = Number(params.year);
   const year =
     Number.isInteger(requested) && requested >= 2015 && requested <= thisYear

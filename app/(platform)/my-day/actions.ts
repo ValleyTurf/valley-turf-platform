@@ -1,6 +1,7 @@
 "use server";
 
 import { matchQuickEntryEquipment, quickEquipmentFieldName } from "@/lib/quickEntryEquipment";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { revalidatePath } from "next/cache";
 import { resolveQueuedTime, stopTimeAfterStart } from "@/lib/offlineTime";
 import { autoInvoiceVisit } from "@/lib/autoInvoice";
@@ -380,7 +381,7 @@ export async function saveVisitJobCostQuickEntry(
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = phoenixToday();
   const quickEquipment =
     shownIds.length > 0
       ? allEquipment.filter((item) => shownIds.includes(item.id))
@@ -396,7 +397,7 @@ export async function saveVisitJobCostQuickEntry(
   // row and ends the old one) -- the same rows My Day and Log Job Costs
   // show. Taking whichever came back last could save the amount against an
   // old row those pages no longer list.
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = phoenixToday();
   for (const row of materialsResult.data ?? []) {
     const endDate = row.end_date as string | null;
     if (endDate && endDate <= todayIso) continue;

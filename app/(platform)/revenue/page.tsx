@@ -691,8 +691,8 @@ async function fetchNativeProcessingFees(
       .from("payments")
       .select("fee_amount")
       .eq("status", "succeeded")
-      .gte("paid_at", `${startDate}T00:00:00Z`)
-      .lte("paid_at", `${endDate}T23:59:59Z`)
+      .gte("paid_at", `${startDate}T00:00:00-07:00`)
+      .lte("paid_at", `${endDate}T23:59:59-07:00`)
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
   updateMaterial,
@@ -76,7 +77,7 @@ function isRetired(retiredDate: string | null): boolean {
     return false;
   }
 
-  return new Date(`${retiredDate}T00:00:00`) <= new Date();
+  return retiredDate <= phoenixToday();
 }
 
 // Same "is this date in the past" check as isRetired above, named

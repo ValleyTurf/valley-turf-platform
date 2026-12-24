@@ -6,6 +6,7 @@
 // is part of actually working a reconciliation, not connecting a bank
 // account, so it belongs with the report, not Settings.
 import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -42,7 +43,7 @@ export async function updateStartingBalance(
   const date =
     typeof dateRaw === "string" && dateRaw.trim() !== ""
       ? dateRaw
-      : new Date().toISOString().slice(0, 10);
+      : phoenixToday();
 
   const { data: before } = await supabaseServer
     .from("bank_accounts")

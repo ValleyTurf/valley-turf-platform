@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { EXPENSE_CATEGORIES } from "./constants";
 import AddExpenseForm from "./AddExpenseForm";
@@ -20,7 +21,7 @@ type ExpensesPageProps = {
 };
 
 function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
+  return phoenixToday().slice(0, 7);
 }
 
 function monthBounds(month: string): { start: string; end: string } {

@@ -7,6 +7,7 @@
 // (Ryan, 2026-09-20 -- Debbie Edwards paid in cash on a draft invoice).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixDayOf } from "@/lib/phoenixDate";
 
 export type PaymentStatus = "processing" | "succeeded" | "failed" | "refunded";
 
@@ -169,7 +170,7 @@ async function mirrorNativeInvoicePayment(params: {
       jobber_invoice_id: mirrorInvoiceId,
       jobber_client_id: params.jobberClientId,
       amount: params.amount,
-      payment_date: params.paidAt.slice(0, 10),
+      payment_date: phoenixDayOf(params.paidAt),
       payment_method: "Stripe",
       adjustment_type: null,
       transaction_status: "succeeded",
@@ -349,7 +350,7 @@ export async function recordManualInvoicePayment(params: {
           jobber_invoice_id: mirrorInvoiceId,
           jobber_client_id: invoiceRow.jobber_client_id,
           amount,
-          payment_date: paidAt.slice(0, 10),
+          payment_date: phoenixDayOf(paidAt),
           payment_method: method,
           adjustment_type: null,
           transaction_status: "succeeded",
@@ -489,7 +490,7 @@ export async function recordTipPayment(params: {
       jobber_invoice_id: nativeMirrorInvoiceId(params.invoiceId),
       jobber_client_id: jobberClientId,
       amount: params.amount,
-      payment_date: params.paidAt.slice(0, 10),
+      payment_date: phoenixDayOf(params.paidAt),
       payment_method: "Stripe",
       adjustment_type: null,
       transaction_status: "succeeded",

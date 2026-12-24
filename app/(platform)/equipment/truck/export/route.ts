@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { getCurrentUser } from "@/lib/currentUser";
 import { loadMileageEntries } from "@/lib/mileageLog";
 import { mileageCsv } from "@/lib/mileageLogic";
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
-  const year = Number(new URL(request.url).searchParams.get("year")) || new Date().getFullYear();
+  const year = Number(new URL(request.url).searchParams.get("year")) || Number(phoenixToday().slice(0, 4));
   const entries = (await loadMileageEntries(year)).sort((a, b) => a.trip_date.localeCompare(b.trip_date));
 
   const csv = mileageCsv(

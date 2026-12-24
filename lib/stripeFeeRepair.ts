@@ -11,6 +11,7 @@
 // Safe to run any number of times.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixDayOf } from "@/lib/phoenixDate";
 import { getStripeClient } from "@/lib/stripe";
 import { recordStripeProcessingFeeExpense } from "@/lib/paymentFeeExpenses";
 
@@ -101,7 +102,7 @@ export async function repairMissingStripeFees(): Promise<StripeFeeRepairResult> 
       await recordStripeProcessingFeeExpense({
         chargeId,
         feeAmount,
-        expenseDate: (row.paid_at ?? new Date().toISOString()).slice(0, 10),
+        expenseDate: phoenixDayOf(row.paid_at ?? new Date().toISOString()),
       });
 
       result.repaired += 1;

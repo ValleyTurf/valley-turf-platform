@@ -66,3 +66,18 @@ export function toDateOnly(value: string | null | undefined): string | null {
 
   return toPhoenixDateString(value);
 }
+
+// The Phoenix day a known-good timestamp falls on. For saving a date
+// column from a timestamp: `paidAt.slice(0, 10)` is the UTC day, which is
+// already tomorrow after 5pm here.
+export function phoenixDayOf(timestamp: string): string {
+  return toDateOnly(timestamp) ?? timestamp.slice(0, 10);
+}
+
+// Today in Phoenix, "YYYY-MM-DD". Use this for "today" everywhere:
+// `new Date().toISOString().slice(0, 10)` and Postgres current_date are
+// both UTC, so after 5pm they say tomorrow (Ryan, 2026-12-24: evening
+// invoices were saved with the next day's date).
+export function phoenixToday(now: Date = new Date()): string {
+  return phoenixDayOf(now.toISOString());
+}

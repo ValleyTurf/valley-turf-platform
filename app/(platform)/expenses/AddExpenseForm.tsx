@@ -1,6 +1,7 @@
 "use client";
 
 import { addExpense } from "./actions";
+import { phoenixToday } from "@/lib/phoenixDate";
 import CategoryAndJobCostingFields from "./CategoryAndJobCostingFields";
 
 const inputClasses =
@@ -8,7 +9,7 @@ const inputClasses =
 const labelClasses = "text-xs font-bold text-[#9c7a20]";
 
 function todayLocal(): string {
-  return new Date().toISOString().slice(0, 10);
+  return phoenixToday();
 }
 
 export default function AddExpenseForm() {

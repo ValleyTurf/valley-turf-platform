@@ -53,10 +53,9 @@ export function formatNumber(
 // Formats a date-only value ("YYYY-MM-DD") or a full ISO timestamp as
 // "Mon D, YYYY". Date-only values are anchored to local noon before
 // formatting so the calendar day never shifts due to a UTC/local
-// conversion landing on the wrong side of midnight. Deliberately has no
-// explicit timeZone — matches the historical behavior of every page this
-// was consolidated from (costs, equipment, revenue,
-// job-costing-analytics, customers/[id]).
+// conversion landing on the wrong side of midnight. Full timestamps are
+// shown as the Phoenix day: the server runs in UTC, so without the
+// explicit timeZone anything after 5pm showed as the next day.
 export function formatDateOnly(
   value: string | null | undefined,
   fallback = "—"
@@ -65,13 +64,19 @@ export function formatDateOnly(
     return fallback;
   }
 
-  const date = new Date(value.includes("T") ? value : `${value}T12:00:00`);
+  const isTimestamp = value.includes("T");
+  const date = new Date(isTimestamp ? value : `${value}T12:00:00Z`);
 
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
+  // A plain date saved in a timestamp column (a quote's "Valid until") comes
+  // back as exactly midnight UTC. It means that day, not 5pm the day before.
+  const isPlainDate = !isTimestamp || date.getTime() % 86_400_000 === 0;
+
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: isPlainDate ? "UTC" : "America/Phoenix",
     month: "short",
     day: "numeric",
     year: "numeric",

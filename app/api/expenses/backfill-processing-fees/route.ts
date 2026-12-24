@@ -33,6 +33,7 @@
 // once -- recordStripeProcessingFeeExpense upserts on
 // expenses.stripe_charge_id, so re-applying never duplicates a row.
 import { NextRequest, NextResponse } from "next/server";
+import { phoenixDayOf } from "@/lib/phoenixDate";
 import { requireAdmin } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest) {
     resolved.push({
       chargeId,
       feeAmount: Number(row.fee_amount),
-      expenseDate: (row.paid_at ?? new Date().toISOString()).slice(0, 10),
+      expenseDate: phoenixDayOf(row.paid_at ?? new Date().toISOString()),
       paymentIntentId: row.stripe_payment_intent_id,
       recoveredFromStripe,
     });

@@ -12,7 +12,7 @@ export const revalidate = 0;
 // (app/(platform)/reconciliation/[accountId]) to work through it.
 import Link from "@/app/components/Link";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
-import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
+import { formatCurrencyPrecise as formatCurrency, formatDateOnly } from "@/lib/format";
 import StartingBalanceForm from "./StartingBalanceForm";
 
 function formatDate(value: string | null) {
@@ -227,7 +227,7 @@ export default async function ReconciliationPage() {
                       </p>
                       <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                         {account.startingBalance !== null
-                          ? `since ${formatDate(account.startingBalanceDate)}`
+                          ? `since ${formatDateOnly(account.startingBalanceDate)}`
                           : "--"}
                       </p>
                     </div>

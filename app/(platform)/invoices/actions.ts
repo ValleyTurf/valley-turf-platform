@@ -41,7 +41,7 @@ import {
 } from "@/lib/autopay";
 import { chargeInvoiceAndSendReceipt } from "@/lib/autopayCharge";
 import { formatChargeDate } from "@/lib/autopayTiming";
-import { toPhoenixDateString } from "@/lib/phoenixDate";
+import { phoenixToday, toPhoenixDateString } from "@/lib/phoenixDate";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { sendInvoiceCopy } from "@/lib/invoiceDelivery";
 import { tipUrlFor } from "@/lib/tipLogic";
@@ -175,8 +175,8 @@ async function createNativeInvoiceForVisit(
     };
   }
 
-  const dueDate = new Date();
-  dueDate.setDate(dueDate.getDate() + dueNetDays);
+  const dueDate = new Date(`${phoenixToday()}T12:00:00Z`);
+  dueDate.setUTCDate(dueDate.getUTCDate() + dueNetDays);
   const dueDateIso = dueDate.toISOString().slice(0, 10);
 
   const invoiceResult = await createNativeInvoice({

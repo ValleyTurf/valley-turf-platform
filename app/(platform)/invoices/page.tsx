@@ -13,6 +13,7 @@ export const revalidate = 0;
 // (native + real Jobber) show up side by side.
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { formatDateOnly } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { Badge, EmptyState, PageHeader, buttonClass } from "@/app/components/ui";
@@ -47,19 +48,6 @@ function formatCurrency(value: number): string {
     style: "currency",
     currency: "USD",
   }).format(value);
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
 }
 
 // Same normalize-then-title-case approach as customers/[id]/page.tsx's
@@ -327,8 +315,8 @@ export default async function InvoicesPage({
                         {invoice.subject ? ` · ${invoice.subject}` : ""}
                       </p>
                       <p className="text-xs text-[#6b705c]">
-                        Issued {formatDate(invoice.issue_date)}
-                        {invoice.due_date ? ` · Due ${formatDate(invoice.due_date)}` : ""}
+                        Issued {formatDateOnly(invoice.issue_date, "-")}
+                        {invoice.due_date ? ` · Due ${formatDateOnly(invoice.due_date)}` : ""}
                         {!isNative ? " · From Jobber" : ""}
                       </p>
                     </div>
