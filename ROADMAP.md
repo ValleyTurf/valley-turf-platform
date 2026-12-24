@@ -528,6 +528,38 @@ rest.
 13. **Product safety sheets.**
 14. **See the portal as a customer.**
 
+## Seventeenth list (December 2026)
+
+Proposed 2026-12-24, each one checked against the code and every list
+above first. No answer yet.
+
+1. **Quote page that sells.** Photos from their city, Google reviews and
+   "insured" on the quote link; "I'm still interested" on expired quotes.
+2. **HOA and commercial prospect list**, with a one-page proposal.
+3. **Phone number per ad**, so a call records which ad it came from.
+4. **Chargeback alert.** Stripe disputes are not handled today.
+5. **Sign out removed team members right away.** A sign-in lasts up to 30
+   days even after the login is turned off.
+6. **Take "Valley Turf" out of the code** so a second business can use it.
+
+## Already settled - read this before suggesting anything
+
+- Built since the lists above were written: balance sheet, owner draws,
+  equipment list, documents and the Google Drive backup (twelfth list 8,
+  sixteenth list 4). Full vs. Maintenance month labels are done too
+  (`lib/nativeJobs.ts`).
+- Ryan bought the business in September 2025. Invoices before that belong
+  to the previous owner.
+- The purchase, the second mortgage and the 2025 books have been covered.
+  Don't raise them again unless he does (2026-12-24).
+- Every website quote has been sent and has had its text and email
+  reminders. Don't suggest chasing them (2026-12-24).
+- Not interested (2026-12-24): before/after photo buttons on My Day,
+  receipt photos on expenses (second no), quote follow-up texts.
+- Interested later, he will say when: voice notes on My Day, access info
+  link, the CTO and Customer Experience items, anything needing the
+  Anthropic key.
+
 ## Fresh ideas (CRM + website)
 
 1. ~~**Capture inbound text replies.**~~ **Done.** A customer replying
