@@ -108,7 +108,8 @@ async function sendPushUnsafe(kind: PushKind, payload: PushPayload): Promise<voi
   const userIds = Array.from(new Set(allSubscriptions.map((sub) => sub.user_id)));
 
   const [usersResult, preferencesResult] = await Promise.all([
-    supabaseServer.from("users").select("id, role").in("id", userIds),
+    // Turned-off logins stop getting notifications too.
+    supabaseServer.from("users").select("id, role").eq("active", true).in("id", userIds),
     supabaseServer
       .from("user_push_preferences")
       .select("user_id, disabled_kinds")

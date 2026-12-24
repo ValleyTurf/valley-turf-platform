@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHOTO_WIDTHS } from "./lib/imageSizes";
 
 const nextConfig: NextConfig = {
   // Visit note photos (customers/[id]/AddVisitNoteForm.tsx,
@@ -14,11 +15,16 @@ const nextConfig: NextConfig = {
   // genuinely large uploads, but more work than this app's photo sizes
   // currently justify).
   images: {
-    // Job photos picked for the website (Supabase Storage). Resized by
-    // next/image so a full-size phone photo doesn't slow the page.
-    remotePatterns: [
-      { protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/object/public/visit-photos/**" },
-    ],
+    // We resize photos ourselves (app/photo) instead of using Vercel's
+    // monthly allowance, which the galleries used up.
+    loader: "custom",
+    loaderFile: "./lib/imageLoader.ts",
+    imageSizes: [PHOTO_WIDTHS[0]],
+    deviceSizes: PHOTO_WIDTHS.slice(1),
+  },
+  // The resizer reads the website's own pictures from disk.
+  outputFileTracingIncludes: {
+    "/photo/[width]/[...path]": ["./public/images/**/*"],
   },
   experimental: {
     serverActions: {

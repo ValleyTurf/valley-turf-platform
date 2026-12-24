@@ -6,6 +6,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { removePhotoFromWebsite } from "@/lib/websitePhotoCleanup";
+import { withSmallCopies } from "@/lib/imageSizes";
 import { PHOTO_BUCKET, visitNotePhotoUrl } from "@/lib/visitNotes";
 
 export type JobberJobNote = {
@@ -91,7 +92,7 @@ export async function removeJobberJobNotePhoto(
   }
 
   await removePhotoFromWebsite(photoPath);
-  await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
+  await supabaseServer.storage.from(PHOTO_BUCKET).remove(withSmallCopies([photoPath]));
 
   return { error: null };
 }

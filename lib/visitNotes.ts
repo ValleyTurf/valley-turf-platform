@@ -17,6 +17,7 @@
 // needs is the resulting storage paths.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { withSmallCopies } from "@/lib/imageSizes";
 import { removePhotoFromWebsite } from "@/lib/websitePhotoCleanup";
 
 // Exported so lib/jobberJobNotes.ts's removeJobberJobNotePhoto can delete
@@ -147,7 +148,7 @@ export async function removeVisitNotePhoto(
   // the DB update above is what actually matters — so we don't turn a
   // storage-only hiccup into a user-facing error.
   await removePhotoFromWebsite(photoPath);
-  await supabaseServer.storage.from(PHOTO_BUCKET).remove([photoPath]);
+  await supabaseServer.storage.from(PHOTO_BUCKET).remove(withSmallCopies([photoPath]));
 
   return { error: null };
 }
@@ -234,7 +235,7 @@ export async function deleteVisitNote(
 
   const photoPaths = (noteRow.photo_paths ?? []) as string[];
   if (photoPaths.length > 0) {
-    await supabaseServer.storage.from(PHOTO_BUCKET).remove(photoPaths);
+    await supabaseServer.storage.from(PHOTO_BUCKET).remove(withSmallCopies(photoPaths));
   }
 
   return { error: null };

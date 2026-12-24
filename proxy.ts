@@ -4,6 +4,7 @@ import {
   PORTAL_SESSION_COOKIE_NAME,
   verifyPortalSessionToken,
 } from "@/lib/portalAuth";
+import { sessionStatus } from "@/lib/sessionStatus";
 
 // Deliberately no lib/permissions or lib/supabase-server import here.
 // This file runs in a restricted (Edge-like) runtime that can't load the
@@ -339,6 +340,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Signed in, but the login may have been turned off, deleted or given a
+  // different role since (lib/sessionStatus.ts).
+  const status = await sessionStatus(user.id);
+
+  if (status.state === "revoked") {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    response.cookies.delete(SESSION_COOKIE_NAME);
+    return response;
+  }
+
+  const current = status.state === "ok" ? status : user;
+
   // Role/section permission enforcement lives in
   // app/(platform)/layout.tsx now, not here — see note at the top of this
   // file. This layer only handles authentication (is there a valid
@@ -351,14 +364,14 @@ export async function proxy(request: NextRequest) {
   // see the current path — run the permission check against it.
   const headers = new Headers(request.headers);
   headers.set("x-user-id", user.id);
-  headers.set("x-user-email", user.email);
-  headers.set("x-user-name", user.name);
-  headers.set("x-user-role", user.role);
+  headers.set("x-user-email", current.email);
+  headers.set("x-user-name", current.name);
+  headers.set("x-user-role", current.role);
   headers.set("x-pathname", pathname);
 
   return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|photo/|favicon.ico).*)"],
 };
