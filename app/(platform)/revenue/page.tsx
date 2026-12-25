@@ -493,6 +493,21 @@ async function fetchMarketInvoices(
 
 
 
+// Finished visits by the day they were scheduled, the same count as
+// "Completed" on the Schedule. This tile used to count invoices, which ran
+// low: a weekly customer is one invoice for four visits (Ryan, 2026-12-24).
+async function countCompletedVisits(startDate: string, endDate: string): Promise<number> {
+  const { count, error } = await supabaseServer
+    .from("jobber_visits")
+    .select("jobber_visit_id", { count: "exact", head: true })
+    .ilike("visit_status", "completed")
+    .gte("start_at", `${startDate}T00:00:00-07:00`)
+    .lte("start_at", `${endDate}T23:59:59-07:00`);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
 type ServiceCategoryRevenue = {
   category: string;
   revenue: number;
@@ -832,6 +847,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     previousServiceCategoryRevenue,
     nativeProcessingFees,
     totalLoggedExpenses,
+    visitsCompleted,
   ] = await Promise.all([
     supabaseServer
       .from("customer_financials")
@@ -891,6 +907,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     fetchServiceCategoryRevenue(previousStartDate, previousEndDate),
     fetchNativeProcessingFees(startDate, endDate),
     fetchExpenseTotal(startDate, endDate),
+    countCompletedVisits(startDate, endDate),
   ]);
 
   const queryErrors = [
@@ -934,12 +951,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       invoice.status !== "void",
   );
   const forecastMonths = (forecastResult.data ?? []) as ForecastMonth[];
-
-  // Each invoice represents a completed service visit, so invoice count
-  // in the selected range is used as the "jobs completed" proxy — this is
-  // more reliable than jobber_jobs' status/date fields, which don't
-  // consistently reflect actual completion in this account's workflow.
-  const jobsCompleted = marketInvoices.length;
 
   const totalOverheadForRange = calculateOverheadForRange(
     overheadCosts,
@@ -1119,9 +1130,9 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       icon: "file-clock" as IconName,
     },
     {
-      title: "Jobs Completed",
-      value: formatNumber(jobsCompleted),
-      subtitle: "Invoiced service visits",
+      title: "Visits Completed",
+      value: formatNumber(visitsCompleted),
+      subtitle: "Finished visits on the schedule",
       icon: "circle-check" as IconName,
     },
     {

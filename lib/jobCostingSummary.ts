@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
 import { toNumber } from "@/lib/format";
+import { fetchProcessingFeesByInvoice } from "@/lib/processingFees";
 import { dropVoidInvoices } from "@/lib/voidInvoiceFilter";
 
 // Extracted out of app/(platform)/job-costing-analytics/page.tsx so the
@@ -297,7 +298,7 @@ export async function fetchCostBreakdownForInvoices(
       start_at: string | null;
     }[]) {
       if (!row.jobber_client_id || !row.start_at) continue;
-      const key = `${row.jobber_client_id}:${monthKeyOf(row.start_at)}`;
+      const key = `${row.jobber_client_id}:${monthKeyOf(phoenixDayOf(row.start_at))}`;
       const list = visitsByClientMonth.get(key) ?? [];
       list.push({ jobber_visit_id: row.jobber_visit_id, start_at: row.start_at });
       visitsByClientMonth.set(key, list);
@@ -324,6 +325,15 @@ export async function fetchCostBreakdownForInvoices(
       }
       visitToInvoice.set(visit.jobber_visit_id, row.jobber_invoice_id);
     }
+  }
+
+  // Processing fees (Ryan, 2026-11-05), Jobber and Stripe alike. Matched
+  // to the invoice through its payment, no visit/month matching needed.
+  // getBucket (not a result.has guard) deliberately -- the fee is real
+  // even for an invoice with zero visits matched above.
+  const feesByInvoice = await fetchProcessingFeesByInvoice(eligibleRows.map((r) => r.jobber_invoice_id));
+  for (const [invoiceId, fee] of feesByInvoice) {
+    getBucket(invoiceId).processingFee += fee;
   }
 
   const visitIds = Array.from(visitToInvoice.keys());
@@ -436,65 +446,6 @@ export async function fetchCostBreakdownForInvoices(
     if (!rate) continue;
 
     getBucket(invoiceId).equipment += rate;
-  }
-
-  // Processing fees (Ryan, 2026-11-05 -- see the CostBreakdown.processingFee
-  // comment). Traced invoice-id-first rather than through visitToInvoice
-  // like the buckets above -- a processing fee is charged against a
-  // PAYMENT, which is already tied directly to an invoice
-  // (jobber_payment_fees.jobber_invoice_id), no visit/month matching
-  // needed. Sourced from `expenses` (not jobber_payment_fees directly)
-  // so this reflects any manual correction or deletion Ryan makes to
-  // that auto-logged row, same as every other direct cost here. Native
-  // Stripe charges (the other source lib/paymentFeeExpenses.ts logs)
-  // aren't included -- those link to this app's own native `invoices`
-  // table (migration 043), a separate, not-yet-live invoicing path with
-  // no bridge back to a jobber_invoice_id.
-  const invoiceIds = Array.from(
-    new Set(eligibleRows.map((r) => r.jobber_invoice_id))
-  );
-
-  const { data: paymentFeeRows, error: paymentFeeError } = await supabaseServer
-    .from("jobber_payment_fees")
-    .select("jobber_payment_record_id, jobber_invoice_id")
-    .in("jobber_invoice_id", invoiceIds);
-  if (paymentFeeError) throw paymentFeeError;
-
-  const invoiceIdByPaymentRecordId = new Map(
-    (
-      (paymentFeeRows ?? []) as {
-        jobber_payment_record_id: string;
-        jobber_invoice_id: string | null;
-      }[]
-    )
-      .filter((row) => row.jobber_invoice_id)
-      .map((row) => [row.jobber_payment_record_id, row.jobber_invoice_id as string])
-  );
-
-  const paymentRecordIds = Array.from(invoiceIdByPaymentRecordId.keys());
-
-  if (paymentRecordIds.length > 0) {
-    const { data: feeExpenseRows, error: feeExpenseError } = await supabaseServer
-      .from("expenses")
-      .select("jobber_payment_record_id, amount")
-      .eq("source", "processing_fee")
-      .in("jobber_payment_record_id", paymentRecordIds);
-    if (feeExpenseError) throw feeExpenseError;
-
-    for (const row of (feeExpenseRows ?? []) as {
-      jobber_payment_record_id: string | null;
-      amount: number | string;
-    }[]) {
-      if (!row.jobber_payment_record_id) continue;
-      const invoiceId = invoiceIdByPaymentRecordId.get(row.jobber_payment_record_id);
-      if (!invoiceId) continue;
-
-      // getBucket (not a result.has guard) deliberately -- the fee is
-      // real even for an invoice with zero visits matched above (no
-      // logged labor/materials/equipment yet), so this still creates a
-      // bucket for it rather than silently dropping the cost.
-      getBucket(invoiceId).processingFee += toNumber(row.amount);
-    }
   }
 
   // Timer fallback for labor that was clocked but never saved.

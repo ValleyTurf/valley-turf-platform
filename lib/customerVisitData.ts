@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
 import { toNumber } from "@/lib/format";
 import { phoenixToday, toPhoenixDateString } from "@/lib/phoenixDate";
+import { fetchProcessingFeesByInvoice } from "@/lib/processingFees";
 
 export type MaterialOption = {
   id: string;
@@ -533,15 +534,9 @@ export async function getOverheadSharePerInvoiceByMonth(
 // Unlike getOverheadSharePerInvoiceByMonth above, this isn't a pool
 // split sitewide -- a processing fee is charged against one specific
 // payment, which is already tied to one specific invoice
-// (jobber_payment_fees.jobber_invoice_id), so this only has to find
-// this client's own invoices issued in the given months, then sum the
-// fee expenses already linked to those invoices via jobber_payment_fees
-// -- same join lib/jobCostingSummary.ts's fetchCostBreakdownForInvoices
-// uses, just scoped to one client instead of a batch of invoice ids.
-// Sourced from `expenses` (not jobber_payment_fees directly) so this
-// reflects any manual correction Ryan makes, same as every other direct
-// cost here. Native Stripe charges are excluded for the same reason
-// given there -- no bridge back to a jobber_invoice_id yet.
+// so this only has to find this client's own invoices issued in the given
+// months, then sum their fees (lib/processingFees.ts, the same lookup job
+// costing uses, Jobber and Stripe alike).
 export async function getProcessingFeeShareByMonth(
   jobberClientId: string,
   months: string[]
@@ -574,51 +569,17 @@ export async function getProcessingFeeShareByMonth(
   const invoiceIds = Array.from(monthByInvoiceId.keys());
   if (invoiceIds.length === 0) return result;
 
-  const { data: paymentFeeRows, error: paymentFeeError } = await supabaseServer
-    .from("jobber_payment_fees")
-    .select("jobber_payment_record_id, jobber_invoice_id")
-    .in("jobber_invoice_id", invoiceIds);
-
-  if (paymentFeeError) {
-    console.error("Processing fee share query failed:", paymentFeeError.message);
+  let fees: Map<string, number>;
+  try {
+    fees = await fetchProcessingFeesByInvoice(invoiceIds);
+  } catch (error) {
+    console.error("Processing fee share query failed:", error);
     return result;
   }
 
-  const invoiceIdByPaymentRecordId = new Map(
-    (
-      (paymentFeeRows ?? []) as {
-        jobber_payment_record_id: string;
-        jobber_invoice_id: string | null;
-      }[]
-    )
-      .filter((row) => row.jobber_invoice_id)
-      .map((row) => [row.jobber_payment_record_id, row.jobber_invoice_id as string])
-  );
-
-  const paymentRecordIds = Array.from(invoiceIdByPaymentRecordId.keys());
-  if (paymentRecordIds.length === 0) return result;
-
-  const { data: feeExpenseRows, error: feeExpenseError } = await supabaseServer
-    .from("expenses")
-    .select("jobber_payment_record_id, amount")
-    .eq("source", "processing_fee")
-    .in("jobber_payment_record_id", paymentRecordIds);
-
-  if (feeExpenseError) {
-    console.error("Processing fee share query failed:", feeExpenseError.message);
-    return result;
-  }
-
-  for (const row of (feeExpenseRows ?? []) as {
-    jobber_payment_record_id: string | null;
-    amount: number | string;
-  }[]) {
-    if (!row.jobber_payment_record_id) continue;
-    const invoiceId = invoiceIdByPaymentRecordId.get(row.jobber_payment_record_id);
-    const month = invoiceId ? monthByInvoiceId.get(invoiceId) : undefined;
-    if (!month) continue;
-
-    result.set(month, (result.get(month) ?? 0) + toNumber(row.amount));
+  for (const [invoiceId, fee] of fees) {
+    const month = monthByInvoiceId.get(invoiceId);
+    if (month) result.set(month, (result.get(month) ?? 0) + fee);
   }
 
   return result;
