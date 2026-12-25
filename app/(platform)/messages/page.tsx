@@ -15,6 +15,8 @@ import { listNewUnknownContacts } from "@/lib/unknownContacts";
 import { loadNeedsReply } from "@/lib/needsReply";
 import { formatWaiting } from "@/lib/needsReplyLogic";
 
+const INBOX_FIRST = 50;
+
 type PortalMessageRow = {
   jobber_client_id: string;
   sender: "customer" | "staff";
@@ -109,9 +111,9 @@ function formatInboxTimestamp(iso: string, todayPhoenix: string | null): string 
 export default async function MessagesInboxPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; show?: string }>;
 }) {
-  const { view } = await searchParams;
+  const { view, show } = await searchParams;
   const needsReplyOnly = view === "needs-reply";
   const tab: "inbox" | "needs-reply" | "sent" =
     view === "needs-reply" || view === "sent" ? view : "inbox";
@@ -344,6 +346,10 @@ export default async function MessagesInboxPage({
         .sort((a, b) => ((a.waitingSince ?? "") < (b.waitingSince ?? "") ? -1 : 1))
     : allInboxRows.sort((a, b) => (a.lastActivityAt < b.lastActivityAt ? 1 : -1));
 
+  // The rest are one tap away. Listing every customer ever contacted made
+  // this the heaviest page in the CRM (2026-12-25).
+  const shownInboxRows = show === "all" || needsReplyOnly ? inboxRows : inboxRows.slice(0, INBOX_FIRST);
+
   sentToday.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
@@ -478,7 +484,7 @@ export default async function MessagesInboxPage({
                     </p>
                   ) : (
                     <div className="divide-y divide-[#efebdf]">
-                      {inboxRows.map((row) => (
+                      {shownInboxRows.map((row) => (
                         <Link
                           key={row.jobberClientId}
                           href={`/messages/${encodeURIComponent(row.jobberClientId)}`}
@@ -525,6 +531,15 @@ export default async function MessagesInboxPage({
                           </div>
                         </Link>
                       ))}
+                      {shownInboxRows.length < inboxRows.length ? (
+                        <Link
+                          href="/messages?show=all"
+                          scroll={false}
+                          className="block py-3 text-center text-sm font-bold text-[#9c7a20] hover:underline"
+                        >
+                          Show all {inboxRows.length}
+                        </Link>
+                      ) : null}
                     </div>
                   )}
                 </>

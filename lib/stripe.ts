@@ -7,7 +7,7 @@
 // actually tries to use them, not at import or build time. That keeps
 // the rest of the app buildable/deployable before Stripe is connected.
 import "server-only";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 
 let cachedClient: Stripe | null = null;
 
@@ -29,7 +29,13 @@ export function getStripeClient(): Stripe {
   // pinning explicitly once real charge-creation code lands in Stage 2,
   // so a future stripe-node upgrade can't silently change request
   // behavior on invoicing/payments code that's actually live.
-  cachedClient = new Stripe(secretKey);
+  //
+  // Loaded here, not at the top: every CRM page can reach this file, and
+  // the server had to run the whole library before answering any of them.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const loaded = require("stripe") as { default?: typeof Stripe } & typeof Stripe;
+  const StripeClient = loaded.default ?? loaded;
+  cachedClient = new StripeClient(secretKey);
 
   return cachedClient;
 }

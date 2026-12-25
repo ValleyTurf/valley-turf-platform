@@ -8,6 +8,7 @@ export const revalidate = 0;
 // Pipeline / Job Mix / Requests & Quotes picture of the business that
 // wasn't here before. Approved as a Design-canvas mockup first
 // (https://claude.ai/artifact/RmXa7rtrh5oej3n7vwhfXw) before this build.
+import { Suspense } from "react";
 import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { loadPayoutsView } from "@/lib/stripePayouts";
@@ -599,12 +600,39 @@ async function getDashboardData(): Promise<DashboardData> {
   };
 }
 
+async function NextDeposit({ payoutsPromise }: { payoutsPromise: Promise<Awaited<ReturnType<typeof loadPayoutsView>> | null> }) {
+  const payouts = await payoutsPromise;
+
+  return payouts?.ok && payouts.nextArrival ? (
+      <>
+        <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.nextArrival.amount)}</h3>
+        <p className="mt-1 text-sm text-[#6b705c]">
+          Arrives{" "}
+          {new Date(`${payouts.nextArrival.arrivalDate}T12:00:00Z`).toLocaleDateString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC",
+          })}
+          {payouts.stillClearing > 0 ? ` · ${formatCurrency(payouts.stillClearing)} still clearing` : ""}
+        </p>
+      </>
+    ) : payouts?.ok ? (
+      <>
+        <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.stillClearing)}</h3>
+        <p className="mt-1 text-sm text-[#6b705c]">Still clearing, nothing in transit</p>
+      </>
+    ) : (
+      <p className="mt-3 text-sm text-[#6b705c]">Stripe not reachable right now</p>
+    );
+}
+
 export default async function DashboardPage() {
   let data: DashboardData | null = null;
   let errorMessage: string | null = null;
 
-  // Next Stripe deposit (2026-12-21) loads alongside; a Stripe hiccup
-  // never blocks the dashboard.
+  // Next Stripe deposit (2026-12-21) comes from Stripe itself, the slowest
+  // thing here, so its tile fills in after the rest of the page.
   const payoutsPromise = loadPayoutsView().catch(() => null);
   const disputesPromise = listDisputesToAnswer().catch(() => []);
 
@@ -638,7 +666,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const [payouts, disputes] = await Promise.all([payoutsPromise, disputesPromise]);
+  const disputes = await disputesPromise;
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -730,28 +758,9 @@ export default async function DashboardPage() {
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Next Stripe Deposit
                 </p>
-                {payouts?.ok && payouts.nextArrival ? (
-                  <>
-                    <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.nextArrival.amount)}</h3>
-                    <p className="mt-1 text-sm text-[#6b705c]">
-                      Arrives{" "}
-                      {new Date(`${payouts.nextArrival.arrivalDate}T12:00:00Z`).toLocaleDateString("en-US", {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        timeZone: "UTC",
-                      })}
-                      {payouts.stillClearing > 0 ? ` · ${formatCurrency(payouts.stillClearing)} still clearing` : ""}
-                    </p>
-                  </>
-                ) : payouts?.ok ? (
-                  <>
-                    <h3 className="mt-3 text-3xl font-bold">{formatCurrency(payouts.stillClearing)}</h3>
-                    <p className="mt-1 text-sm text-[#6b705c]">Still clearing, nothing in transit</p>
-                  </>
-                ) : (
-                  <p className="mt-3 text-sm text-[#6b705c]">Stripe not reachable right now</p>
-                )}
+                <Suspense fallback={<div className="mt-3 h-9 w-28 animate-pulse rounded-lg bg-[#e7e2d5]" />}>
+                  <NextDeposit payoutsPromise={payoutsPromise} />
+                </Suspense>
               </Link>
             </div>
 

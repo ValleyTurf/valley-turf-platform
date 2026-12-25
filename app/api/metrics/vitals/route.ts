@@ -4,7 +4,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isBotUserAgent } from "@/lib/botTraffic";
-import { clip, deviceFromUserAgent, isVitalMetric, normalizePath, rateVital } from "@/lib/metricsLogic";
+import { cleanTapDetail, clip, deviceFromUserAgent, isVitalMetric, normalizePath, rateVital } from "@/lib/metricsLogic";
 
 export async function POST(request: NextRequest) {
   const ua = request.headers.get("user-agent");
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   let body: { app?: unknown; items?: unknown };
   try {
     const text = await request.text();
-    if (text.length > 6000) return new NextResponse(null, { status: 204 });
+    if (text.length > 9000) return new NextResponse(null, { status: 204 });
     body = JSON.parse(text);
   } catch {
     return new NextResponse(null, { status: 204 });
@@ -39,11 +39,21 @@ export async function POST(request: NextRequest) {
         rating: rateVital(metric, value),
         device,
         navigation_type: clip(item.navigationType, 30),
+        metric_id: clip(item.id, 60),
+        detail: metric === "INP" ? cleanTapDetail(item.tap) : null,
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null);
 
-  if (rows.length > 0) await supabaseServer.from("web_vitals").insert(rows);
+  if (rows.length > 0) {
+    const { error } = await supabaseServer.from("web_vitals").insert(rows);
+    // Before migration 162 those two columns don't exist.
+    if (error) {
+      await supabaseServer
+        .from("web_vitals")
+        .insert(rows.map(({ metric_id: _id, detail: _detail, ...row }) => row));
+    }
+  }
 
   return new NextResponse(null, { status: 204 });
 }

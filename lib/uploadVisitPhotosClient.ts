@@ -4,7 +4,7 @@
 // functions (see lib/visitPhotoUploadAction.ts for why that's
 // necessary: Vercel's ~4.5MB Serverless Function body cap, which a
 // single real phone photo can exceed on its own).
-import { supabaseBrowser } from "./supabase-browser";
+import { uploadToSignedUrl } from "./signedUpload";
 import { createVisitPhotoUploadUrl } from "./visitPhotoUploadAction";
 
 export type PhotoUploadResult = {
@@ -79,9 +79,7 @@ async function uploadOne(
     return { path: null, error: prep.error ?? "Could not prepare photo upload." };
   }
 
-  const { error } = await supabaseBrowser.storage
-    .from("visit-photos")
-    .uploadToSignedUrl(prep.path, prep.token, compressed);
+  const { error } = await uploadToSignedUrl("visit-photos", prep.path, prep.token, compressed);
 
   if (error) {
     return { path: null, error: error.message };

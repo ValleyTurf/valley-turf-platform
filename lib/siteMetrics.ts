@@ -3,7 +3,7 @@
 // the app fills itself, plus website quote requests from leads.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
-import { p75, rateVital, VITAL_METRICS, type VitalMetric } from "@/lib/metricsLogic";
+import { countableReadings, p75, rateVital, VITAL_METRICS, type TapDetail, type VitalMetric } from "@/lib/metricsLogic";
 
 type PageviewRow = {
   created_at: string;
@@ -21,23 +21,43 @@ type PageviewRow = {
 
 type EventRow = { created_at: string; event: string; path: string | null; detail: string | null; session_id: string | null };
 
-type VitalRow = { app: string; path: string; metric: string; value: number; device: string | null };
+type VitalRow = {
+  app: string;
+  path: string;
+  metric: string;
+  value: number;
+  device: string | null;
+  created_at: string;
+  metric_id?: string | null;
+  detail?: TapDetail | null;
+};
 
 const PAGE = 1000;
 const MAX_ROWS = 30000;
 
 async function fetchAll<T>(table: string, columns: string, sinceIso: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    const { data, error } = await supabaseServer
+  const page = (from: number) =>
+    supabaseServer
       .from(table)
-      .select(columns)
+      .select(columns, from === 0 ? { count: "exact" } : undefined)
       .gte("created_at", sinceIso)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(from, from + PAGE - 1);
+
+  // The first page says how many there are, and the rest load together
+  // rather than one after another.
+  const first = await page(0);
+  if (first.error) throw new Error(`${table}: ${first.error.message}`);
+  const total = Math.min(first.count ?? 0, MAX_ROWS);
+  const starts: number[] = [];
+  for (let from = PAGE; from < total; from += PAGE) starts.push(from);
+  const rest = await Promise.all(starts.map(page));
+
+  const out = (first.data ?? []) as T[];
+  for (const { data, error } of rest) {
     if (error) throw new Error(`${table}: ${error.message}`);
     out.push(...((data ?? []) as T[]));
-    if (!data || data.length < PAGE) break;
   }
   return out;
 }
@@ -281,8 +301,18 @@ export type VitalSummary = {
   goodPct: number | null;
 };
 
+export type SlowTap = {
+  path: string;
+  what: string | null;
+  device: string | null;
+  value: number;
+  mainly: string | null;
+};
+
 export type SpeedSummary = {
   days: number;
+  slowestTaps: Record<"crm" | "site", SlowTap[]>;
+  tapsByDevice: Record<"crm" | "site", { device: string; p75: number; samples: number }[]>;
   byApp: Record<"crm" | "site", VitalSummary[]>;
   slowestPages: Record<"crm" | "site", { path: string; lcp: number; samples: number }[]>;
   phoneVsDesktop: Record<"crm" | "site", { mobile: number | null; desktop: number | null }>;
@@ -290,7 +320,13 @@ export type SpeedSummary = {
 
 export async function loadSpeedSummary(days: number): Promise<SpeedSummary> {
   const sinceIso = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
-  const rows = await fetchAll<VitalRow>("web_vitals", "app, path, metric, value, device", sinceIso);
+  const baseColumns = "created_at, app, path, metric, value, device";
+  const rows = countableReadings(
+    await fetchAll<VitalRow>("web_vitals", `${baseColumns}, metric_id, detail`, sinceIso).catch(() =>
+      // Before migration 162.
+      fetchAll<VitalRow>("web_vitals", baseColumns, sinceIso)
+    )
+  );
 
   const summarize = (app: "crm" | "site"): VitalSummary[] =>
     VITAL_METRICS.map((metric) => {
@@ -327,8 +363,44 @@ export async function loadSpeedSummary(days: number): Promise<SpeedSummary> {
     };
   };
 
+  const taps = (app: "crm" | "site") => rows.filter((r) => r.app === app && r.metric === "INP");
+
+  const slowestTaps = (app: "crm" | "site"): SlowTap[] =>
+    taps(app)
+      .filter((r) => rateVital("INP", Number(r.value)) !== "good")
+      .sort((a, b) => Number(b.value) - Number(a.value))
+      .slice(0, 8)
+      .map((r) => {
+        const d = r.detail;
+        const parts: [string, number][] = d
+          ? [["page was still busy", d.wait], ["our code", d.work], ["drawing the result", d.paint]]
+          : [];
+        return {
+          path: r.path,
+          what: d?.what ?? null,
+          device: r.device,
+          value: Number(r.value),
+          mainly: parts.sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+        };
+      });
+
+  const tapsByDevice = (app: "crm" | "site") => {
+    const groups = new Map<string, number[]>();
+    for (const r of taps(app)) {
+      const key = r.device ?? "unknown";
+      groups.set(key, [...(groups.get(key) ?? []), Number(r.value)]);
+    }
+    return [...groups.entries()].map(([device, values]) => ({
+      device,
+      p75: p75(values) ?? 0,
+      samples: values.length,
+    }));
+  };
+
   return {
     days,
+    slowestTaps: { crm: slowestTaps("crm"), site: slowestTaps("site") },
+    tapsByDevice: { crm: tapsByDevice("crm"), site: tapsByDevice("site") },
     byApp: { crm: summarize("crm"), site: summarize("site") },
     slowestPages: { crm: slowest("crm"), site: slowest("site") },
     phoneVsDesktop: { crm: split("crm"), site: split("site") },

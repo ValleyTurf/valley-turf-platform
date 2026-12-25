@@ -2,7 +2,7 @@
 // app/request-quote's RequestQuoteForm. Same compress-then-upload-direct
 // pattern; see that file's header comment for why the direct-to-storage
 // approach is necessary at all (Vercel's Serverless Function body cap).
-import { supabaseBrowser } from "./supabase-browser";
+import { uploadToSignedUrl } from "./signedUpload";
 import { createLeadPhotoUploadUrl } from "./leadPhotoUploadAction";
 
 export type PhotoUploadResult = {
@@ -59,9 +59,7 @@ async function uploadOne(
     return { path: null, error: prep.error ?? "Could not prepare photo upload." };
   }
 
-  const { error } = await supabaseBrowser.storage
-    .from("lead-photos")
-    .uploadToSignedUrl(prep.path, prep.token, compressed);
+  const { error } = await uploadToSignedUrl("lead-photos", prep.path, prep.token, compressed);
 
   if (error) {
     return { path: null, error: error.message };

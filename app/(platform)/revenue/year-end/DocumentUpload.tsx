@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/app/components/ui";
 import { DOCUMENT_TYPES, documentProblem } from "@/lib/booksDocumentsLogic";
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import { uploadToSignedUrl } from "@/lib/signedUpload";
 import { finishDocumentUpload, startDocumentUpload } from "./documentActions";
 
 const input =
@@ -42,7 +42,7 @@ export default function DocumentUpload({
         failed.push(`${file.name}: ${prep.error}`);
         continue;
       }
-      const { error } = await supabaseBrowser.storage.from(bucket).uploadToSignedUrl(prep.path, prep.token, file);
+      const { error } = await uploadToSignedUrl(bucket, prep.path, prep.token, file);
       if (error) {
         failed.push(`${file.name}: ${error.message}`);
         continue;

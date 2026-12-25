@@ -80,6 +80,50 @@ export function formatVital(metric: VitalMetric, value: number | null): string {
   return `${Math.round(value)}ms`;
 }
 
+// What a slow tap was and where its time went (ms): waiting on earlier
+// work, running our code, or drawing the result.
+export type TapDetail = {
+  what: string | null;
+  wait: number;
+  work: number;
+  paint: number;
+  left: boolean;
+};
+
+export function cleanTapDetail(raw: unknown): TapDetail | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const item = raw as Record<string, unknown>;
+  const ms = (value: unknown) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(120000, Math.max(0, Math.round(n))) : 0;
+  };
+  return {
+    what: clip(item.what, 80),
+    wait: ms(item.wait),
+    work: ms(item.work),
+    paint: ms(item.paint),
+    left: item.left === true,
+  };
+}
+
+// A page left open reports its slowest tap again every time it gets worse,
+// so one visit could count many times. Keep the last report of each
+// (rows are newest first), and drop taps that took the person out of the
+// app.
+export function countableReadings<T extends { metric: string; metric_id?: string | null; detail?: TapDetail | null }>(
+  rows: T[]
+): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    if (row.metric_id) {
+      const key = `${row.metric}:${row.metric_id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+    }
+    return !(row.metric === "INP" && row.detail?.left);
+  });
+}
+
 export function referrerHost(referrer: string | null | undefined, ownHosts: string[]): string | null {
   if (!referrer) return null;
   try {

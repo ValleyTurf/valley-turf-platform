@@ -27,14 +27,16 @@
 // with it (see app/(platform)/account/NotificationsSection.tsx).
 import { paymentPushContent } from "@/lib/paymentPushFormat";
 import "server-only";
-import * as webpush from "web-push";
 import { supabaseServer } from "@/lib/supabase-server";
 import { shouldReceivePush, type PushKind } from "@/lib/pushKinds";
 
-let vapidConfigured = false;
+type WebPush = typeof import("web-push");
+let configured: WebPush | null = null;
 
-function ensureVapidConfigured(): boolean {
-  if (vapidConfigured) return true;
+// The library loads on the first send, not with every page that can reach
+// this file (all of them, through the layout).
+async function getWebPush(): Promise<WebPush | null> {
+  if (configured) return configured;
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
@@ -42,12 +44,14 @@ function ensureVapidConfigured(): boolean {
     process.env.VAPID_SUBJECT || "mailto:valleyturfrevival@gmail.com";
 
   if (!publicKey || !privateKey) {
-    return false;
+    return null;
   }
 
+  const loaded = await import("web-push");
+  const webpush = (loaded as unknown as { default?: WebPush }).default ?? loaded;
   webpush.setVapidDetails(subject, publicKey, privateKey);
-  vapidConfigured = true;
-  return true;
+  configured = webpush;
+  return webpush;
 }
 
 export type PushPayload = {
@@ -85,7 +89,8 @@ export async function sendPush(kind: PushKind, payload: PushPayload): Promise<vo
 }
 
 async function sendPushUnsafe(kind: PushKind, payload: PushPayload): Promise<void> {
-  if (!ensureVapidConfigured()) {
+  const webpush = await getWebPush();
+  if (!webpush) {
     // Not set up yet (VAPID env vars not added in Vercel) -- quietly
     // no-op, same "optional until configured" pattern lib/notifications.ts
     // uses for Resend/Twilio before those env vars exist.
@@ -182,7 +187,8 @@ export async function sendTestPushToUser(
   userId: string,
   sample: "basic" | "payment" = "basic"
 ): Promise<{ devices: number; delivered: number; removed: number; error: string | null }> {
-  if (!ensureVapidConfigured()) {
+  const webpush = await getWebPush();
+  if (!webpush) {
     return { devices: 0, delivered: 0, removed: 0, error: "Push isn't set up on the server (VAPID keys)." };
   }
 

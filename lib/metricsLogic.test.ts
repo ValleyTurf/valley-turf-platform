@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceFromUserAgent, formatVital, normalizePath, p75, rateVital, referrerHost } from "./metricsLogic";
+import { cleanTapDetail, countableReadings, deviceFromUserAgent, formatVital, normalizePath, p75, rateVital, referrerHost } from "./metricsLogic";
 
 describe("metricsLogic", () => {
   it("groups id paths", () => {
@@ -28,5 +28,35 @@ describe("metricsLogic", () => {
     expect(deviceFromUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("desktop");
     expect(referrerHost("https://www.google.com/search?q=x", ["valleyturfrevival.com"])).toBe("google.com");
     expect(referrerHost("https://valleyturfrevival.com/about", ["valleyturfrevival.com"])).toBe(null);
+  });
+});
+
+describe("tap readings", () => {
+  const tap = (over: object) => ({ metric: "INP", metric_id: "a", detail: null, value: 1, ...over });
+
+  it("counts a page visit once, using its latest report", () => {
+    const rows = [tap({ value: 900 }), tap({ value: 300 }), tap({ metric_id: "b", value: 40 })];
+    expect(countableReadings(rows).map((r) => r.value)).toEqual([900, 40]);
+  });
+
+  it("keeps the same visit's other measurements and old rows without an id", () => {
+    const rows = [tap({}), tap({ metric: "CLS" }), tap({ metric_id: null }), tap({ metric_id: null })];
+    expect(countableReadings(rows)).toHaveLength(4);
+  });
+
+  it("leaves out taps that took the person out of the app", () => {
+    const left = { what: "a: Call", wait: 0, work: 1, paint: 7000, left: true };
+    expect(countableReadings([tap({ detail: left })])).toEqual([]);
+  });
+
+  it("cleans what the browser sends", () => {
+    expect(cleanTapDetail({ what: " button: Save ", wait: -5, work: "12.4", paint: "x", left: "yes" })).toEqual({
+      what: "button: Save",
+      wait: 0,
+      work: 12,
+      paint: 0,
+      left: false,
+    });
+    expect(cleanTapDetail("nope")).toBeNull();
   });
 });

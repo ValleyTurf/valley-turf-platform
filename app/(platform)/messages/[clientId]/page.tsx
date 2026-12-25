@@ -117,6 +117,21 @@ export default async function CustomerMessageThreadPage({
   const { clientId } = await params;
   const jobberClientId = decodeURIComponent(clientId);
 
+  // Viewing the thread counts as reading it: customer chat messages and
+  // email/text replies (migration 057) both lose their unread mark, which
+  // keeps the inbox and the menu badge in step. Runs alongside the
+  // lookups below instead of after them (2026-12-25).
+  const needsReplyPromise = loadNeedsReply();
+  const markReadPromise = Promise.all([
+    supabaseServer
+      .from("portal_messages")
+      .update({ read_at: new Date().toISOString() })
+      .eq("jobber_client_id", jobberClientId)
+      .eq("sender", "customer")
+      .is("read_at", null),
+    markInboundMessagesRead(jobberClientId),
+  ]);
+
   const [
     customerResult,
     savedRepliesResult,
@@ -214,7 +229,8 @@ export default async function CustomerMessageThreadPage({
     ]);
 
   const savedReplies = (savedRepliesResult.data ?? []) as SavedReply[];
-  const waiting = (await loadNeedsReply()).find(
+  const [needsReply] = await Promise.all([needsReplyPromise, markReadPromise]);
+  const waiting = needsReply.find(
     (thread) => thread.clientId === jobberClientId
   );
 
@@ -294,30 +310,6 @@ export default async function CustomerMessageThreadPage({
     // long way to reach the latest message.
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
-
-  const unreadIds = messages
-    .filter((message) => message.sender === "customer")
-    .map((message) => message.id);
-
-  if (unreadIds.length > 0) {
-    // Viewing the thread counts as reading it — same "load the page,
-    // mark it seen" convention as the public quote page's
-    // markQuoteViewed(). Unconditional update is fine here: setting
-    // read_at on an already-read message just rewrites the same-ish
-    // timestamp field, no harm done.
-    await supabaseServer
-      .from("portal_messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("jobber_client_id", jobberClientId)
-      .eq("sender", "customer")
-      .is("read_at", null);
-  }
-
-  // Same "viewing counts as reading" convention, applied to inbound
-  // email/SMS replies (migration 057's read_at column) — keeps this
-  // page's unread counts in the /messages inbox and the Sidebar badge in
-  // sync with what staff have actually looked at.
-  await markInboundMessagesRead(jobberClientId);
 
   const replyToCustomerByEmailWithId = replyToCustomerByEmail.bind(null, jobberClientId);
   const replyToCustomerBySmsWithId = replyToCustomerBySms.bind(null, jobberClientId);

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "@/app/components/Link";
+import UnreadBadge from "@/app/components/UnreadBadge";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 // Deliberately from lib/permissionRules, NOT lib/permissions — this is a
@@ -189,11 +190,11 @@ function groupContainsActiveItem(
 export default function Sidebar({
   user,
   permissions,
-  unreadMessageCount = 0,
+  unreadCount,
 }: {
   user: SessionUser | null;
   permissions: RolePermissionsMap;
-  unreadMessageCount?: number;
+  unreadCount: Promise<number>;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -380,11 +381,7 @@ export default function Sidebar({
             >
               <NavIcon name={item.icon} />
               <span>{item.name}</span>
-              {item.href === "/messages" && unreadMessageCount > 0 ? (
-                <span className="ml-auto shrink-0 rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold text-[#174734]">
-                  {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
-                </span>
-              ) : null}
+              {item.href === "/messages" ? <UnreadBadge countPromise={unreadCount} className="ml-auto" /> : null}
             </Link>
           ))}
 
@@ -404,12 +401,8 @@ export default function Sidebar({
                   <span className="flex items-center gap-3">
                     <NavIcon name={group.icon} size={18} />
                     <span>{group.title}</span>
-                    {!isOpen &&
-                    unreadMessageCount > 0 &&
-                    group.items.some((item) => item.href === "/messages") ? (
-                      <span className="rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-[#174734]">
-                        {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
-                      </span>
+                    {!isOpen && group.items.some((item) => item.href === "/messages") ? (
+                      <UnreadBadge countPromise={unreadCount} className="normal-case tracking-normal" />
                     ) : null}
                   </span>
 
@@ -431,11 +424,7 @@ export default function Sidebar({
                       >
                         <NavIcon name={item.icon} size={18} />
                         <span className="text-sm">{item.name}</span>
-                        {item.href === "/messages" && unreadMessageCount > 0 ? (
-                          <span className="ml-auto shrink-0 rounded-full bg-[#d4af37] px-2 py-0.5 text-xs font-bold text-[#174734]">
-                            {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
-                          </span>
-                        ) : null}
+                        {item.href === "/messages" ? <UnreadBadge countPromise={unreadCount} className="ml-auto" /> : null}
                       </Link>
                     ))}
                   </div>

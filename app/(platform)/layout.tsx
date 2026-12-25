@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Sidebar from "@/app/components/layout/Sidebar";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
+import { AppIconBadge } from "@/app/components/UnreadBadge";
 import InstallPrompt from "@/app/components/InstallPrompt";
 import OfflineSync from "@/app/components/OfflineSync";
 import PushResync from "@/app/components/PushResync";
@@ -17,14 +18,14 @@ export default async function PlatformLayout({
 }: {
   children: ReactNode;
 }) {
-  const [user, permissions, headerList, unreadMessageCount] = await Promise.all([
+  // Powers the "Messages" badge. Not awaited: the page is sent without
+  // waiting for it and the badge fills in (UnreadBadge.tsx).
+  const unreadCount = getUnreadMessageCount().catch(() => 0);
+
+  const [user, permissions, headerList] = await Promise.all([
     getCurrentUser(),
     getRolePermissions(),
     headers(),
-    // Powers the "Messages" nav badge -- cheap indexed count query (see
-    // migration 057's partial index), fine to run on every platform page
-    // load alongside the permission checks this layout already does.
-    getUnreadMessageCount(),
   ]);
 
   // proxy.ts (Edge-like runtime, can't talk to Supabase) only checks
@@ -46,7 +47,8 @@ export default async function PlatformLayout({
 
   return (
     <div className="crm-font flex min-h-screen flex-col bg-[#f5f4ef] md:flex-row">
-      <ServiceWorkerRegister unreadMessageCount={unreadMessageCount} />
+      <ServiceWorkerRegister />
+      <AppIconBadge countPromise={unreadCount} />
       <InstallPrompt />
       {user && <OfflineSync userId={user.id} />}
       {user && <PushResync userId={user.id} />}
@@ -54,7 +56,7 @@ export default async function PlatformLayout({
       <Sidebar
         user={user}
         permissions={permissions}
-        unreadMessageCount={unreadMessageCount}
+        unreadCount={unreadCount}
       />
 
       <div className="min-w-0 flex-1">

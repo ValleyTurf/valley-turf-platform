@@ -148,6 +148,8 @@ function SpeedCard({ title, app, speed }: { title: string; app: "crm" | "site"; 
   const vitals = speed.byApp[app];
   const split = speed.phoneVsDesktop[app];
   const slowest = speed.slowestPages[app];
+  const slowTaps = speed.slowestTaps[app];
+  const deviceName: Record<string, string> = { mobile: "phones", tablet: "tablets", desktop: "computers" };
   const total = vitals.find((v) => v.metric === "LCP")?.samples ?? 0;
   return (
     <Card title={title} icon={app === "crm" ? "layout-dashboard" : "trending-up"}>
@@ -171,6 +173,36 @@ function SpeedCard({ title, app, speed }: { title: string; app: "crm" | "site"; 
             Page shows (typical): phones {formatVital("LCP", split.mobile)}, computers {formatVital("LCP", split.desktop)}.
             Numbers are the 75th percentile, the way Google grades pages.
           </p>
+          {slowTaps.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6b705c]">Slowest taps</p>
+              <p className="mt-1 text-xs text-[#6b705c]">
+                Typical:{" "}
+                {speed.tapsByDevice[app]
+                  .map((d) => `${deviceName[d.device] ?? d.device} ${formatVital("INP", d.p75)} (${d.samples})`)
+                  .join(", ")}
+              </p>
+              <ul className="mt-1 divide-y divide-[#f0ece2]">
+                {slowTaps.map((t, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate font-mono text-xs">{t.path}</span>
+                      {t.what && (
+                        <span className="block truncate text-xs text-[#6b705c]">
+                          {t.what}
+                          {t.mainly ? ` (${t.mainly})` : ""}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatVital("INP", t.value)}{" "}
+                      <span className="text-xs text-[#9c9887]">{t.device ? deviceName[t.device] ?? t.device : ""}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {slowest.length > 0 && (
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6b705c]">Slowest pages</p>

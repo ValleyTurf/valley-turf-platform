@@ -13,7 +13,6 @@ import { getBusiness } from "@/lib/business";
 import "server-only";
 import fs from "fs";
 import path from "path";
-import PDFDocument from "pdfkit";
 import type { Invoice } from "@/lib/invoices";
 
 export type InvoicePdfLineItem = {
@@ -100,6 +99,9 @@ export async function generateInvoicePdf(
   lineItems: InvoicePdfLineItem[]
 ): Promise<Buffer> {
   const biz = await getBusiness();
+  // Loaded only when a PDF is made: this file is reachable from every CRM
+  // page, and the library is 1 MB the server had to read before answering.
+  const { default: PDFDocument } = await import("pdfkit");
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 50 });

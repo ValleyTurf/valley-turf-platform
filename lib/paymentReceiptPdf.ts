@@ -4,7 +4,6 @@
 import "server-only";
 import fs from "fs";
 import path from "path";
-import PDFDocument from "pdfkit";
 import { getBusiness } from "@/lib/business";
 import { receiptNumber, paymentStateLabel, type PortalPayment } from "@/lib/portalPaymentsLogic";
 
@@ -38,6 +37,9 @@ export async function generatePaymentReceiptPdf(
   customerName: string
 ): Promise<Buffer> {
   const biz = await getBusiness();
+  // Loaded only when a PDF is made: this file is reachable from every CRM
+  // page, and the library is 1 MB the server had to read before answering.
+  const { default: PDFDocument } = await import("pdfkit");
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "LETTER", margin: 50 });
