@@ -4,7 +4,9 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
-import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { inputClasses } from "../constants";
+import ExpenseRowItem, { type ExpenseRow } from "../ExpenseRowItem";
 import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
 
 // Ryan (2026-10-15): asked where the Job Costing Analytics "overhead"
@@ -68,15 +70,17 @@ export default async function JobCostingOverheadPage({
 
   const overhead = overheadData as OverheadByMonthRow | null;
 
-  const { data, error: expensesError } = await supabaseServer
-    .from("expenses")
-    .select(
-      "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
-    )
-    .not("job_costing_treatment", "is", null)
-    .order("expense_date", { ascending: false });
-
-  const allTagged = (data ?? []) as ExpenseRow[];
+  const { data: allTagged, error: expensesError } = await fetchAllRows<ExpenseRow>((from, to) =>
+    supabaseServer
+      .from("expenses")
+      .select(
+        "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
+      )
+      .not("job_costing_treatment", "is", null)
+      .order("expense_date", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
 
   // Filtered in JS rather than a nested .or() filter string -- this list
   // is always small (every tagged expense ever entered), and matching

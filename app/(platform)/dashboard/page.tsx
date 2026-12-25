@@ -12,6 +12,7 @@ import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { loadPayoutsView } from "@/lib/stripePayouts";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { formatCurrency, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { computeDisplayStatus, type QuoteStatus } from "@/lib/quotes";
 import { fetchVisitOneTimeChargesForVisits, sumOneTimeCharges } from "@/lib/visitCharges";
@@ -102,83 +103,6 @@ function formatRevenueComparison(current: number, previous: number): string {
   if (change < 0) return `↓ ${Math.round(Math.abs(change) * 100)}%`;
 
   return "No change";
-}
-
-// ---------------------------------------------------------------------
-// Outstanding -- the whole outstanding_invoices view (customer + amount
-// only; Ryan doesn't want days-past-due here), sorted largest first so
-// the expand panel reads as a collection list.
-// ---------------------------------------------------------------------
-type OutstandingRow = {
-  jobber_invoice_id: string;
-  jobber_client_id: string | null;
-  customer_name: string | null;
-  invoice_number: string | null;
-  outstanding_balance: number | string;
-};
-
-async function fetchOutstandingInvoices(): Promise<OutstandingRow[]> {
-  const { data, error } = await supabaseServer
-    .from("outstanding_invoices")
-    .select("jobber_invoice_id, jobber_client_id, customer_name, invoice_number, outstanding_balance")
-    .order("outstanding_balance", { ascending: false });
-
-  if (error) throw error;
-  const rows = (data ?? []) as OutstandingRow[];
-  if (rows.length === 0) return rows;
-
-  // Tyson Lane (Ryan, first flagged 2026-09-20, still present 2026-09-25):
-  // the outstanding_invoices view computes its balance from invoiced total
-  // minus actual jobber_payments rows, never from the invoice's own status
-  // column. debug-outstanding-check2 confirmed his $5 invoice has
-  // jobber_invoices.status = "paid" but zero synced payment rows -- some
-  // path in Jobber marked it paid without ever emitting a payment record
-  // we captured, so the view has shown a phantom balance for it ever
-  // since. jobber_invoices.status is the trustworthy source for "is this
-  // actually paid"; cross-check against it here so any invoice Jobber
-  // already considers paid can't get stuck showing as outstanding, no
-  // matter what the view's own payment-sum math thinks.
-  //
-  // Ryan Sawyer (Ryan, 2026-09-26): "I have deleted the invoice in
-  // Jobber, but it is still showing as outstanding." debug-lookup-invoice
-  // found the actual invoice (#1242) sitting at status = "draft", not
-  // "paid" -- he'd created it, never sent it, ended up collecting via a
-  // separate native invoice for the same visit instead, then deleted the
-  // draft in Jobber. jobberWebhookProcessor.ts's handleDestroyedInvoice
-  // only fires on a true INVOICE_DESTROY webhook and deliberately keeps
-  // the row either way ("historical invoice data was retained"), so a
-  // deleted draft was never going to clear itself from here. But the
-  // simpler fix covers it without needing that webhook to land at all: a
-  // draft was never sent, so it was never actually owed -- exclude it
-  // the same way a paid one already is.
-  //
-  // Gabrielle Tobeck (Ryan, 2026-10-05): "she paid in Jobber, and we
-  // voided her invoice in our CRM. Why is it still showing as due?"
-  // "void" was simply never added to this exclusion set -- lib/
-  // dailyDigest.ts's isUnpaidInvoiceStatus has treated VOID the same as
-  // PAID/DRAFT (not outstanding) since it was written, and
-  // void-duplicate-invoice/route.ts's own comments assumed this view did
-  // too, but this was the one other place "is this invoice actually
-  // owed" gets decided and it had drifted from that definition. Added so
-  // a voided invoice (whether voided here natively or in Jobber itself)
-  // can't get stuck showing as due, same as paid/draft.
-  const invoiceIds = rows.map((row) => row.jobber_invoice_id);
-  const { data: statusRows, error: statusError } = await supabaseServer
-    .from("jobber_invoices")
-    .select("jobber_invoice_id, status")
-    .in("jobber_invoice_id", invoiceIds);
-  if (statusError) throw statusError;
-
-  const notActuallyOutstandingIds = new Set(
-    (statusRows ?? [])
-      .filter(
-        (row: { status: string | null }) =>
-          row.status === "paid" || row.status === "draft" || row.status === "void"
-      )
-      .map((row: { jobber_invoice_id: string }) => row.jobber_invoice_id)
-  );
-
-  return rows.filter((row) => !notActuallyOutstandingIds.has(row.jobber_invoice_id));
 }
 
 // ---------------------------------------------------------------------

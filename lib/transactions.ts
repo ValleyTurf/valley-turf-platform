@@ -47,6 +47,7 @@ import "server-only";
 // reads fee_amount from there instead, feeding into the same
 // claimClosestFee matching used for Jobber-sourced fees.
 import { supabaseServer } from "@/lib/supabase-server";
+import { selectByIds } from "@/lib/selectByIds";
 import {
   deriveTransactionType,
   filterTransactionRows,
@@ -113,7 +114,6 @@ function toNumber(value: number | string | null | undefined): number {
 }
 
 const PAGE_SIZE = 1000;
-const ID_BATCH_SIZE = 500;
 
 // Ordered explicitly (payment_date, then id as a tiebreaker) so repeated
 // .range() calls return a stable, non-overlapping sequence. Without an
@@ -154,28 +154,23 @@ async function fetchFeesByInvoiceIds(
   ids: string[]
 ): Promise<Map<string, MatchableFee[]>> {
   const map = new Map<string, MatchableFee[]>();
-  if (ids.length === 0) return map;
+  const { rows, error } = await selectByIds<FeeRecord>(
+    "jobber_payment_fees",
+    "jobber_invoice_id, amount, fee_amount, surcharge_amount",
+    "jobber_invoice_id",
+    ids
+  );
+  if (error) throw new Error(error);
 
-  for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    const batchIds = ids.slice(i, i + ID_BATCH_SIZE);
+  for (const row of rows) {
+    if (!row.jobber_invoice_id) continue;
 
-    const { data, error } = await supabaseServer
-      .from("jobber_payment_fees")
-      .select("jobber_invoice_id, amount, fee_amount, surcharge_amount")
-      .in("jobber_invoice_id", batchIds);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as FeeRecord[]) {
-      if (!row.jobber_invoice_id) continue;
-
-      const list = map.get(row.jobber_invoice_id) ?? [];
-      list.push({
-        amount: toNumber(row.amount),
-        fee: toNumber(row.fee_amount) + toNumber(row.surcharge_amount),
-      });
-      map.set(row.jobber_invoice_id, list);
-    }
+    const list = map.get(row.jobber_invoice_id) ?? [];
+    list.push({
+      amount: toNumber(row.amount),
+      fee: toNumber(row.fee_amount) + toNumber(row.surcharge_amount),
+    });
+    map.set(row.jobber_invoice_id, list);
   }
 
   return map;
@@ -196,38 +191,32 @@ async function fetchNativeFeesByMirrorIds(
   mirrorInvoiceIds: string[]
 ): Promise<Map<string, MatchableFee[]>> {
   const map = new Map<string, MatchableFee[]>();
-  if (mirrorInvoiceIds.length === 0) return map;
 
   const mirrorIdByRealId = new Map<string, string>();
   for (const mirrorId of mirrorInvoiceIds) {
     mirrorIdByRealId.set(mirrorId.slice("native-".length), mirrorId);
   }
-  const realIds = Array.from(mirrorIdByRealId.keys());
 
-  for (let i = 0; i < realIds.length; i += ID_BATCH_SIZE) {
-    const batchIds = realIds.slice(i, i + ID_BATCH_SIZE);
+  const { rows, error } = await selectByIds<{
+    invoice_id: string | null;
+    amount: number | string;
+    fee_amount: number | string | null;
+  }>(
+    "payments",
+    "invoice_id, amount, fee_amount",
+    "invoice_id",
+    Array.from(mirrorIdByRealId.keys()),
+    (query) => query.eq("status", "succeeded")
+  );
+  if (error) throw new Error(error);
 
-    const { data, error } = await supabaseServer
-      .from("payments")
-      .select("invoice_id, amount, fee_amount")
-      .in("invoice_id", batchIds)
-      .eq("status", "succeeded");
+  for (const row of rows) {
+    const mirrorId = row.invoice_id ? mirrorIdByRealId.get(row.invoice_id) : undefined;
+    if (!mirrorId) continue;
 
-    if (error) throw error;
-
-    for (const row of (data ?? []) as {
-      invoice_id: string | null;
-      amount: number | string;
-      fee_amount: number | string | null;
-    }[]) {
-      if (!row.invoice_id) continue;
-      const mirrorId = mirrorIdByRealId.get(row.invoice_id);
-      if (!mirrorId) continue;
-
-      const list = map.get(mirrorId) ?? [];
-      list.push({ amount: toNumber(row.amount), fee: toNumber(row.fee_amount) });
-      map.set(mirrorId, list);
-    }
+    const list = map.get(mirrorId) ?? [];
+    list.push({ amount: toNumber(row.amount), fee: toNumber(row.fee_amount) });
+    map.set(mirrorId, list);
   }
 
   return map;
@@ -268,54 +257,26 @@ function claimClosestFee(candidates: MatchableFee[], amount: number): number {
   return claimed.fee;
 }
 
-async function fetchInvoicesByIds(
-  ids: string[]
-): Promise<Map<string, InvoiceRecord>> {
-  const map = new Map<string, InvoiceRecord>();
-  if (ids.length === 0) return map;
-
-  for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    const batchIds = ids.slice(i, i + ID_BATCH_SIZE);
-
-    const { data, error } = await supabaseServer
-      .from("jobber_invoices")
-      .select("jobber_invoice_id, invoice_number, customer_name, jobber_web_uri")
-      .in("jobber_invoice_id", batchIds);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as InvoiceRecord[]) {
-      map.set(row.jobber_invoice_id, row);
-    }
-  }
-
-  return map;
+async function fetchInvoicesByIds(ids: string[]): Promise<Map<string, InvoiceRecord>> {
+  const { rows, error } = await selectByIds<InvoiceRecord>(
+    "jobber_invoices",
+    "jobber_invoice_id, invoice_number, customer_name, jobber_web_uri",
+    "jobber_invoice_id",
+    ids
+  );
+  if (error) throw new Error(error);
+  return new Map(rows.map((row) => [row.jobber_invoice_id, row]));
 }
 
-async function fetchCustomerNamesByIds(
-  ids: string[]
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  if (ids.length === 0) return map;
-
-  for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    const batchIds = ids.slice(i, i + ID_BATCH_SIZE);
-
-    const { data, error } = await supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name")
-      .in("jobber_client_id", batchIds);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as CustomerRecord[]) {
-      if (row.full_name) {
-        map.set(row.jobber_client_id, row.full_name);
-      }
-    }
-  }
-
-  return map;
+async function fetchCustomerNamesByIds(ids: string[]): Promise<Map<string, string>> {
+  const { rows, error } = await selectByIds<CustomerRecord>(
+    "customers",
+    "jobber_client_id, full_name",
+    "jobber_client_id",
+    ids
+  );
+  if (error) throw new Error(error);
+  return new Map(rows.filter((row) => row.full_name).map((row) => [row.jobber_client_id, row.full_name as string]));
 }
 
 export async function getTransactions(

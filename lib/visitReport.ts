@@ -22,6 +22,7 @@ import "server-only";
 // turf-size/labor-duration work). Left out per explicit direction rather
 // than guessed at with the customer's own billing address.
 import { supabaseServer } from "@/lib/supabase-server";
+import { selectByIds } from "@/lib/selectByIds";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   humanizeVisitField,
@@ -83,7 +84,6 @@ function toNumber(value: number | string | null | undefined): number | null {
 }
 
 const PAGE_SIZE = 1000;
-const ID_BATCH_SIZE = 500;
 
 // Ordered explicitly for the same reason lib/transactions.ts's
 // fetchAllPayments is — repeated .range() calls need a stable sort to
@@ -121,49 +121,25 @@ async function fetchAllVisits(
 }
 
 async function fetchJobsByIds(ids: string[]): Promise<Map<string, JobRecord>> {
-  const map = new Map<string, JobRecord>();
-  if (ids.length === 0) return map;
-
-  for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    const batchIds = ids.slice(i, i + ID_BATCH_SIZE);
-
-    const { data, error } = await supabaseServer
-      .from("jobber_jobs")
-      .select("jobber_job_id, job_type, jobber_web_uri, total")
-      .in("jobber_job_id", batchIds);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as JobRecord[]) {
-      map.set(row.jobber_job_id, row);
-    }
-  }
-
-  return map;
+  const { rows, error } = await selectByIds<JobRecord>(
+    "jobber_jobs",
+    "jobber_job_id, job_type, jobber_web_uri, total",
+    "jobber_job_id",
+    ids
+  );
+  if (error) throw new Error(error);
+  return new Map(rows.map((row) => [row.jobber_job_id, row]));
 }
 
-async function fetchCustomersByIds(
-  ids: string[]
-): Promise<Map<string, CustomerRecord>> {
-  const map = new Map<string, CustomerRecord>();
-  if (ids.length === 0) return map;
-
-  for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    const batchIds = ids.slice(i, i + ID_BATCH_SIZE);
-
-    const { data, error } = await supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name, email, phone")
-      .in("jobber_client_id", batchIds);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as CustomerRecord[]) {
-      map.set(row.jobber_client_id, row);
-    }
-  }
-
-  return map;
+async function fetchCustomersByIds(ids: string[]): Promise<Map<string, CustomerRecord>> {
+  const { rows, error } = await selectByIds<CustomerRecord>(
+    "customers",
+    "jobber_client_id, full_name, email, phone",
+    "jobber_client_id",
+    ids
+  );
+  if (error) throw new Error(error);
+  return new Map(rows.map((row) => [row.jobber_client_id, row]));
 }
 
 export async function getVisitReport(

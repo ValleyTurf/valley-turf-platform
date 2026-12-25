@@ -13,7 +13,6 @@ import {
   isNativelyManagedJob,
   fetchNativeJobDetails,
   editNativeJob,
-  setNativeJobPrice,
   setNativeJobLineItems,
   type NativeLineItemInput,
   cancelNativeJob,
@@ -98,16 +97,6 @@ export async function editJobberJob(params: {
 }): Promise<MutationOutcome<{ jobId: string }>> {
   if (!(await isNativelyManagedJob(params.jobId))) return { ok: false, error: OLD_JOBBER_JOB };
   return editNativeJob(params);
-}
-
-export async function setJobberJobPrice(
-  jobId: string,
-  title: string,
-  price: number
-): Promise<MutationOutcome<null>> {
-  void title;
-  if (!(await isNativelyManagedJob(jobId))) return { ok: false, error: OLD_JOBBER_JOB };
-  return setNativeJobPrice(jobId, price);
 }
 
 export async function setJobberJobLineItems(

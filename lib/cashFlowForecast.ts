@@ -3,6 +3,7 @@
 // hands them to the pure math in lib/cashFlowForecastLogic.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { toNumber } from "@/lib/format";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
@@ -16,7 +17,6 @@ import {
 } from "@/lib/cashFlowForecastLogic";
 
 const OUTFLOW_WINDOW_DAYS = 91;
-const NOT_OWED_STATUSES = new Set(["paid", "draft", "void"]);
 const NON_CASH_SUBTYPES = ["credit", "loan", "mortgage", "line of credit"];
 
 export type CashFlowForecastData = {
@@ -64,61 +64,11 @@ async function loadStartingCash(): Promise<{ cash: number | null; accounts: numb
 }
 
 async function loadOpenInvoices(): Promise<OpenInvoice[]> {
-  const { data, error } = await supabaseServer
-    .from("outstanding_invoices")
-    .select("jobber_invoice_id, status, issue_date, due_date, outstanding_balance");
-
-  if (error) throw new Error(`Could not load unpaid invoices: ${error.message}`);
-
-  const rows = (data ?? []) as Array<{
-    jobber_invoice_id: string;
-    status: string | null;
-    issue_date: string | null;
-    due_date: string | null;
-    outstanding_balance: number | string;
-  }>;
-
-  // The view's own balance ignores invoice status, so cross-check against
-  // jobber_invoices the same way the dashboard does.
-  const hidden = new Set<string>();
-  const ids = rows.map((r) => r.jobber_invoice_id);
-
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data: statusRows } = await supabaseServer
-      .from("jobber_invoices")
-      .select("jobber_invoice_id, status")
-      .in("jobber_invoice_id", ids.slice(i, i + 200));
-
-    for (const row of statusRows ?? []) {
-      if (NOT_OWED_STATUSES.has(String(row.status ?? "").toLowerCase())) {
-        hidden.add(row.jobber_invoice_id as string);
-      }
-    }
-  }
-
-  const invoices: OpenInvoice[] = rows
-    .filter((r) => !NOT_OWED_STATUSES.has(String(r.status ?? "").toLowerCase()) && !hidden.has(r.jobber_invoice_id))
-    .map((r) => ({
-      amount: toNumber(r.outstanding_balance),
-      dueDate: r.due_date,
-      issueDate: r.issue_date,
-    }));
-
-  // Invoices created in the CRM itself (not Jobber) that are sent and unpaid.
-  const { data: nativeRows } = await supabaseServer
-    .from("invoices")
-    .select("total, issue_date, due_date, status")
-    .in("status", ["sent", "overdue"]);
-
-  for (const r of nativeRows ?? []) {
-    invoices.push({
-      amount: toNumber(r.total as number | string),
-      dueDate: (r.due_date as string | null) ?? null,
-      issueDate: (r.issue_date as string | null) ?? null,
-    });
-  }
-
-  return invoices;
+  return (await fetchOutstandingInvoices()).map((r) => ({
+    amount: toNumber(r.outstanding_balance),
+    dueDate: r.due_date,
+    issueDate: r.issue_date,
+  }));
 }
 
 async function loadMonths(): Promise<ForecastMonthInput[]> {

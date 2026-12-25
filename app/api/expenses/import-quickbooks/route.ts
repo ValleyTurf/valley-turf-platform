@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
   parseQuickBooksTransactionDetail,
@@ -135,10 +136,19 @@ export async function POST(request: NextRequest) {
   // Idempotency check: look up anything already imported from a prior
   // run of this same route so re-applying the same file doesn't double
   // every expense.
-  const { data: existingImported, error: existingError } = await supabaseServer
-    .from("expenses")
-    .select("expense_date, amount, category, vendor")
-    .ilike("notes", `%${IMPORT_NOTE_TAG}%`);
+  const { data: existingImported, error: existingError } = await fetchAllRows<{
+    expense_date: string;
+    amount: number | string;
+    category: string;
+    vendor: string | null;
+  }>((from, to) =>
+    supabaseServer
+      .from("expenses")
+      .select("expense_date, amount, category, vendor")
+      .ilike("notes", `%${IMPORT_NOTE_TAG}%`)
+      .order("id")
+      .range(from, to)
+  );
 
   if (existingError) {
     return NextResponse.json(
@@ -148,7 +158,7 @@ export async function POST(request: NextRequest) {
   }
 
   const existingKeys = new Set(
-    (existingImported ?? []).map((row) =>
+    existingImported.map((row) =>
       dedupeKey({
         expense_date: row.expense_date,
         amount: Number(row.amount),

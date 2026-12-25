@@ -563,6 +563,12 @@ on 2, 4 and 6.
   names stay because they hold this app's own data. Everyone is billed
   from the CRM. The same-month double-billing check stays; it stops
   mattering after December 2026.
+- Scan of 2026-12-25 (fixed): Supabase returns at most 1000 rows per
+  request, silently. Read big tables with `fetchAllRows`, look up ids with
+  `selectByIds` (never a hand-made 500-id batch); `lib/rowLimit.test.ts`
+  checks this. What's owed comes from `lib/outstandingInvoices.ts` and card
+  fees from `lib/processingFees.ts`, on every page. Long lists of edit forms
+  are built only when opened (`ExpenseGroup`, `ReactivationBucket`).
 - Job costs are entered by hand on Log Job Costs. The automatic fill
   (thirteenth list 2) was built 2026-12-20 and removed 2026-12-24: it left
   out crew who didn't run the timer and all drive time. Don't bring it

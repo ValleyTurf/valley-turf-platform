@@ -5,6 +5,7 @@
 // same split app/api/login/route.ts already has with lib/auth.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { listCustomerPhones } from "@/lib/customerPhones";
 import { normalizePhone } from "@/lib/matching";
 import {
   escapeLikePattern,
@@ -106,24 +107,13 @@ export async function findPortalCustomerByPhone(
   const target = normalizePhone(phone);
   if (!target) return null;
 
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id, email, phone, full_name")
-    .not("jobber_client_id", "is", null)
-    .not("phone", "is", null);
-
-  if (error || !data) return null;
-
-  const match = data.find(
-    (row) => normalizePhone(row.phone as string | null) === target
-  );
-
-  if (!match || !match.jobber_client_id) return null;
+  const match = (await listCustomerPhones()).find((row) => normalizePhone(row.phone) === target);
+  if (!match) return null;
 
   return {
-    jobberClientId: match.jobber_client_id as string,
-    email: (match.email as string | null) || null,
-    name: (match.full_name as string | null) || "there",
+    jobberClientId: match.jobber_client_id,
+    email: match.email || null,
+    name: match.full_name || "there",
   };
 }
 

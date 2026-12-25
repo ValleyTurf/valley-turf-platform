@@ -2,6 +2,7 @@
 export const revalidate = 0;
 
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import MapLoader from "./MapLoader";
 
 export type MapCustomer = {
@@ -54,16 +55,21 @@ function classifyCustomer(
 export default async function CustomerMapPage() {
   const [customersResult, recurringResult, doorHangersResult] =
     await Promise.all([
-      supabaseServer
-        .from("customers")
-        .select(
-          "jobber_client_id, full_name, latitude, longitude, last_job_at, total_completed_jobs"
-        )
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        // Ryan (2026-10-11): permanently canceled customers (migration
-        // 092) shouldn't show on the customer map.
-        .is("permanently_canceled_at", null),
+      // In pages: one request stops at 1000 customers.
+      fetchAllRows<CustomerRow>((from, to) =>
+        supabaseServer
+          .from("customers")
+          .select(
+            "jobber_client_id, full_name, latitude, longitude, last_job_at, total_completed_jobs"
+          )
+          .not("latitude", "is", null)
+          .not("longitude", "is", null)
+          // Ryan (2026-10-11): permanently canceled customers (migration
+          // 092) shouldn't show on the customer map.
+          .is("permanently_canceled_at", null)
+          .order("jobber_client_id")
+          .range(from, to)
+      ),
       supabaseServer.from("recurring_customers").select("jobber_client_id"),
       supabaseServer.from("door_hanger_drops").select("*"),
     ]);
@@ -72,9 +78,7 @@ export default async function CustomerMapPage() {
     (recurringResult.data ?? []).map((row) => row.jobber_client_id)
   );
 
-  const customers: MapCustomer[] = (
-    (customersResult.data ?? []) as CustomerRow[]
-  ).map((row) => ({
+  const customers: MapCustomer[] = customersResult.data.map((row) => ({
     id: row.jobber_client_id,
     name: row.full_name ?? "Unnamed Customer",
     latitude: Number(row.latitude),

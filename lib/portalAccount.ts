@@ -4,6 +4,7 @@
 // without checking it belongs to that customer.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { listCustomerPhones } from "@/lib/customerPhones";
 import { normalizePhone } from "@/lib/matching";
 import { recordAuditLog } from "@/lib/auditLog";
 import { escapeLikePattern } from "@/lib/portalLogic";
@@ -54,12 +55,9 @@ async function emailTakenByOther(email: string, jobberClientId: string): Promise
 async function phoneTakenByOther(phone: string, jobberClientId: string): Promise<boolean> {
   const target = normalizePhone(phone);
   if (!target) return false;
-  const { data } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id, phone")
-    .not("phone", "is", null)
-    .neq("jobber_client_id", jobberClientId);
-  return (data ?? []).some((row) => normalizePhone(row.phone as string | null) === target);
+  return (await listCustomerPhones()).some(
+    (row) => row.jobber_client_id !== jobberClientId && normalizePhone(row.phone) === target
+  );
 }
 
 export async function updatePrimaryContact(params: {

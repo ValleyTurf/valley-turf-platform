@@ -72,30 +72,6 @@ export async function isNativelyManagedJob(
   return data.source === "native";
 }
 
-export async function isNativelyManagedVisit(
-  visitId: string | null | undefined
-): Promise<boolean> {
-  if (isNativeId(visitId)) {
-    return true;
-  }
-
-  if (!visitId) {
-    return false;
-  }
-
-  const { data, error } = await supabaseServer
-    .from("jobber_visits")
-    .select("source")
-    .eq("jobber_visit_id", visitId)
-    .maybeSingle();
-
-  if (error || !data) {
-    return false;
-  }
-
-  return data.source === "native";
-}
-
 // Exported so lib/nativeCustomers.ts (Tier 4) can mint ids from the exact
 // same convention instead of duplicating it -- a native customer id needs
 // to be indistinguishable in shape from a native job/visit id, since

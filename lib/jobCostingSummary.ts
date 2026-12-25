@@ -1,6 +1,7 @@
 import "server-only";
 
 import { supabaseServer } from "@/lib/supabase-server";
+import { selectByIds } from "@/lib/selectByIds";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
 import { toNumber } from "@/lib/format";
@@ -185,7 +186,14 @@ function monthKeyOf(dateStr: string): string {
   return dateStr.slice(0, 7); // "YYYY-MM"
 }
 
-const DRILLDOWN_BATCH_SIZE = 500;
+// Any number of ids, in small batches (lib/selectByIds.ts). These used to
+// go 500 at a time, which made the request too long: YTD and All Time
+// failed quietly and showed $0 direct cost (Ryan's scan, 2026-12-24).
+async function loadByIds<T>(...args: Parameters<typeof selectByIds<T>>): Promise<T[]> {
+  const { rows, error } = await selectByIds<T>(...args);
+  if (error) throw new Error(`Couldn't load ${args[0]}: ${error}`);
+  return rows;
+}
 
 // Recomputes a labor-vs-materials split per invoice by walking the same
 // source tables /job-costs logs against: each invoice's visits, each
@@ -281,28 +289,22 @@ export async function fetchCostBreakdownForInvoices(
     { jobber_visit_id: string; start_at: string }[]
   >();
 
-  for (let i = 0; i < clientIds.length; i += DRILLDOWN_BATCH_SIZE) {
-    const batchIds = clientIds.slice(i, i + DRILLDOWN_BATCH_SIZE);
-    const { data, error } = await supabaseServer
-      .from("jobber_visits")
-      .select("jobber_visit_id, jobber_client_id, start_at")
-      .in("jobber_client_id", batchIds)
+  const visitRows = await loadByIds<{
+    jobber_visit_id: string;
+    jobber_client_id: string | null;
+    start_at: string | null;
+  }>("jobber_visits", "jobber_visit_id, jobber_client_id, start_at", "jobber_client_id", clientIds, (query) =>
+    query
       .gte("start_at", `${rangeStart}T00:00:00-07:00`)
-      .lte("start_at", `${rangeEnd}T23:59:59-07:00`);
+      .lte("start_at", `${rangeEnd}T23:59:59-07:00`)
+  );
 
-    if (error) throw error;
-
-    for (const row of (data ?? []) as {
-      jobber_visit_id: string;
-      jobber_client_id: string | null;
-      start_at: string | null;
-    }[]) {
-      if (!row.jobber_client_id || !row.start_at) continue;
-      const key = `${row.jobber_client_id}:${monthKeyOf(phoenixDayOf(row.start_at))}`;
-      const list = visitsByClientMonth.get(key) ?? [];
-      list.push({ jobber_visit_id: row.jobber_visit_id, start_at: row.start_at });
-      visitsByClientMonth.set(key, list);
-    }
+  for (const row of visitRows) {
+    if (!row.jobber_client_id || !row.start_at) continue;
+    const key = `${row.jobber_client_id}:${monthKeyOf(phoenixDayOf(row.start_at))}`;
+    const list = visitsByClientMonth.get(key) ?? [];
+    list.push({ jobber_visit_id: row.jobber_visit_id, start_at: row.start_at });
+    visitsByClientMonth.set(key, list);
   }
 
   const visitToInvoice = new Map<string, string>();
@@ -331,37 +333,54 @@ export async function fetchCostBreakdownForInvoices(
   // to the invoice through its payment, no visit/month matching needed.
   // getBucket (not a result.has guard) deliberately -- the fee is real
   // even for an invoice with zero visits matched above.
-  const feesByInvoice = await fetchProcessingFeesByInvoice(eligibleRows.map((r) => r.jobber_invoice_id));
+  const visitIds = Array.from(visitToInvoice.keys());
+
+  // Everything the rest of this needs, loaded together.
+  const [
+    feesByInvoice,
+    usageRows,
+    { data: allMaterialsData, error: allMaterialsError },
+    equipmentUsageRows,
+    { data: equipmentRateData, error: equipmentRateError },
+    { data: usersData, error: usersError },
+    timeLogRows,
+  ] = await Promise.all([
+    fetchProcessingFeesByInvoice(eligibleRows.map((r) => r.jobber_invoice_id)),
+    loadByIds<{
+      jobber_visit_id: string;
+      material_id: string;
+      quantity_used: number | string;
+      unit_cost_at_time: number | string;
+    }>("visit_material_usage", "jobber_visit_id, material_id, quantity_used, unit_cost_at_time", "jobber_visit_id", visitIds),
+    // All materials, unfiltered -- old invoices can reference a rate that's
+    // since been end-dated, and both the saved-usage loop and the
+    // timer-fallback loop below need every name/rate, not just active ones.
+    supabaseServer.from("materials").select("id, name, unit_cost"),
+    loadByIds<{ jobber_visit_id: string; equipment_id: string }>(
+      "visit_equipment_usage",
+      "jobber_visit_id, equipment_id",
+      "jobber_visit_id",
+      visitIds
+    ),
+    supabaseServer
+      .from("equipment_usage_summary")
+      .select("id:equipment_id, next_use_cost")
+      .or(`retired_date.is.null,retired_date.gt.${phoenixToday()}`),
+    supabaseServer.from("users").select("id, name"),
+    loadByIds<{ jobber_visit_id: string; user_id: string; started_at: string; stopped_at: string | null }>(
+      "visit_time_logs",
+      "jobber_visit_id, user_id, started_at, stopped_at",
+      "jobber_visit_id",
+      visitIds,
+      (query) => query.not("stopped_at", "is", null)
+    ),
+  ]);
+
   for (const [invoiceId, fee] of feesByInvoice) {
     getBucket(invoiceId).processingFee += fee;
   }
 
-  const visitIds = Array.from(visitToInvoice.keys());
   if (visitIds.length === 0) return result;
-
-  const usageRows: {
-    jobber_visit_id: string;
-    material_id: string;
-    quantity_used: number | string;
-    unit_cost_at_time: number | string;
-  }[] = [];
-  for (let i = 0; i < visitIds.length; i += DRILLDOWN_BATCH_SIZE) {
-    const batchIds = visitIds.slice(i, i + DRILLDOWN_BATCH_SIZE);
-    const { data, error } = await supabaseServer
-      .from("visit_material_usage")
-      .select("jobber_visit_id, material_id, quantity_used, unit_cost_at_time")
-      .in("jobber_visit_id", batchIds);
-
-    if (error) throw error;
-
-    usageRows.push(...((data ?? []) as typeof usageRows));
-  }
-
-  // All materials, unfiltered -- old invoices can reference a rate that's
-  // since been end-dated, and both the saved-usage loop and the
-  // timer-fallback loop below need every name/rate, not just active ones.
-  const { data: allMaterialsData, error: allMaterialsError } =
-    await supabaseServer.from("materials").select("id, name, unit_cost");
   if (allMaterialsError) throw allMaterialsError;
 
   const allMaterials = (allMaterialsData ?? []) as {
@@ -414,19 +433,6 @@ export async function fetchCostBreakdownForInvoices(
   // exists for this rate the way unit_cost_at_time is for materials, so
   // (like the customer page) this prices every historical use at
   // whatever the rate is today.
-  const { data: equipmentUsageData, error: equipmentUsageError } =
-    await supabaseServer
-      .from("visit_equipment_usage")
-      .select("jobber_visit_id, equipment_id")
-      .in("jobber_visit_id", visitIds);
-  if (equipmentUsageError) throw equipmentUsageError;
-
-  const today = phoenixToday();
-  const { data: equipmentRateData, error: equipmentRateError } =
-    await supabaseServer
-      .from("equipment_usage_summary")
-      .select("id:equipment_id, next_use_cost")
-      .or(`retired_date.is.null,retired_date.gt.${today}`);
   if (equipmentRateError) throw equipmentRateError;
 
   const equipmentRateById = new Map(
@@ -435,10 +441,7 @@ export async function fetchCostBreakdownForInvoices(
     ).map((row) => [row.id, toNumber(row.next_use_cost)])
   );
 
-  for (const row of (equipmentUsageData ?? []) as {
-    jobber_visit_id: string;
-    equipment_id: string;
-  }[]) {
+  for (const row of equipmentUsageRows) {
     const invoiceId = visitToInvoice.get(row.jobber_visit_id);
     if (!invoiceId) continue;
 
@@ -449,59 +452,40 @@ export async function fetchCostBreakdownForInvoices(
   }
 
   // Timer fallback for labor that was clocked but never saved.
+  if (usersError) throw usersError;
   const userNameMap = new Map<string, string>();
-  {
-    const { data, error } = await supabaseServer.from("users").select("id, name");
-    if (error) throw error;
-    for (const row of (data ?? []) as { id: string; name: string | null }[]) {
-      if (row.name) userNameMap.set(row.id, row.name);
-    }
+  for (const row of (usersData ?? []) as { id: string; name: string | null }[]) {
+    if (row.name) userNameMap.set(row.id, row.name);
   }
 
-  for (let i = 0; i < visitIds.length; i += DRILLDOWN_BATCH_SIZE) {
-    const batchIds = visitIds.slice(i, i + DRILLDOWN_BATCH_SIZE);
-    const { data, error } = await supabaseServer
-      .from("visit_time_logs")
-      .select("jobber_visit_id, user_id, started_at, stopped_at")
-      .in("jobber_visit_id", batchIds)
-      .not("stopped_at", "is", null);
+  for (const row of timeLogRows) {
+    const invoiceId = visitToInvoice.get(row.jobber_visit_id);
+    if (!invoiceId || !row.stopped_at) continue;
 
-    if (error) throw error;
+    const userName = userNameMap.get(row.user_id);
+    if (!userName) continue;
 
-    for (const row of (data ?? []) as {
-      jobber_visit_id: string;
-      user_id: string;
-      started_at: string;
-      stopped_at: string | null;
-    }[]) {
-      const invoiceId = visitToInvoice.get(row.jobber_visit_id);
-      if (!invoiceId || !row.stopped_at) continue;
+    const labor = laborMaterialByEmployeeName.get(userName);
+    if (!labor) continue;
 
-      const userName = userNameMap.get(row.user_id);
-      if (!userName) continue;
+    // Already committed via visit_material_usage for this employee on
+    // this visit -- don't double-count on top of the saved amount.
+    if (savedKeys.has(`${row.jobber_visit_id}:${labor.id}`)) continue;
 
-      const labor = laborMaterialByEmployeeName.get(userName);
-      if (!labor) continue;
-
-      // Already committed via visit_material_usage for this employee on
-      // this visit -- don't double-count on top of the saved amount.
-      if (savedKeys.has(`${row.jobber_visit_id}:${labor.id}`)) continue;
-
-      const startedMs = new Date(row.started_at).getTime();
-      const stoppedMs = new Date(row.stopped_at).getTime();
-      if (
-        !Number.isFinite(startedMs) ||
-        !Number.isFinite(stoppedMs) ||
-        stoppedMs <= startedMs
-      ) {
-        continue;
-      }
-
-      const hours = (stoppedMs - startedMs) / 3_600_000;
-      const bucket = getBucket(invoiceId);
-      bucket.labor += hours * labor.unitCost;
-      bucket.unloggedLabor = true;
+    const startedMs = new Date(row.started_at).getTime();
+    const stoppedMs = new Date(row.stopped_at).getTime();
+    if (
+      !Number.isFinite(startedMs) ||
+      !Number.isFinite(stoppedMs) ||
+      stoppedMs <= startedMs
+    ) {
+      continue;
     }
+
+    const hours = (stoppedMs - startedMs) / 3_600_000;
+    const bucket = getBucket(invoiceId);
+    bucket.labor += hours * labor.unitCost;
+    bucket.unloggedLabor = true;
   }
 
   return result;

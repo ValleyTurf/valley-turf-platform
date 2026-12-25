@@ -297,7 +297,8 @@ export async function typicalTurfInCity(cityName: string): Promise<{ low: number
     .from("customers")
     .select("turf_size_sqft, turf_size_range")
     .ilike("city", cityName.trim())
-    .gt("total_completed_jobs", 0);
+    .gt("total_completed_jobs", 0)
+    .limit(1000);
 
   if (error || !data) return null;
   return typicalTurf(data as TurfSizeRow[]);

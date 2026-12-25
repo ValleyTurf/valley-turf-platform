@@ -114,16 +114,6 @@ export type QuoteTier = {
   display_order: number;
 };
 
-export function isPricingMode(
-  value: string | null | undefined
-): value is PricingMode {
-  return value === "flat" || value === "tiered";
-}
-
-export function isTierKey(value: string | null | undefined): value is TierKey {
-  return TIER_KEYS.includes(value as TierKey);
-}
-
 // quote_tiers has no reliable ordering guarantee from a plain select, so
 // every place that renders tiers sorts through this first — by
 // display_order (set at creation to match the good/better/best input

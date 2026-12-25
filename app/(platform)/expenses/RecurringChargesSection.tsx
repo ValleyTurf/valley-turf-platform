@@ -15,7 +15,7 @@ import {
   type ExpenseCategory,
 } from "./constants";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
-import { inputClasses } from "./ExpenseRowItem";
+import { inputClasses } from "./constants";
 import type { RecurringChargeRow, RecurringChargeStatus } from "@/lib/recurringCharges";
 import { formatCurrencyPrecise as formatCurrency, formatDateOnly as formatDate } from "@/lib/format";
 

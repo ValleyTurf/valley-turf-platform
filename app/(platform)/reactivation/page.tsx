@@ -7,8 +7,6 @@ import type { IconName } from "@/app/components/icons";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
-  REACTIVATION_STATUS_LABELS,
-  REACTIVATION_STATUS_STYLES,
   daysBetweenDateStrings,
   hasWonBackSince,
   isActiveWorkflowStatus,
@@ -23,28 +21,11 @@ import {
   REACTIVATION_TIME_BUCKETS,
   timeBucketForDays,
   type ReactivationFilter,
-  type ReactivationStatus,
-  type RecontactInterval,
 } from "@/lib/reactivation";
-import { formatCurrency, formatDateOnly as formatDate, formatNumber, formatPercent, toNumber } from "@/lib/format";
+import { formatDateOnly as formatDate, formatPercent, toNumber } from "@/lib/format";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
-import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
-import { ComposeSmsForm } from "@/app/components/ComposeSmsForm";
-
-type Customer = {
-  id: string;
-  jobber_client_id: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  company_name: string | null;
-  email: string | null;
-  phone: string | null;
-  reactivation_status: string | null;
-  reactivation_last_contacted_at: string | null;
-  reactivation_next_follow_up_at: string | null;
-  reactivation_contact_attempts: number | null;
-  reactivation_recontact_interval: string | null;
-};
+import ReactivationBucket from "./ReactivationBucket";
+import { customerName, normalizeInterval, type Customer, type PipelineEntry } from "./pipeline";
 
 type Invoice = {
   jobber_client_id: string | null;
@@ -56,25 +37,6 @@ type RecurringServiceRow = {
   jobber_client_id: string | null;
   is_recurring_service: boolean | null;
 };
-
-// A customer plus everything computed from their invoice history —
-// built once per page load, then filtered/bucketed/grouped repeatedly
-// below. Kept separate from the raw Customer row so the invoice-derived
-// fields (which require joining against a second table) are computed
-// in exactly one place.
-type PipelineEntry = {
-  customer: Customer;
-  invoiceCount: number;
-  lifetimeRevenue: number;
-  latestInvoiceDate: string | null;
-  daysSinceLastInvoice: number | null;
-  status: ReactivationStatus;
-  wonBack: boolean;
-};
-
-function normalizeInterval(raw: string | null): RecontactInterval | null {
-  return raw === "3mo" || raw === "6mo" ? raw : null;
-}
 
 // Longest-since-service first within a bucket, so the most overdue
 // customers are the ones staff see right at the top of each group
@@ -169,14 +131,6 @@ async function markReactivationContacted(
   formData.set("status", status);
 
   await updateReactivationStatus(formData);
-}
-
-function customerName(customer: Customer) {
-  const fullName = [customer.first_name, customer.last_name]
-    .filter(Boolean)
-    .join(" ");
-
-  return fullName || customer.company_name || "Unnamed Customer";
 }
 
 async function fetchAllCustomers(): Promise<Customer[]> {
@@ -675,38 +629,13 @@ export default async function ReactivationPage({
               </p>
             ) : (
               buckets.map((bucket) => (
-                <details
+                <ReactivationBucket
                   key={bucket.key}
-                  className="rounded-2xl border border-[#e7e2d5] p-5"
-                >
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-lg font-bold">{bucket.title}</h3>
-                      <p className="mt-1 text-sm text-[#6b705c]">
-                        {bucket.subtitle}
-                      </p>
-                    </div>
-
-                    <span className="rounded-full bg-[#f7f6f1] px-3 py-1 text-sm font-bold">
-                      {bucket.entries.length}
-                    </span>
-                  </summary>
-
-                  <div className="mt-4 space-y-3">
-                    {bucket.entries.length === 0 ? (
-                      <p className="rounded-xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
-                        No customers in this group.
-                      </p>
-                    ) : (
-                      bucket.entries.map((entry) => (
-                        <ReactivationCard
-                          key={entry.customer.id}
-                          entry={entry}
-                        />
-                      ))
-                    )}
-                  </div>
-                </details>
+                  title={bucket.title}
+                  subtitle={bucket.subtitle}
+                  entries={bucket.entries}
+                  actions={{ updateStatus: updateReactivationStatus, markContacted: markReactivationContacted }}
+                />
               ))
             )}
           </div>
@@ -770,143 +699,5 @@ function FollowUpCard({
         )}
       </div>
     </div>
-  );
-}
-
-// Top-level, not nested inside ReactivationPage — doesn't close over
-// anything page-local (updateReactivationStatus is a module-level
-// server action), and nesting would trip
-// react/no-unstable-nested-components.
-function ReactivationCard({ entry }: { entry: PipelineEntry }) {
-  const { customer } = entry;
-  const statusStyle = REACTIVATION_STATUS_STYLES[entry.status];
-  const interval = normalizeInterval(customer.reactivation_recontact_interval);
-
-  return (
-    <div className="rounded-xl bg-[#f7f6f1] p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Link
-            href={`/customers/${customer.jobber_client_id ?? customer.id}`}
-            className="font-bold hover:text-[#9c7a20]"
-          >
-            {customerName(customer)}
-          </Link>
-
-          <p className="mt-1 text-xs text-[#6b705c]">
-            {customer.phone || "No phone"} · {customer.email || "No email"}
-          </p>
-
-          <p className="mt-1 text-sm text-[#6b705c]">
-            {formatNumber(entry.invoiceCount)} invoices ·{" "}
-            {formatCurrency(entry.lifetimeRevenue)} lifetime · last invoice{" "}
-            {formatDate(entry.latestInvoiceDate)}
-            {entry.daysSinceLastInvoice !== null && (
-              <> ({formatNumber(entry.daysSinceLastInvoice)} days since last service)</>
-            )}{" "}
-            · {customer.reactivation_contact_attempts ?? 0} attempts
-          </p>
-
-          {customer.reactivation_next_follow_up_at && (
-            <p className="mt-1 text-sm text-[#6b705c]">
-              Follow up {formatDate(customer.reactivation_next_follow_up_at)}
-              {interval && (
-                <span className="ml-1 text-xs text-[#9c7a20]">
-                  ({interval})
-                </span>
-              )}
-            </p>
-          )}
-        </div>
-
-        <span
-          className="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold"
-          style={statusStyle}
-        >
-          {REACTIVATION_STATUS_LABELS[entry.status]}
-        </span>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <StatusButton customerId={customer.id} status="contacted_email" label="Emailed" />
-        <StatusButton customerId={customer.id} status="contacted_text" label="Texted" />
-        <StatusButton customerId={customer.id} status="follow_up_3mo" label="Reach Out 3mo" />
-        <StatusButton customerId={customer.id} status="follow_up_6mo" label="Reach Out 6mo" />
-        <StatusButton
-          customerId={customer.id}
-          status="scheduled"
-          label="Cleaning Scheduled"
-          tone="positive"
-        />
-        <StatusButton
-          customerId={customer.id}
-          status="not_interested"
-          label="Not Interested"
-          tone="negative"
-        />
-        <StatusButton customerId={customer.id} status="removed" label="Remove" tone="negative" />
-
-        {customer.jobber_client_id && (
-          <>
-            <ComposeEmailForm
-              jobberClientId={customer.jobber_client_id}
-              onSent={markReactivationContacted.bind(
-                null,
-                customer.id,
-                "contacted_email"
-              )}
-            />
-            <ComposeSmsForm
-              jobberClientId={customer.jobber_client_id}
-              onSent={markReactivationContacted.bind(
-                null,
-                customer.id,
-                "contacted_text"
-              )}
-            />
-          </>
-        )}
-
-        <Link
-          href={`/customers/${customer.jobber_client_id ?? customer.id}`}
-          className="inline-flex whitespace-nowrap rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246]"
-        >
-          View Customer
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function StatusButton({
-  customerId,
-  status,
-  label,
-  tone = "neutral",
-}: {
-  customerId: string;
-  status: ReactivationStatus;
-  label: string;
-  tone?: "neutral" | "positive" | "negative";
-}) {
-  const toneClasses =
-    tone === "positive"
-      ? "border-[#166534] text-[#166534] hover:bg-[#166534] hover:text-white"
-      : tone === "negative"
-        ? "border-[#991b1b] text-[#991b1b] hover:bg-[#991b1b] hover:text-white"
-        : "border-[#d8d3c6] text-[#174734] hover:border-[#174734] hover:bg-[#174734] hover:text-white";
-
-  return (
-    <form action={updateReactivationStatus}>
-      <input type="hidden" name="customer_id" value={customerId} />
-      <input type="hidden" name="status" value={status} />
-
-      <button
-        type="submit"
-        className={`whitespace-nowrap rounded-lg border bg-white px-2.5 py-1.5 text-xs font-bold transition ${toneClasses}`}
-      >
-        {label}
-      </button>
-    </form>
   );
 }

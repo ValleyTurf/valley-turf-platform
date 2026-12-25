@@ -5,7 +5,7 @@ import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { generateBrandedQrCode } from "@/lib/qrcode";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { getAllCampaignRoi } from "@/lib/campaignRoi";
 import CopyLinkButton from "@/app/components/CopyLinkButton";
 import { formatCurrency } from "@/lib/format";
@@ -64,27 +64,26 @@ export default async function CodesPage() {
     .select("*")
     .order("created_at", { ascending: false });
 
-  const { data: scans } = await supabaseServer
-    .from("scans")
-    .select("*")
-    .order("scanned_at", { ascending: false });
-
-  const roiByCampaign = await getAllCampaignRoi();
+  const [{ data: scans }, roiByCampaign] = await Promise.all([
+    fetchAllRows<{ campaign_id: string; scanned_at: string }>((from, to) =>
+      supabaseServer
+        .from("scans")
+        .select("campaign_id, scanned_at")
+        .order("scanned_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
+    getAllCampaignRoi(),
+  ]);
 
   const baseUrl = "https://go.valleyturfrevival.com/r";
 
-  const campaignsWithStats = await Promise.all(
-    (campaigns ?? []).map(async (campaign) => {
+  const campaignsWithStats = (campaigns ?? []).map((campaign) => {
       const trackingUrl = `${baseUrl}/${campaign.slug}`;
       const channel = normalizeChannel(campaign.channel);
 
       const campaignScans =
-        scans?.filter((scan) => scan.campaign_id === campaign.id) ?? [];
-
-      // Only QR-channel campaigns need a rendered code — social/bio links
-      // are shared as plain URLs, so skip the (relatively expensive) render.
-      const qrDataUrl =
-        channel === "qr" ? await generateBrandedQrCode(trackingUrl) : null;
+        scans.filter((scan) => scan.campaign_id === campaign.id);
 
       const roi = roiByCampaign.get(campaign.id) ?? null;
 
@@ -93,14 +92,12 @@ export default async function CodesPage() {
         channel,
         displayName: campaign.alias ?? campaign.name,
         trackingUrl,
-        qrDataUrl,
         totalScans: campaignScans.length,
         lastScan: campaignScans[0]?.scanned_at ?? null,
         revenue: roi?.revenue ?? 0,
         roiPercent: roi?.roiPercent ?? null,
       };
-    })
-  );
+    });
 
   const qrCampaigns = campaignsWithStats.filter((c) => c.channel === "qr");
   const socialCampaigns = campaignsWithStats.filter(
@@ -343,10 +340,12 @@ export default async function CodesPage() {
                     </div>
 
                     <div className="mt-5 flex justify-center rounded-xl border border-[#e7e2d5] bg-white p-4">
-                      {code.qrDataUrl && (
+                      {/* Drawn only when this campaign is opened. */}
+                      {code.channel === "qr" && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={code.qrDataUrl}
+                          src={`/codes/${encodeURIComponent(code.slug)}/qr`}
+                          loading="lazy"
                           alt={`${code.displayName} QR code`}
                           className="h-56 w-56"
                         />

@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { listRecentPageErrors } from "@/lib/pageErrors";
 import { evaluateAllJobs } from "@/lib/cronWatch";
 import { checkPhoneLine } from "@/lib/phoneLineHealth";
@@ -91,11 +92,25 @@ async function checkInvoiceSubjects(): Promise<Check> {
 }
 
 async function checkJobStatusValues(): Promise<Check> {
-  const KNOWN_STATUSES = ["archived", "upcoming", "requires_invoicing"];
+  // The app only sets upcoming and archived. The others came over from
+  // Jobber on older jobs and are fine to leave.
+  const KNOWN_STATUSES = [
+    "archived",
+    "upcoming",
+    "requires_invoicing",
+    "action_required",
+    "today",
+    "late",
+    "active",
+    "on_hold",
+    "unscheduled",
+    "ending_within_30_days",
+    "expiring_within_30_days",
+  ];
 
-  const { data, error } = await supabaseServer
-    .from("jobber_jobs")
-    .select("job_status");
+  const { data, error } = await fetchAllRows<{ job_status: string }>((from, to) =>
+    supabaseServer.from("jobber_jobs").select("job_status").order("jobber_job_id").range(from, to)
+  );
 
   if (error) {
     return {
@@ -135,7 +150,7 @@ async function checkJobStatusValues(): Promise<Check> {
       name: "Job status values",
       status: "warn",
       detail: parts.join("; "),
-      hint: "Known values are archived, upcoming, requires_invoicing. New values may mean the app started saving a different status.",
+      hint: "The app should only save upcoming and archived. Ask for a look at what started saving this one.",
     };
   }
 
@@ -148,11 +163,11 @@ async function checkJobStatusValues(): Promise<Check> {
 
 async function checkMaterialCostSnapshots(): Promise<Check> {
   const { count: total } = await supabaseServer
-    .from("invoice_material_usage")
+    .from("visit_material_usage")
     .select("*", { count: "exact", head: true });
 
   const { count: hasCost } = await supabaseServer
-    .from("invoice_material_usage")
+    .from("visit_material_usage")
     .select("*", { count: "exact", head: true })
     .not("unit_cost_at_time", "is", null);
 
@@ -172,7 +187,7 @@ async function checkMaterialCostSnapshots(): Promise<Check> {
       name: "Material usage cost snapshots",
       status: "fail",
       detail: `${totalCount - costCount} of ${totalCount} usage entries are missing a price snapshot.`,
-      hint: "saveInvoiceMaterialUsage should always set unit_cost_at_time — check materials/actions.ts.",
+      hint: "Open those visits on Log Job Costs and save them again.",
     };
   }
 
@@ -184,9 +199,9 @@ async function checkMaterialCostSnapshots(): Promise<Check> {
 }
 
 async function checkCustomerIdIntegrity(): Promise<Check> {
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id");
+  const { data, error } = await fetchAllRows<{ jobber_client_id: string | null }>((from, to) =>
+    supabaseServer.from("customers").select("jobber_client_id").order("id").range(from, to)
+  );
 
   if (error) {
     return {
@@ -232,9 +247,9 @@ async function checkInvoiceCountConsistency(): Promise<Check> {
     .from("jobber_invoices")
     .select("*", { count: "exact", head: true });
 
-  const { data: financialsData, error } = await supabaseServer
-    .from("customer_financials")
-    .select("invoice_count");
+  const { data: financialsData, error } = await fetchAllRows<{ invoice_count: number | null }>((from, to) =>
+    supabaseServer.from("customer_financials").select("invoice_count").order("jobber_client_id").range(from, to)
+  );
 
   if (error) {
     return {

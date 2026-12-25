@@ -1,3 +1,5 @@
+"use client";
+
 // Extracted out of app/(platform)/expenses/page.tsx (2026-10-05) so the
 // P&L month drill-down (app/(platform)/revenue/profit-loss/[month]/page.tsx)
 // can reuse the exact same editable row -- Ryan: "I want to see a full
@@ -7,8 +9,13 @@
 // duplicating this form would mean the two could drift out of sync
 // (a category added to one list but not the other, a field one page
 // lets you edit and the other doesn't).
+//
+// The edit form is only built once a row is opened. Building one for every
+// row made Totals by Vendor a 21 MB page (2026-12-25).
+import { useState } from "react";
 import { updateExpense, deleteExpense } from "./actions";
 import {
+  inputClasses,
   expenseCategoryLabel,
   ledgerTypeLabel,
   jobCostingTreatmentLabel,
@@ -38,9 +45,6 @@ export type ExpenseRow = {
   ledger_type: LedgerType | null;
 };
 
-export const inputClasses =
-  "mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
-
 export default function ExpenseRowItem({
   expense,
   runningBalance,
@@ -53,8 +57,13 @@ export default function ExpenseRowItem({
   // one account, so a running balance wouldn't mean anything there).
   runningBalance?: number;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <details className="rounded-xl border border-[#e7e2d5] px-3 py-2">
+    <details
+      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 truncate text-sm font-bold">
@@ -92,7 +101,7 @@ export default function ExpenseRowItem({
         </div>
       </summary>
 
-      <div className="mt-4 border-t border-[#e7e2d5] pt-4">
+      {open && <div className="mt-4 border-t border-[#e7e2d5] pt-4">
         <form
           action={updateExpense.bind(null, expense.id)}
           className="space-y-3"
@@ -172,9 +181,7 @@ export default function ExpenseRowItem({
           </div>
 
           {/* Bank feed category rules (migration 107). Plain form fields
-              on purpose -- this component is shared by four pages and
-              stays a server component; updateExpense reads these two
-              names. */}
+              on purpose; updateExpense reads these two names. */}
           <div className="rounded-lg bg-[#f7f6f1] px-3 py-2">
             <label className="flex items-center gap-2 text-xs font-bold text-[#174734]">
               <input type="checkbox" name="remember_rule" />
@@ -214,7 +221,7 @@ export default function ExpenseRowItem({
             Delete Expense
           </ConfirmSubmitButton>
         </form>
-      </div>
+      </div>}
     </details>
   );
 }

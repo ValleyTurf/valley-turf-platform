@@ -13,10 +13,6 @@ export const metadata: Metadata = {
   },
 };
 
-const BRAND_GREEN = "#174734";
-const DARK_GREEN = "#063f2f";
-const GOLD = "#f1c343";
-const MUTED = "#5e7068";
 
 export default function TurfCareGuidePage() {
   const articles = getFeaturedArticles();

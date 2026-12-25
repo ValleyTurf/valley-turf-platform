@@ -13,6 +13,7 @@ export const revalidate = 0;
 // (native + real Jobber) show up side by side.
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { formatDateOnly } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
@@ -127,18 +128,13 @@ export default async function InvoicesPage({
     : "all";
   const todayPhoenix = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
 
-  // Unpaid/overdue come from the same outstanding_invoices view as the
-  // Dashboard's Outstanding tile, so the numbers match.
-  const [outstandingResult, paidCountResult, draftCountResult] = await Promise.all([
-    supabaseServer.from("outstanding_invoices").select("jobber_invoice_id, due_date, outstanding_balance"),
+  // Unpaid/overdue come from the same list as the Dashboard's Outstanding
+  // tile, so the numbers match.
+  const [outstandingRows, paidCountResult, draftCountResult] = await Promise.all([
+    fetchOutstandingInvoices(),
     supabaseServer.from("jobber_invoices").select("jobber_invoice_id", { count: "exact", head: true }).ilike("status", "%paid%"),
     supabaseServer.from("jobber_invoices").select("jobber_invoice_id", { count: "exact", head: true }).ilike("status", "draft"),
   ]);
-  const outstandingRows = (outstandingResult.data ?? []) as {
-    jobber_invoice_id: string;
-    due_date: string | null;
-    outstanding_balance: number | string | null;
-  }[];
   const balanceById = new Map(outstandingRows.map((r) => [r.jobber_invoice_id, toNumber(r.outstanding_balance)]));
   const overdueRows = outstandingRows.filter((r) => r.due_date && r.due_date.slice(0, 10) < todayPhoenix);
   const viewSummary: Record<InvoiceView, string> = {

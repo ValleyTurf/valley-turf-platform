@@ -8,6 +8,7 @@ import { useState } from "react";
 import {
   EXPENSE_CATEGORIES,
   LEDGER_TYPES,
+  inputClasses,
   type ExpenseCategory,
   type LedgerType,
 } from "./constants";
@@ -24,8 +25,6 @@ const JOB_COSTING_EXCLUDED_CATEGORIES = new Set<ExpenseCategory>([
   "payroll",
 ]);
 
-const inputClasses =
-  "mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
 const labelClasses = "text-xs font-bold text-[#9c7a20]";
 
 type Treatment = "" | "one_time" | "amortized";

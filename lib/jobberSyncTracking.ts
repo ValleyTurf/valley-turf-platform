@@ -1,11 +1,6 @@
-// Shared plumbing for the Jobber sync routes (sync-customers, sync-jobs,
-// sync-invoices, sync-payments, sync-visits). Each route used to
-// hand-roll its own copy of "check nothing else is running / write a
-// jobber_sync_runs row / mirror it into jobber_sync_status / handle
-// throttling with a retry loop" — this was drifting (sync-payments'
-// throttle check didn't look at GraphQL error codes the way the others
-// did, and sync-visits had none of this at all). Consolidated here so a
-// fix only needs to happen in one place.
+// Run tracking for every scheduled job: check nothing else is running,
+// write a jobber_sync_runs row, and mirror it into jobber_sync_status. The
+// names date from when these jobs synced with Jobber.
 import { supabaseServer } from "@/lib/supabase-server";
 
 export type SyncResultSummary = {
@@ -15,82 +10,6 @@ export type SyncResultSummary = {
   throttleRetries: number;
   metadata?: Record<string, unknown>;
 };
-
-type GraphQLError = {
-  message: string;
-  extensions?: {
-    code?: string;
-  };
-};
-
-type GraphQLResponse<T> = {
-  data: T | null;
-  errors: GraphQLError[] | null;
-};
-
-// True whether Jobber signals throttling via the GraphQL error message
-// text ("throttled", used consistently by lib/jobber.ts for both HTTP
-// 429s and REST-style throttle messages) or via extensions.code.
-export function isThrottledError(
-  errors: GraphQLError[] | null | undefined
-): boolean {
-  return Boolean(
-    errors?.some(
-      (error) =>
-        error.message.toLowerCase().includes("throttled") ||
-        error.extensions?.code === "THROTTLED"
-    )
-  );
-}
-
-function sleep(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, milliseconds);
-  });
-}
-
-export type RetryOptions = {
-  pageNumber: number;
-  maxRetries?: number;
-  retryDelayMs?: number;
-  label?: string;
-};
-
-// Retries a single Jobber GraphQL page fetch while it keeps coming back
-// throttled, with linearly-increasing backoff. Returns the eventual
-// response (throttled or not) plus how many retries it took.
-export async function fetchPageWithThrottleRetry<T>(
-  fetchPage: () => Promise<GraphQLResponse<T>>,
-  { pageNumber, maxRetries = 5, retryDelayMs = 3000, label = "page" }: RetryOptions
-): Promise<{ response: GraphQLResponse<T>; throttleRetries: number }> {
-  let retryNumber = 0;
-
-  while (retryNumber <= maxRetries) {
-    const response = await fetchPage();
-
-    if (!isThrottledError(response.errors)) {
-      return { response, throttleRetries: retryNumber };
-    }
-
-    retryNumber += 1;
-
-    if (retryNumber > maxRetries) {
-      throw new Error(
-        `Jobber remained throttled after ${maxRetries} retries on ${label} ${pageNumber}.`
-      );
-    }
-
-    const waitTime = retryDelayMs * retryNumber;
-
-    console.warn(
-      `Jobber throttled ${label} ${pageNumber}. Retry ${retryNumber}/${maxRetries} in ${waitTime}ms.`
-    );
-
-    await sleep(waitTime);
-  }
-
-  throw new Error(`Unable to load Jobber ${label} ${pageNumber}.`);
-}
 
 export type AlreadyRunningStatus = {
   lastStartedAt: string | null;

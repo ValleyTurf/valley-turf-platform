@@ -133,3 +133,7 @@ export function jobCostingTreatmentLabel(
   if (value === "amortized") return "Job Costing: Amortized";
   return "";
 }
+
+// Text boxes and selects across the expense pages.
+export const inputClasses =
+  "mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";

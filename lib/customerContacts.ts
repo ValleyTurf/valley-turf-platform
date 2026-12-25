@@ -6,6 +6,7 @@
 // optionally flagged to also receive those same automated sends.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { listCustomerPhones } from "@/lib/customerPhones";
 import { normalizePhone, normalizeEmail } from "@/lib/matching";
 
 export type CustomerContact = {
@@ -210,17 +211,15 @@ export async function findJobberClientIdByPhone(
 
   if (!target) return null;
 
-  const [customersResult, contactsResult] = await Promise.all([
-    supabaseServer.from("customers").select("jobber_client_id, phone").not("phone", "is", null),
+  const [customers, contactsResult] = await Promise.all([
+    listCustomerPhones(),
     supabaseServer
       .from("customer_contacts")
       .select("jobber_client_id, phone")
       .not("phone", "is", null),
   ]);
 
-  const customerMatch = (
-    (customersResult.data ?? []) as { jobber_client_id: string; phone: string | null }[]
-  ).find((row) => normalizePhone(row.phone) === target);
+  const customerMatch = customers.find((row) => normalizePhone(row.phone) === target);
 
   if (customerMatch) return customerMatch.jobber_client_id;
 

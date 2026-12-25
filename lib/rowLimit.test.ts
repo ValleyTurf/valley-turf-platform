@@ -1,0 +1,67 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// Supabase returns at most 1000 rows per request and says nothing about the
+// rest. Once there were more than 1000 customers, campaigns and the map
+// quietly left the newest ones out (2026-12-25). Any read of a big table
+// has to page (fetchAllRows / .range), look up a known set (selectByIds /
+// .in), or narrow to one customer, one invoice or a span of dates.
+const BIG_TABLES = [
+  "customers",
+  "customer_financials",
+  "expenses",
+  "invoice_cost_breakdown",
+  "invoice_financials",
+  "jobber_invoices",
+  "jobber_payments",
+  "jobber_visits",
+  "scans",
+  "visit_material_usage",
+];
+
+const BOUNDED = /\.(range|limit|single|maybeSingle|in|eq|insert|update|upsert|delete)\(|head: true/;
+const DATE_SPAN = /\.(gte|gt)\([\s\S]*\.(lte|lt)\(/;
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.") ? [path] : [];
+  });
+}
+
+function unboundedReads(source: string): string[] {
+  const found: string[] = [];
+  for (const match of source.matchAll(/\.from\(\s*"(\w+)"\s*\)/g)) {
+    if (!BIG_TABLES.includes(match[1])) continue;
+    const start = match.index + match[0].length;
+    // The query runs to the end of its statement; a query kept in a variable
+    // may be paged a little further down.
+    const kept = /(let|const) \w+ = \w+\s*$/.test(source.slice(Math.max(0, match.index - 60), match.index));
+    const end = source.indexOf(";", start);
+    const query = source.slice(start, kept ? start + 2500 : end === -1 ? undefined : end);
+    if (query.includes(".select(") && !BOUNDED.test(query) && !DATE_SPAN.test(query)) {
+      found.push(`${match[1]} (line ${source.slice(0, match.index).split("\n").length})`);
+    }
+  }
+  return found;
+}
+
+describe("reads of big tables", () => {
+  it("spots a read with no limit, and accepts paged or narrowed ones", () => {
+    expect(unboundedReads('await db.from("customers").select("id").not("phone", "is", null);')).toHaveLength(1);
+    expect(unboundedReads('await db.from("customers").select("id").order("id").range(a, b);')).toHaveLength(0);
+    expect(unboundedReads('await db.from("customers").select("id").eq("id", id);')).toHaveLength(0);
+    expect(
+      unboundedReads('await db.from("jobber_visits").select("id").gte("start_at", a).lt("start_at", b);')
+    ).toHaveLength(0);
+  });
+
+  it("never leaves rows past 1000 behind", () => {
+    const problems = ["app", "lib"]
+      .flatMap(sourceFiles)
+      .flatMap((file) => unboundedReads(readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, "")).map((hit) => `${file}: ${hit}`));
+    expect(problems).toEqual([]);
+  });
+});

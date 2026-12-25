@@ -4,8 +4,9 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
-import { LEDGER_TYPES, ledgerTypeLabel, type LedgerType } from "../constants";
-import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
+import { inputClasses, LEDGER_TYPES, ledgerTypeLabel, type LedgerType } from "../constants";
+import ExpenseGroup from "../ExpenseGroup";
+import { type ExpenseRow } from "../ExpenseRowItem";
 import {
   toNumber,
   formatCurrencyPrecise as formatCurrency,
@@ -179,29 +180,7 @@ export default async function ExpenseJournalPage({
               </p>
             ) : (
               groups.map((group) => (
-                <details
-                  key={group.key}
-                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                    <p className="flex items-center gap-2 text-sm font-bold">
-                      <span className="shrink-0 rounded-full bg-[#1d4ed8]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#1d4ed8]">
-                        {group.label}
-                      </span>
-                      <span className="font-normal text-[#6b705c]">
-                        ({group.count})
-                      </span>
-                    </p>
-                    <p className="shrink-0 text-sm font-bold">
-                      {formatCurrency(group.total)}
-                    </p>
-                  </summary>
-                  <div className="mt-4 space-y-3 border-t border-[#e7e2d5] pt-4">
-                    {group.rows.map((expense) => (
-                      <ExpenseRowItem key={expense.id} expense={expense} />
-                    ))}
-                  </div>
-                </details>
+                <ExpenseGroup key={group.key} label={group.label} asBadge total={group.total} rows={group.rows} />
               ))
             )}
           </div>

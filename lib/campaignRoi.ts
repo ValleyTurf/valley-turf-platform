@@ -10,6 +10,8 @@
 // simpler and faster than N+1 lookups.
 
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { phoenixDayOf } from "@/lib/phoenixDate";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
 
 export type MatchedCustomer = {
@@ -59,14 +61,6 @@ function toNumber(value: number | string | null | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-// Truncates to a UTC calendar day so an invoice issued the same day as the
-// lead touch still counts as "after" it, regardless of whether either value
-// is a bare date or a full timestamp.
-function dayNumber(value: string): number {
-  const date = new Date(value);
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
-
 export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
   const [
     { data: campaignsData },
@@ -75,16 +69,28 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
     { data: invoicesData },
   ] = await Promise.all([
     supabaseServer.from("campaigns").select("id, spend"),
-    supabaseServer
-      .from("leads")
-      .select("email, phone, campaign_id, created_at")
-      .not("campaign_id", "is", null),
-    supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name, email, phone"),
-    supabaseServer
-      .from("jobber_invoices")
-      .select("jobber_client_id, issue_date, invoice_total"),
+    fetchAllRows<LeadRow>((from, to) =>
+      supabaseServer
+        .from("leads")
+        .select("email, phone, campaign_id, created_at")
+        .not("campaign_id", "is", null)
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAllRows<CustomerRow>((from, to) =>
+      supabaseServer
+        .from("customers")
+        .select("jobber_client_id, full_name, email, phone")
+        .order("jobber_client_id")
+        .range(from, to)
+    ),
+    fetchAllRows<InvoiceRow>((from, to) =>
+      supabaseServer
+        .from("invoice_financials")
+        .select("jobber_client_id, issue_date, invoice_total")
+        .order("jobber_invoice_id")
+        .range(from, to)
+    ),
   ]);
 
   const campaigns = (campaignsData ?? []) as CampaignRow[];
@@ -165,12 +171,13 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
     if (customerTouches) {
       for (const [jobberClientId, firstTouch] of customerTouches) {
         const customerInvoices = invoicesByCustomer.get(jobberClientId) ?? [];
-        const firstTouchDay = dayNumber(firstTouch);
+        // Same Phoenix day as the lead still counts.
+        const firstTouchDay = phoenixDayOf(firstTouch);
 
         let customerRevenue = 0;
         for (const invoice of customerInvoices) {
           if (!invoice.issue_date) continue;
-          if (dayNumber(invoice.issue_date) < firstTouchDay) continue;
+          if (invoice.issue_date.slice(0, 10) < firstTouchDay) continue;
 
           customerRevenue += toNumber(invoice.invoice_total);
         }

@@ -13,6 +13,7 @@
 // handling).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
 import { listPromotionsOptedOut } from "@/lib/notificationPrefs";
 
@@ -53,10 +54,6 @@ export const CAMPAIGN_CATEGORY_OPTIONS = [
 
 export type CampaignChannel = "email" | "sms";
 
-export function isCampaignChannel(value: string): value is CampaignChannel {
-  return value === "email" || value === "sms";
-}
-
 export type CampaignFilters = {
   recurringStatus: RecurringStatusFilter;
   category: string | null;
@@ -73,15 +70,20 @@ export type CampaignRecipient = {
 };
 
 export async function getDistinctCustomerCities(): Promise<string[]> {
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("city")
-    .not("city", "is", null);
+  const { data, error } = await fetchAllRows<{ city: string | null }>((from, to) =>
+    supabaseServer
+      .from("customers")
+      .select("city")
+      .not("city", "is", null)
+      .is("permanently_canceled_at", null)
+      .order("jobber_client_id")
+      .range(from, to)
+  );
 
-  if (error || !data) return [];
+  if (error) return [];
 
   const cities = new Set<string>();
-  for (const row of data as { city: string | null }[]) {
+  for (const row of data) {
     const trimmed = row.city?.trim();
     if (trimmed) cities.add(trimmed);
   }
@@ -154,22 +156,24 @@ export async function resolveAudience(
   const { activeIds, activeCategoriesById, cancelledIds } =
     await getActiveAndCancelledIds();
 
-  let query = supabaseServer
-    .from("customers")
-    .select(
-      "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, city"
-    );
+  // In pages: one request stops at 1000 customers, which left the newest
+  // ones out of every campaign.
+  const { data, error } = await fetchAllRows<CustomerRow>((from, to) => {
+    let query = supabaseServer
+      .from("customers")
+      .select(
+        "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, city"
+      )
+      // Permanently canceled customers never get a campaign.
+      .is("permanently_canceled_at", null);
 
-  if (filters.city) {
-    query = query.eq("city", filters.city);
-  }
+    if (filters.city) query = query.eq("city", filters.city);
+    if (filters.tag) query = query.contains("tags", [filters.tag]);
 
-  if (filters.tag) {
-    query = query.contains("tags", [filters.tag]);
-  }
-
-  const { data, error } = await query;
-  if (error || !data) return [];
+    return query.order("jobber_client_id").range(from, to);
+  });
+  // Never send to a partial list.
+  if (error) return [];
 
   const needsEmail = channels.includes("email");
   const needsSms = channels.includes("sms");
@@ -180,7 +184,7 @@ export async function resolveAudience(
 
   const results: CampaignRecipient[] = [];
 
-  for (const row of data as CustomerRow[]) {
+  for (const row of data) {
     const id = row.jobber_client_id;
 
     if (promotionsOptedOut.has(id)) continue;

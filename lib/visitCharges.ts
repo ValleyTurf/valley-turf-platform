@@ -38,19 +38,6 @@ function mapRow(row: ChargeRow): VisitOneTimeCharge {
   };
 }
 
-export async function fetchVisitOneTimeCharges(
-  visitId: string
-): Promise<VisitOneTimeCharge[]> {
-  const { data, error } = await supabaseServer
-    .from("visit_one_time_charges")
-    .select("id, jobber_visit_id, name, unit_price, created_at")
-    .eq("jobber_visit_id", visitId)
-    .order("created_at", { ascending: true });
-
-  if (error || !data) return [];
-  return (data as ChargeRow[]).map(mapRow);
-}
-
 // Batch fetch for callers that need charges across many visits at once
 // (dashboard/page.tsx's whole-month pass, invoices/create/page.tsx's
 // page of visits) -- one query instead of one per visit.

@@ -5,8 +5,9 @@ import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { expenseCategoryLabel } from "../constants";
-import ExpenseRowItem, { inputClasses, type ExpenseRow } from "../ExpenseRowItem";
+import { inputClasses, expenseCategoryLabel } from "../constants";
+import ExpenseGroup from "../ExpenseGroup";
+import { type ExpenseRow } from "../ExpenseRowItem";
 import {
   toNumber,
   formatCurrencyPrecise as formatCurrency,
@@ -222,27 +223,7 @@ export default async function ExpenseTotalsPage({
               </p>
             ) : (
               groups.map((group) => (
-                <details
-                  key={group.key}
-                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                    <p className="text-sm font-bold">
-                      {group.label}{" "}
-                      <span className="font-normal text-[#6b705c]">
-                        ({group.count})
-                      </span>
-                    </p>
-                    <p className="shrink-0 text-sm font-bold">
-                      {formatCurrency(group.total)}
-                    </p>
-                  </summary>
-                  <div className="mt-4 space-y-3 border-t border-[#e7e2d5] pt-4">
-                    {group.rows.map((expense) => (
-                      <ExpenseRowItem key={expense.id} expense={expense} />
-                    ))}
-                  </div>
-                </details>
+                <ExpenseGroup key={group.key} label={group.label} total={group.total} rows={group.rows} />
               ))
             )}
           </div>

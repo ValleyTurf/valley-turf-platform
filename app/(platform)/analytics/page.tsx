@@ -4,6 +4,7 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 type RangeKey = "7" | "30" | "90" | "all";
 
@@ -68,35 +69,18 @@ export default async function AnalyticsPage({
 
   const cutoff = getCutoffDate(range);
 
-  let query = supabaseServer
-    .from("scans")
-    .select(
-      `
-      id,
-      campaign_id,
-      scanned_at,
-      city,
-      region,
-      country,
-      user_agent,
-      referrer,
-      campaigns (
-        id,
-        name,
-        alias,
-        slug
+  const { data: allScans } = await fetchAllRows((from, to) => {
+    const query = supabaseServer
+      .from("scans")
+      .select(
+        "id, campaign_id, scanned_at, city, region, country, user_agent, referrer, campaigns ( id, name, alias, slug )"
       )
-    `
-    )
-    .order("scanned_at", { ascending: true });
+      .order("scanned_at", { ascending: true })
+      .order("id")
+      .range(from, to);
 
-  if (cutoff) {
-    query = query.gte("scanned_at", cutoff.toISOString());
-  }
-
-  const { data: scans } = await query;
-
-  const allScans = scans ?? [];
+    return cutoff ? query.gte("scanned_at", cutoff.toISOString()) : query;
+  });
   const totalScans = allScans.length;
 
   const useWeeklyBuckets = range === "90" || range === "all";

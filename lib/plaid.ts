@@ -50,12 +50,6 @@ export function getPlaidClient(): PlaidApi {
   return cachedClient;
 }
 
-// Only used to tell the sandbox apart from production in logs/audit
-// entries -- never exposes the actual secret.
-export function getPlaidEnv(): string {
-  return process.env.PLAID_ENV ?? "sandbox";
-}
-
 // Bank balance reconciliation (migration 103) -- live balances per
 // account, used to populate bank_accounts.live_balance on each sync
 // alongside the computed in-app balance, so Ryan can see the two side
