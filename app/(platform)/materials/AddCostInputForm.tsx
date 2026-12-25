@@ -309,7 +309,7 @@ function OverheadFields() {
             name="name"
             type="text"
             required
-            placeholder="e.g. Jobber Subscription"
+            placeholder="e.g. Phone Plan"
             className={inputClasses}
           />
         </div>

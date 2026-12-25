@@ -17,6 +17,7 @@ export type PushKind =
   | "missed_call"
   | "payment_received"
   | "autopay_failed"
+  | "card_dispute"
   | "low_rating"
   | "job_problem"
   | "unsent_quotes"
@@ -70,6 +71,12 @@ export const PUSH_KINDS: {
     kind: "autopay_failed",
     label: "Autopay failures",
     description: "A scheduled autopay charge is declined.",
+    roles: ["admin"],
+  },
+  {
+    kind: "card_dispute",
+    label: "Card disputes",
+    description: "A customer disputes a card payment with their bank, a deadline is close, or it's decided.",
     roles: ["admin"],
   },
   {

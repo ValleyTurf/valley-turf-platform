@@ -427,7 +427,7 @@ function RevenueStatementRow({
       </summary>
       <div className="bg-[#f7f6f1] px-3 py-3">
         <p className="text-xs text-[#6b705c]">
-          Every invoice issued this month, native and Jobber-sourced.{" "}
+          Every invoice issued this month.{" "}
           <Link href="/invoices" className="underline">
             View in Invoices →
           </Link>

@@ -5,6 +5,7 @@
 // (app/api/ops/send-load-out).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { serviceLabelFromTitle } from "@/lib/visitInvoiceLines";
 import {
   amountToLoad,
@@ -88,15 +89,18 @@ export async function buildLoadOut(date: string): Promise<LoadOut> {
   // These customers' past visits (newest first) and what was used on them.
   const pastVisits: Array<{ jobber_visit_id: string; jobber_client_id: string; title: string | null }> = [];
   for (const ids of chunk(clientIds, 150)) {
-    const { data } = await supabaseServer
-      .from("jobber_visits")
-      .select("jobber_visit_id, jobber_client_id, title")
-      .in("jobber_client_id", ids)
-      .not("completed_at", "is", null)
-      .gte("start_at", since)
-      .order("start_at", { ascending: false })
-      .limit(3000);
-    pastVisits.push(...((data ?? []) as typeof pastVisits));
+    const { data } = await fetchAllRows<(typeof pastVisits)[number]>((from, to) =>
+      supabaseServer
+        .from("jobber_visits")
+        .select("jobber_visit_id, jobber_client_id, title")
+        .in("jobber_client_id", ids)
+        .not("completed_at", "is", null)
+        .gte("start_at", since)
+        .order("start_at", { ascending: false })
+        .order("jobber_visit_id")
+        .range(from, to)
+    );
+    pastVisits.push(...data);
   }
 
   const usage = new Map<string, Map<string, number>>(); // visit -> material -> qty

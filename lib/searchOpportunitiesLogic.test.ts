@@ -28,6 +28,12 @@ describe("searchOpportunitiesLogic", () => {
     expect(currentPage("/")).toBe("/");
   });
 
+  it("leaves out cities Ryan said no to", () => {
+    const rows = [q("turf cleaning peoria az", 40, 12), q("turf cleaning glendale az", 20, 9.8)];
+    expect(findOpportunities(rows, [], []).map((o) => o.citySlug)).toEqual(["peoria", "glendale"]);
+    expect(findOpportunities(rows, [], [], 20, null, new Set(["peoria"])).map((o) => o.citySlug)).toEqual(["glendale"]);
+  });
+
   it("ranks close, often-shown searches first and says what to do", () => {
     const found = findOpportunities(
       [

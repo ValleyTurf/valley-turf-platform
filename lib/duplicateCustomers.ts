@@ -3,6 +3,7 @@
 // itself is the merge_customers SQL function (migration 114).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { selectByIds } from "@/lib/selectByIds";
 import {
   findDuplicatePairs,
   suggestKeeper,
@@ -58,19 +59,8 @@ async function countByClient(
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
 
-  for (let i = 0; i < ids.length; i += 100) {
-    const chunk = ids.slice(i, i + 100);
-    const { data } = await supabaseServer
-      .from(table)
-      .select("jobber_client_id")
-      .in("jobber_client_id", chunk)
-      .limit(5000);
-
-    for (const row of data ?? []) {
-      const id = row.jobber_client_id as string;
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-  }
+  const { rows } = await selectByIds<{ jobber_client_id: string }>(table, "jobber_client_id", "jobber_client_id", ids);
+  for (const { jobber_client_id: id } of rows) counts.set(id, (counts.get(id) ?? 0) + 1);
 
   return counts;
 }

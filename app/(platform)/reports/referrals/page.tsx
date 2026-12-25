@@ -15,7 +15,7 @@ export const revalidate = 0;
 // (lib/permissionRules.ts) since it's the same shape of report as
 // /analytics -- attribution counts, no dollar figures.
 import Link from "@/app/components/Link";
-import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllCustomers } from "@/lib/allCustomers";
 import { listAllReferralSources } from "@/lib/referralSource";
 
 type CustomerRow = {
@@ -51,16 +51,13 @@ type Referrer = {
 
 export default async function ReferralSourcesReportPage() {
   const [{ data, error }, referralSourceOptions] = await Promise.all([
-    supabaseServer
-      .from("customers")
-      .select(
-        "jobber_client_id, full_name, first_name, last_name, company_name, referral_source, referred_by_customer_id"
-      )
-      .limit(5000),
+    fetchAllCustomers<CustomerRow>(
+      "jobber_client_id, full_name, first_name, last_name, company_name, referral_source, referred_by_customer_id"
+    ),
     listAllReferralSources(),
   ]);
 
-  const customers = (data ?? []) as CustomerRow[];
+  const customers = data;
   const byId = new Map(customers.map((c) => [c.jobber_client_id, c]));
 
   const sourceCounts = new Map<string, number>();

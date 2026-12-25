@@ -38,7 +38,7 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "Transactions",
     description:
-      "Every payment processed through Jobber, with tips and processing fees broken out.",
+      "Every payment, with tips and processing fees broken out.",
     href: "/transactions",
     icon: "credit-card",
   },

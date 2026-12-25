@@ -619,7 +619,7 @@ export async function retryQuoteJobConversion(id: string): Promise<void> {
   }
 
   if (existing.status !== "accepted") {
-    throw new Error("Only accepted quotes can create a Jobber job.");
+    throw new Error("Only accepted quotes can create a job.");
   }
 
   await attemptQuoteJobConversion(id);

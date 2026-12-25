@@ -58,6 +58,14 @@ describe("reads of big tables", () => {
     ).toHaveLength(0);
   });
 
+  it("never asks for more than 1000 in one go", () => {
+    // .limit(5000) still returns 1000, so it only hides the problem.
+    const problems = ["app", "lib"].flatMap(sourceFiles).filter((file) =>
+      [...readFileSync(file, "utf8").matchAll(/\.limit\((\d+)\)/g)].some((m) => Number(m[1]) > 1000)
+    );
+    expect(problems).toEqual([]);
+  });
+
   it("never leaves rows past 1000 behind", () => {
     const problems = ["app", "lib"]
       .flatMap(sourceFiles)

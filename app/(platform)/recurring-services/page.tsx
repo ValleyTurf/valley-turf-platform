@@ -296,8 +296,8 @@ function CategoryBox({
 
       {customers.some((customer) => customer.estimatedAmount === null) && (
         <p className="mt-3 text-xs text-[#9c9887]">
-          Some visits are missing a job total from Jobber and show no
-          amount — worth checking that job&apos;s line items in Jobber.
+          Some visits show no amount because their job has no price. Add
+          one on the job.
         </p>
       )}
     </div>
@@ -327,7 +327,7 @@ export default async function RecurringServicesPage({
   // Holes in recurring schedules (lib/recurringGaps.ts) -- independent
   // of whichever date range is picked below. A failed check just hides
   // the panel rather than taking this page down with it.
-  const scheduleGaps = await findRecurringScheduleGaps()
+  const scheduleGapsPromise = findRecurringScheduleGaps()
     .then((result) => result.gaps)
     .catch((error) => {
       console.error("Schedule gap check failed:", error);
@@ -417,6 +417,8 @@ export default async function RecurringServicesPage({
       jobTotalByJobId.set(row.jobber_job_id, total);
     }
   }
+
+  const scheduleGaps = await scheduleGapsPromise;
 
   const buckets: Record<CategoryKey, VisitRow[]> = {
     monthly: [],
@@ -643,9 +645,8 @@ export default async function RecurringServicesPage({
               No recurring-job visits scheduled in this window.
             </p>
             <p className="mt-2 text-sm text-[#9c9887]">
-              If this looks low, it may mean Jobber jobs aren&apos;t consistently
-              marked as &quot;Recurring&quot; — worth spot-checking a known recurring
-              customer&apos;s job in Jobber.
+              If this looks low, check that a known recurring customer&apos;s
+              job is set to repeat.
             </p>
           </section>
         ) : (

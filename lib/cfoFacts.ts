@@ -5,6 +5,7 @@
 // part that fails comes back as null instead of sinking the whole memo.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { loadMonthSnapshot } from "@/lib/monthClose";
 import {
   fetchAllInvoiceCosts,
@@ -84,16 +85,23 @@ export async function jobCostingForRange(allRows: InvoiceCostRow[], start: strin
 
 async function expensesByCategory(month: string): Promise<Record<string, number>> {
   const { start, end } = monthStartEnd(month);
-  const { data, error } = await supabaseServer
-    .from("expenses")
-    .select("category, amount, ledger_type")
-    .gte("expense_date", start)
-    .lte("expense_date", end)
-    .limit(5000);
-  if (error) throw error;
+  const { data, error } = await fetchAllRows<{
+    category: string;
+    amount: number | string;
+    ledger_type: string | null;
+  }>((from, to) =>
+    supabaseServer
+      .from("expenses")
+      .select("category, amount, ledger_type")
+      .gte("expense_date", start)
+      .lte("expense_date", end)
+      .order("id")
+      .range(from, to)
+  );
+  if (error) throw new Error(error.message);
   const label = new Map<string, string>(EXPENSE_CATEGORIES.map((c) => [c.value as string, c.label]));
   const totals: Record<string, number> = {};
-  for (const row of data ?? []) {
+  for (const row of data) {
     if (row.ledger_type) continue;
     const key = label.get(row.category as string) ?? (row.category as string);
     totals[key] = round2((totals[key] ?? 0) + Number(row.amount ?? 0));

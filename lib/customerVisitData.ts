@@ -766,19 +766,6 @@ export async function loadVisitFinancials(params: {
   const { visits, customerId, materialsList, equipmentList } = params;
   const allVisitIds = visits.map((visit) => visit.jobber_visit_id);
 
-  const {
-    usageMap,
-    equipmentUsageSet,
-    costMap: visitCostMap,
-  } = await getVisitUsageMaps(allVisitIds);
-
-  const breakdownMap = await getVisitCostBreakdowns(
-    allVisitIds,
-    materialsList,
-    equipmentList,
-    equipmentUsageSet
-  );
-
   // Overhead share per job (Ryan, 2026-11-01) -- computed per distinct
   // month present among the visits, then attached onto each visit's
   // breakdown. See getOverheadSharePerInvoiceByMonth for why
@@ -786,13 +773,33 @@ export async function loadVisitFinancials(params: {
   const overheadMonths = visits
     .map((visit) => toPhoenixDateString(visit.start_at)?.slice(0, 7))
     .filter((month): month is string => Boolean(month));
-  const overheadByMonth = await getOverheadSharePerInvoiceByMonth(overheadMonths);
 
-  // Processing fee share, same per-month keying (Ryan, 2026-11-05).
-  const processingFeeByMonth = await getProcessingFeeShareByMonth(
-    customerId,
-    overheadMonths
-  );
+  // None of these needs another, so they load together. Only the cost
+  // breakdown waits, for which equipment was used.
+  const [
+    { usageMap, equipmentUsageSet, costMap: visitCostMap, breakdownMap },
+    overheadByMonth,
+    // Processing fee share, same per-month keying (Ryan, 2026-11-05).
+    processingFeeByMonth,
+    durationMap,
+    laborMap,
+    assignedNamesMap,
+  ] = await Promise.all([
+    getVisitUsageMaps(allVisitIds).then(async (usage) => ({
+      ...usage,
+      breakdownMap: await getVisitCostBreakdowns(
+        allVisitIds,
+        materialsList,
+        equipmentList,
+        usage.equipmentUsageSet
+      ),
+    })),
+    getOverheadSharePerInvoiceByMonth(overheadMonths),
+    getProcessingFeeShareByMonth(customerId, overheadMonths),
+    getVisitDurationMinutes(allVisitIds),
+    getVisitLaborMinutes(allVisitIds),
+    getVisitAssignedNames(allVisitIds),
+  ]);
 
   for (const visit of visits) {
     const month = toPhoenixDateString(visit.start_at)?.slice(0, 7);
@@ -826,10 +833,6 @@ export async function loadVisitFinancials(params: {
       : (visitCostMap.get(visit.jobber_visit_id) ?? 0);
     displayTotalMap.set(visit.jobber_visit_id, total);
   }
-
-  const durationMap = await getVisitDurationMinutes(allVisitIds);
-  const laborMap = await getVisitLaborMinutes(allVisitIds);
-  const assignedNamesMap = await getVisitAssignedNames(allVisitIds);
 
   const displayDurationMap = new Map<
     string,

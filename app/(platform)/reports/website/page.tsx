@@ -10,6 +10,7 @@ import { Card, EmptyState, PageShell, PageHeader, StatTile, buttonClass } from "
 import { loadSpeedSummary, loadVisitsSummary, type SpeedSummary, type VitalSummary } from "@/lib/siteMetrics";
 import { formatVital, rateVital, VITAL_LABEL } from "@/lib/metricsLogic";
 import { loadSearchConsole, type SearchConsoleView } from "@/lib/searchConsole";
+import { listSkippedCities } from "@/lib/skippedSearchCities";
 import SearchExplorer from "./SearchExplorer";
 import { getGoogleConnection, googleOAuthConfigured } from "@/lib/googleOAuth";
 
@@ -54,7 +55,17 @@ const FLASH: Record<string, string> = {
   admin_only: "Only an admin can connect Google.",
 };
 
-function GoogleSearchSection({ view, days, google }: { view: SearchConsoleView; days: number; google: GoogleStatus }) {
+function GoogleSearchSection({
+  view,
+  days,
+  google,
+  skippedCities,
+}: {
+  view: SearchConsoleView;
+  days: number;
+  google: GoogleStatus;
+  skippedCities: string[];
+}) {
   const flash = google.flash ? (google.flash === "error" ? `Couldn't connect: ${google.flashMsg ?? "unknown error"}` : FLASH[google.flash]) : null;
   const connectButton = (
     <a href="/api/google/connect" className={buttonClass("primary", "sm")}>
@@ -97,7 +108,12 @@ function GoogleSearchSection({ view, days, google }: { view: SearchConsoleView; 
           hint="1 = top of Google"
         />
       </section>
-      <SearchExplorer queries={view.queries} pages={view.pages} opportunities={view.opportunities} />
+      <SearchExplorer
+        queries={view.queries}
+        pages={view.pages}
+        opportunities={view.opportunities}
+        skippedCities={skippedCities}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b705c]">
         <p>
           From Google Search Console ({view.site}), {view.startDate} to {view.endDate}. Google runs about 2-3 days
@@ -204,7 +220,10 @@ export default async function WebsiteAndSpeedPage({
   const { days: daysParam, google: googleFlash, msg } = await searchParams;
   const days = RANGES.includes(Number(daysParam) as (typeof RANGES)[number]) ? Number(daysParam) : 30;
 
-  const searchPromise = loadSearchConsole(days);
+  const searchPromise = listSkippedCities().then(async (skippedCities) => ({
+    skippedCities,
+    search: await loadSearchConsole(days, new Set(skippedCities)),
+  }));
   let visits: Awaited<ReturnType<typeof loadVisitsSummary>> | null = null;
   let speed: SpeedSummary | null = null;
   let loadError: string | null = null;
@@ -214,7 +233,7 @@ export default async function WebsiteAndSpeedPage({
     loadError = error instanceof Error ? error.message : String(error);
   }
 
-  const [search, connection] = await Promise.all([searchPromise, getGoogleConnection()]);
+  const [{ search, skippedCities }, connection] = await Promise.all([searchPromise, getGoogleConnection()]);
   const google: GoogleStatus = {
     oauthReady: googleOAuthConfigured(),
     email: connection?.email ?? null,
@@ -250,7 +269,7 @@ export default async function WebsiteAndSpeedPage({
         />
       ) : null}
       {loadError ? (
-        <GoogleSearchSection view={search} days={days} google={google} />
+        <GoogleSearchSection view={search} days={days} google={google} skippedCities={skippedCities} />
       ) : visits && speed ? (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -438,7 +457,7 @@ export default async function WebsiteAndSpeedPage({
             </Card>
           </div>
 
-          <GoogleSearchSection view={search} days={days} google={google} />
+          <GoogleSearchSection view={search} days={days} google={google} skippedCities={skippedCities} />
 
           <h2 className="pt-2 text-xl font-bold">Page speed, last 28 days</h2>
           <div className="grid gap-5 lg:grid-cols-2">

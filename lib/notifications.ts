@@ -1413,6 +1413,30 @@ export async function sendJobWatchEmail(subject: string, lines: string[]): Promi
   await sendStaffAlertEmail(subject, html);
 }
 
+// A customer's bank is pulling a card payment back (lib/disputes.ts).
+export async function sendDisputeAlertEmail(alert: {
+  title: string;
+  body: string;
+  invoiceNumber: string | null;
+  needsAnswer: boolean;
+  url: string;
+}): Promise<void> {
+  const html = `
+    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
+      <p style="font-size: 16px; font-weight: bold;">${escapeHtml(alert.title)}</p>
+      <p>${escapeHtml(alert.body)}</p>
+      ${alert.invoiceNumber ? `<p><strong>Invoice:</strong> ${escapeHtml(alert.invoiceNumber)}</p>` : ""}
+      ${
+        alert.needsAnswer
+          ? "<p>Send Stripe your proof: the invoice, photos from the visit, the time log and any texts with the customer. If nobody answers by the deadline, the customer wins.</p>"
+          : ""
+      }
+      <p><a href="${escapeHtml(alert.url)}">Open in Stripe</a></p>
+    </div>
+  `;
+  await sendStaffAlertEmail(alert.title, html);
+}
+
 async function sendStaffAlertSms(body: string): Promise<void> {
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;

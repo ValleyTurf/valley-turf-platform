@@ -18,6 +18,7 @@ export const revalidate = 0;
 // invoice_ratings.created_at instead of an invoice's issue_date.
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { formatDateOnly as formatDateLabel, formatNumber } from "@/lib/format";
 
 type JobCostingAnalyticsProps = {
@@ -192,16 +193,19 @@ export default async function CustomerReviewsPage({
   let fetchError: string | null = null;
 
   try {
-    const { data, error } = await supabaseServer
-      .from("invoice_ratings")
-      .select(
-        "id, invoice_id, jobber_client_id, customer_name, invoice_number, score, routed_to_google, created_at"
-      )
-      .order("created_at", { ascending: false })
-      .limit(5000);
+    const { data, error } = await fetchAllRows<RatingRow>((from, to) =>
+      supabaseServer
+        .from("invoice_ratings")
+        .select(
+          "id, invoice_id, jobber_client_id, customer_name, invoice_number, score, routed_to_google, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    );
 
-    if (error) throw error;
-    allRows = (data ?? []) as RatingRow[];
+    if (error) throw new Error(error.message);
+    allRows = data;
   } catch (err) {
     fetchError = err instanceof Error ? err.message : "Unknown error";
   }

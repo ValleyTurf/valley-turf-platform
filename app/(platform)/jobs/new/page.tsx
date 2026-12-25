@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
-import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllCustomers } from "@/lib/allCustomers";
 import NewJobForm, { type PickerCustomer } from "./NewJobForm";
 
 type CustomerRow = {
@@ -23,13 +23,11 @@ function customerDisplayName(row: CustomerRow): string {
 }
 
 export default async function NewJobPage() {
-  const { data, error } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id, full_name, first_name, last_name, company_name")
-    .order("full_name", { ascending: true })
-    .limit(2000);
+  const { data, error } = await fetchAllCustomers<CustomerRow>(
+    "jobber_client_id, full_name, first_name, last_name, company_name"
+  );
 
-  const customers: PickerCustomer[] = ((data ?? []) as CustomerRow[]).map(
+  const customers: PickerCustomer[] = data.map(
     (row) => ({
       id: row.jobber_client_id,
       name: customerDisplayName(row),

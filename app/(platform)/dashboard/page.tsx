@@ -12,8 +12,10 @@ import Link from "@/app/components/Link";
 import { PageHeader } from "@/app/components/ui";
 import { loadPayoutsView } from "@/lib/stripePayouts";
 import { supabaseServer } from "@/lib/supabase-server";
+import { disputeUrl, listDisputesToAnswer } from "@/lib/disputes";
+import { disputeReason } from "@/lib/disputesLogic";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
-import { formatCurrency, formatNumber, formatPercent, toNumber } from "@/lib/format";
+import { formatCurrency, formatCurrencyPrecise, formatDateOnly, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { computeDisplayStatus, type QuoteStatus } from "@/lib/quotes";
 import { fetchVisitOneTimeChargesForVisits, sumOneTimeCharges } from "@/lib/visitCharges";
 import DashboardTopRow, {
@@ -604,6 +606,7 @@ export default async function DashboardPage() {
   // Next Stripe deposit (2026-12-21) loads alongside; a Stripe hiccup
   // never blocks the dashboard.
   const payoutsPromise = loadPayoutsView().catch(() => null);
+  const disputesPromise = listDisputesToAnswer().catch(() => []);
 
   try {
     data = await getDashboardData();
@@ -635,7 +638,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const payouts = await payoutsPromise;
+  const [payouts, disputes] = await Promise.all([payoutsPromise, disputesPromise]);
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -651,6 +654,31 @@ export default async function DashboardPage() {
         />
 
         <div className="mt-6 flex flex-col gap-6">
+          {disputes.map((dispute) => (
+            <section
+              key={dispute.stripe_dispute_id}
+              className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <p className="font-bold text-red-800">
+                  {dispute.customer_name ?? "A customer"} disputed {formatCurrencyPrecise(dispute.amount)}
+                  {dispute.invoice_number ? ` (${dispute.invoice_number})` : ""}
+                </p>
+                <p className="mt-1 text-sm text-red-800">
+                  {disputeReason(dispute.reason)}.
+                  {dispute.respond_by ? ` Answer by ${formatDateOnly(dispute.respond_by)} or they win.` : ""}
+                </p>
+              </div>
+              <a
+                href={disputeUrl(dispute)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
+              >
+                Answer in Stripe
+              </a>
+            </section>
+          ))}
           <DashboardTopRow
             outstandingTotalLabel={formatCurrency(data.outstandingTotal)}
             outstandingCount={data.outstandingCount}

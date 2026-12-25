@@ -64,7 +64,7 @@ export default async function ReconciliationPage() {
             </h2>
             <p style={{ margin: 0, color: "#6b705c", fontSize: "13px" }}>
               Zelle or check: match a bank deposit to the invoice it pays.
-              Stripe or Jobber payouts: match the deposit to its payout and
+              Stripe payouts: match the deposit to its payout and
               see what was in it.
             </p>
           </div>

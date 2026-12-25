@@ -4,6 +4,7 @@
 // rules are in lib/visitLengthLogic.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { fetchJobVisitDurations } from "@/lib/nativeJobs";
 import {
   learnVisitLength,
@@ -58,26 +59,32 @@ export async function loadVisitLengthSuggestions(): Promise<{
 
   for (const ids of chunk(jobIds, 150)) {
     const [past, future] = await Promise.all([
-      supabaseServer
-        .from("jobber_visits")
-        .select("jobber_visit_id, jobber_job_id, start_at")
-        .in("jobber_job_id", ids)
-        .not("completed_at", "is", null)
-        .gte("start_at", since)
-        .order("start_at", { ascending: false })
-        .limit(5000),
-      supabaseServer
-        .from("jobber_visits")
-        .select("jobber_job_id, start_at, end_at, duration_minutes")
-        .in("jobber_job_id", ids)
-        .is("completed_at", null)
-        .gt("start_at", nowIso)
-        .order("start_at", { ascending: true })
-        .limit(5000),
+      fetchAllRows<(typeof pastVisits)[number]>((from, to) =>
+        supabaseServer
+          .from("jobber_visits")
+          .select("jobber_visit_id, jobber_job_id, start_at")
+          .in("jobber_job_id", ids)
+          .not("completed_at", "is", null)
+          .gte("start_at", since)
+          .order("start_at", { ascending: false })
+          .order("jobber_visit_id")
+          .range(from, to)
+      ),
+      fetchAllRows<(typeof futureVisits)[number]>((from, to) =>
+        supabaseServer
+          .from("jobber_visits")
+          .select("jobber_job_id, start_at, end_at, duration_minutes")
+          .in("jobber_job_id", ids)
+          .is("completed_at", null)
+          .gt("start_at", nowIso)
+          .order("start_at", { ascending: true })
+          .order("jobber_visit_id")
+          .range(from, to)
+      ),
     ]);
 
-    pastVisits.push(...((past.data ?? []) as typeof pastVisits));
-    futureVisits.push(...((future.data ?? []) as typeof futureVisits));
+    pastVisits.push(...past.data);
+    futureVisits.push(...future.data);
   }
 
   const segmentsByVisit = new Map<string, TimerSegment[]>();

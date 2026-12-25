@@ -4,6 +4,7 @@
 // the P&L / Job Costing / Cash Flow pages and the CFO memo.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { loadMonthSnapshot } from "@/lib/monthClose";
 import { fetchAllInvoiceCosts } from "@/lib/jobCostingSummary";
 import { getRecurringRevenueSummary } from "@/lib/recurringRevenue";
@@ -15,13 +16,16 @@ import { monthStartEnd, previousMonth } from "@/lib/cfoMemoLogic";
 import { round2, type Baseline } from "@/lib/whatIfLogic";
 
 async function avgCrewHoursPerVisit(start: string, end: string): Promise<number | null> {
-  const { data: visits } = await supabaseServer
-    .from("jobber_visits")
-    .select("jobber_visit_id")
-    .gte("completed_at", phoenixDayBounds(start).startIso)
-    .lt("completed_at", phoenixDayBounds(end).endIso)
-    .limit(5000);
-  const ids = (visits ?? []).map((v) => v.jobber_visit_id as string);
+  const { data: visits } = await fetchAllRows<{ jobber_visit_id: string }>((from, to) =>
+    supabaseServer
+      .from("jobber_visits")
+      .select("jobber_visit_id")
+      .gte("completed_at", phoenixDayBounds(start).startIso)
+      .lt("completed_at", phoenixDayBounds(end).endIso)
+      .order("jobber_visit_id")
+      .range(from, to)
+  );
+  const ids = visits.map((v) => v.jobber_visit_id);
   if (ids.length === 0) return null;
 
   const { rows } = await selectByIds<{ jobber_visit_id: string; started_at: string; stopped_at: string | null }>(

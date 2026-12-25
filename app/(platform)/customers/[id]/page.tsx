@@ -5,6 +5,7 @@ import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllCustomers } from "@/lib/allCustomers";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
 import { getCurrentUser } from "@/lib/currentUser";
 import {
@@ -1217,12 +1218,9 @@ async function getReferralPickerData(excludeJobberClientId: string): Promise<{
   options: ReferralSourceOption[];
 }> {
   const [{ data: customersData }, { data: campaignsData }, options] = await Promise.all([
-    supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name, first_name, last_name, company_name")
-      .neq("jobber_client_id", excludeJobberClientId)
-      .order("full_name", { ascending: true })
-      .limit(2000),
+    fetchAllCustomers<ReferralCustomerRow>(
+      "jobber_client_id, full_name, first_name, last_name, company_name"
+    ),
     supabaseServer
       .from("campaigns")
       .select("id, name, alias")
@@ -1231,12 +1229,12 @@ async function getReferralPickerData(excludeJobberClientId: string): Promise<{
     listActiveReferralSources(),
   ]);
 
-  const customers: ReferralPickerCustomer[] = (
-    (customersData ?? []) as ReferralCustomerRow[]
-  ).map((row) => ({
-    id: row.jobber_client_id,
-    name: referralCustomerDisplayName(row),
-  }));
+  const customers: ReferralPickerCustomer[] = customersData
+    .filter((row) => row.jobber_client_id !== excludeJobberClientId)
+    .map((row) => ({
+      id: row.jobber_client_id,
+      name: referralCustomerDisplayName(row),
+    }));
 
   const campaigns: ReferralQrCampaign[] = (
     (campaignsData ?? []) as { id: string; name: string; alias: string | null }[]

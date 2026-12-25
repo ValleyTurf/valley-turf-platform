@@ -67,6 +67,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "recurring_charges" },
   { table: "autopay_charge_attempts" },
   { table: "stripe_payouts" },
+  { table: "card_disputes" },
   { table: "deposit_invoice_matches" },
   // Jobs, visits, crew
   { table: "visit_assignments" },
@@ -105,6 +106,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "review_requests_sent" },
   // Settings
   { table: "service_pricing" },
+  { table: "skipped_search_cities" },
   { table: "service_included_items" },
   { table: "schedule_service_colors" },
   { table: "tip_assignments" },

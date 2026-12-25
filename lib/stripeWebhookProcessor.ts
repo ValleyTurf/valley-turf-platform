@@ -13,6 +13,7 @@ import { phoenixDayOf } from "@/lib/phoenixDate";
 import "server-only";
 import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
+import { recordDispute } from "@/lib/disputes";
 import { getStripeClient } from "@/lib/stripe";
 import { recordNativeRefund } from "@/lib/refunds";
 import { completeMigrationAfterCardSaved } from "@/lib/nativeMigration";
@@ -75,6 +76,9 @@ const RECOGNIZED_TYPES = new Set([
   // event type on the webhook endpoint in the Stripe Dashboard, same as
   // every other type in this set.
   "setup_intent.succeeded",
+  "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
 ]);
 
 // Typed as a plain Record rather than Stripe.Metadata -- structurally
@@ -624,6 +628,11 @@ async function processStripeWebhookEvent(
       return;
     case "setup_intent.succeeded":
       await handleSetupIntentSucceeded(object as unknown as Stripe.SetupIntent);
+      return;
+    case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.closed":
+      await recordDispute(object as unknown as Stripe.Dispute);
       return;
     default:
       return;

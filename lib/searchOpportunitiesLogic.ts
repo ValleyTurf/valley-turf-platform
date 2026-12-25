@@ -21,6 +21,7 @@ export type Opportunity = {
   previousPosition: number | null; // the period before, null if not shown then
   kind: OpportunityKind;
   page: string | null; // page to work on (its current address)
+  citySlug: string | null; // the city without a page, for "Not interested"
   todo: string;
   // We've rewritten the page, but these numbers still include days from
   // before that. `clearOn` is when they won't.
@@ -102,7 +103,9 @@ export function findOpportunities(
   previous: QueryRow[],
   limit = 20,
   // When each page was last rewritten, and the dates these rows cover.
-  worked: { updates: Record<string, string>; startDate: string; days: number } | null = null
+  worked: { updates: Record<string, string>; startDate: string; days: number } | null = null,
+  // Cities Ryan doesn't want a page for (skipped_search_cities).
+  skippedCities: ReadonlySet<string> = new Set()
 ): Opportunity[] {
   const updatedFor = (page: string | null): Opportunity["updated"] => {
     const on = page && worked ? worked.updates[page] : undefined;
@@ -148,6 +151,7 @@ export function findOpportunities(
     const page = [...(pageShown.get(key) ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     const city = cityInSearch(search);
     const cityPage = city?.hasPage ? `/service-areas/${city.slug}` : null;
+    if (city && !cityPage && skippedCities.has(city.slug)) continue;
 
     let kind: OpportunityKind;
     let target: string | null = page;
@@ -183,6 +187,7 @@ export function findOpportunities(
       previousPosition: earlierShown >= 3 ? weightedPosition(earlier) : null,
       kind,
       page: target,
+      citySlug: kind === "no-city-page" ? (city?.slug ?? null) : null,
       todo,
       updated: updatedFor(target),
       score: shown * closeness(position),

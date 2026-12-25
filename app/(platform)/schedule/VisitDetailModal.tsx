@@ -52,7 +52,7 @@ export default function VisitDetailModal({
   function handleReschedule() {
     if (
       !confirm(
-        `Move ${visit.customerName}'s visit to ${date}${startTime ? ` at ${startTime}` : ""}? This updates the schedule in Jobber.`
+        `Move ${visit.customerName}'s visit to ${date}${startTime ? ` at ${startTime}` : ""}?`
       )
     ) {
       return;
@@ -78,7 +78,7 @@ export default function VisitDetailModal({
   function handleSkip() {
     if (
       !confirm(
-        `Skip this visit for ${visit.customerName} on ${visit.dateHeading}? This deletes just this one occurrence in Jobber — the rest of the recurring schedule is untouched. Can't be undone from here.`
+        `Skip this visit for ${visit.customerName} on ${visit.dateHeading}? This removes just this one visit. The rest of the recurring schedule stays. Can't be undone from here.`
       )
     ) {
       return;

@@ -164,8 +164,7 @@ export default async function NotificationsSettingsPage() {
           <h2 className="text-lg font-bold">Overdue Invoice Reminders</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Sent automatically once a day for every rule below that&apos;s
-            turned on, to any unpaid invoice past its due date — native or
-            Jobber-synced. Each rule fires once per invoice.
+            turned on, to any unpaid invoice past its due date. Each rule fires once per invoice.
           </p>
 
           <div className="mt-4 space-y-3">

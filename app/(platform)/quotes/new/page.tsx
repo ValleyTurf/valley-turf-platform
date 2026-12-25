@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllCustomers } from "@/lib/allCustomers";
 import NewQuoteForm from "./NewQuoteForm";
 import type { PickerCustomer, PickerLead } from "../QuoteRecipientPicker";
 import type { ServicePriceRow } from "@/lib/servicePricing";
@@ -91,13 +92,9 @@ export default async function NewQuotePage({ searchParams }: NewQuotePageProps) 
   const preselectedLeadId = params.leadId?.trim() || null;
 
   const [customersResult, leadsResult, servicePricingResult, preselectedLeadResult] = await Promise.all([
-    supabaseServer
-      .from("customers")
-      .select(
-        "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, address_line_1, city, state, postal_code, turf_size_range"
-      )
-      .order("full_name", { ascending: true })
-      .limit(2000),
+    fetchAllCustomers<CustomerRow>(
+      "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, address_line_1, city, state, postal_code, turf_size_range"
+    ),
 
     supabaseServer
       .from("leads")

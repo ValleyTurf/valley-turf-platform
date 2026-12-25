@@ -92,7 +92,7 @@ export default function RecurringChargesSection({
               <input
                 name="name"
                 type="text"
-                placeholder="e.g. Jobber"
+                placeholder="e.g. Supabase"
                 required
                 className={inputClasses}
               />

@@ -1,8 +1,10 @@
-// Daily repair of Stripe processing fees missing on native payments (see
+// Daily check on Stripe: card disputes (lib/disputes.ts), and a repair of
+// Stripe processing fees missing on native payments (see
 // lib/stripeFeeRepair.ts). Can also be opened in the browser by a signed-in
 // admin to run it right away.
 import { NextResponse } from "next/server";
 import { repairMissingStripeFees } from "@/lib/stripeFeeRepair";
+import { checkDisputes } from "@/lib/disputes";
 import {
   checkNotAlreadyRunning,
   completeSyncRun,
@@ -37,15 +39,25 @@ export async function GET() {
 
     const result = await repairMissingStripeFees();
 
+    // Same daily visit to Stripe: any disputes to flag. Never fails the
+    // fee repair.
+    let disputes: number | string;
+    try {
+      disputes = await checkDisputes();
+    } catch (disputeError) {
+      disputes = disputeError instanceof Error ? disputeError.message : String(disputeError);
+      console.error("Card dispute check failed:", disputeError);
+    }
+
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: result.checked,
       recordsSaved: result.repaired,
       pagesProcessed: 1,
       throttleRetries: 0,
-      metadata: { stillMissing: result.stillMissing, errors: result.errors.slice(0, 10) },
+      metadata: { disputes, stillMissing: result.stillMissing, errors: result.errors.slice(0, 10) },
     });
 
-    return NextResponse.json({ success: true, ...result });
+    return NextResponse.json({ success: true, disputes, ...result });
   } catch (error) {
     console.error("Stripe fee repair failed:", error);
 

@@ -4,12 +4,13 @@
 // search and every page from Search Console, with a filter box, city
 // quick-filters (Queen Creek and San Tan Valley first), sortable columns,
 // "show all", and a By city view that adds up each service-area city.
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { SERVICE_AREAS } from "@/app/site/serviceAreas";
 import type { SearchRow } from "@/lib/searchConsole";
 import type { Opportunity } from "@/lib/searchOpportunitiesLogic";
 import { Badge } from "@/app/components/ui";
 import { formatDateOnly } from "@/lib/format";
+import { setCitySkipped } from "./actions";
 
 type Tab = "wins" | "searches" | "pages" | "cities";
 type SortKey = "impressions" | "clicks" | "ctr" | "position";
@@ -82,11 +83,27 @@ function Movement({ now, before }: { now: number; before: number | null }) {
   );
 }
 
-function Wins({ rows }: { rows: Opportunity[] }) {
-  if (rows.length === 0) {
-    return <p className="p-5 text-sm text-[#6b705c]">Nothing stands out for these dates yet. Try 90 days.</p>;
-  }
+const cityName = (slug: string) => SERVICE_AREAS.find((a) => a.slug === slug)?.name ?? slug;
+
+function Wins({ rows, skippedCities }: { rows: Opportunity[]; skippedCities: string[] }) {
+  const [saving, startSaving] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const skip = (slug: string, skipped: boolean) =>
+    startSaving(async () => {
+      try {
+        setError((await setCitySkipped(slug, skipped)).error);
+      } catch {
+        setError("Couldn't save. Check your connection and try again.");
+      }
+    });
+
   return (
+    <>
+      {error && <p className="px-5 pt-4 text-sm font-semibold text-red-700">{error}</p>}
+      {rows.length === 0 && (
+        <p className="p-5 text-sm text-[#6b705c]">Nothing stands out for these dates yet. Try 90 days.</p>
+      )}
     <ul className="divide-y divide-[#f0ece2]">
       {rows.map((o) => (
         <li key={o.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
@@ -115,6 +132,16 @@ function Wins({ rows }: { rows: Opportunity[] }) {
                 {o.page}
               </a>
             )}
+            {o.citySlug && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => skip(o.citySlug as string, true)}
+                className="mt-1.5 text-xs font-semibold text-[#9c7a20] underline hover:text-[#174734] disabled:opacity-50"
+              >
+                Not interested in {cityName(o.citySlug)}
+              </button>
+            )}
           </div>
           <div className="flex shrink-0 items-baseline gap-4 sm:block sm:text-right">
             <p className="font-bold tabular-nums">Position {o.position.toFixed(0)}</p>
@@ -126,6 +153,24 @@ function Wins({ rows }: { rows: Opportunity[] }) {
         </li>
       ))}
     </ul>
+      {skippedCities.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#f0ece2] px-5 py-3.5 text-xs text-[#6b705c]">
+          <span>Not interested in:</span>
+          {skippedCities.map((slug) => (
+            <button
+              key={slug}
+              type="button"
+              disabled={saving}
+              onClick={() => skip(slug, false)}
+              title={`Suggest ${cityName(slug)} again`}
+              className="rounded-full border border-[#e3ded1] px-2.5 py-0.5 font-semibold hover:border-[#174734] hover:text-[#174734] disabled:opacity-50"
+            >
+              {cityName(slug)} ×
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -133,10 +178,12 @@ export default function SearchExplorer({
   queries,
   pages,
   opportunities,
+  skippedCities,
 }: {
   queries: SearchRow[];
   pages: SearchRow[];
   opportunities: Opportunity[];
+  skippedCities: string[];
 }) {
   const [tab, setTab] = useState<Tab>("wins");
   const [filter, setFilter] = useState("");
@@ -223,7 +270,7 @@ export default function SearchExplorer({
       </div>
 
       {tab === "wins" ? (
-        <Wins rows={opportunities} />
+        <Wins rows={opportunities} skippedCities={skippedCities} />
       ) : tab === "cities" ? (
         <table className="w-full text-sm">
           <thead className="bg-[#faf9f4] text-left text-xs uppercase tracking-[0.06em] text-[#6b705c]">

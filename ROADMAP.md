@@ -539,7 +539,8 @@ on 2, 4 and 6.
    the quote link (Ryan: no "insured" on quotes); "I'm still interested" on expired quotes.
 2. **HOA and commercial prospect list**, with a one-page proposal.
 3. **Phone number per ad**, so a call records which ad it came from.
-4. **Chargeback alert.** Stripe disputes are not handled today.
+4. **Chargeback alert.** DONE 2026-12-25 (`lib/disputes.ts`, migration
+   161): email, push and a red banner on the Dashboard, plus a daily check.
 5. ~~**Sign out removed team members right away.**~~ **Done.** A sign-in lasts up to 30
    days even after the login is turned off.
 6. **Take "Valley Turf" out of the code** so a second business can use it.
@@ -568,7 +569,12 @@ on 2, 4 and 6.
   `selectByIds` (never a hand-made 500-id batch); `lib/rowLimit.test.ts`
   checks this. What's owed comes from `lib/outstandingInvoices.ts` and card
   fees from `lib/processingFees.ts`, on every page. Long lists of edit forms
-  are built only when opened (`ExpenseGroup`, `ReactivationBucket`).
+  are built only when opened (`ExpenseGroup`, `ReactivationBucket`,
+  `CategoryJobs`).
+- `.limit(5000)` still returns 1000. Customer pickers read everyone with
+  `fetchAllCustomers`; the same test now fails on any limit over 1000.
+- Cities he says no to in Easiest wins are saved in
+  `skipped_search_cities` (Peoria already). Don't suggest pages for them.
 - Job costs are entered by hand on Log Job Costs. The automatic fill
   (thirteenth list 2) was built 2026-12-20 and removed 2026-12-24: it left
   out crew who didn't run the timer and all drive time. Don't bring it

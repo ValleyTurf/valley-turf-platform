@@ -11,6 +11,7 @@
 // Automated sends (invoice, reminder, receipt) do NOT count as answering.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import {
   findWaitingThreads,
   type ThreadEvent,
@@ -26,28 +27,37 @@ export async function loadNeedsReply(): Promise<WaitingThread[]> {
 
   const [chatResult, inboundResult, staffResult, handledResult] =
     await Promise.all([
-      supabaseServer
-        .from("portal_messages")
-        .select("jobber_client_id, sender, created_at")
-        .gte("created_at", since)
-        .limit(2000),
+      fetchAllRows((from, to) =>
+        supabaseServer
+          .from("portal_messages")
+          .select("jobber_client_id, sender, created_at")
+          .gte("created_at", since)
+          .order("id")
+          .range(from, to)
+      ),
 
-      supabaseServer
-        .from("contact_history")
-        .select("jobber_client_id, created_at")
-        .eq("direction", "inbound")
-        .in("channel", ["email", "sms"])
-        .or("subject.is.null,subject.neq.Reaction")
-        .gte("created_at", since)
-        .limit(2000),
+      fetchAllRows((from, to) =>
+        supabaseServer
+          .from("contact_history")
+          .select("jobber_client_id, created_at")
+          .eq("direction", "inbound")
+          .in("channel", ["email", "sms"])
+          .or("subject.is.null,subject.neq.Reaction")
+          .gte("created_at", since)
+          .order("id")
+          .range(from, to)
+      ),
 
-      supabaseServer
-        .from("contact_history")
-        .select("jobber_client_id, created_at")
-        .eq("direction", "outbound")
-        .or("created_by_user_id.not.is.null,channel.eq.call")
-        .gte("created_at", since)
-        .limit(2000),
+      fetchAllRows((from, to) =>
+        supabaseServer
+          .from("contact_history")
+          .select("jobber_client_id, created_at")
+          .eq("direction", "outbound")
+          .or("created_by_user_id.not.is.null,channel.eq.call")
+          .gte("created_at", since)
+          .order("id")
+          .range(from, to)
+      ),
 
       supabaseServer
         .from("message_threads_handled")

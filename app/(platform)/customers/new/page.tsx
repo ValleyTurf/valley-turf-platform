@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllCustomers } from "@/lib/allCustomers";
 import NewCustomerForm from "./NewCustomerForm";
 import { listActiveReferralSources } from "@/lib/referralSource";
 import type {
@@ -39,11 +40,7 @@ export default async function NewCustomerPage() {
   // "referred by" picker (see app/components/ReferralSourceField.tsx).
   const [{ data: customersData }, { data: campaignsData }, referralSourceOptions] =
     await Promise.all([
-      supabaseServer
-        .from("customers")
-        .select("jobber_client_id, full_name, first_name, last_name, company_name")
-        .order("full_name", { ascending: true })
-        .limit(2000),
+      fetchAllCustomers<CustomerRow>("jobber_client_id, full_name, first_name, last_name, company_name"),
       supabaseServer
         .from("campaigns")
         .select("id, name, alias")

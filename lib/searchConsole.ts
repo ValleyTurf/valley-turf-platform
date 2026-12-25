@@ -107,7 +107,7 @@ function toRows(rows: Row[] | undefined, stripHost = false): SearchRow[] {
   });
 }
 
-export async function loadSearchConsole(days: number): Promise<SearchConsoleView> {
+export async function loadSearchConsole(days: number, skippedCities: ReadonlySet<string> = new Set()): Promise<SearchConsoleView> {
   try {
     const site = await siteUrl();
     // Search Console data runs about 2-3 days behind.
@@ -148,7 +148,8 @@ export async function loadSearchConsole(days: number): Promise<SearchConsoleView
         })),
         toRows(previous.rows),
         20,
-        { updates: PAGE_UPDATES, startDate: base.startDate, days }
+        { updates: PAGE_UPDATES, startDate: base.startDate, days },
+        skippedCities
       ),
       pages: toRows(pages.rows, true),
       byDay: (byDay.rows ?? []).map((r) => ({ day: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions })),
