@@ -570,6 +570,8 @@ on 2, 4 and 6.
 - Dates: "today" is `phoenixToday()` and a saved day is `phoenixDayOf()`
   (`lib/phoenixDate.ts`); show dates with `formatDateOnly`. UTC days are
   already tomorrow after 5pm here.
+- The website doesn't show how many homes we've serviced in a city
+  (2026-12-24). The photos show the work instead.
 - Website photos are resized by our own `app/photo`, not Vercel (its free
   monthly limit broke the galleries on 2026-12-24). Keep it that way.
 - Use `@/app/components/Link`, never `next/link` (eslint checks): it was

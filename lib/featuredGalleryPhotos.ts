@@ -290,20 +290,6 @@ export async function getFeaturedGalleryPhotosForCity(cityName: string): Promise
     .map((photo) => ({ url: photo.url, alt: `Artificial turf cleaned by Valley Turf Revival in ${cityName}, AZ` }));
 }
 
-// How many homes in a city Valley Turf Revival has actually serviced
-// (customers with at least one completed job). Null when it can't be
-// read. Shown on city pages only above a small floor (see the page).
-export async function countServicedHomesInCity(cityName: string): Promise<number | null> {
-  const { count, error } = await supabaseServer
-    .from("customers")
-    .select("jobber_client_id", { count: "exact", head: true })
-    .ilike("city", cityName.trim())
-    .gt("total_completed_jobs", 0);
-
-  if (error) return null;
-  return count ?? 0;
-}
-
 // Typical turf size of the homes serviced in a city, or null when too few
 // sizes are on file (lib/typicalTurfLogic.ts).
 export async function typicalTurfInCity(cityName: string): Promise<{ low: number; high: number } | null> {

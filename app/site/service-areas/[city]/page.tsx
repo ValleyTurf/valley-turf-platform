@@ -8,7 +8,7 @@ import { SERVICES } from "../../services";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "../../testimonials";
 import { SITE_URL } from "../../config";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
-import { countServicedHomesInCity, getFeaturedGalleryPhotosForCity, typicalTurfInCity } from "@/lib/featuredGalleryPhotos";
+import { getFeaturedGalleryPhotosForCity, typicalTurfInCity } from "@/lib/featuredGalleryPhotos";
 import { getSitePairs } from "@/lib/beforeAfter";
 import { BeforeAfterCard } from "../../BeforeAfterCard";
 import { Breadcrumbs, type BreadcrumbItem } from "../../Breadcrumbs";
@@ -126,11 +126,10 @@ export default async function ServiceAreaCityPage({
     area.nearbyFirst ? area.nearbyFirst.includes(a.slug) : a.region === area.region;
   const nearby = [...others.filter(isClose), ...others.filter((a) => !isClose(a))].slice(0, 8);
 
-  // Real local proof: photos picked for the website from this city and
-  // how many homes here have actually been serviced.
-  const [cityPhotos, servicedHomes, typicalTurf, pairs] = await Promise.all([
+  // Real local proof: photos picked for the website from this city. No
+  // count of homes serviced (Ryan, 2026-12-24).
+  const [cityPhotos, typicalTurf, pairs] = await Promise.all([
     getFeaturedGalleryPhotosForCity(area.name),
-    countServicedHomesInCity(area.name),
     typicalTurfInCity(area.name),
     getSitePairs(4, area.name),
   ]);
@@ -350,11 +349,6 @@ export default async function ServiceAreaCityPage({
                 {rating.toFixed(1)} ({reviewCount} Google reviews)
               </span>
             </div>
-            {servicedHomes != null && servicedHomes >= 5 && (
-              <p className="mt-3 text-sm font-semibold" style={{ color: GOLD }}>
-                {servicedHomes} {area.name} homes serviced so far
-              </p>
-            )}
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 href="/request-quote"
