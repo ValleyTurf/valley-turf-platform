@@ -159,6 +159,12 @@ const REPORT_CARDS: ReportCard[] = [
     icon: "landmark",
   },
   {
+    title: "How We're Showing Up",
+    description: "Are more people finding you than before? Google Maps, search, your name, leads and reviews in one place.",
+    href: "/reports/showing-up",
+    icon: "trending-up",
+  },
+  {
     title: "Website & Speed",
     description: "Website visitors, where they came from, quote requests, and how fast the website and CRM load.",
     href: "/reports/website",

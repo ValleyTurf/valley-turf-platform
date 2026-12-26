@@ -165,3 +165,48 @@ export async function loadSearchConsole(days: number, skippedCities: ReadonlySet
     return { ok: false, reason: "error", message };
   }
 }
+
+// People who looked the business up by name, either one.
+const OUR_NAMES = "valley ?turf ?rev|golden ?turf";
+
+export type SearchHistory = {
+  shown: { day: string; count: number }[];
+  clicks: { day: string; count: number }[];
+  byName: { day: string; count: number }[];
+  // The last day Google has finished counting.
+  lastDay: string;
+};
+
+// Day by day since startDate. null when Google isn't connected or doesn't
+// answer.
+export async function loadSearchHistory(startDate: string): Promise<SearchHistory | null> {
+  try {
+    const site = await siteUrl();
+    const lastDay = ymd(new Date(Date.now() - 3 * 24 * 3600 * 1000));
+    const path = `/sites/${encodeURIComponent(site)}/searchAnalytics/query`;
+    const query = (body: object) =>
+      google<{ rows?: Row[] }>(path, {
+        method: "POST",
+        body: JSON.stringify({ startDate, endDate: lastDay, dimensions: ["date"], rowLimit: 1000, ...body }),
+      });
+    const [all, named] = await Promise.all([
+      query({}),
+      query({
+        dimensionFilterGroups: [
+          { filters: [{ dimension: "query", operator: "includingRegex", expression: OUR_NAMES }] },
+        ],
+      }),
+    ]);
+    const days = (rows: Row[] | undefined, pick: "clicks" | "impressions") =>
+      (rows ?? []).map((r) => ({ day: r.keys?.[0] ?? "", count: r[pick] }));
+    return {
+      shown: days(all.rows, "impressions"),
+      clicks: days(all.rows, "clicks"),
+      byName: days(named.rows, "impressions"),
+      lastDay,
+    };
+  } catch (error) {
+    console.error("Search history failed:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/app/components/Link";
 import { formatCurrency, formatDateOnly as formatDateLabel } from "@/lib/format";
+import { missingCosts, sortJobs, type JobSort } from "@/lib/jobSortLogic";
 
 // One row per invoice within a category, for the click-to-expand
 // drill-down — lets the user compare individual recurring customers
@@ -55,9 +56,36 @@ export type CategoryJobRow = {
   lastVisitDate: string | null;
 };
 
+function SortHeading({ label, by, sort, onSort, right = false }: {
+  label: string;
+  by: JobSort;
+  sort: { by: JobSort; highFirst: boolean };
+  onSort: (by: JobSort) => void;
+  right?: boolean;
+}) {
+  const on = sort.by === by;
+  return (
+    <th className={`px-4 py-2 ${right ? "text-right" : ""}`} aria-sort={on ? (sort.highFirst ? "descending" : "ascending") : undefined}>
+      <button
+        type="button"
+        onClick={() => onSort(by)}
+        className={`whitespace-nowrap font-semibold uppercase tracking-wide hover:text-[#174734] ${on ? "text-[#174734]" : ""}`}
+      >
+        {label}
+        <span aria-hidden="true" className={on ? "" : "invisible"}>{sort.highFirst ? " ▼" : " ▲"}</span>
+      </button>
+    </th>
+  );
+}
+
 export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
   const holder = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [sort, setSort] = useState<{ by: JobSort; highFirst: boolean }>({ by: "margin", highFirst: true });
+
+  // A second tap on the same heading flips it.
+  const onSort = (by: JobSort) =>
+    setSort((s) => ({ by, highFirst: s.by === by ? !s.highFirst : by !== "customer" }));
 
   useEffect(() => {
     const card = holder.current?.closest("details");
@@ -75,12 +103,12 @@ export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
         <table className="w-full min-w-[1060px] text-left text-sm">
           <thead className="bg-[#f7f6f1] text-xs font-semibold uppercase tracking-wide text-[#6b705c]">
             <tr>
-              <th className="px-4 py-2">Customer</th>
+              <SortHeading label="Customer" by="customer" sort={sort} onSort={onSort} />
+              <SortHeading label="Margin" by="margin" sort={sort} onSort={onSort} right />
+              <SortHeading label="Profit" by="profit" sort={sort} onSort={onSort} right />
               <th className="px-4 py-2">Invoice</th>
-              <th className="px-4 py-2">Date</th>
-              <th className="px-4 py-2 text-right">
-                Revenue
-              </th>
+              <SortHeading label="Date" by="date" sort={sort} onSort={onSort} />
+              <SortHeading label="Revenue" by="revenue" sort={sort} onSort={onSort} right />
               <th className="px-4 py-2 text-right">
                 Labor
               </th>
@@ -96,19 +124,11 @@ export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
               <th className="px-4 py-2 text-right">
                 Overhead
               </th>
-              <th className="px-4 py-2 text-right">
-                Total Cost
-              </th>
-              <th className="px-4 py-2 text-right">
-                Profit
-              </th>
-              <th className="px-4 py-2 text-right">
-                Margin
-              </th>
+              <SortHeading label="Total Cost" by="cost" sort={sort} onSort={onSort} right />
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eeeae0]">
-            {rows.map((job) => (
+            {sortJobs(rows, sort.by, sort.highFirst).map((job) => (
               <tr key={job.jobber_invoice_id}>
                 <td className="px-4 py-2 font-medium">
                   {job.client_id ? (
@@ -122,10 +142,27 @@ export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
                     job.client_name
                   )}
                 </td>
+                <td className="px-4 py-2 text-right font-semibold">
+                  {job.profit_margin_pct !== null
+                    ? `${job.profit_margin_pct.toFixed(0)}%`
+                    : "—"}
+                  {missingCosts(job) && (
+                    <p className="whitespace-nowrap text-xs text-[#9c7a20]">Costs not logged</p>
+                  )}
+                </td>
+                <td
+                  className={`px-4 py-2 text-right font-semibold ${
+                    job.estimated_profit < 0
+                      ? "text-red-600"
+                      : "text-green-700"
+                  }`}
+                >
+                  {formatCurrency(job.estimated_profit)}
+                </td>
                 <td className="px-4 py-2">
                   {job.invoice_number ?? "—"}
                   </td>
-                <td className="px-4 py-2 text-[#6b705c]">
+                <td className="whitespace-nowrap px-4 py-2 text-[#6b705c]">
                   <p>
                     {job.issue_date
                       ? formatDateLabel(job.issue_date)
@@ -184,20 +221,6 @@ export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
                     job.direct_cost +
                       job.overhead_allocated
                   )}
-                </td>
-                <td
-                  className={`px-4 py-2 text-right font-semibold ${
-                    job.estimated_profit < 0
-                      ? "text-red-600"
-                      : "text-green-700"
-                  }`}
-                >
-                  {formatCurrency(job.estimated_profit)}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {job.profit_margin_pct !== null
-                    ? `${job.profit_margin_pct.toFixed(0)}%`
-                    : "—"}
                 </td>
               </tr>
             ))}

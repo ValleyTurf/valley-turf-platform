@@ -128,10 +128,8 @@ function getDateRange(
 // Groups the (already timeframe-filtered) invoice rows by category into
 // per-job detail rows for the drill-down, joining in customer name and
 // invoice number/link the same batched-IN-query way lib/visitReport.ts
-// and lib/transactions.ts join their own tables. Sorted by estimated
-// profit, highest to lowest, within each category — matching the
-// category-level sort so "which Quarterlys are doing well" reads the
-// same way at both levels.
+// and lib/transactions.ts join their own tables. The list
+// itself puts them in order (lib/jobSortLogic.ts).
 function buildCategoryJobRows(
   rows: InvoiceCostRow[],
   customerNames: Map<string, string>,
@@ -182,10 +180,6 @@ function buildCategoryJobRows(
     const list = map.get(category) ?? [];
     list.push(jobRow);
     map.set(category, list);
-  }
-
-  for (const list of map.values()) {
-    list.sort((a, b) => b.estimated_profit - a.estimated_profit);
   }
 
   return map;
