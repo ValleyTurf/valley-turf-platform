@@ -155,7 +155,7 @@ export default async function ShowingUpPage() {
         </p>
       )}
 
-      <ReviewRace rivals={data.rivals} />
+      <ReviewRace ourId={data.ourId} rivals={data.rivals} watched={data.watched} />
     </PageShell>
   );
 }

@@ -108,6 +108,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "service_pricing" },
   { table: "skipped_search_cities" },
   { table: "map_rank_phrases" },
+  { table: "watched_companies" },
   { table: "map_rank_scans" },
   { table: "service_included_items" },
   { table: "schedule_service_colors" },

@@ -97,3 +97,13 @@ export function mapTrend(scans: MapScan[], months: string[], dayOf: (iso: string
     })),
   };
 }
+
+// Each company in the comparison is one Google lookup (1,000 free a month).
+export const MOST_WATCHED = 12;
+const MOST_LEADERS = 8;
+export const MOST_COMPARED = 14;
+
+// Everyone picked by hand, then map leaders in whatever room is left.
+export function pickRivals(watched: string[], leaders: string[]): string[] {
+  return [...new Set([...watched.slice(0, MOST_WATCHED), ...leaders.slice(0, MOST_LEADERS)])].slice(0, MOST_COMPARED);
+}

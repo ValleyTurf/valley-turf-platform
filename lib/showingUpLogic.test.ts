@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byMonth, compareWindows, judge, lastMonths, mapTrend, type MapScan } from "./showingUpLogic";
+import { byMonth, compareWindows, judge, lastMonths, mapTrend, pickRivals, type MapScan } from "./showingUpLogic";
 
 describe("showing up", () => {
   it("only calls a change when it's big enough and there's enough to go on", () => {
@@ -50,6 +50,13 @@ describe("showing up", () => {
       day
     );
     expect(trend).toEqual({ now: 10, before: 14, months: [{ month: "2026-11", value: 14 }, { month: "2026-12", value: 6 }] });
+  });
+
+  it("always keeps the picked competitors, once each", () => {
+    expect(pickRivals(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+    const many = Array.from({ length: 20 }, (_, i) => `x${i}`);
+    const picked = Array.from({ length: 12 }, (_, i) => `w${i}`);
+    expect(pickRivals(picked, many)).toEqual([...picked, "x0", "x1"]);
   });
 
   it("works with one scan and none", () => {

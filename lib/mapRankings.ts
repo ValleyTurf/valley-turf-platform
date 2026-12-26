@@ -250,6 +250,21 @@ export async function lookUpPlaces(placeIds: string[]): Promise<PlaceName[]> {
   return found.filter((p): p is PlaceName => p !== null);
 }
 
+// Competitors always in the review comparison (migration 165). null until
+// that's been run.
+export async function listWatched(): Promise<string[] | null> {
+  const { data, error } = await supabaseServer.from("watched_companies").select("place_id").order("created_at");
+  if (error) return null;
+  return (data as { place_id: string }[]).map((row) => row.place_id);
+}
+
+// The closest matches to a company name around Queen Creek. The search is
+// free; each match shown is one paid-type lookup, so only a few.
+export async function findCompanies(name: string): Promise<PlaceName[]> {
+  const ids = await searchFrom(name, 33.2487, -111.6343);
+  return lookUpPlaces(ids.filter((id) => id !== ourPlaceId()).slice(0, 3));
+}
+
 // The weekly job: scans whichever maps are about a month old.
 export async function runDueScans(now: Date = new Date()): Promise<{ scanned: number; errors: string[] }> {
   if (!mapRankingsReady()) return { scanned: 0, errors: [] };

@@ -4,10 +4,10 @@
 import "server-only";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { leaders } from "@/lib/mapRankingsLogic";
-import { listRankPhrases, listScans, loadScan, ourPlaceId } from "@/lib/mapRankings";
+import { listRankPhrases, listScans, listWatched, loadScan, ourPlaceId } from "@/lib/mapRankings";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { loadSearchHistory } from "@/lib/searchConsole";
-import { addDays, byMonth, compareWindows, lastMonths, mapTrend, type DayCount, type MapTrend, type MonthValue } from "@/lib/showingUpLogic";
+import { addDays, byMonth, compareWindows, lastMonths, mapTrend, pickRivals, type DayCount, type MapTrend, type MonthValue } from "@/lib/showingUpLogic";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const MONTHS = 12;
@@ -21,8 +21,11 @@ export type ShowingUp = {
   byName: Gauge | null;
   leads: Gauge | null;
   happy: Gauge | null;
-  // Place ids for the review comparison, most often in the top 3 first.
+  // Place ids for the review comparison: the ones Ryan picked, then
+  // whoever is most often in the top 3.
   rivals: string[];
+  watched: string[] | null;
+  ourId: string;
 };
 
 function perDay(rows: { created_at: string }[]): DayCount[] {
@@ -64,8 +67,9 @@ export async function loadShowingUp(): Promise<ShowingUp> {
     };
   };
 
-  const [maps, search, leads, happy] = await Promise.all([
+  const [maps, watched, search, leads, happy] = await Promise.all([
     loadMaps().catch(() => ({ trend: null, rivals: [] as string[] })),
+    listWatched(),
     loadSearchHistory(`${months[0]}-01`),
     fetchAllRows<{ created_at: string }>((from, to) =>
       supabaseServer.from("leads").select("created_at").gte("created_at", since).order("id").range(from, to)
@@ -88,6 +92,8 @@ export async function loadShowingUp(): Promise<ShowingUp> {
     byName: search ? gauge(search.byName, search.lastDay) : null,
     leads: leads.error ? null : gauge(perDay(leads.data), yesterday),
     happy: happy.error ? null : gauge(perDay(happy.data), yesterday),
-    rivals: maps.rivals,
+    rivals: pickRivals(watched ?? [], maps.rivals),
+    watched,
+    ourId: ourPlaceId(),
   };
 }

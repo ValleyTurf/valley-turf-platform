@@ -593,6 +593,9 @@ on 2, 4 and 6.
 - How We're Showing Up (Reports, 2026-12-26): last 28 days vs the 28
   before, plus 12 monthly bars. Nothing is saved for it; Search Console
   keeps the history. Competitors' ratings are looked up live only.
+  Ryan's picked competitors (migration 165, `watched_companies`) are
+  always in it: Dino, Turfs Up Dude, Turf Dad, Valley Turf Pros, Renew
+  Turf and Squeaky Clean to start.
 - Pending card charges (2026-12-26, migration 164, `lib/bankFeedLogic.ts`):
   a posted charge replaces its pending one and keeps the reviewed category;
   charges the bank doesn't count yet are left out of the Reconciliation
