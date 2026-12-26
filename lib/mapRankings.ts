@@ -183,17 +183,22 @@ function toSummary(row: ScanRow): ScanSummary {
   };
 }
 
-// Newest first.
-export async function listScans(phrase: string, area: AreaKey): Promise<ScanSummary[]> {
+// Every scan of these searches, newest first, without the dots. At one a
+// week for six searches on two maps this reaches back well over a year.
+export async function listScans(phrases: string[]): Promise<(ScanSummary & { phrase: string; area: string })[]> {
+  if (phrases.length === 0) return [];
   const { data, error } = await supabaseServer
     .from("map_rank_scans")
-    .select(SUMMARY_COLUMNS)
-    .eq("phrase", phrase)
-    .eq("area", area)
+    .select(`${SUMMARY_COLUMNS}, phrase, area`)
+    .in("phrase", phrases)
     .order("scanned_at", { ascending: false })
-    .limit(24);
+    .limit(1000);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as ScanRow[]).map(toSummary);
+  return ((data ?? []) as (ScanRow & { phrase: string; area: string })[]).map((row) => ({
+    ...toSummary(row),
+    phrase: row.phrase,
+    area: row.area,
+  }));
 }
 
 export async function loadScan(id: string): Promise<ScanFull | null> {
@@ -249,11 +254,12 @@ export async function lookUpPlaces(placeIds: string[]): Promise<PlaceName[]> {
 export async function runDueScans(now: Date = new Date()): Promise<{ scanned: number; errors: string[] }> {
   if (!mapRankingsReady()) return { scanned: 0, errors: [] };
   const phrases = (await listRankPhrases()) ?? [];
+  const past = await listScans(phrases);
   let scanned = 0;
   const errors: string[] = [];
   for (const phrase of phrases) {
     for (const area of Object.keys(AREAS).filter(isAreaKey)) {
-      const [latest] = await listScans(phrase, area);
+      const latest = past.find((s) => s.phrase === phrase && s.area === area);
       if (!scanIsDue(latest?.scannedAt ?? null, now)) continue;
       try {
         await runMapScan(phrase, area);

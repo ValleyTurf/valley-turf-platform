@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   AREAS,
+  averageSpot,
   byCity,
   cityInPhrase,
   cleanPhrase,
+  compareScans,
+  direction,
+  formatSpot,
   gridPoints,
   leaders,
   nearestCity,
+  onePerDay,
   rankBand,
   scanIsDue,
   summarize,
@@ -107,5 +112,38 @@ describe("map rankings", () => {
     expect(scanIsDue(null, now)).toBe(true);
     expect(scanIsDue("2026-12-27T10:41:00Z", now)).toBe(true);
     expect(scanIsDue("2027-01-03T10:41:00Z", now)).toBe(false);
+  });
+
+  it("averages with missing dots counted as worst, so falling off never looks better", () => {
+    const before = summarize([dot({ rank: 5 }), dot({ rank: 20 })]);
+    const after = summarize([dot({ rank: 5 }), dot({ rank: null })]);
+    expect(averageSpot(before)).toBe(12.5);
+    expect(averageSpot(after)).toBe(13);
+    expect(formatSpot(averageSpot(after))).toBe("13.0");
+    expect(formatSpot(averageSpot(summarize([dot({ rank: null })])))).toBe("20+");
+  });
+
+  it("says which dots went up, down or stayed", () => {
+    const at = (lat: number, rank: number | null, failed?: boolean) => dot({ lat, rank, failed });
+    const earlier = [at(33.34, 9), at(33.345, 2), at(33.35, null), at(33.355, 4), at(33.36, 7, true)];
+    const now = [at(33.34, 6), at(33.345, null), at(33.35, 18), at(33.355, 4), at(33.36, 7), at(33.365, 1)];
+    const result = compareScans(now, earlier)!;
+    expect(result.changes).toEqual([3, -19, 3, 0, null, null]);
+    expect(result.before).toEqual([9, 2, null, 4, undefined, undefined]);
+    expect([result.up, result.down, result.same]).toEqual([2, 1, 1]);
+    expect(result.average).toBe(-3.3);
+    expect(result.top3).toBe(-25);
+    expect(result.found).toBe(0);
+    expect(result.cities).toEqual({ Gilbert: -3.3 });
+    expect(compareScans(now, [])).toBeNull();
+  });
+
+  it("doesn't call a small wiggle a trend", () => {
+    expect([0.4, 0.5, -0.4, -0.5, 0].map(direction)).toEqual(["same", "better", "same", "worse", "same"]);
+  });
+
+  it("keeps the last scan of each day", () => {
+    const scans = ["2027-01-02T20:00", "2027-01-02T10:00", "2026-12-25T10:00"].map((scannedAt) => ({ scannedAt }));
+    expect(onePerDay(scans, (iso) => iso.slice(0, 10)).map((s) => s.scannedAt)).toEqual(["2027-01-02T20:00", "2026-12-25T10:00"]);
   });
 });

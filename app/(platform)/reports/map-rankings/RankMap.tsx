@@ -6,13 +6,26 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Card, buttonClass } from "@/app/components/ui";
 import { loadGoogleMaps } from "@/lib/googleMapsBrowser";
 import type { PlaceName } from "@/lib/mapRankings";
-import { nearestCity, percent, rankBand, type Band, type CityRank, type Leader, type RankPoint } from "@/lib/mapRankingsLogic";
+import {
+  averageSpot,
+  direction,
+  formatSpot,
+  nearestCity,
+  percent,
+  rankBand,
+  type Band,
+  type CityRank,
+  type Comparison,
+  type Leader,
+  type RankPoint,
+} from "@/lib/mapRankingsLogic";
 import { namePlaces } from "./actions";
 
 type MarkerInstance = {
   setMap(map: unknown): void;
   setIcon(icon: unknown): void;
   setLabel(label: unknown): void;
+  setTitle(title: string): void;
   setZIndex(z: number): void;
   addListener(name: "click", handler: () => void): unknown;
 };
@@ -35,8 +48,15 @@ const BAND: Record<Band, { color: string; text: string; label: string }> = {
 };
 const NO_ANSWER = { color: "#9ca3af", text: "#ffffff" };
 
-const look = (p: RankPoint) => (p.failed ? NO_ANSWER : BAND[rankBand(p.rank)]);
-const spot = (p: RankPoint) => (p.failed ? "?" : p.rank === null ? "20+" : String(p.rank));
+type Shown = { color: string; text: string; words: string; title: string };
+
+const CHANGE: { from: number; color: string; text: string; label: string }[] = [
+  { from: 3, color: "#15803d", text: "#ffffff", label: "Up 3 or more" },
+  { from: 1, color: "#a3c93a", text: "#1f2937", label: "Up 1 or 2" },
+  { from: 0, color: "#d1d5db", text: "#1f2937", label: "Same" },
+  { from: -2, color: "#f59e0b", text: "#1f2937", label: "Down 1 or 2" },
+  { from: -Infinity, color: "#c0392b", text: "#ffffff", label: "Down 3 or more" },
+];
 
 function describe(p: RankPoint): string {
   const where = nearestCity(p) ?? "Here";
@@ -44,7 +64,29 @@ function describe(p: RankPoint): string {
   return p.rank === null ? `${where}: not in the first 20` : `${where}: number ${p.rank}`;
 }
 
-function PlainGrid({ points, selected, onSelect }: { points: RankPoint[]; selected: number | null; onSelect: (i: number) => void }) {
+function movement(change: number, was: number | null | undefined, since: string): string {
+  const from = was === null ? "wasn't in the first 20" : `was ${was}`;
+  if (change === 0) return `Same as ${since}`;
+  return `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} since ${since} (${from})`;
+}
+
+function asSpot(p: RankPoint): Shown {
+  const { color, text } = p.failed ? NO_ANSWER : BAND[rankBand(p.rank)];
+  return { color, text, words: p.failed ? "?" : p.rank === null ? "20+" : String(p.rank), title: describe(p) };
+}
+
+function asChange(p: RankPoint, change: number | null, was: number | null | undefined, since: string): Shown {
+  if (change === null) return { ...NO_ANSWER, words: "?", title: `${describe(p)}, nothing to compare` };
+  const { color, text } = CHANGE.find((c) => change >= c.from)!;
+  return {
+    color,
+    text,
+    words: change > 0 ? `+${change}` : change === 0 ? "=" : String(change),
+    title: `${describe(p)}. ${movement(change, was, since)}`,
+  };
+}
+
+function PlainGrid({ points, shown, selected, onSelect }: { points: RankPoint[]; shown: Shown[]; selected: number | null; onSelect: (i: number) => void }) {
   const lats = [...new Set(points.map((p) => p.lat))].sort((a, b) => b - a);
   const lngs = [...new Set(points.map((p) => p.lng))].sort((a, b) => a - b);
   return (
@@ -53,8 +95,8 @@ function PlainGrid({ points, selected, onSelect }: { points: RankPoint[]; select
         <button
           key={i}
           type="button"
-          title={describe(p)}
-          aria-label={describe(p)}
+          title={shown[i].title}
+          aria-label={shown[i].title}
           onClick={() => onSelect(i)}
           className={`mx-auto flex aspect-square w-full max-w-9 items-center justify-center rounded-full text-[11px] font-bold ${
             selected === i ? "ring-2 ring-[#174734] ring-offset-2" : ""
@@ -62,11 +104,11 @@ function PlainGrid({ points, selected, onSelect }: { points: RankPoint[]; select
           style={{
             gridRow: lats.indexOf(p.lat) + 1,
             gridColumn: lngs.indexOf(p.lng) + 1,
-            backgroundColor: look(p).color,
-            color: look(p).text,
+            backgroundColor: shown[i].color,
+            color: shown[i].text,
           }}
         >
-          {spot(p)}
+          {shown[i].words}
         </button>
       ))}
     </div>
@@ -107,6 +149,16 @@ function PlaceLine({ place }: { place: PlaceName | undefined }) {
   );
 }
 
+function Moved({ change }: { change: number }) {
+  const way = direction(change);
+  const color = way === "better" ? "text-green-700" : way === "worse" ? "text-red-700" : "text-[#6b705c]";
+  return (
+    <span className={`block text-xs font-semibold ${color}`}>
+      {change === 0 ? "No change" : `${change > 0 ? "▲ Up" : "▼ Down"} ${Math.abs(change)}`}
+    </span>
+  );
+}
+
 export default function RankMap({
   mapsKey,
   points,
@@ -115,6 +167,8 @@ export default function RankMap({
   ourId,
   total,
   spacingMiles,
+  comparison,
+  since,
 }: {
   mapsKey: string;
   points: RankPoint[];
@@ -123,6 +177,8 @@ export default function RankMap({
   ourId: string;
   total: number;
   spacingMiles: number;
+  comparison: Comparison | null;
+  since: string;
 }) {
   const element = useRef<HTMLDivElement | null>(null);
   const markers = useRef<{ marker: MarkerInstance; maps: MapsApi }[]>([]);
@@ -134,6 +190,16 @@ export default function RankMap({
   const [names, setNames] = useState<Record<string, PlaceName>>({});
   const [asked, setAsked] = useState<Set<string>>(new Set());
   const [isPending, startTransition] = useTransition();
+  const [view, setView] = useState<"spot" | "change">("spot");
+  const shown = useMemo(
+    () =>
+      points.map((p, i) =>
+        view === "change" && comparison
+          ? asChange(p, comparison.changes[i], comparison.before[i], since)
+          : asSpot(p)
+      ),
+    [points, view, comparison, since]
+  );
 
   useEffect(() => {
     if (!mapsKey) return;
@@ -164,9 +230,8 @@ export default function RankMap({
           const marker = new maps.Marker({
             map,
             position: { lat: p.lat, lng: p.lng },
-            title: describe(p),
-            icon: icon(maps, p, false, BIGGEST_DOT),
-            label: label(p, BIGGEST_DOT),
+            icon: icon(maps, asSpot(p), false, BIGGEST_DOT),
+            label: label(asSpot(p), BIGGEST_DOT),
           });
           marker.addListener("click", () => setSelected(i));
           return { marker, maps };
@@ -184,14 +249,15 @@ export default function RankMap({
     };
   }, [mapsKey, points, spacingMiles]);
 
-  // Size the dots and outline the tapped one.
+  // Color and size the dots, and outline the tapped one.
   useEffect(() => {
     markers.current.forEach(({ marker, maps }, i) => {
-      marker.setIcon(icon(maps, points[i], i === selected, radius));
-      marker.setLabel(label(points[i], radius));
+      marker.setIcon(icon(maps, shown[i], i === selected, radius));
+      marker.setLabel(label(shown[i], radius));
+      marker.setTitle(shown[i].title);
       marker.setZIndex(i === selected ? 1000 : 1);
     });
-  }, [selected, points, mapState, radius]);
+  }, [selected, shown, mapState, radius]);
 
   const askFor = (ids: string[]) => {
     const missing = ids.filter((id) => id !== ourId && !asked.has(id));
@@ -211,9 +277,19 @@ export default function RankMap({
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-3 lg:col-span-2">
+        {comparison && (
+          <div className="flex justify-center gap-2">
+            <button type="button" onClick={() => setView("spot")} className={buttonClass(view === "spot" ? "primary" : "secondary", "sm")}>
+              Where you are
+            </button>
+            <button type="button" onClick={() => setView("change")} className={buttonClass(view === "change" ? "primary" : "secondary", "sm")}>
+              Up or down
+            </button>
+          </div>
+        )}
         <div className="relative h-[420px] overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm sm:h-[600px] lg:h-[720px]">
           {mapState === "plain" ? (
-            <PlainGrid points={points} selected={selected} onSelect={setSelected} />
+            <PlainGrid points={points} shown={shown} selected={selected} onSelect={setSelected} />
           ) : (
             <div ref={element} className="h-full w-full" />
           )}
@@ -222,7 +298,7 @@ export default function RankMap({
           )}
         </div>
         <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-[#6b705c]">
-          {Object.values(BAND).map((b) => (
+          {(view === "change" ? CHANGE : Object.values(BAND)).map((b) => (
             <li key={b.label} className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-full" style={{ backgroundColor: b.color }} />
               {b.label}
@@ -234,6 +310,11 @@ export default function RankMap({
       <div className="space-y-5">
         {dot && (
           <Card title={describe(dot)} icon="target">
+            {selected !== null && comparison && comparison.changes[selected] !== null && (
+              <p className="mb-3 text-sm font-semibold">
+                {movement(comparison.changes[selected], comparison.before[selected], since)}
+              </p>
+            )}
             {dot.top.length === 0 ? (
               <p className="text-sm text-[#6b705c]">Google showed nobody here.</p>
             ) : known(dot.top) ? (
@@ -257,11 +338,8 @@ export default function RankMap({
                 <span className="text-right">
                   <span className="font-bold tabular-nums">{percent(c.top3, c.total)}%</span>{" "}
                   <span className="text-xs text-[#6b705c]">top 3</span>
-                  <span className="block text-xs text-[#6b705c]">
-                    {c.averageRank === null
-                      ? "Not in the first 20"
-                      : `Average spot ${c.averageRank}${c.found < c.total ? `, missing at ${c.total - c.found} of ${c.total}` : ""}`}
-                  </span>
+                  <span className="block text-xs text-[#6b705c]">Average spot {formatSpot(averageSpot(c))}</span>
+                  {comparison && comparison.cities[c.city] !== undefined && <Moved change={comparison.cities[c.city]} />}
                 </span>
               </li>
             ))}
@@ -304,16 +382,16 @@ function dotRadius(zoom: number | undefined, lat: number, spacingMiles: number):
   return Math.round(Math.max(SMALLEST_DOT, Math.min(BIGGEST_DOT, gap * 0.46)));
 }
 
-function label(p: RankPoint, radius: number) {
+function label(p: Shown, radius: number) {
   const size = radius >= 12 ? 11 : radius >= 10 ? 9 : 8;
-  return { text: spot(p), color: look(p).text, fontSize: `${size}px`, fontWeight: "700" };
+  return { text: p.words, color: p.text, fontSize: `${size}px`, fontWeight: "700" };
 }
 
-function icon(maps: MapsApi, p: RankPoint, selected: boolean, radius: number) {
+function icon(maps: MapsApi, p: Shown, selected: boolean, radius: number) {
   return {
     path: maps.SymbolPath.CIRCLE,
     scale: selected ? radius + 3 : radius,
-    fillColor: look(p).color,
+    fillColor: p.color,
     fillOpacity: 0.95,
     strokeColor: selected ? "#174734" : "#ffffff",
     strokeWeight: selected ? 4 : radius >= 10 ? 1.5 : 1,

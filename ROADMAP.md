@@ -585,6 +585,9 @@ on 2, 4 and 6.
   grid tool: weekly cron, scans monthly. Ask Google only for `places.id`
   (free); any other field makes each dot a paid lookup. Google's rules:
   keep place ids only, and draw results on a Google map only.
+  Better/worse compares dot by dot with an earlier day's scan; a dot we're
+  missing from counts as 21st, so falling off never looks like a gain.
+  Changing the grid breaks comparisons: give a redrawn map a new area key.
 - Cities he says no to in Easiest wins are saved in
   `skipped_search_cities` (Peoria already). Don't suggest pages for them.
 - Job costs are entered by hand on Log Job Costs. The automatic fill

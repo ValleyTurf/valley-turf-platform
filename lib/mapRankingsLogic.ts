@@ -137,6 +137,19 @@ export function rankBand(rank: number | null): Band {
   return "low";
 }
 
+// Not coming up at all counts as one past the deepest, so dropping off the
+// list reads as worse and climbing onto it reads as better. An average of
+// only the dots where we're found does the opposite.
+const NOT_FOUND = DEEPEST + 1;
+
+export function averageSpot(s: RankSummary): number {
+  return s.total ? ((s.averageRank ?? 0) * s.found + NOT_FOUND * (s.total - s.found)) / s.total : NOT_FOUND;
+}
+
+export function formatSpot(average: number): string {
+  return average >= DEEPEST + 0.5 ? "20+" : average.toFixed(1);
+}
+
 export type CityRank = RankSummary & { city: string };
 
 // Weakest first, so the places to work on are at the top.
@@ -146,13 +159,87 @@ export function byCity(points: RankPoint[]): CityRank[] {
     const city = nearestCity(p);
     if (city) groups.set(city, [...(groups.get(city) ?? []), p]);
   }
-  // Spots where we don't come up count as 21st.
-  const typical = (c: CityRank) =>
-    ((c.averageRank ?? 0) * c.found + (DEEPEST + 1) * (c.total - c.found)) / Math.max(1, c.total);
   return [...groups.entries()]
     .map(([city, list]) => ({ city, ...summarize(list) }))
     .filter((c) => c.total > 0)
-    .sort((a, b) => typical(b) - typical(a) || a.city.localeCompare(b.city));
+    .sort((a, b) => averageSpot(b) - averageSpot(a) || a.city.localeCompare(b.city));
+}
+
+// ---- Better or worse ----
+
+// Smaller moves than this, on average, are Google's normal wiggle.
+const REAL_CHANGE = 0.5;
+
+export type Direction = "better" | "worse" | "same";
+
+export function direction(change: number): Direction {
+  if (change >= REAL_CHANGE) return "better";
+  return change <= -REAL_CHANGE ? "worse" : "same";
+}
+
+export type Comparison = {
+  // One for each dot now: spots gained (+) or lost (-), null if that dot
+  // wasn't in the earlier scan.
+  changes: (number | null)[];
+  // Where each dot was. undefined = not in the earlier scan.
+  before: (number | null | undefined)[];
+  up: number;
+  down: number;
+  same: number;
+  average: number;
+  // Percentage points, over the dots in both.
+  top3: number;
+  found: number;
+  cities: Record<string, number>;
+};
+
+// Dots are matched by where they are, so a redrawn map only compares the
+// ones it still shares. null = nothing in common.
+export function compareScans(now: RankPoint[], earlier: RankPoint[]): Comparison | null {
+  const key = (p: LatLng) => `${p.lat},${p.lng}`;
+  const old = new Map(earlier.filter((p) => !p.failed).map((p) => [key(p), p]));
+  const spot = (rank: number | null) => rank ?? NOT_FOUND;
+
+  const pairs = now.map((p) => ({ p, was: p.failed ? undefined : old.get(key(p)) }));
+  const changes = pairs.map(({ p, was }) => (was ? spot(was.rank) - spot(p.rank) : null));
+  const shared = pairs.filter((x): x is { p: RankPoint; was: RankPoint } => x.was !== undefined);
+  if (shared.length === 0) return null;
+
+  const mean = (values: number[]) => Number((values.reduce((t, v) => t + v, 0) / values.length).toFixed(1));
+  const moved = changes.filter((c): c is number => c !== null);
+  const nowSum = summarize(shared.map((x) => x.p));
+  const oldSum = summarize(shared.map((x) => x.was));
+
+  const byName = new Map<string, number[]>();
+  pairs.forEach(({ p }, i) => {
+    const city = nearestCity(p);
+    const change = changes[i];
+    if (city && change !== null) byName.set(city, [...(byName.get(city) ?? []), change]);
+  });
+
+  return {
+    changes,
+    before: pairs.map(({ was }) => (was ? was.rank : undefined)),
+    up: moved.filter((c) => c > 0).length,
+    down: moved.filter((c) => c < 0).length,
+    same: moved.filter((c) => c === 0).length,
+    average: mean(moved),
+    top3: percent(nowSum.top3, nowSum.total) - percent(oldSum.top3, oldSum.total),
+    found: percent(nowSum.found, nowSum.total) - percent(oldSum.found, oldSum.total),
+    cities: Object.fromEntries([...byName].map(([city, list]) => [city, mean(list)])),
+  };
+}
+
+// Newest first in, newest first out. Scanning twice in a day keeps only the
+// later one, so "since last scan" means since an earlier day.
+export function onePerDay<T extends { scannedAt: string }>(scans: T[], dayOf: (iso: string) => string): T[] {
+  const seen = new Set<string>();
+  return scans.filter((s) => {
+    const day = dayOf(s.scannedAt);
+    if (seen.has(day)) return false;
+    seen.add(day);
+    return true;
+  });
 }
 
 export type Leader = { placeId: string; spots: number };

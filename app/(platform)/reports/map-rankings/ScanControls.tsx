@@ -114,20 +114,24 @@ export function Searches({ phrases, current, area }: { phrases: string[]; curren
   );
 }
 
-export function ScanDate({ scans, current, phrase, area }: { scans: { id: string; label: string }[]; current: string; phrase: string; area: AreaKey }) {
+type Choice = { value: string; label: string };
+
+// A dropdown that opens the page with one thing changed. `hrefs` lines up
+// with `choices`.
+export function PagePicker({ label, value, choices, hrefs }: { label: string; value: string; choices: Choice[]; hrefs: string[] }) {
   const router = useRouter();
-  if (scans.length < 2) return null;
+  if (choices.length < 2) return null;
   return (
     <label className="flex items-center gap-2 text-sm font-semibold">
-      Scan
+      {label}
       <select
-        value={current}
-        onChange={(event) => router.push(`${pageFor(phrase, area)}&scan=${event.target.value}`)}
+        value={value}
+        onChange={(event) => router.push(hrefs[choices.findIndex((c) => c.value === event.target.value)], { scroll: false })}
         className="rounded-xl border border-[#d9d4c6] bg-white px-3 py-1.5 text-sm font-semibold"
       >
-        {scans.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
+        {choices.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
           </option>
         ))}
       </select>
