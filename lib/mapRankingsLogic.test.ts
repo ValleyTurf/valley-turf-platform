@@ -25,17 +25,41 @@ describe("map rankings", () => {
     const cities = (area: AreaKey) => new Set(gridPoints(area).map(nearestCity));
     expect(cities("near")).toContain("Queen Creek");
     expect(cities("near")).toContain("San Tan Valley");
-    for (const city of ["Gilbert", "Chandler", "Mesa", "Scottsdale", "Maricopa", "Florence", "Fountain Hills"]) {
-      expect(cities("wide")).toContain(city);
+    for (const city of [
+      "Gilbert", "Chandler", "Mesa", "Tempe", "Phoenix", "North Phoenix", "Paradise Valley", "Scottsdale",
+      "North Scottsdale", "Fountain Hills", "Apache Junction", "Maricopa", "Florence", "Coolidge", "Casa Grande",
+    ]) {
+      expect(cities("valley")).toContain(city);
     }
     for (const area of Object.keys(AREAS) as AreaKey[]) {
       const points = gridPoints(area);
       expect(cities(area)).not.toContain(null);
       // Few enough to finish well inside one request.
       expect(points.length).toBeGreaterThan(40);
-      expect(points.length).toBeLessThan(180);
+      expect(points.length).toBeLessThan(230);
     }
     expect(nearestCity({ lat: 33.45, lng: -111.3 })).toBeNull();
+  });
+
+  it("has a dot near where customers are, with no holes", () => {
+    const places = {
+      desertRidge: [33.7, -112.0],
+      norterra: [33.76, -112.1],
+      moonValley: [33.61, -112.08],
+      paradiseValleyVillage: [33.61, -112.0],
+      arcadia: [33.5, -111.98],
+      paradiseValley: [33.55, -111.96],
+      ahwatukee: [33.32, -112.0],
+      northScottsdale: [33.72, -111.86],
+      sunLakes: [33.21, -111.87],
+      goldCanyon: [33.37, -111.47],
+      casaGrande: [32.88, -111.75],
+    };
+    const dots = gridPoints("valley");
+    const far = Object.entries(places).filter(
+      ([, [lat, lng]]) => !dots.some((d) => Math.hypot((d.lat - lat) * 69, (d.lng - lng) * 57.6) <= 2.3)
+    );
+    expect(far.map(([name]) => name)).toEqual([]);
   });
 
   it("reads our spot from Google's order", () => {

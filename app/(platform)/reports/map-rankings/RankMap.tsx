@@ -12,11 +12,16 @@ import { namePlaces } from "./actions";
 type MarkerInstance = {
   setMap(map: unknown): void;
   setIcon(icon: unknown): void;
+  setLabel(label: unknown): void;
   setZIndex(z: number): void;
   addListener(name: "click", handler: () => void): unknown;
 };
 type MapsApi = {
-  Map: new (element: HTMLElement, options: Record<string, unknown>) => { fitBounds(bounds: unknown, padding?: number): void };
+  Map: new (element: HTMLElement, options: Record<string, unknown>) => {
+    fitBounds(bounds: unknown, padding?: number): void;
+    getZoom(): number | undefined;
+    addListener(name: "zoom_changed", handler: () => void): unknown;
+  };
   Marker: new (options: Record<string, unknown>) => MarkerInstance;
   LatLngBounds: new () => { extend(point: { lat: number; lng: number }): unknown };
   SymbolPath: { CIRCLE: unknown };
@@ -109,6 +114,7 @@ export default function RankMap({
   leaders,
   ourId,
   total,
+  spacingMiles,
 }: {
   mapsKey: string;
   points: RankPoint[];
@@ -116,10 +122,14 @@ export default function RankMap({
   leaders: Leader[];
   ourId: string;
   total: number;
+  spacingMiles: number;
 }) {
   const element = useRef<HTMLDivElement | null>(null);
   const markers = useRef<{ marker: MarkerInstance; maps: MapsApi }[]>([]);
   const [mapState, setMapState] = useState<"loading" | "ready" | "plain">(mapsKey ? "loading" : "plain");
+  // Dot size in pixels, so neighbors never cover each other when the map is
+  // zoomed out to fit.
+  const [radius, setRadius] = useState(BIGGEST_DOT);
   const [selected, setSelected] = useState<number | null>(null);
   const [names, setNames] = useState<Record<string, PlaceName>>({});
   const [asked, setAsked] = useState<Set<string>>(new Set());
@@ -139,20 +149,24 @@ export default function RankMap({
           mapTypeControl: false,
           fullscreenControl: true,
           clickableIcons: false,
+          // Fill the box instead of dropping to the next whole zoom level.
+          isFractionalZoomEnabled: true,
           // One finger scrolls the page, two move the map.
           gestureHandling: "cooperative",
         });
         const bounds = new maps.LatLngBounds();
         for (const p of points) bounds.extend({ lat: p.lat, lng: p.lng });
-        map.fitBounds(bounds, 24);
+        const fitDots = () => setRadius(dotRadius(map.getZoom(), points[0].lat, spacingMiles));
+        map.addListener("zoom_changed", fitDots);
+        map.fitBounds(bounds, 20);
 
         markers.current = points.map((p, i) => {
           const marker = new maps.Marker({
             map,
             position: { lat: p.lat, lng: p.lng },
             title: describe(p),
-            icon: icon(maps, p, false),
-            label: { text: spot(p), color: look(p).text, fontSize: "11px", fontWeight: "700" },
+            icon: icon(maps, p, false, BIGGEST_DOT),
+            label: label(p, BIGGEST_DOT),
           });
           marker.addListener("click", () => setSelected(i));
           return { marker, maps };
@@ -168,15 +182,16 @@ export default function RankMap({
       for (const { marker } of markers.current) marker.setMap(null);
       markers.current = [];
     };
-  }, [mapsKey, points]);
+  }, [mapsKey, points, spacingMiles]);
 
-  // Outline the tapped dot.
+  // Size the dots and outline the tapped one.
   useEffect(() => {
     markers.current.forEach(({ marker, maps }, i) => {
-      marker.setIcon(icon(maps, points[i], i === selected));
+      marker.setIcon(icon(maps, points[i], i === selected, radius));
+      marker.setLabel(label(points[i], radius));
       marker.setZIndex(i === selected ? 1000 : 1);
     });
-  }, [selected, points, mapState]);
+  }, [selected, points, mapState, radius]);
 
   const askFor = (ids: string[]) => {
     const missing = ids.filter((id) => id !== ourId && !asked.has(id));
@@ -196,7 +211,7 @@ export default function RankMap({
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-3 lg:col-span-2">
-        <div className="relative h-[420px] overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm sm:h-[600px]">
+        <div className="relative h-[420px] overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm sm:h-[600px] lg:h-[720px]">
           {mapState === "plain" ? (
             <PlainGrid points={points} selected={selected} onSelect={setSelected} />
           ) : (
@@ -279,13 +294,28 @@ export default function RankMap({
   );
 }
 
-function icon(maps: MapsApi, p: RankPoint, selected: boolean) {
+const BIGGEST_DOT = 13;
+const SMALLEST_DOT = 7;
+
+function dotRadius(zoom: number | undefined, lat: number, spacingMiles: number): number {
+  if (zoom === undefined) return BIGGEST_DOT;
+  const metersPerPixel = (156543 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  const gap = (spacingMiles * 1609) / metersPerPixel;
+  return Math.round(Math.max(SMALLEST_DOT, Math.min(BIGGEST_DOT, gap * 0.46)));
+}
+
+function label(p: RankPoint, radius: number) {
+  const size = radius >= 12 ? 11 : radius >= 10 ? 9 : 8;
+  return { text: spot(p), color: look(p).text, fontSize: `${size}px`, fontWeight: "700" };
+}
+
+function icon(maps: MapsApi, p: RankPoint, selected: boolean, radius: number) {
   return {
     path: maps.SymbolPath.CIRCLE,
-    scale: selected ? 16 : 13,
+    scale: selected ? radius + 3 : radius,
     fillColor: look(p).color,
     fillOpacity: 0.95,
     strokeColor: selected ? "#174734" : "#ffffff",
-    strokeWeight: selected ? 4 : 1.5,
+    strokeWeight: selected ? 4 : radius >= 10 ? 1.5 : 1,
   };
 }

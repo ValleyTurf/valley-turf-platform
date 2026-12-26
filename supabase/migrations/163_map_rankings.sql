@@ -4,7 +4,7 @@ create table if not exists map_rank_scans (
   id uuid primary key default gen_random_uuid(),
   scanned_at timestamptz not null default now(),
   phrase text not null,
-  area text not null,             -- near | wide (lib/mapRankingsLogic.ts)
+  area text not null,             -- near | valley (lib/mapRankingsLogic.ts)
   -- [{lat, lng, rank, top: [place ids], failed}], rank null = not in the
   -- first 20. Place ids only: Google doesn't allow keeping names.
   points jsonb not null,

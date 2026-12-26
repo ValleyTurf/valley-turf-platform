@@ -121,6 +121,7 @@ export default async function MapRankingsPage({
             leaders={leaders(scan.points, ourId)}
             ourId={ourId}
             total={scan.total}
+            spacingMiles={AREAS[area].spacingMiles}
           />
         </>
       ) : (

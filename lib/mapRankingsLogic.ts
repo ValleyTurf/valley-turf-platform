@@ -5,28 +5,36 @@
 
 export type LatLng = { lat: number; lng: number };
 
-export type AreaKey = "near" | "wide";
+export type AreaKey = "near" | "valley";
 
-export const AREAS: Record<AreaKey, { label: string; center: LatLng; size: number; spacingMiles: number }> = {
+export type Area = { label: string; center: LatLng; rows: number; cols: number; spacingMiles: number };
+
+export const AREAS: Record<AreaKey, Area> = {
   // Queen Creek and San Tan Valley.
-  near: { label: "Close to home", center: { lat: 33.225, lng: -111.6 }, size: 9, spacingMiles: 1.5 },
-  // Florence and Maricopa up to Scottsdale and Fountain Hills.
-  wide: { label: "Whole service area", center: { lat: 33.31, lng: -111.74 }, size: 17, spacingMiles: 3 },
+  near: { label: "Close to home", center: { lat: 33.225, lng: -111.6 }, rows: 9, cols: 9, spacingMiles: 1.5 },
+  // Casa Grande up to north Phoenix and north Scottsdale. Drawn from where
+  // customers are (2026-12-26): the first version ("wide" in old scans)
+  // stopped short of north Phoenix, where about 60 of them live.
+  valley: { label: "Whole service area", center: { lat: 33.35, lng: -111.77 }, rows: 22, cols: 16, spacingMiles: 3 },
 };
 
 export function isAreaKey(value: unknown): value is AreaKey {
-  return value === "near" || value === "wide";
+  return value === "near" || value === "valley";
 }
 
-// Middles of the cities with a page on the website, for naming dots. The
-// spread-out ones get more than one.
+// Middles of the places served, for naming dots and leaving out desert.
+// Spread-out ones get several. The west side isn't here: Ryan says it's
+// too far.
 const CITY_CENTERS: { city: string; lat: number; lng: number }[] = [
   { city: "Queen Creek", lat: 33.2487, lng: -111.6343 },
   { city: "San Tan Valley", lat: 33.174, lng: -111.554 },
   { city: "Gilbert", lat: 33.345, lng: -111.76 },
+  { city: "Gilbert", lat: 33.27, lng: -111.73 },
   { city: "Chandler", lat: 33.29, lng: -111.86 },
+  { city: "Chandler", lat: 33.225, lng: -111.86 },
   { city: "Mesa", lat: 33.4152, lng: -111.8315 },
-  { city: "Mesa", lat: 33.41, lng: -111.68 },
+  { city: "Mesa", lat: 33.43, lng: -111.69 },
+  { city: "Mesa", lat: 33.35, lng: -111.63 },
   { city: "Tempe", lat: 33.39, lng: -111.93 },
   { city: "Apache Junction", lat: 33.4151, lng: -111.5496 },
   { city: "Maricopa", lat: 33.0581, lng: -112.0476 },
@@ -34,10 +42,18 @@ const CITY_CENTERS: { city: string; lat: number; lng: number }[] = [
   { city: "Coolidge", lat: 32.9779, lng: -111.5176 },
   { city: "Casa Grande", lat: 32.8795, lng: -111.7574 },
   { city: "Phoenix", lat: 33.4484, lng: -112.074 },
+  { city: "Phoenix", lat: 33.51, lng: -112.01 },
   { city: "Phoenix", lat: 33.33, lng: -111.99 },
-  { city: "Scottsdale", lat: 33.4942, lng: -111.9261 },
-  { city: "Scottsdale", lat: 33.6, lng: -111.88 },
+  { city: "North Phoenix", lat: 33.59, lng: -112.06 },
+  { city: "North Phoenix", lat: 33.62, lng: -111.99 },
+  { city: "North Phoenix", lat: 33.69, lng: -111.99 },
+  { city: "North Phoenix", lat: 33.69, lng: -112.09 },
+  { city: "North Phoenix", lat: 33.76, lng: -112.09 },
   { city: "Paradise Valley", lat: 33.5312, lng: -111.9425 },
+  { city: "Scottsdale", lat: 33.4942, lng: -111.9 },
+  { city: "Scottsdale", lat: 33.59, lng: -111.88 },
+  { city: "North Scottsdale", lat: 33.69, lng: -111.87 },
+  { city: "North Scottsdale", lat: 33.76, lng: -111.87 },
   { city: "Fountain Hills", lat: 33.6117, lng: -111.7174 },
 ];
 
@@ -63,16 +79,15 @@ export function nearestCity(point: LatLng): string | null {
 
 // The dots for one view, top left to bottom right.
 export function gridPoints(area: AreaKey): LatLng[] {
-  const { center, size, spacingMiles } = AREAS[area];
-  const half = (size - 1) / 2;
+  const { center, rows, cols, spacingMiles } = AREAS[area];
   const latStep = spacingMiles / MILES_PER_DEGREE;
   const lngStep = spacingMiles / (MILES_PER_DEGREE * Math.cos((center.lat * Math.PI) / 180));
   const points: LatLng[] = [];
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
       const point = {
-        lat: Number((center.lat + (half - row) * latStep).toFixed(5)),
-        lng: Number((center.lng + (col - half) * lngStep).toFixed(5)),
+        lat: Number((center.lat + ((rows - 1) / 2 - row) * latStep).toFixed(5)),
+        lng: Number((center.lng + (col - (cols - 1) / 2) * lngStep).toFixed(5)),
       };
       if (nearestCity(point)) points.push(point);
     }
