@@ -577,8 +577,9 @@ on 2, 4 and 6.
   runs on every page, so big libraries (pdfkit, stripe, web-push) load only
   when used, and nothing in the browser imports supabase-js (photo uploads
   use `lib/signedUpload.ts`). The layout and Dashboard don't wait for the
-  unread count or Stripe. The slowest thing left is the server waking up
-  after a few quiet minutes (`app/awake`). Tap readings before this date
+  unread count or Stripe. What's left is the server waking up: on Vercel's
+  free plan it dozes off after about 30 quiet seconds, so a keep-awake
+  timer doesn't work (tested 2026-12-26). Tap readings before this date
   were counted more than once and included taps that opened another app.
 - Cities he says no to in Easiest wins are saved in
   `skipped_search_cities` (Peoria already). Don't suggest pages for them.

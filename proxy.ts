@@ -48,9 +48,6 @@ const PUBLIC_PATHS = [
   // Sent by browsers with no session (marketing visitors); the routes
   // validate and size-cap everything themselves and store no IP.
   "/api/metrics",
-  // Opened by a timer to keep the server from going to sleep; shows
-  // nothing (app/awake/page.tsx).
-  "/awake",
   // Unfinished quote form beacon, same rules (app/api/quote-drafts).
   "/api/quote-drafts",
   // PWA installability assets — none of these carry sensitive data, and
