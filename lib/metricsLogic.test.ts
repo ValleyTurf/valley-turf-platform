@@ -39,9 +39,13 @@ describe("tap readings", () => {
     expect(countableReadings(rows).map((r) => r.value)).toEqual([900, 40]);
   });
 
-  it("keeps the same visit's other measurements and old rows without an id", () => {
-    const rows = [tap({}), tap({ metric: "CLS" }), tap({ metric_id: null }), tap({ metric_id: null })];
-    expect(countableReadings(rows)).toHaveLength(4);
+  it("keeps the same visit's other measurements", () => {
+    expect(countableReadings([tap({}), tap({ metric: "CLS" })])).toHaveLength(2);
+  });
+
+  it("skips tap readings from before each one had an id, not other old readings", () => {
+    const rows = [tap({ metric_id: null }), tap({ metric: "LCP", metric_id: null }), tap({ metric: "LCP", metric_id: null })];
+    expect(countableReadings(rows).map((r) => r.metric)).toEqual(["LCP", "LCP"]);
   });
 
   it("leaves out taps that took the person out of the app", () => {

@@ -120,7 +120,9 @@ export function countableReadings<T extends { metric: string; metric_id?: string
       if (seen.has(key)) return false;
       seen.add(key);
     }
-    return !(row.metric === "INP" && row.detail?.left);
+    // Tap readings without an id are from before 2026-12-25: one 15 second
+    // look at a photo in another tab was counted hundreds of times.
+    return row.metric !== "INP" || (Boolean(row.metric_id) && !row.detail?.left);
   });
 }
 
