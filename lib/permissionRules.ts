@@ -128,7 +128,7 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
   // shown on the marketing site has no customer-facing send risk (unlike
   // /campaigns below), so it stays a delegable staff permission rather
   // than manager+.
-  marketing_analytics: ["/analytics", "/reports/referrals", "/reports/website", "/gallery"],
+  marketing_analytics: ["/analytics", "/reports/referrals", "/reports/website", "/reports/map-rankings", "/gallery"],
   // /reactivation is grouped here rather than given its own section — it's
   // the outreach-workflow half of the same "who's at risk / who's worth
   // winning back" feature Customer Intelligence's Reactivation Pipeline

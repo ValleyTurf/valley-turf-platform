@@ -581,6 +581,10 @@ on 2, 4 and 6.
   free plan it dozes off after about 30 quiet seconds, so a keep-awake
   timer doesn't work (tested 2026-12-26). Tap readings before this date
   were counted more than once and included taps that opened another app.
+- Map Rankings (Reports, 2026-12-26, migration 163) is the Google Maps
+  grid tool: weekly cron, scans monthly. Ask Google only for `places.id`
+  (free); any other field makes each dot a paid lookup. Google's rules:
+  keep place ids only, and draw results on a Google map only.
 - Cities he says no to in Easiest wins are saved in
   `skipped_search_cities` (Peoria already). Don't suggest pages for them.
 - Job costs are entered by hand on Log Job Costs. The automatic fill

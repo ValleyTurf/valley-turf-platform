@@ -164,6 +164,12 @@ const REPORT_CARDS: ReportCard[] = [
     href: "/reports/website",
     icon: "activity",
   },
+  {
+    title: "Map Rankings",
+    description: "Where you come up on Google Maps, spot by spot, and who ranks ahead of you.",
+    href: "/reports/map-rankings",
+    icon: "map",
+  },
 ];
 
 export default async function ReportsPage() {

@@ -136,6 +136,8 @@ const CRON_PATHS = [
   // Evening load-out email for tomorrow's stops (lib/loadOutEmail.ts).
   "/api/ops/send-load-out",
   "/api/ops/weekly-backup",
+  // Google Maps rankings, weekly check, monthly scan (lib/mapRankings.ts).
+  "/api/ops/map-rankings",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",
 ];

@@ -7,6 +7,7 @@
 // site); no other map library.
 import Link from "@/app/components/Link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { loadGoogleMaps } from "@/lib/googleMapsBrowser";
 import { polygonAreaSqFt, rangeForSqFt, totalSqFt, type LatLng } from "@/lib/turfMeasureLogic";
 import { saveMeasurement } from "./actions";
 
@@ -36,35 +37,9 @@ type MapsApi = {
   };
 };
 
-declare global {
-  interface Window {
-    google?: { maps?: MapsApi };
-  }
-}
-
 type Area = { id: number; points: LatLng[]; cutOut: boolean };
 
 const FIELD = "rounded-xl border border-[#174734] px-4 py-2 text-sm font-bold transition hover:bg-white disabled:opacity-50";
-
-function loadMaps(key: string): Promise<MapsApi> {
-  return new Promise((resolve, reject) => {
-    if (window.google?.maps?.Map) {
-      resolve(window.google.maps);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly`;
-    script.async = true;
-    script.onload = () => {
-      const maps = window.google?.maps;
-      if (maps?.Map) resolve(maps);
-      else reject(new Error("Google Maps did not load."));
-    };
-    script.onerror = () => reject(new Error("Could not load Google Maps. Check the API key."));
-    document.head.appendChild(script);
-  });
-}
 
 export default function MeasureClient(props: {
   mapsKey: string;
@@ -105,7 +80,7 @@ export default function MeasureClient(props: {
   useEffect(() => {
     let cancelled = false;
 
-    loadMaps(props.mapsKey)
+    loadGoogleMaps<MapsApi>(props.mapsKey)
       .then((maps) => {
         if (cancelled || !mapElement.current) return;
         mapsRef.current = maps;
