@@ -15,12 +15,16 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
+import { hasBankStatus } from "@/lib/bankFeedStatus";
 import { toNumber, formatCurrencyPrecise as formatCurrency, formatDateOnly } from "@/lib/format";
 import ExpenseRowItem, { type ExpenseRow } from "../../expenses/ExpenseRowItem";
 import StartingBalanceForm from "../StartingBalanceForm";
 import { loanRowEffect } from "@/lib/loanPayments";
 import { syncLoanInterestExpenses } from "@/lib/loanInterest";
 import { recordLoanInterest } from "../actions";
+
+const ROW_COLUMNS =
+  "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date";
 
 type PageProps = {
   params: Promise<{ accountId: string }>;
@@ -57,13 +61,17 @@ export default async function ReconciliationAccountPage({
     notFound();
   }
 
+  const withStatus = await hasBankStatus();
+
   // Paged: one request returns at most 1000 rows, and the running balance
   // below needs every row since the starting balance.
   const { data, error } = await fetchAllRows<ExpenseRow>((from, to) => {
     let query = supabaseServer
       .from("expenses")
       .select(
-        "id, vendor, description, category, ledger_type, amount, expense_date, notes, created_by_name, status, job_costing_treatment, amortization_end_date"
+        withStatus
+          ? `${ROW_COLUMNS}, bank_status`
+          : ROW_COLUMNS
       )
       .eq("bank_account_id", accountId);
 
@@ -79,10 +87,18 @@ export default async function ReconciliationAccountPage({
       .order("expense_date", { ascending: true })
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to) as unknown as PromiseLike<{
+      data: ExpenseRow[] | null;
+      error: { message: string } | null;
+    }>;
   });
 
-  const rowsAscending = (data ?? []) as ExpenseRow[];
+  // Pending charges the bank doesn't count yet are listed on their own, so
+  // the running balance below ends where the bank's does.
+  const notCounted = new Set(account.notCounted.ids);
+  const allRows = (data ?? []) as ExpenseRow[];
+  const waitingRows = allRows.filter((row) => notCounted.has(row.id)).reverse();
+  const rowsAscending = allRows.filter((row) => !notCounted.has(row.id));
 
   // Running balance only means anything once there's a starting point
   // to run forward from -- without one, this is just a plain (if
@@ -176,7 +192,7 @@ export default async function ReconciliationAccountPage({
                 In-App Balance
               </p>
               <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "20px" }}>
-                {account.inAppBalance !== null ? formatCurrency(account.inAppBalance) : "Not set"}
+                {account.countedBalance !== null ? formatCurrency(account.countedBalance) : "Not set"}
               </p>
               <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                 {account.startingBalance !== null
@@ -296,6 +312,20 @@ export default async function ReconciliationAccountPage({
           >
             Set a starting balance above to see a running balance next to
             each transaction below.
+          </section>
+        ) : null}
+
+        {waitingRows.length > 0 ? (
+          <section className="mb-6 rounded-2xl bg-white p-5 shadow">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-lg font-bold">Not in the bank&apos;s balance yet</h2>
+              <p className="font-bold">{formatCurrency(account.notCounted.total)}</p>
+            </div>
+            <div className="mt-4 space-y-3">
+              {waitingRows.map((row) => (
+                <ExpenseRowItem key={row.id} expense={row} />
+              ))}
+            </div>
           </section>
         ) : null}
 

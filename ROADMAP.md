@@ -588,6 +588,10 @@ on 2, 4 and 6.
   Better/worse compares dot by dot with an earlier day's scan; a dot we're
   missing from counts as 21st, so falling off never looks like a gain.
   Changing the grid breaks comparisons: give a redrawn map a new area key.
+- Pending card charges (2026-12-26, migration 164, `lib/bankFeedLogic.ts`):
+  a posted charge replaces its pending one and keeps the reviewed category;
+  charges the bank doesn't count yet are left out of the Reconciliation
+  balance but stay in expenses.
 - Cities he says no to in Easiest wins are saved in
   `skipped_search_cities` (Peoria already). Don't suggest pages for them.
 - Job costs are entered by hand on Log Job Costs. The automatic fill

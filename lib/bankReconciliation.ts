@@ -15,6 +15,8 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toNumber } from "@/lib/format";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { explainGap, type BankStatus } from "@/lib/bankFeedLogic";
+import { hasBankStatus } from "@/lib/bankFeedStatus";
 import { isLoanAccount, loanRowEffect } from "@/lib/loanPayments";
 import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
 
@@ -27,9 +29,16 @@ export type TrackedAccountBalance = {
   startingBalanceDate: string;
   liveBalance: number | null;
   liveBalanceAsOf: string | null;
+  // Everything saved, pending included.
   inAppBalance: number | null;
+  // The same, leaving out charges the bank's balance doesn't count yet.
+  // This is what's compared with the bank.
+  countedBalance: number | null;
   reviewCount: number;
   difference: number | null;
+  // Charges left out of countedBalance: pending ones the bank hasn't
+  // counted, and ones it dropped.
+  notCounted: { ids: string[]; total: number };
   // Loan accounts move by the principal part of each payment only
   // (lib/loanPayments.ts).
   isLoan: boolean;
@@ -52,6 +61,15 @@ export type TrackedAccountBalance = {
 export async function getTrackedAccountsWithBalances(
   asOf?: string
 ): Promise<TrackedAccountBalance[]> {
+  type LedgerRow = {
+    id: string;
+    amount: number | string;
+    description: string | null;
+    vendor: string | null;
+    bank_status?: BankStatus | null;
+  };
+  const withStatus = await hasBankStatus();
+
   const { data: connections } = await supabaseServer
     .from("bank_connections")
     .select("id, institution_name")
@@ -97,24 +115,21 @@ export async function getTrackedAccountsWithBalances(
       startingBalance !== null
         ? // Paged: one request returns at most 1000 rows, and a busy
           // account can have more than that since its starting date.
-          fetchAllRows<{ amount: number | string; description: string | null; vendor: string | null }>(
+          fetchAllRows<LedgerRow>(
             (from, to) =>
               supabaseServer
                 .from("expenses")
-                .select("amount, description, vendor")
+                .select(withStatus ? "id, amount, description, vendor, bank_status" : "id, amount, description, vendor")
                 .eq("bank_account_id", account.id)
                 .gte("expense_date", account.starting_balance_date)
                 .lte("expense_date", asOf ?? "9999-12-31")
                 .order("id", { ascending: true })
-                .range(from, to)
+                .range(from, to) as unknown as PromiseLike<{
+                data: LedgerRow[] | null;
+                error: { message: string } | null;
+              }>
           )
-        : Promise.resolve({
-            data: [] as {
-              amount: number | string;
-              description: string | null;
-              vendor: string | null;
-            }[],
-          }),
+        : Promise.resolve({ data: [] as LedgerRow[] }),
 
       supabaseServer
         .from("expenses")
@@ -128,14 +143,12 @@ export async function getTrackedAccountsWithBalances(
     // A loan moves by the principal of each payment (read from the
     // description), not the whole payment -- interest does not reduce
     // what is owed.
-    const movement = (ledgerResult.data ?? []).reduce(
-      (sum, row) =>
-        sum +
-        (isLoan
-          ? loanRowEffect(toNumber(row.amount), [row.description, row.vendor]).effect
-          : toNumber(row.amount)),
-      0
-    );
+    const effectOf = (row: LedgerRow) =>
+      isLoan
+        ? loanRowEffect(toNumber(row.amount), [row.description, row.vendor]).effect
+        : toNumber(row.amount);
+    const ledger = ledgerResult.data ?? [];
+    const movement = ledger.reduce((sum, row) => sum + effectOf(row), 0);
 
     const inAppBalance =
       startingBalance !== null
@@ -144,9 +157,26 @@ export async function getTrackedAccountsWithBalances(
 
     const liveBalance = account.live_balance !== null ? toNumber(account.live_balance) : null;
 
-    const difference =
+    // The bank usually leaves pending charges out of its balance, but not
+    // always. Leave out the ones that explain the gap exactly; if none do,
+    // leave them all out and show what's still off.
+    const unfinished = ledger.filter((row) => row.bank_status === "pending" || row.bank_status === "gone");
+    const effects = unfinished.map(effectOf);
+    const explained =
       liveBalance !== null && inAppBalance !== null
-        ? Math.round((liveBalance - inAppBalance) * 100) / 100
+        ? explainGap(isCreditCard ? inAppBalance - liveBalance : liveBalance - inAppBalance, effects)
+        : null;
+    const left = explained ?? unfinished.map((_, i) => i);
+    const leftOut = left.reduce((sum, i) => sum + effects[i], 0);
+
+    const countedBalance =
+      inAppBalance !== null
+        ? Math.round((isCreditCard ? inAppBalance - leftOut : inAppBalance + leftOut) * 100) / 100
+        : null;
+
+    const difference =
+      liveBalance !== null && countedBalance !== null
+        ? Math.round((liveBalance - countedBalance) * 100) / 100
         : null;
 
     results.push({
@@ -159,6 +189,11 @@ export async function getTrackedAccountsWithBalances(
       liveBalance,
       liveBalanceAsOf: account.live_balance_as_of,
       inAppBalance,
+      countedBalance,
+      notCounted: {
+        ids: left.map((i) => unfinished[i].id),
+        total: Math.round(leftOut * 100) / 100,
+      },
       reviewCount: (reviewResult as { count: number | null }).count ?? 0,
       difference,
       isLoan,

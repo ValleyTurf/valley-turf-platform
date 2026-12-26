@@ -43,6 +43,8 @@ export type ExpenseRow = {
   job_costing_treatment: "one_time" | "amortized" | null;
   amortization_end_date: string | null;
   ledger_type: LedgerType | null;
+  // Only read by Reconciliation (migration 164).
+  bank_status?: "posted" | "pending" | "gone" | null;
 };
 
 export default function ExpenseRowItem({
@@ -71,6 +73,16 @@ export default function ExpenseRowItem({
             {expense.status === "needs_review" && (
               <span className="shrink-0 rounded-full bg-[#9c7a20]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9c7a20]">
                 Needs Review
+              </span>
+            )}
+            {expense.bank_status === "pending" && (
+              <span className="shrink-0 rounded-full bg-[#f0ece2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5b5f4f]">
+                Pending
+              </span>
+            )}
+            {expense.bank_status === "gone" && (
+              <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-800">
+                Bank removed it
               </span>
             )}
             {expense.ledger_type && (

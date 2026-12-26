@@ -28,6 +28,17 @@ import { expenseCategoryLabel } from "@/app/(platform)/expenses/constants";
 import type { ExpenseCategory, LedgerType } from "@/app/(platform)/expenses/constants";
 import { loadEnabledRules, outcomeOfRule, recordRuleUse } from "@/lib/expenseRules";
 import { findMatchingRule, type CategoryRule } from "@/lib/expenseRuleMatching";
+import { selectByIds } from "@/lib/selectByIds";
+import { matchPosted, type BankStatus } from "@/lib/bankFeedLogic";
+import {
+  hasBankStatus,
+  postedFields,
+  refreshBankStatuses,
+  STORED_COLUMNS,
+  toBankTransaction,
+  toStoredRow,
+  type StoredExpense,
+} from "@/lib/bankFeedStatus";
 import type { Transaction } from "plaid";
 
 export const dynamic = "force-dynamic";
@@ -47,12 +58,6 @@ type BankConnectionRow = {
   institution_name: string | null;
 };
 
-type ExistingExpenseRow = {
-  id: string;
-  plaid_transaction_id: string;
-  status: string;
-  staff_reviewed: boolean;
-};
 
 function buildExpenseRow(
   bankAccountIdByPlaidId: Map<string, string>,
@@ -231,6 +236,7 @@ export async function POST(request: NextRequest) {
   }
 
   const rules = await loadEnabledRules();
+  const withStatus = await hasBankStatus();
   // rule id -> how many newly added transactions it categorized this run.
   const ruleUse = new Map<string, number>();
 
@@ -246,6 +252,9 @@ export async function POST(request: NextRequest) {
       modifiedSkippedAlreadyReviewed: number;
       removed: number;
       removedSkippedAlreadyReviewed: number;
+      // Pending charges that posted, and leftover copies cleared up.
+      posted: number;
+      copiesRemoved: number;
       byCategory: Array<{ category: string; label: string; count: number; total: number }>;
       needsReviewCount: number;
       balanceError?: string;
@@ -267,6 +276,8 @@ export async function POST(request: NextRequest) {
       modifiedSkippedAlreadyReviewed: 0,
       removed: 0,
       removedSkippedAlreadyReviewed: 0,
+      posted: 0,
+      copiesRemoved: 0,
       byCategory: [] as Array<{ category: string; label: string; count: number; total: number }>,
       needsReviewCount: 0,
       balanceError: undefined as string | undefined,
@@ -309,8 +320,41 @@ export async function POST(request: NextRequest) {
       (accounts ?? []).map((a) => [a.plaid_account_id as string, a.id as string])
     );
 
+    // Rows already saved for anything this sync changes: updates, removals,
+    // and the pending charge behind a newly posted one.
+    const removedIds = new Set(syncResult.removed.map((t) => t.transaction_id));
+    const { rows: existingRows, error: existingError } = await selectByIds<StoredExpense>(
+      "expenses",
+      withStatus ? `${STORED_COLUMNS}, bank_status` : STORED_COLUMNS,
+      "plaid_transaction_id",
+      [
+        ...new Set([
+          ...syncResult.modified.map((t) => t.transaction_id),
+          ...removedIds,
+          ...syncResult.added.flatMap((t) => (t.pending_transaction_id ? [t.pending_transaction_id] : [])),
+        ]),
+      ]
+    );
+    if (existingError) {
+      // Going on would add second copies. Nothing is lost: the next sync
+      // picks up from the same place.
+      summary.connections.push({ ...connectionSummary, error: existingError });
+      continue;
+    }
+    const existingByPlaidId = new Map(existingRows.map((row) => [row.plaid_transaction_id, row]));
+
+    const postedFrom = matchPosted(
+      syncResult.added
+        .filter((t) => bankAccountIdByPlaidId.has(t.account_id))
+        .map((t) => toBankTransaction(t, bankAccountIdByPlaidId.get(t.account_id)!)),
+      existingRows.map(toStoredRow),
+      removedIds
+    );
+    const postedRowIds = new Set([...postedFrom.values()].map((row) => row.id));
+    const postedUpdates: Array<{ id: string; fields: Record<string, unknown> }> = [];
+
     const byCategory = new Map<string, { count: number; total: number }>();
-    const rowsToInsert: SyncRow[] = [];
+    const rowsToInsert: (SyncRow & { bank_status?: BankStatus })[] = [];
 
     for (const transaction of syncResult.added) {
       if (!bankAccountIdByPlaidId.has(transaction.account_id)) {
@@ -337,7 +381,22 @@ export async function POST(request: NextRequest) {
         ruleUse
       );
 
-      rowsToInsert.push(row);
+      // A pending charge that has now posted: the saved one becomes it.
+      // Reviewed ones keep their category, name and notes.
+      const saved = postedFrom.get(transaction.transaction_id);
+      if (saved) {
+        const bankFields = postedFields(
+          toBankTransaction(transaction, bankAccountIdByPlaidId.get(transaction.account_id)!),
+          withStatus
+        );
+        postedUpdates.push({ id: saved.id, fields: saved.reviewed ? bankFields : { ...row, ...bankFields } });
+        connectionSummary.posted += 1;
+        continue;
+      }
+
+      rowsToInsert.push(
+        withStatus ? { ...row, bank_status: transaction.pending ? "pending" : "posted" } : row
+      );
       connectionSummary.added += 1;
 
       if (isDeposit) {
@@ -369,27 +428,6 @@ export async function POST(request: NextRequest) {
       }))
       .sort((a, b) => b.total - a.total);
 
-    // Modified/removed need to look up already-imported rows by
-    // plaid_transaction_id -- fetched once per connection rather than
-    // per transaction.
-    const modifiedIds = syncResult.modified.map((t) => t.transaction_id);
-    const removedIds = syncResult.removed.map((t) => t.transaction_id);
-    const lookupIds = [...modifiedIds, ...removedIds];
-
-    const existingByPlaidId = new Map<string, ExistingExpenseRow>();
-    if (lookupIds.length > 0) {
-      const { data: existingRows } = await supabaseServer
-        .from("expenses")
-        .select("id, plaid_transaction_id, status, staff_reviewed")
-        .in("plaid_transaction_id", lookupIds);
-
-      for (const row of existingRows ?? []) {
-        if (row.plaid_transaction_id) {
-          existingByPlaidId.set(row.plaid_transaction_id, row as ExistingExpenseRow);
-        }
-      }
-    }
-
     const modifiedUpdates: Array<{ id: string; row: SyncRow }> = [];
     // Rule matches on re-categorized (modified) rows aren't counted as
     // new uses -- the same transaction was already counted when added.
@@ -408,7 +446,20 @@ export async function POST(request: NextRequest) {
         // `status !== "needs_review"`, which also fires the instant a
         // transaction auto-categorizes with no human involved at all --
         // that's exactly what ate the real 10/13 correction to a $1.00
-        // pending placeholder.)
+        // pending placeholder.) A charge that is still pending is the
+        // exception: its amount isn't final (a gas pump's hold), so the
+        // bank's amount and date still come through.
+        if (existing.bank_status === "pending") {
+          postedUpdates.push({
+            id: existing.id,
+            fields: postedFields(
+              toBankTransaction(transaction, bankAccountIdByPlaidId.get(transaction.account_id)!),
+              withStatus
+            ),
+          });
+          connectionSummary.modified += 1;
+          continue;
+        }
         connectionSummary.modifiedSkippedAlreadyReviewed += 1;
         continue;
       }
@@ -433,9 +484,13 @@ export async function POST(request: NextRequest) {
     for (const removedTransaction of syncResult.removed) {
       const existing = existingByPlaidId.get(removedTransaction.transaction_id);
 
-      if (!existing) continue;
+      // Already turned into its posted version above.
+      if (!existing || postedRowIds.has(existing.id)) continue;
 
-      if (existing.staff_reviewed) {
+      // A pending charge the bank dropped never went through, reviewed or
+      // not. Anything else someone reviewed is kept, and marked as gone
+      // from the bank by refreshBankStatuses below.
+      if (existing.staff_reviewed && existing.bank_status !== "pending") {
         connectionSummary.removedSkippedAlreadyReviewed += 1;
         continue;
       }
@@ -445,13 +500,24 @@ export async function POST(request: NextRequest) {
     }
 
     if (apply) {
+      const errorsBefore = summary.insertErrors.length;
+
+      for (const update of postedUpdates) {
+        const { error } = await supabaseServer.from("expenses").update(update.fields).eq("id", update.id);
+        if (error) {
+          summary.insertErrors.push(`${connection.institution_name ?? "connection"} posted charge: ${error.message}`);
+        }
+      }
+
       if (rowsToInsert.length > 0) {
         const BATCH_SIZE = 200;
         for (let i = 0; i < rowsToInsert.length; i += BATCH_SIZE) {
           const batch = rowsToInsert.slice(i, i + BATCH_SIZE);
           const { data, error } = await supabaseServer
             .from("expenses")
-            .insert(batch)
+            // Skips any already saved, so a sync that stopped partway can
+            // simply run again.
+            .upsert(batch, { onConflict: "plaid_transaction_id", ignoreDuplicates: true })
             .select("id");
 
           if (error) {
@@ -490,12 +556,22 @@ export async function POST(request: NextRequest) {
       await supabaseServer
         .from("bank_connections")
         .update({
-          cursor: syncResult.nextCursor,
+          // Stay put if something didn't save, so the next sync gets it.
+          ...(summary.insertErrors.length === errorsBefore ? { cursor: syncResult.nextCursor } : {}),
           last_synced_at: new Date().toISOString(),
           status: "active",
           last_error: null,
         })
         .eq("id", connection.id);
+
+      // Mark what's pending, and clear up copies from before the sync
+      // handled posting. Not worth failing the sync over.
+      try {
+        const { copiesRemoved } = await refreshBankStatuses(connection.plaid_access_token, bankAccountIdByPlaidId);
+        connectionSummary.copiesRemoved = copiesRemoved;
+      } catch (error) {
+        console.error("Bank status check failed:", describePlaidError(error));
+      }
 
       // Bank balance reconciliation (migration 103) -- cache a live
       // balance snapshot per tracked account alongside this sync, so

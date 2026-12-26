@@ -16,6 +16,8 @@ type ConnectionSummary = {
   skippedBeforeCutoff: number;
   skippedAccountNotTracked: number;
   needsReviewCount: number;
+  posted?: number;
+  copiesRemoved?: number;
   balanceError?: string;
   error?: string;
 };
@@ -76,6 +78,11 @@ export default function SyncButton({ disabled }: { disabled?: boolean }) {
             0
           );
           const balanceErrors = connections.filter((c) => c.balanceError);
+          const totalPosted = connections.reduce((sum, c) => sum + (c.posted ?? 0), 0);
+          const totalCopies = connections.reduce((sum, c) => sum + (c.copiesRemoved ?? 0), 0);
+          const postedNote =
+            (totalPosted > 0 ? ` ${totalPosted} pending charge${totalPosted === 1 ? "" : "s"} posted.` : "") +
+            (totalCopies > 0 ? ` Removed ${totalCopies} double${totalCopies === 1 ? "" : "s"}.` : "");
 
           const skippedReasons = [
             totalSkippedCutoff > 0 ? `${totalSkippedCutoff} were dated before 10/1/2026` : null,
@@ -105,6 +112,7 @@ export default function SyncButton({ disabled }: { disabled?: boolean }) {
               (totalNeedsReview > 0
                 ? ` -- ${totalNeedsReview} need${totalNeedsReview === 1 ? "s" : ""} review on the Expenses page.`
                 : ".") +
+              postedNote +
               depositsNote +
               skippedNote +
               balanceNote

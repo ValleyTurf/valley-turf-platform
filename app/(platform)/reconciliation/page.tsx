@@ -223,7 +223,7 @@ export default async function ReconciliationPage() {
                         In-App Balance
                       </p>
                       <p style={{ margin: "2px 0 0", fontWeight: 700, color: "#174734", fontSize: "19px" }}>
-                        {account.inAppBalance !== null ? formatCurrency(account.inAppBalance) : "Not set"}
+                        {account.countedBalance !== null ? formatCurrency(account.countedBalance) : "Not set"}
                       </p>
                       <p style={{ margin: "2px 0 0", color: "#9c9887", fontSize: "10px" }}>
                         {account.startingBalance !== null
@@ -232,6 +232,12 @@ export default async function ReconciliationPage() {
                       </p>
                     </div>
                   </div>
+
+                  {account.notCounted.ids.length > 0 ? (
+                    <p style={{ margin: "10px 0 0", color: "#6b705c", fontSize: "12px" }}>
+                      {formatCurrency(account.notCounted.total)} not in the bank&apos;s balance yet
+                    </p>
+                  ) : null}
 
                   {account.difference !== null ? (
                     <div
