@@ -13,28 +13,11 @@ export const revalidate = 0;
 // they already have access to. See hasAnyReportAccess in
 // lib/permissionRules.ts for how the Sidebar decides whether to even
 // show the "Reports" link itself.
-import Link from "@/app/components/Link";
-import { ICONS, type IconName } from "@/app/components/icons";
-
-function ReportIcon({ name }: { name: IconName }) {
-  const Icon = ICONS[name];
-  return (
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ee] text-[#174734]">
-      <Icon size={18} strokeWidth={1.75} />
-    </span>
-  );
-}
+import LinkTiles, { type LinkTile } from "@/app/components/LinkTiles";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 
-type ReportCard = {
-  title: string;
-  description: string;
-  href: string;
-  icon: IconName;
-};
-
-const REPORT_CARDS: ReportCard[] = [
+const REPORT_CARDS: LinkTile[] = [
   {
     title: "Transactions",
     description:
@@ -207,24 +190,7 @@ export default async function ReportsPage() {
             </p>
           </section>
         ) : (
-          <section className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
-            {visibleCards.map((card) => (
-              <Link
-                key={card.href}
-                href={card.href}
-                className="rounded-2xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <h2 className="flex items-center gap-2.5 font-bold leading-tight">
-                  <ReportIcon name={card.icon} />
-                  {card.title}
-                </h2>
-
-                <p className="mt-2 text-sm text-[#6b705c]">
-                  {card.description}
-                </p>
-              </Link>
-            ))}
-          </section>
+          <LinkTiles tiles={visibleCards} />
         )}
       </div>
     </main>

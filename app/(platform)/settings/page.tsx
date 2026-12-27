@@ -1,124 +1,89 @@
-import Link from "@/app/components/Link";
-import { TileIcon } from "@/app/components/ui";
-import type { IconName } from "@/app/components/icons";
+import LinkTiles, { type LinkTile } from "@/app/components/LinkTiles";
 import { getCurrentUser } from "@/lib/currentUser";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type SettingsSection = {
-  title: string;
-  description: string;
-  href: string;
-  icon: IconName;
-  status: string;
-  external?: boolean;
-  // Structurally admin-only sections (Team, Data Backup) that stay
-  // hidden from managers even though they can otherwise view this page —
-  // these aren't part of the editable role_permissions table.
-  adminOnly?: boolean;
-};
+// Admin-only sections stay hidden from managers even though they can open
+// this page. They aren't part of the editable role_permissions table.
+type SettingsSection = LinkTile & { adminOnly?: boolean };
 
 const settingsSections: SettingsSection[] = [
   {
     title: "Team",
-    description:
-      "Manage individual logins, roles, and access. Add or remove team members and reset passwords.",
+    description: "Logins and roles. Add or remove people and reset passwords.",
     href: "/team",
     icon: "users",
-    status: "Manage",
     adminOnly: true,
   },
   {
     title: "Sign-in Security",
-    description:
-      "Turn on two-step sign-in for your own login: a 6-digit code from an authenticator app in addition to your password.",
+    description: "Two-step sign-in for your own login, with a 6-digit app code.",
     href: "/security",
     icon: "shield-check",
-    status: "Set up",
   },
   {
     title: "Permissions",
-    description:
-      "Control which feature groups Manager and Staff logins can see.",
+    description: "Which features Manager and Staff logins can see.",
     href: "/settings/permissions",
     icon: "lock",
-    status: "Manage",
     adminOnly: true,
   },
   {
     title: "Bank Feed",
-    description:
-      "Connect a bank account to pull in expenses automatically from 10/1/2026 forward, instead of typing them in by hand.",
+    description: "Your bank connections, which pull expenses in automatically.",
     href: "/settings/bank-feed",
     icon: "landmark",
-    status: "Connect",
   },
   {
     title: "Business Details",
-    description:
-      "The business name, phone number, website and who signs quotes. Used on every customer text, email and invoice.",
+    description: "Name, phone, website and who signs quotes, used on everything customers get.",
     href: "/settings/business",
     icon: "tag",
-    status: "Edit",
     adminOnly: true,
   },
   {
     title: "Autopay",
-    description:
-      "See every customer who's turned on native autopay, saved a card but left it off, or started enrollment without finishing.",
+    description: "Who has autopay on, saved a card but left it off, or didn't finish.",
     href: "/settings/autopay",
     icon: "credit-card",
-    status: "View",
   },
   {
     title: "Referral Sources",
-    description:
-      "Manage the \"How did you hear about us?\" options on the New Customer form and each customer's Property Profile -- add a new one any time, no code change needed.",
+    description: "The \"How did you hear about us?\" choices for new customers.",
     href: "/settings/referral-sources",
     icon: "megaphone",
-    status: "Manage",
   },
   {
     title: "Website Reviews",
-    description:
-      "Pick which Google reviews show on valleyturfrevival.com and in what order.",
+    description: "Which Google reviews show on the website, and in what order.",
     href: "/settings/website-reviews",
     icon: "star",
-    status: "Manage",
   },
   {
     title: "Schedule Colors",
-    description:
-      "Manage which color each service type shows as on the Schedule -- add, recolor, reorder, or remove a rule any time, no code change needed.",
+    description: "The color each service type shows as on the Schedule.",
     href: "/settings/schedule-colors",
     icon: "palette",
-    status: "Manage",
   },
   {
     title: "Notifications",
-    description:
-      "Configure automated pre-visit text/email reminders and (once ready) review request messages.",
+    description: "Automatic visit reminders and review requests, by text and email.",
     href: "/settings/notifications",
     icon: "bell",
-    status: "Manage",
     adminOnly: true,
   },
   {
     title: "System Health",
-    description:
-      "Diagnostic checks on synced data — subject/status field integrity, cost snapshot accuracy, and sync freshness.",
+    description: "Checks that data is complete, costs add up, and syncs are fresh.",
     href: "/health",
     icon: "stethoscope",
-    status: "Monitor",
   },
   {
     title: "Data Backup",
-    description:
-      "The automatic Sunday backup, a copy in your Google Drive, and a download any time.",
+    description: "The Sunday backup, your Google Drive copy, and a download any time.",
     href: "/settings/backup",
     icon: "save",
-    status: "Manage",
     adminOnly: true,
   },
 ];
@@ -132,86 +97,11 @@ export default async function SettingsPage() {
   );
 
   return (
-    <main
-      className="px-4 py-6 sm:p-8"
-      style={{
-        minHeight: "100vh",
-        background: "#faf9f4",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: "1200px",
-          margin: "0 auto",
-        }}
-      >
-        <div
-          style={{
-            marginBottom: "32px",
-          }}
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Operations</p>
-          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#174734] sm:text-4xl">Settings</h1>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleSections.map((section) => {
-            const CardTag = section.external ? "a" : Link;
-
-            return (
-            <CardTag
-              key={section.href}
-              href={section.href}
-              style={{
-                display: "block",
-                background: "#ffffff",
-                border: "1px solid #ece8dc",
-                borderRadius: "20px",
-                padding: "20px",
-                textDecoration: "none",
-                boxShadow:
-                  "0 1px 3px rgba(15, 23, 42, 0.05)",
-                transition:
-                  "transform 0.15s ease, box-shadow 0.15s ease",
-              }}
-            >
-              <TileIcon name={section.icon} />
-
-              <h2
-                style={{
-                  margin: "10px 0 0",
-                  color: "#174734",
-                  fontSize: "17px",
-                }}
-              >
-                {section.title}
-              </h2>
-
-              <p
-                style={{
-                  margin: "4px 0 0",
-                  color: "#6b705c",
-                  fontSize: "13px",
-                  lineHeight: 1.5,
-                }}
-              >
-                {section.description}
-              </p>
-
-              <p
-                style={{
-                  margin: "12px 0 0",
-                  color: "#174734",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                }}
-              >
-                {section.external ? "Download →" : "Open settings →"}
-              </p>
-            </CardTag>
-            );
-          })}
-        </div>
+    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[1800px]">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Operations</p>
+        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Settings</h1>
+        <LinkTiles tiles={visibleSections} />
       </div>
     </main>
   );
