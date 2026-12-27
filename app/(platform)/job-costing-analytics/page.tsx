@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { StatTile } from "@/app/components/ui";
 import { selectByIds } from "@/lib/selectByIds";
 import CategoryJobs, { type CategoryJobRow } from "./CategoryJobs";
 import {
@@ -311,7 +312,7 @@ export default async function JobCostingAnalyticsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -349,14 +350,14 @@ export default async function JobCostingAnalyticsPage({
 
         <section
           id="timeframe"
-          className="mt-8 scroll-mt-6 rounded-3xl bg-white p-6 shadow"
+          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Timeframe
               </p>
-              <h2 className="mt-1 text-2xl font-bold">{label}</h2>
+              <h2 className="mt-0.5 text-xl font-bold">{label}</h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -430,70 +431,29 @@ export default async function JobCostingAnalyticsPage({
           </section>
         ) : (
           <>
-            <p className="mt-6 text-sm text-[#6b705c]">
-              The figures below are scoped to {label} and don&apos;t include
-              marketing spend — campaign spend is tracked as a lifetime
-              total, not by date.
-            </p>
-
-            <section className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Total Revenue
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {formatCurrency(totals.revenue)}
-                </p>
-              </article>
-
-              <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Total Direct + Overhead Cost
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {formatCurrency(totals.directCost + totals.overhead)}
-                </p>
-                <p className="mt-2 text-sm text-[#6b705c]">
-                  {formatCurrency(totals.directCost)} direct,{" "}
-                  {formatCurrency(totals.overhead)} overhead
-                </p>
-              </article>
-
-              <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Estimated Profit
-                </p>
-                <p
-                  className={`mt-3 text-3xl font-bold ${
-                    totals.profit >= 0 ? "text-green-700" : "text-red-600"
-                  }`}
-                >
-                  {formatCurrency(totals.profit)}
-                </p>
-              </article>
-
-              <article className="rounded-3xl bg-white p-6 shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Overall Margin
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {overallMargin.toFixed(1)}%
-                </p>
-              </article>
+            <section className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <StatTile center label="Total revenue" value={formatCurrency(totals.revenue)} />
+              <StatTile
+                center
+                label="Total cost"
+                value={formatCurrency(totals.directCost + totals.overhead)}
+                hint={`${formatCurrency(totals.directCost)} direct, ${formatCurrency(totals.overhead)} overhead, no marketing`}
+              />
+              <StatTile
+                center
+                label="Estimated profit"
+                value={formatCurrency(totals.profit)}
+                tone={totals.profit >= 0 ? "good" : "bad"}
+              />
+              <StatTile center label="Overall margin" value={`${overallMargin.toFixed(1)}%`} />
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">
+            <section className="mt-4 rounded-2xl bg-white p-4 shadow">
+              <h2 className="text-xl font-bold">
                 Profit by Service Category
               </h2>
 
-              <p className="mt-1 text-[#6b705c]">
-                Ranked by total estimated profit, highest to lowest, for{" "}
-                {label}. Click a category to see the individual jobs behind
-                it.
-              </p>
-
-              <div className="mt-7 space-y-4">
+              <div className="mt-3 space-y-3">
                 {categories.map((category) => {
                   const isNegative = category.total_estimated_profit < 0;
                   const barWidth = Math.max(
@@ -512,10 +472,10 @@ export default async function JobCostingAnalyticsPage({
                   return (
                     <details
                       key={category.service_category}
-                      className="group rounded-2xl border border-[#e7e2d5] p-5"
+                      className="group rounded-2xl border border-[#e7e2d5] px-4 py-3"
                     >
-                      <summary className="flex cursor-pointer list-none flex-col gap-3 [&::-webkit-details-marker]:hidden sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
+                      <summary className="flex cursor-pointer list-none flex-col gap-1 [&::-webkit-details-marker]:hidden sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 sm:flex sm:items-baseline sm:gap-3">
                           <p className="flex items-center gap-1.5 font-bold">
                             <svg
                               viewBox="0 0 20 20"
@@ -530,7 +490,7 @@ export default async function JobCostingAnalyticsPage({
                             </svg>
                             {category.service_category}
                           </p>
-                          <p className="mt-1 text-sm text-[#6b705c]">
+                          <p className="text-sm text-[#6b705c]">
                             {formatNumber(category.invoice_count)} invoices
                             {unloggedPct > 0 && (
                               <span className="text-[#9c7a20]">
@@ -544,9 +504,9 @@ export default async function JobCostingAnalyticsPage({
                           </p>
                         </div>
 
-                        <div className="text-left sm:text-right">
+                        <div className="flex items-baseline gap-3">
                           <p
-                            className={`text-2xl font-bold ${
+                            className={`text-xl font-bold ${
                               isNegative ? "text-red-600" : "text-green-700"
                             }`}
                           >
@@ -560,7 +520,7 @@ export default async function JobCostingAnalyticsPage({
                         </div>
                       </summary>
 
-                      <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#eeeae0]">
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#eeeae0]">
                         <div
                           className={`h-full rounded-full ${
                             isNegative ? "bg-red-500" : "bg-[#174734]"
@@ -569,7 +529,7 @@ export default async function JobCostingAnalyticsPage({
                         />
                       </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                      <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm [&>div]:flex [&>div]:gap-1.5">
                         <div>
                           <p className="text-[#6b705c]">Revenue</p>
                           <p className="font-semibold">
@@ -618,8 +578,8 @@ export default async function JobCostingAnalyticsPage({
                 /job-costs
               </Link>{" "}
               yet, priced at today&apos;s rate rather than a point-in-time
-              one. The small line under each date (in a category&apos;s job
-              list below) is which visits that dollar figure covers —
+              one. Visits (in a category&apos;s job list above) is which visits
+              that dollar figure covers —
               matched to the invoice by calendar month (same month as the
               invoice date), not by Jobber&apos;s own visit-to-invoice link,
               which doesn&apos;t line up with how this business actually

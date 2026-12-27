@@ -56,6 +56,20 @@ export type CategoryJobRow = {
   lastVisitDate: string | null;
 };
 
+const CELL = "px-1.5 py-1.5 2xl:px-3";
+
+const shortDay = (day: string) => formatDateLabel(day).replace(/, \d{4}$/, "");
+
+// Which visits the job's costs come from: "Dec 21", or "2: Dec 2 to Dec 23".
+function visitsCovered(job: CategoryJobRow): string {
+  if (job.visitCount === 0) return "-";
+  if (!job.firstVisitDate) return String(job.visitCount);
+  const first = shortDay(job.firstVisitDate);
+  const last = job.lastVisitDate ? shortDay(job.lastVisitDate) : first;
+  const days = first === last ? first : `${first} to ${last}`;
+  return job.visitCount === 1 ? days : `${job.visitCount}: ${days}`;
+}
+
 function SortHeading({ label, by, sort, onSort, right = false }: {
   label: string;
   by: JobSort;
@@ -65,14 +79,14 @@ function SortHeading({ label, by, sort, onSort, right = false }: {
 }) {
   const on = sort.by === by;
   return (
-    <th className={`px-4 py-2 ${right ? "text-right" : ""}`} aria-sort={on ? (sort.highFirst ? "descending" : "ascending") : undefined}>
+    <th className={`${CELL} ${right ? "text-right" : ""}`} aria-sort={on ? (sort.highFirst ? "descending" : "ascending") : undefined}>
       <button
         type="button"
         onClick={() => onSort(by)}
-        className={`whitespace-nowrap font-semibold uppercase tracking-wide hover:text-[#174734] ${on ? "text-[#174734]" : ""}`}
+        className={`whitespace-nowrap font-semibold uppercase hover:text-[#174734] ${on ? "text-[#174734]" : ""}`}
       >
         {label}
-        <span aria-hidden="true" className={on ? "" : "invisible"}>{sort.highFirst ? " ▼" : " ▲"}</span>
+        {on && <span aria-hidden="true">{sort.highFirst ? " ▼" : " ▲"}</span>}
       </button>
     </th>
   );
@@ -97,136 +111,79 @@ export default function CategoryJobs({ rows }: { rows: CategoryJobRow[] }) {
   }, []);
 
   return (
-    <div ref={holder} className={open ? "mt-5" : undefined}>
+    <div ref={holder} className={open ? "mt-3" : undefined}>
       {open && (
-      <div className="overflow-x-auto rounded-xl border border-[#e7e2d5]">
-        <table className="w-full min-w-[1060px] text-left text-sm">
-          <thead className="bg-[#f7f6f1] text-xs font-semibold uppercase tracking-wide text-[#6b705c]">
-            <tr>
-              <SortHeading label="Customer" by="customer" sort={sort} onSort={onSort} />
-              <SortHeading label="Margin" by="margin" sort={sort} onSort={onSort} right />
-              <SortHeading label="Profit" by="profit" sort={sort} onSort={onSort} right />
-              <th className="px-4 py-2">Invoice</th>
-              <SortHeading label="Date" by="date" sort={sort} onSort={onSort} />
-              <SortHeading label="Revenue" by="revenue" sort={sort} onSort={onSort} right />
-              <th className="px-4 py-2 text-right">
-                Labor
-              </th>
-              <th className="px-4 py-2 text-right">
-                Materials
-              </th>
-              <th className="px-4 py-2 text-right">
-                Equipment
-              </th>
-              <th className="px-4 py-2 text-right">
-                Processing Fee
-              </th>
-              <th className="px-4 py-2 text-right">
-                Overhead
-              </th>
-              <SortHeading label="Total Cost" by="cost" sort={sort} onSort={onSort} right />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#eeeae0]">
-            {sortJobs(rows, sort.by, sort.highFirst).map((job) => (
-              <tr key={job.jobber_invoice_id}>
-                <td className="px-4 py-2 font-medium">
-                  {job.client_id ? (
-                    <Link
-                      href={`/customers/${encodeURIComponent(job.client_id)}`}
-                      className="text-[#174734] underline hover:text-[#9c7a20]"
-                    >
-                      {job.client_name}
-                    </Link>
-                  ) : (
-                    job.client_name
-                  )}
-                </td>
-                <td className="px-4 py-2 text-right font-semibold">
-                  {job.profit_margin_pct !== null
-                    ? `${job.profit_margin_pct.toFixed(0)}%`
-                    : "—"}
-                  {missingCosts(job) && (
-                    <p className="whitespace-nowrap text-xs text-[#9c7a20]">Costs not logged</p>
-                  )}
-                </td>
-                <td
-                  className={`px-4 py-2 text-right font-semibold ${
-                    job.estimated_profit < 0
-                      ? "text-red-600"
-                      : "text-green-700"
-                  }`}
-                >
-                  {formatCurrency(job.estimated_profit)}
-                </td>
-                <td className="px-4 py-2">
-                  {job.invoice_number ?? "—"}
-                  </td>
-                <td className="whitespace-nowrap px-4 py-2 text-[#6b705c]">
-                  <p>
-                    {job.issue_date
-                      ? formatDateLabel(job.issue_date)
-                      : "—"}
-                  </p>
-                  {job.visitCount > 0 && (
-                    <p className="mt-0.5 text-xs text-[#9c7a20]">
-                      {job.visitCount} visit
-                      {job.visitCount === 1 ? "" : "s"}
-                      {job.firstVisitDate && (
-                        <>
-                          {" · "}
-                          {formatDateLabel(job.firstVisitDate)}
-                          {job.lastVisitDate &&
-                            job.lastVisitDate !==
-                              job.firstVisitDate && (
-                              <>
-                                {" – "}
-                                {formatDateLabel(job.lastVisitDate)}
-                              </>
-                            )}
-                        </>
-                      )}
-                    </p>
-                  )}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  {formatCurrency(job.revenue)}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {formatCurrency(job.laborCost)}
-                  {job.laborIsEstimated &&
-                    job.laborCost > 0 && (
-                      <span
-                        title="Estimated from clocked time, not yet manually logged on /job-costs"
-                        className="ml-1 text-[#9c7a20]"
+        <div className="overflow-x-auto rounded-xl border border-[#e7e2d5]">
+          {/* One line per job. Only a small screen should ever scroll. */}
+          <table className="w-full whitespace-nowrap text-left text-[13px] tabular-nums">
+            <thead className="bg-[#f7f6f1] text-[11px] font-semibold uppercase text-[#6b705c]">
+              <tr>
+                <SortHeading label="Customer" by="customer" sort={sort} onSort={onSort} />
+                <SortHeading label="Margin" by="margin" sort={sort} onSort={onSort} right />
+                <SortHeading label="Profit" by="profit" sort={sort} onSort={onSort} right />
+                <th className={CELL}>Invoice</th>
+                <SortHeading label="Date" by="date" sort={sort} onSort={onSort} />
+                <th className={CELL}>Visits</th>
+                <SortHeading label="Revenue" by="revenue" sort={sort} onSort={onSort} right />
+                <th className={`${CELL} text-right`}>Labor</th>
+                <th className={`${CELL} text-right`}>Materials</th>
+                <th className={`${CELL} text-right`}>Equipment</th>
+                <th className={`${CELL} text-right`}>Card fee</th>
+                <th className={`${CELL} text-right`}>Overhead</th>
+                <SortHeading label="Total cost" by="cost" sort={sort} onSort={onSort} right />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eeeae0]">
+              {sortJobs(rows, sort.by, sort.highFirst).map((job) => (
+                <tr key={job.jobber_invoice_id} className="hover:bg-[#fbfaf6]">
+                  <td className={`${CELL} font-medium`}>
+                    {job.client_id ? (
+                      <Link
+                        href={`/customers/${encodeURIComponent(job.client_id)}`}
+                        className="text-[#174734] underline hover:text-[#9c7a20]"
                       >
+                        {job.client_name}
+                      </Link>
+                    ) : (
+                      job.client_name
+                    )}
+                  </td>
+                  <td className={`${CELL} text-right font-semibold`}>
+                    {missingCosts(job) ? (
+                      <span className="text-xs text-[#9c7a20]" title="No labor or materials logged, so the margin isn't known">
+                        No costs
+                      </span>
+                    ) : job.profit_margin_pct !== null ? (
+                      `${job.profit_margin_pct.toFixed(0)}%`
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                  <td className={`${CELL} text-right font-semibold ${job.estimated_profit < 0 ? "text-red-600" : "text-green-700"}`}>
+                    {formatCurrency(job.estimated_profit)}
+                  </td>
+                  <td className={CELL}>{job.invoice_number ?? "-"}</td>
+                  <td className={`${CELL} text-[#6b705c]`}>{job.issue_date ? formatDateLabel(job.issue_date) : "-"}</td>
+                  <td className={`${CELL} text-[#9c7a20]`}>{visitsCovered(job)}</td>
+                  <td className={`${CELL} text-right`}>{formatCurrency(job.revenue)}</td>
+                  <td className={`${CELL} text-right text-[#6b705c]`}>
+                    {formatCurrency(job.laborCost)}
+                    {job.laborIsEstimated && job.laborCost > 0 && (
+                      <span title="Estimated from clocked time, not yet manually logged on /job-costs" className="text-[#9c7a20]">
                         *
                       </span>
                     )}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {formatCurrency(job.materialCost)}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {formatCurrency(job.equipmentCost)}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {formatCurrency(job.processingFeeCost)}
-                </td>
-                <td className="px-4 py-2 text-right text-[#6b705c]">
-                  {formatCurrency(job.overhead_allocated)}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  {formatCurrency(
-                    job.direct_cost +
-                      job.overhead_allocated
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                  <td className={`${CELL} text-right text-[#6b705c]`}>{formatCurrency(job.materialCost)}</td>
+                  <td className={`${CELL} text-right text-[#6b705c]`}>{formatCurrency(job.equipmentCost)}</td>
+                  <td className={`${CELL} text-right text-[#6b705c]`}>{formatCurrency(job.processingFeeCost)}</td>
+                  <td className={`${CELL} text-right text-[#6b705c]`}>{formatCurrency(job.overhead_allocated)}</td>
+                  <td className={`${CELL} text-right`}>{formatCurrency(job.direct_cost + job.overhead_allocated)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

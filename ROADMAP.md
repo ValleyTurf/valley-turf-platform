@@ -590,6 +590,7 @@ on 2, 4 and 6.
   Changing the grid breaks comparisons: give a redrawn map a new area key.
 - Job Costing Analytics job lists sort by margin, strongest first
   (2026-12-26); tap a heading to change it. Jobs with no costs go last.
+  One line per job and a wider page: Ryan wants no sideways scrolling.
 - Visits with no time set (2026-12-26, `lib/visitTime.ts`) are stored as
   midnight to 11:59 PM. They say "Any time", customers get only the date,
   and they don't count toward scheduled hours.
