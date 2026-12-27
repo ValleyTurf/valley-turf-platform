@@ -19,8 +19,8 @@ import { ICONS, type IconName } from "@/app/components/icons";
 function ReportIcon({ name }: { name: IconName }) {
   const Icon = ICONS[name];
   return (
-    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef4ee] text-[#174734]">
-      <Icon size={22} strokeWidth={1.75} />
+    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ee] text-[#174734]">
+      <Icon size={18} strokeWidth={1.75} />
     </span>
   );
 }
@@ -45,7 +45,7 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "Invoices",
     description:
-      "Every invoice created, its payment status, and a way to create new ones.",
+      "Every invoice, its payment status, and a way to create new ones.",
     href: "/invoices",
     icon: "receipt",
   },
@@ -80,7 +80,7 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "Visits",
     description:
-      "Every completed visit with the revenue and service category attributed to it.",
+      "Every completed visit, with its revenue and service category.",
     href: "/visits",
     icon: "calendar-check",
   },
@@ -120,7 +120,7 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "Customer Reviews",
     description:
-      "Every post-visit star rating customers have left, 1-5, for any date range.",
+      "Every star rating customers have left after a visit.",
     href: "/reports/reviews",
     icon: "star",
   },
@@ -141,14 +141,14 @@ const REPORT_CARDS: ReportCard[] = [
   {
     title: "CFO Memo",
     description:
-      "A plain-English monthly money memo written from your books: what changed, cash, and three things to do.",
+      "A plain-English monthly memo: what changed, cash, and three things to do.",
     href: "/revenue/cfo-memo",
     icon: "file-text",
   },
   {
     title: "What-If Planner",
     description:
-      "Hire a tech, add a truck, or add a service: see what it does to monthly profit and cash.",
+      "See what a new hire, truck or service does to monthly profit and cash.",
     href: "/revenue/what-if",
     icon: "calculator",
   },
@@ -160,13 +160,13 @@ const REPORT_CARDS: ReportCard[] = [
   },
   {
     title: "How We're Showing Up",
-    description: "Are more people finding you than before? Google Maps, search, your name, leads and reviews in one place.",
+    description: "Are more people finding you? Maps, search, leads and reviews in one place.",
     href: "/reports/showing-up",
     icon: "trending-up",
   },
   {
     title: "Website & Speed",
-    description: "Website visitors, where they came from, quote requests, and how fast the website and CRM load.",
+    description: "Website visitors, quote requests, and how fast the website and CRM load.",
     href: "/reports/website",
     icon: "activity",
   },
@@ -192,7 +192,7 @@ export default async function ReportsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Reports
         </p>
@@ -207,23 +207,20 @@ export default async function ReportsPage() {
             </p>
           </section>
         ) : (
-          <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
             {visibleCards.map((card) => (
               <Link
                 key={card.href}
                 href={card.href}
-                className="rounded-3xl bg-white p-5 shadow transition hover:-translate-y-0.5 hover:shadow-md"
+                className="rounded-2xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <ReportIcon name={card.icon} />
+                <h2 className="flex items-center gap-2.5 font-bold leading-tight">
+                  <ReportIcon name={card.icon} />
+                  {card.title}
+                </h2>
 
-                <h2 className="mt-3 text-lg font-bold">{card.title}</h2>
-
-                <p className="mt-1 text-sm text-[#6b705c]">
+                <p className="mt-2 text-sm text-[#6b705c]">
                   {card.description}
-                </p>
-
-                <p className="mt-4 text-sm font-semibold text-[#9c7a20]">
-                  Open report &rarr;
                 </p>
               </Link>
             ))}
