@@ -14,6 +14,7 @@ import {
   usualEquipment,
   type MaterialEstimate,
 } from "@/lib/loadOutLogic";
+import { ANY_TIME, hasSetTime } from "@/lib/visitTime";
 
 // Same curated materials as the My Day job-cost entry.
 const LOAD_OUT_MATERIALS = ["Infill", "OxyTurf"];
@@ -44,6 +45,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 
 function timeLabel(iso: string | null): string {
   if (!iso) return "";
+  if (!hasSetTime(iso)) return ANY_TIME;
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", hour: "numeric", minute: "2-digit" }).format(
     new Date(iso)
   );

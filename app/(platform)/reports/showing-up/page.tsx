@@ -26,6 +26,9 @@ const monthName = (month: string, style: "short" | "long") =>
     timeZone: "UTC",
   });
 
+const dayName = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
 type Tile = {
   title: string;
   icon: IconName;
@@ -42,14 +45,18 @@ type Tile = {
 function counted(title: string, icon: IconName, gauge: Gauge | null, href: string): Tile | null {
   if (!gauge) return null;
   const verdict = judge(gauge.now, gauge.before);
-  const before = gauge.before.toLocaleString("en-US");
+  const before = (gauge.before ?? 0).toLocaleString("en-US");
   return {
     title,
     icon,
     value: gauge.now.toLocaleString("en-US"),
     verdict,
     change:
-      verdict === "early"
+      gauge.before === null
+        ? gauge.comparableOn
+          ? `Too new to compare until ${dayName(gauge.comparableOn)}`
+          : "Nothing yet"
+        : verdict === "early"
         ? `${before} before, too few to call`
         : verdict === "same"
           ? `About the same as before (${before})`
@@ -127,7 +134,7 @@ export default async function ShowingUpPage() {
   const up = tiles.filter((t) => t.verdict === "better").length;
   const down = tiles.filter((t) => t.verdict === "worse").length;
   const headline =
-    up + down === 0 ? "Holding steady" : up > down ? "Showing up more" : down > up ? "Showing up less" : "Mixed";
+    tiles.every((t) => t.verdict === "early") ? "Too early to tell" : up + down === 0 ? "Holding steady" : up > down ? "Showing up more" : down > up ? "Showing up less" : "Mixed";
 
   return (
     <PageShell>

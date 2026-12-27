@@ -7,6 +7,7 @@ export const revalidate = 0;
 import type { ReactNode } from "react";
 import { getVisitByConfirmationToken } from "@/lib/visitConfirmation";
 import { confirmVisit } from "./actions";
+import { timeParts } from "@/lib/visitTime";
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -50,8 +51,7 @@ function formatVisitDateTime(startAt: string | null): string {
     weekday: "long",
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...timeParts(startAt),
   }).format(date);
 }
 

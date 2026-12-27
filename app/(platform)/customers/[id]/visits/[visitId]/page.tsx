@@ -39,6 +39,7 @@ import {
   type VisitPaymentState,
 } from "@/lib/visitDetailLogic";
 import { getVisitNotesForClient } from "@/lib/visitNotes";
+import { ANY_TIME, hasSetTime, timeParts } from "@/lib/visitTime";
 
 
 const SEGMENT_COLORS: Record<string, string> = {
@@ -64,8 +65,7 @@ function formatWhen(value: string | null | undefined): string {
     month: "short",
     day: "numeric",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...timeParts(value),
   }).format(date);
 }
 
@@ -635,8 +635,9 @@ export default async function VisitDetailPage({ params }: PageProps) {
               <div className="flex justify-between gap-3">
                 <dt className="text-[#6b705c]">Scheduled</dt>
                 <dd className="font-semibold">
-                  {formatTime(visitRow.start_at)}
-                  {visitRow.end_at ? ` to ${formatTime(visitRow.end_at)}` : ""}
+                  {hasSetTime(visitRow.start_at)
+                    ? `${formatTime(visitRow.start_at)}${visitRow.end_at ? ` to ${formatTime(visitRow.end_at)}` : ""}`
+                    : ANY_TIME}
                 </dd>
               </div>
             </dl>

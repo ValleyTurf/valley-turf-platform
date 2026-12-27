@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byMonth, compareWindows, judge, lastMonths, mapTrend, pickRivals, type MapScan } from "./showingUpLogic";
+import { byMonth, compareWindows, firstDay, judge, lastMonths, mapTrend, pickRivals, type MapScan } from "./showingUpLogic";
 
 describe("showing up", () => {
   it("only calls a change when it's big enough and there's enough to go on", () => {
@@ -21,7 +21,18 @@ describe("showing up", () => {
       { day: "2026-10-29", count: 8 }, // first day of the one before
       { day: "2026-10-28", count: 1000 },
     ];
-    expect(compareWindows(days, "2026-12-23")).toEqual({ now: 3, before: 12 });
+    expect(compareWindows(days, "2026-12-23", "2026-08-01")).toEqual({ now: 3, before: 12, comparableOn: null });
+  });
+
+  it("doesn't call it growth when counting had only just started", () => {
+    const days = [{ day: "2026-11-28", count: 100 }, { day: "2026-12-20", count: 6000 }];
+    const result = compareWindows(days, "2026-12-23", firstDay(days));
+    expect(result).toEqual({ now: 6100, before: null, comparableOn: "2027-01-22" });
+    expect(judge(result.now, result.before)).toBe("early");
+    // On that day the comparison opens up.
+    expect(compareWindows(days, "2027-01-22", "2026-11-28").before).not.toBeNull();
+    expect(compareWindows(days, "2027-01-21", "2026-11-28").before).toBeNull();
+    expect(compareWindows([], "2026-12-23", null)).toEqual({ now: 0, before: null, comparableOn: null });
   });
 
   it("lists months across a new year", () => {

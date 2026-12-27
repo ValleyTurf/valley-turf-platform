@@ -116,6 +116,7 @@ import {
   formatDurationMinutes,
   getPastVisits,
 } from "@/lib/customerVisitData";
+import { timeParts } from "@/lib/visitTime";
 
 // Profitability panel in the header (Ryan, 2026-09-20): job costing
 // (materials/labor/overhead) only started getting tracked in August
@@ -1273,8 +1274,7 @@ function formatVisitDateTime(value: string | null): string {
     timeZone: "America/Phoenix",
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...timeParts(value),
   }).format(date);
 }
 
@@ -2693,8 +2693,7 @@ export default async function CustomerDetailPage({
                 ? new Intl.DateTimeFormat("en-US", {
                     timeZone: "America/Phoenix",
                     weekday: "long",
-                    hour: "numeric",
-                    minute: "2-digit",
+                    ...timeParts(nextVisit.start_at),
                   }).format(new Date(nextVisit.start_at))
                 : undefined
             }

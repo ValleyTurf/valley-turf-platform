@@ -43,6 +43,7 @@ import InvoiceCard from "../invoices/InvoiceCard";
 import { matchQuickEntryEquipment } from "@/lib/quickEntryEquipment";
 import { startEarly } from "@/lib/startEarly";
 import { ArrowLeftIcon, CarIcon, HouseIcon } from "@/app/components/icons";
+import { ANY_TIME, hasSetTime } from "@/lib/visitTime";
 
 // Fixed, curated subset of materials/equipment shown right on the crew
 // card — not the full Materials & Costs list (that stays on the
@@ -1061,8 +1062,8 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
                     <div className="min-w-0">
                       <p className="text-lg font-bold">
-                        {formatTime(visit.start_at)}
-                        {visit.end_at && (
+                        {hasSetTime(visit.start_at) ? formatTime(visit.start_at) : ANY_TIME}
+                        {visit.end_at && hasSetTime(visit.start_at) && (
                           <span className="text-sm font-semibold text-[#6b705c]">
                             {" "}
                             – {formatTime(visit.end_at)}

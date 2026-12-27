@@ -16,6 +16,7 @@ import { recipientsForChannel } from "@/lib/notificationPrefsLogic";
 import { getNotificationRecipients } from "@/lib/customerContacts";
 import { getOrCreateConfirmationToken } from "@/lib/visitConfirmation";
 import { getBaseUrl } from "@/lib/baseUrl";
+import { timeParts } from "@/lib/visitTime";
 
 // Same fixed-offset assumption made throughout this app (lib/nativeJobs.ts's
 // BUSINESS_UTC_OFFSET, lib/payPeriods.ts) -- Phoenix doesn't observe DST,
@@ -67,8 +68,7 @@ function formatVisitDateLabel(startAt: string | null): string {
     weekday: "long",
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...timeParts(startAt),
   }).format(date);
 }
 

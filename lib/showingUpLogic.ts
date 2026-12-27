@@ -12,7 +12,8 @@ const REAL_CHANGE = 0.1;
 
 export type Verdict = "better" | "worse" | "same" | "early";
 
-export function judge(now: number, before: number): Verdict {
+export function judge(now: number, before: number | null): Verdict {
+  if (before === null) return "early";
   if (Math.max(now, before) < ENOUGH) return "early";
   if (before === 0) return "better";
   const change = (now - before) / before;
@@ -26,8 +27,19 @@ export function addDays(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-// The last 28 days that are complete, ending on lastDay, and the 28 before.
-export function compareWindows(days: DayCount[], lastDay: string): { now: number; before: number } {
+export type Compared = {
+  now: number;
+  // null when counting started partway through those four weeks.
+  before: number | null;
+  // Then, the first day there will be a full four weeks to compare with.
+  comparableOn: string | null;
+};
+
+// The last 28 days that are complete, ending on lastDay, and the 28
+// before. trackedSince is the first day anything was counted: Google had
+// no numbers for the site until late November, and calling that zero made
+// December look like a jump (2026-12-26).
+export function compareWindows(days: DayCount[], lastDay: string, trackedSince: string | null): Compared {
   const start = addDays(lastDay, -(WINDOW_DAYS - 1));
   const beforeStart = addDays(start, -WINDOW_DAYS);
   let now = 0;
@@ -36,7 +48,14 @@ export function compareWindows(days: DayCount[], lastDay: string): { now: number
     if (d.day >= start && d.day <= lastDay) now += d.count;
     else if (d.day >= beforeStart && d.day < start) before += d.count;
   }
-  return { now, before };
+  if (trackedSince === null || trackedSince > beforeStart) {
+    return { now, before: null, comparableOn: trackedSince && addDays(trackedSince, WINDOW_DAYS * 2 - 1) };
+  }
+  return { now, before, comparableOn: null };
+}
+
+export function firstDay(days: DayCount[]): string | null {
+  return days.filter((d) => d.count > 0).map((d) => d.day).sort()[0] ?? null;
 }
 
 // "2026-12", oldest first, ending with today's month.

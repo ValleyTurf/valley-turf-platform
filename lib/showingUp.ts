@@ -7,12 +7,12 @@ import { leaders } from "@/lib/mapRankingsLogic";
 import { listRankPhrases, listScans, listWatched, loadScan, ourPlaceId } from "@/lib/mapRankings";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { loadSearchHistory } from "@/lib/searchConsole";
-import { addDays, byMonth, compareWindows, lastMonths, mapTrend, pickRivals, type DayCount, type MapTrend, type MonthValue } from "@/lib/showingUpLogic";
+import { addDays, byMonth, compareWindows, firstDay, lastMonths, mapTrend, pickRivals, type Compared, type DayCount, type MapTrend, type MonthValue } from "@/lib/showingUpLogic";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const MONTHS = 12;
 
-export type Gauge = { now: number; before: number; months: MonthValue[] };
+export type Gauge = Compared & { months: MonthValue[] };
 
 export type ShowingUp = {
   maps: MapTrend | null;
@@ -44,10 +44,16 @@ export async function loadShowingUp(): Promise<ShowingUp> {
   const yesterday = addDays(today, -1);
   const since = `${months[0]}-01T00:00:00-07:00`;
 
-  const gauge = (days: DayCount[], lastDay: string): Gauge => ({
-    ...compareWindows(days, lastDay),
-    months: byMonth(days, months),
-  });
+  const gauge = (days: DayCount[], lastDay: string, trackedSince = firstDay(days)): Gauge => {
+    const compared = compareWindows(days, lastDay, trackedSince);
+    // Google's last finished day is a few days back, so it shows up here later.
+    const behind = Math.round((Date.parse(today) - Date.parse(lastDay)) / 86_400_000);
+    return {
+      ...compared,
+      comparableOn: compared.comparableOn && addDays(compared.comparableOn, behind),
+      months: byMonth(days, months),
+    };
+  };
 
   const loadMaps = async () => {
     const phrases = (await listRankPhrases()) ?? [];
@@ -85,11 +91,14 @@ export async function loadShowingUp(): Promise<ShowingUp> {
     ),
   ]);
 
+  // Being shown comes first, so it says when Google started counting.
+  const googleSince = search ? firstDay(search.shown) : null;
+
   return {
     maps: maps.trend,
-    shown: search ? gauge(search.shown, search.lastDay) : null,
-    clicks: search ? gauge(search.clicks, search.lastDay) : null,
-    byName: search ? gauge(search.byName, search.lastDay) : null,
+    shown: search ? gauge(search.shown, search.lastDay, googleSince) : null,
+    clicks: search ? gauge(search.clicks, search.lastDay, googleSince) : null,
+    byName: search ? gauge(search.byName, search.lastDay, googleSince) : null,
     leads: leads.error ? null : gauge(perDay(leads.data), yesterday),
     happy: happy.error ? null : gauge(perDay(happy.data), yesterday),
     rivals: pickRivals(watched ?? [], maps.rivals),

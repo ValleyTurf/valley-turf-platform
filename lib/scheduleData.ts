@@ -16,6 +16,7 @@ import {
   type ServiceColorRule,
 } from "@/lib/scheduleServiceColors";
 import type { AssignableUser, ScheduleVisit } from "@/app/(platform)/schedule/types";
+import { ANY_TIME, hasSetTime } from "@/lib/visitTime";
 
 function formatDateInput(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -256,7 +257,8 @@ export function buildScheduleVisit(
 
   const dateKey = phoenixDateKey(visit.start_at);
   const { label, chip, hex } = classifyService(visit.title, colorRules);
-  const timeLabel = formatTime(visit.start_at);
+  const timed = hasSetTime(visit.start_at);
+  const timeLabel = visit.start_at && !timed ? ANY_TIME : formatTime(visit.start_at);
 
   const latitude = contact?.latitude != null ? Number(contact.latitude) : NaN;
   const longitude =
@@ -300,8 +302,9 @@ export function buildScheduleVisit(
       ? `${formatShortDate(new Date(`${dateKey}T00:00:00Z`))} · ${timeLabel}`
       : timeLabel,
     startTimeLabel: timeLabel,
-    endTimeLabel: visit.end_at ? formatTime(visit.end_at) : null,
-    durationMinutes: computedDurationMinutes,
+    endTimeLabel: visit.end_at && timed ? formatTime(visit.end_at) : null,
+    // With no time set, start to end is the whole day, not the work.
+    durationMinutes: timed ? computedDurationMinutes : 0,
     service: visit.title,
     serviceLabel: label,
     serviceChipClass: chip,

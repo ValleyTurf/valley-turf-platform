@@ -590,9 +590,14 @@ on 2, 4 and 6.
   Changing the grid breaks comparisons: give a redrawn map a new area key.
 - Job Costing Analytics job lists sort by margin, strongest first
   (2026-12-26); tap a heading to change it. Jobs with no costs go last.
+- Visits with no time set (2026-12-26, `lib/visitTime.ts`) are stored as
+  midnight to 11:59 PM. They say "Any time", customers get only the date,
+  and they don't count toward scheduled hours.
 - How We're Showing Up (Reports, 2026-12-26): last 28 days vs the 28
   before, plus 12 monthly bars. Nothing is saved for it; Search Console
   keeps the history. Competitors' ratings are looked up live only.
+  Google only started counting in late November, so those tiles don't
+  compare until there are two full windows.
   Ryan's picked competitors (migration 165, `watched_companies`) are
   always in it: Dino, Turfs Up Dude, Turf Dad, Valley Turf Pros, Renew
   Turf and Squeaky Clean to start.

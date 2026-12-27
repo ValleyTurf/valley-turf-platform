@@ -13,6 +13,7 @@ import {
 import ScheduleInteractive from "./ScheduleInteractive";
 import AddJobModal from "@/app/components/AddJobModal";
 import type { GridDate, SchedulePin, ScheduleVisit } from "./types";
+import { hasSetTime } from "@/lib/visitTime";
 
 type ViewMode = "day" | "week" | "month";
 
@@ -241,6 +242,7 @@ export default async function SchedulePage({
     0
   );
   const totalHours = (totalMinutes / 60).toFixed(1);
+  const untimedCount = enrichedVisits.filter((v) => !hasSetTime(v.startAtIso)).length;
 
   const periodLabel =
     view === "day" ? "today" : view === "week" ? "this week" : "this month";
@@ -383,7 +385,13 @@ export default async function SchedulePage({
             <StatTile center label="Visits" value={enrichedVisits.length} icon="calendar-days" />
             <StatTile center label="Upcoming" value={upcomingCount} icon="clock" tone="info" />
             <StatTile center label="Completed" value={completedCount} icon="circle-check" tone="good" />
-            <StatTile center label="Scheduled hours" value={totalHours} icon="clock" />
+            <StatTile
+              center
+              label="Scheduled hours"
+              value={totalHours}
+              icon="clock"
+              hint={untimedCount > 0 ? `${untimedCount} with no time set` : undefined}
+            />
             <StatTile
               center
               label={`Total price, ${viewLabel[view].toLowerCase()}`}

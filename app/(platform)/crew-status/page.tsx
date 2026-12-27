@@ -16,6 +16,7 @@ import { getCurrentUser } from "@/lib/currentUser";
 import LiveElapsed from "./LiveElapsed";
 import AutoRefresh from "./AutoRefresh";
 import ForceStopTimerButton from "./ForceStopTimerButton";
+import { ANY_TIME, hasSetTime } from "@/lib/visitTime";
 
 type UserRow = {
   id: string;
@@ -475,7 +476,7 @@ export default async function CrewStatusPage() {
                 {status.kind === "idle_next_up" && (
                   <div className="mt-3 rounded-lg bg-[#f7f6f1] px-3 py-2">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-[#6b705c]">
-                      Next up · {formatTime(status.visit.start_at)}
+                      Next up · {hasSetTime(status.visit.start_at) ? formatTime(status.visit.start_at) : ANY_TIME}
                     </p>
                     <p className="font-semibold">
                       {status.visit.customer_name || "Unnamed Customer"}

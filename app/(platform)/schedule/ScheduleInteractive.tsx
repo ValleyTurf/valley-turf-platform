@@ -135,13 +135,23 @@ export default function ScheduleInteractive({
           ) : (
             <section className="mt-6 space-y-3">
               {visits.map((visit) => (
-                <button
+                // A div, not a button: the phone button and customer link
+                // inside can't legally sit in another button, and React
+                // redrew the whole page over it.
+                <div
                   key={visit.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => selectOnly(visit.id)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    selectOnly(visit.id);
+                  }}
                   onMouseEnter={() => setHoveredId(visit.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`block w-full rounded-2xl bg-white p-5 text-left shadow transition ${
+                  className={`block w-full cursor-pointer rounded-2xl bg-white p-5 text-left shadow transition ${
                     visit.id === selectedId ? "ring-2 ring-[#d4af37]" : ""
                   }`}
                 >
@@ -246,7 +256,7 @@ export default function ScheduleInteractive({
                       )}
                     </div>
                   </div>
-                </button>
+                </div>
               ))}
             </section>
           ))}

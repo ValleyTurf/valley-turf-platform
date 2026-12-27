@@ -3,6 +3,8 @@
 // month of their next service until the appointment is locked in, invoices
 // that are real (no drafts or voids), and times in the business's time zone.
 
+import { timeParts } from "@/lib/visitTime";
+
 export const PHOENIX_TZ = "America/Phoenix";
 // A visit is "locked in" once it is this many days away or closer (the same
 // 4-day mark the first reminder goes out on).
@@ -42,8 +44,7 @@ export function describeVisit(startAtIso: string | null, now: Date): VisitDispla
       weekday: "long",
       month: "short",
       day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
+      ...timeParts(startAtIso),
     }).format(start);
     return { lockedIn: true, label: label.replace(/, (\d{1,2}:\d{2})/, " at $1") };
   }
