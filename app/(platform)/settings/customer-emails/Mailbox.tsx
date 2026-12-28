@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass } from "@/app/components/ui";
 import type { FoundCustomer } from "@/lib/gmail";
+import { SAVE_EVERY_MS, SAVE_SIZE, SEARCH_SIZE, SLOW_DOWN } from "@/lib/gmailPace";
 import { finishMailbox, findEmails, saveEmails, startMailbox } from "./actions";
 
-const SAVE_SIZE = 40;
+const WAITS = 10;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const count = (n: number) => n.toLocaleString("en-US");
-const LOST = { error: "Lost the connection. Try again." } as const;
+const LOST: { error: string } = { error: "Lost the connection. Try again." };
 
 // Google's own message links to the page where the Gmail API is turned on.
 function ErrorText({ text }: { text: string }) {
@@ -43,13 +45,25 @@ export default function Mailbox({ mailbox, started }: { mailbox: string; started
     setBusy(null);
   }
 
+  // Google's allowance starts over each minute, so wait it out and try the
+  // same step again.
+  async function patiently<T extends { error: string | null }>(work: () => Promise<T>): Promise<T | { error: string }> {
+    for (let tries = 0; ; tries++) {
+      const result = await work().catch(() => LOST);
+      if (result.error !== SLOW_DOWN) return result;
+      if (tries >= WAITS) return { error: "Google is still busy. Try again in a few minutes." };
+      setBusy("Google needs a minute, then it keeps going");
+      await wait(61_000);
+    }
+  }
+
   async function find() {
     setError(null);
     setDone(null);
     setBusy("Looking");
     const people = new Map<string, FoundCustomer>();
     for (let at = 0, total = 1; at < total; ) {
-      const result = await findEmails(mailbox, at).catch(() => LOST);
+      const result = await patiently(() => findEmails(mailbox, at));
       if (result.error !== null) return fail(result.error);
       // Someone with two addresses is one line.
       for (const f of result.found) {
@@ -57,7 +71,7 @@ export default function Mailbox({ mailbox, started }: { mailbox: string; started
         people.set(f.clientId, seen ? { ...seen, ids: [...new Set([...seen.ids, ...f.ids])] } : f);
       }
       total = result.total;
-      at += 60;
+      at += SEARCH_SIZE;
       setBusy(`Looking, ${count(Math.min(at, total))} of ${count(total)} customers`);
     }
     setFound([...people.values()].sort((a, b) => b.ids.length - a.ids.length));
@@ -74,9 +88,11 @@ export default function Mailbox({ mailbox, started }: { mailbox: string; started
     let saved = 0;
     for (let at = 0; at < ids.length; at += SAVE_SIZE) {
       setBusy(`Saving ${count(at)} of ${count(ids.length)}`);
-      const result = await saveEmails(mailbox, ids.slice(at, at + SAVE_SIZE)).catch(() => LOST);
+      const next = wait(SAVE_EVERY_MS);
+      const result = await patiently(() => saveEmails(mailbox, ids.slice(at, at + SAVE_SIZE)));
       if (result.error !== null) return fail(`${result.error} It's safe to start again.`);
       saved += result.saved;
+      if (at + SAVE_SIZE < ids.length) await next;
     }
     const finished = await finishMailbox(mailbox).catch(() => LOST);
     if (finished.error !== null) return fail(finished.error);
@@ -136,7 +152,7 @@ export default function Mailbox({ mailbox, started }: { mailbox: string; started
               </button>
             )}
           </div>
-          {busy && <p className="mt-2 text-xs text-[#6b705c]">Keep this page open</p>}
+          {busy && <p className="mt-2 text-xs text-[#6b705c]">Keep this page open, about {Math.max(1, Math.ceil(total / 240))} min</p>}
         </>
       )}
       {error && <ErrorText text={error} />}

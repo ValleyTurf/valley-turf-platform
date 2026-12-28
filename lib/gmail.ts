@@ -6,14 +6,13 @@ import "server-only";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { parseAddressList } from "@/lib/gmailForwardLogic";
 import { customerAddresses, gmailQuery, toEmailRow, type EmailRow, type GmailMessage } from "@/lib/gmailLogic";
+import { SAVE_EVERY_MS, SAVE_SIZE, SEARCH_SIZE, SLOW_DOWN } from "@/lib/gmailPace";
 import { accessTokenFromRefresh, getGoogleConnection, listGmailMailboxes } from "@/lib/googleOAuth";
 import { inBatches } from "@/lib/inBatches";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me/";
 const AT_ONCE = 8;
-// Customers searched in one go while bringing in the history.
-export const SEARCH_SIZE = 60;
 // The daily check looks back a few days, so one missed run loses nothing.
 const DAILY_DAYS = 4;
 const SHOWN = 300;
@@ -36,11 +35,13 @@ async function gmailFor(mailbox: string) {
       });
       const data = (await response.json().catch(() => ({}))) as T & { error?: { message?: string; errors?: { reason?: string }[] } };
       if (response.ok) return data;
-      const busy =
+      const overLimit =
         response.status === 429 ||
-        response.status >= 500 ||
-        data.error?.errors?.some((e) => e.reason === "rateLimitExceeded" || e.reason === "userRateLimitExceeded");
-      if (!busy || attempt >= 4) throw new Error(data.error?.message ?? `Gmail answered ${response.status}`);
+        /quota exceeded|rate limit/i.test(data.error?.message ?? "") ||
+        data.error?.errors?.some((e) => /rateLimitExceeded/i.test(e.reason ?? ""));
+      // The allowance is by the minute, too long to sit here for.
+      if (overLimit) throw new Error(SLOW_DOWN);
+      if (response.status < 500 || attempt >= 4) throw new Error(data.error?.message ?? `Gmail answered ${response.status}`);
       await wait(1000 * 2 ** attempt);
     }
   };
@@ -148,9 +149,15 @@ export async function checkMailboxes(): Promise<{ saved: number; errors: string[
       const ids = (
         await inBatches([...people.customers.keys()], 15, AT_ONCE, (batch) => listIds(get, gmailQuery(batch, DAILY_DAYS)))
       ).flat();
-      saved += await saveMessages(get, email, [...new Set(ids)], people);
+      const wanted = [...new Set(ids)];
+      for (let at = 0; at < wanted.length; at += SAVE_SIZE) {
+        if (at > 0) await wait(SAVE_EVERY_MS);
+        saved += await saveMessages(get, email, wanted.slice(at, at + SAVE_SIZE), people);
+      }
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
+      // Tomorrow's check covers the same days again.
+      if (problem === SLOW_DOWN) problem = "Google was busy. It will catch up tomorrow.";
       errors.push(`${email}: ${problem}`);
     }
     await supabaseServer
