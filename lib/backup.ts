@@ -22,17 +22,16 @@ const LINK_SECONDS = 7 * 24 * 60 * 60;
 
 async function fetchAllRows(
   table: string,
-  columns: string
+  columns: string,
+  orderBy?: string
 ): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
   let from = 0;
 
   // PostgREST caps a single response, so page through with a stable order.
   while (true) {
-    const { data, error } = await supabaseServer
-      .from(table)
-      .select(columns)
-      .range(from, from + PAGE_SIZE - 1);
+    const query = supabaseServer.from(table).select(columns);
+    const { data, error } = await (orderBy ? query.order(orderBy) : query).range(from, from + PAGE_SIZE - 1);
 
     if (error) {
       throw new Error(error.message);
@@ -64,9 +63,9 @@ export async function buildBackup(): Promise<BuiltBackup> {
   const entries: ZipEntry[] = [];
   const results: TableResult[] = [];
 
-  for (const { table, columns } of BACKUP_TABLES) {
+  for (const { table, columns, orderBy } of BACKUP_TABLES) {
     try {
-      const rows = await fetchAllRows(table, columns ?? "*");
+      const rows = await fetchAllRows(table, columns ?? "*", orderBy);
 
       entries.push({
         name: `${table}.csv`,

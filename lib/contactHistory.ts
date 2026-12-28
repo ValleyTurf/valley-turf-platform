@@ -23,6 +23,7 @@
 // below; app/portal/messages/actions.ts does the equivalent for a portal
 // chat message, since those never pass through this function.
 import "server-only";
+import { loadJobberMessages } from "@/lib/jobberMessages";
 import { supabaseServer } from "@/lib/supabase-server";
 import { sendPush } from "@/lib/webPush";
 
@@ -283,7 +284,7 @@ type PortalMessageRow = {
 export async function getContactHistoryForCustomer(
   jobberClientId: string
 ): Promise<ContactHistoryEntry[]> {
-  const [historyResult, messagesResult] = await Promise.all([
+  const [historyResult, messagesResult, jobberMessages] = await Promise.all([
     supabaseServer
       .from("contact_history")
       .select(
@@ -299,6 +300,8 @@ export async function getContactHistoryForCustomer(
       .eq("jobber_client_id", jobberClientId)
       .order("created_at", { ascending: false })
       .limit(100),
+
+    loadJobberMessages(jobberClientId),
   ]);
 
   const historyRows = (historyResult.data ?? []) as ContactHistoryRow[];
@@ -334,7 +337,23 @@ export async function getContactHistoryForCustomer(
     createdAt: row.created_at,
   }));
 
-  return [...historyEntries, ...chatEntries].sort(
+  const jobberEntries: ContactHistoryEntry[] = jobberMessages.map((row) => ({
+    id: `jobber-${row.id}`,
+    channel: row.channel,
+    direction: row.direction,
+    subject: row.subject ?? row.type,
+    summary: row.body,
+    openedAt: null,
+    deliveredAt: null,
+    deliveryStatus: null,
+    deliveryErrorCode: null,
+    createdByName: row.sent_by,
+    createdAt: row.sent_at,
+    relatedType: "jobber",
+    relatedId: row.id,
+  }));
+
+  return [...historyEntries, ...chatEntries, ...jobberEntries].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }

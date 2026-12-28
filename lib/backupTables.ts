@@ -20,6 +20,9 @@ export type BackupTable = {
   // Explicit column list where something must be held back (e.g.
   // password_hash). "*" otherwise.
   columns?: string;
+  // Set on tables past 1000 rows: they're read in pages, and without a
+  // fixed order a page can repeat or skip rows.
+  orderBy?: string;
 };
 
 export const BACKUP_TABLES: BackupTable[] = [
@@ -29,7 +32,7 @@ export const BACKUP_TABLES: BackupTable[] = [
       "id, email, name, role, active, hourly_rate, last_login_at, created_at, updated_at",
   },
   // Customers and their details
-  { table: "customers" },
+  { table: "customers", orderBy: "id" },
   { table: "customer_addresses" },
   { table: "customer_contacts" },
   { table: "customer_payment_methods" },
@@ -85,11 +88,11 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "equipment" },
   { table: "overhead_costs" },
   { table: "invoice_material_usage" },
-  { table: "visit_material_usage" },
+  { table: "visit_material_usage", orderBy: "id" },
   { table: "equipment_usage" },
   { table: "visit_equipment_usage" },
   // Books
-  { table: "expenses" },
+  { table: "expenses", orderBy: "id" },
   { table: "expense_category_rules" },
   { table: "bank_accounts" },
   { table: "business_owners" },
@@ -98,7 +101,8 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "balance_sheet_items" },
   { table: "books_documents" },
   // Messaging
-  { table: "contact_history" },
+  { table: "contact_history", orderBy: "id" },
+  { table: "jobber_messages", orderBy: "id" },
   { table: "portal_messages" },
   { table: "portal_service_requests" },
   { table: "message_threads_handled" },
@@ -121,11 +125,11 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "quickbooks_settings" },
   { table: "user_push_preferences" },
   // History
-  { table: "audit_log" },
+  { table: "audit_log", orderBy: "id" },
   // Jobber mirror
   { table: "jobber_jobs" },
-  { table: "jobber_invoices" },
-  { table: "jobber_visits" },
+  { table: "jobber_invoices", orderBy: "id" },
+  { table: "jobber_visits", orderBy: "id" },
   { table: "jobber_payments" },
   { table: "jobber_payouts" },
   { table: "jobber_payment_fees" },

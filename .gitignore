@@ -47,3 +47,6 @@ next-env.d.ts
 # stray backup files created while working around OneDrive file locks
 *-delete-me
 *.bak
+
+# Customer texts and emails copied out of Jobber. Never commit.
+jobber-messages*.json

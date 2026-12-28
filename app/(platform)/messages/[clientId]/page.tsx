@@ -7,6 +7,7 @@ import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";
+import { loadJobberMessages } from "@/lib/jobberMessages";
 import {
   replyToCustomerByEmail,
   replyToCustomerBySms,
@@ -104,6 +105,7 @@ function formatMessageTime(value: string): string {
     timeZone: "America/Phoenix",
     month: "short",
     day: "numeric",
+    ...(value.slice(0, 4) === new Date().toISOString().slice(0, 4) ? {} : { year: "numeric" }),
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
@@ -141,6 +143,7 @@ export default async function CustomerMessageThreadPage({
     outboundEmailsResult,
     outboundSmsResult,
     inboundSmsResult,
+    jobberMessages,
   ] = await Promise.all([
       supabaseServer
         .from("customers")
@@ -226,6 +229,8 @@ export default async function CustomerMessageThreadPage({
         // so a long thread was missing its latest messages.
         .order("created_at", { ascending: false })
         .limit(200),
+
+      loadJobberMessages(jobberClientId),
     ]);
 
   const savedReplies = (savedRepliesResult.data ?? []) as SavedReply[];
@@ -305,6 +310,21 @@ export default async function CustomerMessageThreadPage({
         created_at: sms.created_at,
       })
     ),
+    // Only what people wrote. Jobber's reminders and receipts are under
+    // Contact History on the customer's page.
+    ...jobberMessages
+      .filter((message) => message.body && /^(text|email|message) (from|to) client$/i.test(message.type))
+      .map(
+        (message): ThreadItem => ({
+          id: `jobber-${message.id}`,
+          kind: message.channel,
+          sender: message.direction === "inbound" ? "customer" : "staff",
+          senderLabel: `${message.direction === "inbound" ? customer?.full_name || "Customer" : message.sent_by || "Staff"}, in Jobber`,
+          subject: message.subject,
+          body: message.body ?? "",
+          created_at: message.sent_at,
+        })
+      ),
   ].sort(
     // Newest first (Ryan, 2026-12-20): long threads meant scrolling a
     // long way to reach the latest message.

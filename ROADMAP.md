@@ -594,6 +594,11 @@ on 2, 4 and 6.
 - Visits with no time set (2026-12-26, `lib/visitTime.ts`) are stored as
   midnight to 11:59 PM. They say "Any time", customers get only the date,
   and they don't count toward scheduled hours.
+- Jobber messages (2026-12-28, migration 166, `jobber_messages`): texts
+  and emails copied out before the account closed, loaded from a file at
+  Settings > Jobber Messages. Kept out of contact_history on purpose, so
+  old texts never look unread or unanswered. The file has customer
+  messages in it: never commit it.
 - Deactivations (2026-12-28, `lib/deactivation.ts`): anyone whose
   recurring plan is closed shows up right away; plans still open keep the
   old rule (two missed cycles). A "Permanently canceled" reason counts,

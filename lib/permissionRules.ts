@@ -190,6 +190,7 @@ export const ALWAYS_ADMIN_ONLY_PREFIXES = [
   // Controls the name, phone and sign-off on every customer text, email
   // and invoice.
   "/settings/business",
+  "/settings/jobber-messages",
 ];
 
 // Manager+ only — staff excluded, but unlike ALWAYS_ADMIN_ONLY_PREFIXES,

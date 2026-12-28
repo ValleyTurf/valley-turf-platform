@@ -80,6 +80,13 @@ const settingsSections: SettingsSection[] = [
     icon: "stethoscope",
   },
   {
+    title: "Jobber Messages",
+    description: "Old texts and emails from Jobber, loaded into each customer's history.",
+    href: "/settings/jobber-messages",
+    icon: "message-square",
+    adminOnly: true,
+  },
+  {
     title: "Data Backup",
     description: "The Sunday backup, your Google Drive copy, and a download any time.",
     href: "/settings/backup",
