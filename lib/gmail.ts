@@ -1,0 +1,178 @@
+// Emails to and from customers, read from Gmail (Ryan, 2026-12-27: "I
+// wouldn't want all my emails in the CRM, but ones that match the emails
+// to/from customers"). Every search names customers' addresses
+// (gmailQuery), so nothing else in the mailbox is ever asked for.
+import "server-only";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { parseAddressList } from "@/lib/gmailForwardLogic";
+import { customerAddresses, gmailQuery, toEmailRow, type EmailRow, type GmailMessage } from "@/lib/gmailLogic";
+import { accessTokenFromRefresh, getGoogleConnection, listGmailMailboxes } from "@/lib/googleOAuth";
+import { inBatches } from "@/lib/inBatches";
+import { supabaseServer } from "@/lib/supabase-server";
+
+const API = "https://gmail.googleapis.com/gmail/v1/users/me/";
+const AT_ONCE = 8;
+// Customers searched in one go while bringing in the history.
+export const SEARCH_SIZE = 60;
+// The daily check looks back a few days, so one missed run loses nothing.
+const DAILY_DAYS = 4;
+const SHOWN = 300;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function gmailFor(mailbox: string) {
+  const connection = await getGoogleConnection(`gmail:${mailbox}`);
+  if (!connection) throw new Error("That mailbox isn't connected.");
+  const { token } = await accessTokenFromRefresh(connection.refreshToken).catch((error: unknown) => {
+    if (error instanceof Error && error.message === "RECONNECT") throw new Error("Google signed this mailbox out. Connect it again.");
+    throw error;
+  });
+  return async function get<T>(path: string): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetch(`${API}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+      const data = (await response.json().catch(() => ({}))) as T & { error?: { message?: string; errors?: { reason?: string }[] } };
+      if (response.ok) return data;
+      const busy =
+        response.status === 429 ||
+        response.status >= 500 ||
+        data.error?.errors?.some((e) => e.reason === "rateLimitExceeded" || e.reason === "userRateLimitExceeded");
+      if (!busy || attempt >= 4) throw new Error(data.error?.message ?? `Gmail answered ${response.status}`);
+      await wait(1000 * 2 ** attempt);
+    }
+  };
+}
+
+type Get = Awaited<ReturnType<typeof gmailFor>>;
+
+async function listIds(get: Get, query: string): Promise<string[]> {
+  const ids: string[] = [];
+  let page: string | undefined;
+  do {
+    const params = new URLSearchParams({ q: query, maxResults: "500", ...(page ? { pageToken: page } : {}) });
+    const data = await get<{ messages?: { id: string }[]; nextPageToken?: string }>(`messages?${params}`);
+    ids.push(...(data.messages ?? []).map((m) => m.id));
+    page = data.nextPageToken;
+  } while (page && ids.length < 5000);
+  return ids;
+}
+
+type People = { customers: Map<string, string>; names: Map<string, string>; ours: (string | null)[] };
+
+async function loadPeople(): Promise<People> {
+  type Customer = { jobber_client_id: string | null; full_name: string | null; company_name: string | null; email: string | null };
+  type Contact = { jobber_client_id: string | null; email: string | null };
+  const [customers, contacts, users, skips, mailboxes] = await Promise.all([
+    fetchAllRows<Customer>((from, to) =>
+      supabaseServer.from("customers").select("jobber_client_id, full_name, company_name, email").order("id").range(from, to)
+    ),
+    fetchAllRows<Contact>((from, to) =>
+      supabaseServer.from("customer_contacts").select("jobber_client_id, email").order("id").range(from, to)
+    ),
+    supabaseServer.from("users").select("email"),
+    supabaseServer.from("gmail_skipped_customers").select("jobber_client_id"),
+    listGmailMailboxes(),
+  ]);
+  // Without the team's addresses or the left-out list, too much would
+  // come in, so stop instead.
+  const error = customers.error ?? contacts.error ?? users.error ?? skips.error;
+  if (error) throw new Error(error.message);
+  const ours = [
+    ...mailboxes,
+    ...(users.data ?? []).map((u) => u.email as string | null),
+    ...parseAddressList(process.env.GMAIL_OWN_ADDRESSES),
+    ...parseAddressList(process.env.ALERT_EMAIL),
+  ];
+  return {
+    customers: customerAddresses(
+      [...customers.data, ...contacts.data].map((r) => ({ clientId: r.jobber_client_id, email: r.email })),
+      ours,
+      new Set((skips.data ?? []).map((s) => s.jobber_client_id as string))
+    ),
+    names: new Map(customers.data.flatMap((c) => (c.jobber_client_id ? [[c.jobber_client_id, c.full_name || c.company_name || "Unnamed customer"]] : []))),
+    ours,
+  };
+}
+
+export type FoundCustomer = { clientId: string; name: string; email: string; ids: string[] };
+
+// One slice of customers, with how many emails each has. Reads no email.
+export async function findCustomerEmails(mailbox: string, start: number): Promise<{ found: FoundCustomer[]; total: number }> {
+  const [get, people] = await Promise.all([gmailFor(mailbox), loadPeople()]);
+  const all = [...people.customers];
+  const found = await inBatches(all.slice(start, start + SEARCH_SIZE), 1, AT_ONCE, async ([[email, clientId]]) => ({
+    clientId,
+    name: people.names.get(clientId) ?? "Unnamed customer",
+    email,
+    ids: await listIds(get, gmailQuery([email])),
+  }));
+  return { found: found.filter((f) => f.ids.length > 0), total: all.length };
+}
+
+async function saveMessages(get: Get, mailbox: string, ids: string[], people: People): Promise<number> {
+  const messages = await inBatches(ids, 1, AT_ONCE, ([id]) => get<GmailMessage>(`messages/${encodeURIComponent(id)}?format=full`));
+  const rows = new Map<string, EmailRow>();
+  for (const message of messages) {
+    const row = toEmailRow(message, mailbox, people.ours, people.customers);
+    if (row) rows.set(row.id, row);
+  }
+  if (rows.size === 0) return 0;
+  const { error } = await supabaseServer
+    .from("customer_emails")
+    .upsert([...rows.values()], { onConflict: "id", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+  return rows.size;
+}
+
+export async function saveCustomerEmails(mailbox: string, ids: string[]): Promise<number> {
+  const [get, people] = await Promise.all([gmailFor(mailbox), loadPeople()]);
+  return saveMessages(get, mailbox, ids, people);
+}
+
+// Once a day, for every mailbox whose history has been brought in.
+export async function checkMailboxes(): Promise<{ saved: number; errors: string[] }> {
+  const { data, error } = await supabaseServer.from("gmail_mailboxes").select("email");
+  // Nothing set up yet (or migration 167 not run) isn't a failure.
+  if (error || !data?.length) return { saved: 0, errors: [] };
+  const connected = new Set(await listGmailMailboxes());
+  let saved = 0;
+  const errors: string[] = [];
+  for (const { email } of data as { email: string }[]) {
+    if (!connected.has(email)) continue;
+    let problem: string | null = null;
+    try {
+      const [get, people] = await Promise.all([gmailFor(email), loadPeople()]);
+      const ids = (
+        await inBatches([...people.customers.keys()], 15, AT_ONCE, (batch) => listIds(get, gmailQuery(batch, DAILY_DAYS)))
+      ).flat();
+      saved += await saveMessages(get, email, [...new Set(ids)], people);
+    } catch (e) {
+      problem = e instanceof Error ? e.message : String(e);
+      errors.push(`${email}: ${problem}`);
+    }
+    await supabaseServer
+      .from("gmail_mailboxes")
+      .update({ last_error: problem, ...(problem ? {} : { last_checked_at: new Date().toISOString() }) })
+      .eq("email", email);
+  }
+  return { saved, errors };
+}
+
+export type CustomerEmail = Pick<EmailRow, "id" | "direction" | "from_email" | "subject" | "body" | "attachments" | "sent_at">;
+
+// Newest first. Empty until migration 167 has been run.
+export async function loadCustomerEmails(clientId: string): Promise<CustomerEmail[]> {
+  const { data, error } = await supabaseServer
+    .from("customer_emails")
+    .select("id, direction, from_email, subject, body, attachments, sent_at")
+    .eq("jobber_client_id", clientId)
+    .order("sent_at", { ascending: false })
+    .limit(SHOWN);
+  return error ? [] : (data as CustomerEmail[]);
+}
+
+export const emailText = (email: CustomerEmail) =>
+  [email.body, email.attachments.length ? `Attached: ${email.attachments.join(", ")}` : null].filter(Boolean).join("\n\n") || null;

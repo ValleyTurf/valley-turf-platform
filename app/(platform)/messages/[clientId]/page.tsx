@@ -7,6 +7,7 @@ import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";
+import { emailText, loadCustomerEmails } from "@/lib/gmail";
 import { loadJobberMessages } from "@/lib/jobberMessages";
 import {
   replyToCustomerByEmail,
@@ -144,6 +145,7 @@ export default async function CustomerMessageThreadPage({
     outboundSmsResult,
     inboundSmsResult,
     jobberMessages,
+    gmailMessages,
   ] = await Promise.all([
       supabaseServer
         .from("customers")
@@ -231,6 +233,8 @@ export default async function CustomerMessageThreadPage({
         .limit(200),
 
       loadJobberMessages(jobberClientId),
+
+      loadCustomerEmails(jobberClientId),
     ]);
 
   const savedReplies = (savedRepliesResult.data ?? []) as SavedReply[];
@@ -308,6 +312,17 @@ export default async function CustomerMessageThreadPage({
         subject: sms.subject,
         body: sms.summary || "(No message body.)",
         created_at: sms.created_at,
+      })
+    ),
+    ...gmailMessages.map(
+      (email): ThreadItem => ({
+        id: `gmail-${email.id}`,
+        kind: "email",
+        sender: email.direction === "inbound" ? "customer" : "staff",
+        senderLabel: `${email.direction === "inbound" ? customer?.full_name || "Customer" : "Staff"}, in Gmail`,
+        subject: email.subject,
+        body: emailText(email) ?? "(No message body.)",
+        created_at: email.sent_at,
       })
     ),
     // Only what people wrote. Jobber's reminders and receipts are under

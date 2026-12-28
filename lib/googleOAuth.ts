@@ -1,7 +1,8 @@
-// Sign in with Ryan's own Google account. Two separate connections, each
+// Sign in with Ryan's own Google account. Separate connections, each
 // asking only for what it needs: read-only Search Console (Reports >
 // Website & Speed), and Google Drive for the weekly backup (Settings >
-// Data Backup), which can only see files this app made. Needs GOOGLE_OAUTH_CLIENT_ID and
+// Data Backup), which can only see files this app made, and Gmail
+// (Settings > Customer Emails), one per mailbox. Needs GOOGLE_OAUTH_CLIENT_ID and
 // GOOGLE_OAUTH_CLIENT_SECRET (a "Web application" OAuth client whose
 // redirect URI is <site>/api/google/callback). The refresh token is
 // stored encrypted in google_connections (migration 148).
@@ -10,9 +11,16 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { decryptSecret, encryptSecret } from "@/lib/totp";
 import { SEARCH_CONSOLE_SCOPE } from "@/lib/searchConsoleAuth";
 
-export type GooglePurpose = "search_console" | "google_drive";
+export type GooglePurpose = "search_console" | "google_drive" | "gmail";
+
+// How a connection is stored. Gmail has one for each mailbox.
+export type GoogleConnectionId = "search_console" | "google_drive" | `gmail:${string}`;
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+// Read only. Google has no narrower permission that includes the text of
+// an email; lib/gmail.ts only ever asks for mail with a customer on it.
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
 const PURPOSE: Record<GooglePurpose, { scope: string; denied: string }> = {
   search_console: {
@@ -23,13 +31,22 @@ const PURPOSE: Record<GooglePurpose, { scope: string; denied: string }> = {
     scope: DRIVE_SCOPE,
     denied: "Google Drive access wasn't granted. Connect again and leave the Google Drive box checked.",
   },
+  gmail: {
+    scope: GMAIL_SCOPE,
+    denied: "Gmail access wasn't granted. Connect again and check the Gmail box.",
+  },
 };
 
 // The app page each connection is managed on.
 export const GOOGLE_PAGE: Record<GooglePurpose, string> = {
   search_console: "/reports/website",
   google_drive: "/settings/backup",
+  gmail: "/settings/customer-emails",
 };
+
+export function toGooglePurpose(value: string | null | undefined): GooglePurpose {
+  return value === "google_drive" || value === "gmail" ? value : "search_console";
+}
 
 export function googleOAuthConfigured(): boolean {
   return !!(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET);
@@ -46,7 +63,8 @@ export function googleAuthUrl(origin: string, state: string, purpose: GooglePurp
     response_type: "code",
     scope: `openid email ${PURPOSE[purpose].scope}`,
     access_type: "offline",
-    prompt: "consent",
+    // Gmail: always ask which account, since there can be more than one.
+    prompt: purpose === "gmail" ? "consent select_account" : "consent",
     state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -92,8 +110,10 @@ export async function exchangeCodeAndSave(
   if (!(json.scope ?? "").split(" ").includes(PURPOSE[purpose].scope)) throw new Error(PURPOSE[purpose].denied);
 
   const email = emailFromIdToken(json.id_token);
+  if (purpose === "gmail" && !email) throw new Error("Google didn't say which mailbox this is. Try again.");
+  const id: GoogleConnectionId = purpose === "gmail" ? `gmail:${(email ?? "").toLowerCase()}` : purpose;
   const { error } = await supabaseServer.from("google_connections").upsert({
-    id: purpose,
+    id,
     refresh_token_encrypted: encryptSecret(json.refresh_token),
     google_email: email,
     scope: json.scope ?? null,
@@ -105,12 +125,12 @@ export async function exchangeCodeAndSave(
 }
 
 export async function getGoogleConnection(
-  purpose: GooglePurpose = "search_console"
+  id: GoogleConnectionId = "search_console"
 ): Promise<{ refreshToken: string; email: string | null; connectedAt: string } | null> {
   const { data, error } = await supabaseServer
     .from("google_connections")
     .select("refresh_token_encrypted, google_email, connected_at")
-    .eq("id", purpose)
+    .eq("id", id)
     .maybeSingle();
   if (error || !data) return null;
   try {
@@ -124,19 +144,25 @@ export async function getGoogleConnection(
   }
 }
 
-export async function disconnectGoogle(purpose: GooglePurpose): Promise<void> {
-  const other = await getGoogleConnection(purpose === "google_drive" ? "search_console" : "google_drive");
-  const connection = await getGoogleConnection(purpose);
+export async function listGmailMailboxes(): Promise<string[]> {
+  const { data } = await supabaseServer.from("google_connections").select("id").like("id", "gmail:%").order("connected_at");
+  return (data ?? []).map((row) => (row.id as string).slice("gmail:".length));
+}
+
+export async function disconnectGoogle(id: GoogleConnectionId): Promise<void> {
+  const connection = await getGoogleConnection(id);
+  const { data: others, error } = await supabaseServer.from("google_connections").select("google_email").neq("id", id);
   // Google ends the whole app's access for that account at once, so while
-  // the other connection is in use only our copy is removed.
-  if (connection && !other) {
+  // the account has another connection only our copy is removed.
+  const shared = Boolean(error) || (others ?? []).some((row) => !row.google_email || row.google_email === connection?.email);
+  if (connection && !shared) {
     // Tell Google too, so the approval disappears from the Google account.
     await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(connection.refreshToken)}`, {
       method: "POST",
       cache: "no-store",
     }).catch(() => null);
   }
-  await supabaseServer.from("google_connections").delete().eq("id", purpose);
+  await supabaseServer.from("google_connections").delete().eq("id", id);
 }
 
 export async function accessTokenFromRefresh(refreshToken: string): Promise<{ token: string; expiresIn: number }> {

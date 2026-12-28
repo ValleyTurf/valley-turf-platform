@@ -198,6 +198,7 @@ export const JOB_REGISTRY: Record<string, { syncType: string; label: string }> =
   "/api/ops/send-load-out": { syncType: "load-out-email", label: "Load-out email" },
   "/api/ops/weekly-backup": { syncType: "weekly-backup", label: "Weekly backup" },
   "/api/ops/map-rankings": { syncType: "map-rankings", label: "Google Maps rankings" },
+  "/api/ops/customer-emails": { syncType: "customer-emails", label: "Customer emails from Gmail" },
   "/api/ops/check-scheduled-jobs": { syncType: "job-watchdog", label: "This watchdog" },
 };
 

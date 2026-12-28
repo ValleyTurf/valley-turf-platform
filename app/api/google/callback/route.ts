@@ -3,13 +3,11 @@
 // encrypted, and returns to the page it was started from.
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
-import { exchangeCodeAndSave, GOOGLE_PAGE, type GooglePurpose } from "@/lib/googleOAuth";
+import { exchangeCodeAndSave, GOOGLE_PAGE, toGooglePurpose } from "@/lib/googleOAuth";
 
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const purpose: GooglePurpose = request.cookies.get("google_oauth_state")?.value.startsWith("google_drive.")
-    ? "google_drive"
-    : "search_console";
+  const purpose = toGooglePurpose(request.cookies.get("google_oauth_state")?.value.split(".")[0]);
   const back = (status: string, message?: string) => {
     const url = new URL(GOOGLE_PAGE[purpose], origin);
     url.searchParams.set("google", status);

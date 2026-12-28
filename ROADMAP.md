@@ -594,6 +594,10 @@ on 2, 4 and 6.
 - Visits with no time set (2026-12-26, `lib/visitTime.ts`) are stored as
   midnight to 11:59 PM. They say "Any time", customers get only the date,
   and they don't count toward scheduled hours.
+- Customer Emails (2026-12-28, migration 167, `lib/gmail.ts`): Gmail
+  messages to and from customers, by address only; nothing else in the
+  mailbox is searched for. Daily, plus the history once. Not counted as
+  unread. Replaces the forwarding idea he wasn't ready for in November.
 - Jobber messages (2026-12-28, migration 166, `jobber_messages`): texts
   and emails copied out before the account closed, loaded from a file at
   Settings > Jobber Messages. Kept out of contact_history on purpose, so

@@ -3512,8 +3512,10 @@ export default async function CustomerDetailPage({
                             Inbound
                           </span>
                         )}
-                        {entry.relatedType === "jobber" && (
-                          <span className="text-[10px] font-bold text-[#9c9887]">From Jobber</span>
+                        {(entry.relatedType === "jobber" || entry.relatedType === "gmail") && (
+                          <span className="text-[10px] font-bold text-[#9c9887]">
+                            From {entry.relatedType === "jobber" ? "Jobber" : "Gmail"}
+                          </span>
                         )}
                         {entry.channel === "sms" &&
                           deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode) && (

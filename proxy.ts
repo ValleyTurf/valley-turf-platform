@@ -138,6 +138,8 @@ const CRON_PATHS = [
   "/api/ops/weekly-backup",
   // Google Maps rankings, weekly check, monthly scan (lib/mapRankings.ts).
   "/api/ops/map-rankings",
+  // Customer emails from Gmail, daily (lib/gmail.ts).
+  "/api/ops/customer-emails",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",
 ];

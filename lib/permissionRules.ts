@@ -191,6 +191,7 @@ export const ALWAYS_ADMIN_ONLY_PREFIXES = [
   // and invoice.
   "/settings/business",
   "/settings/jobber-messages",
+  "/settings/customer-emails",
 ];
 
 // Manager+ only — staff excluded, but unlike ALWAYS_ADMIN_ONLY_PREFIXES,

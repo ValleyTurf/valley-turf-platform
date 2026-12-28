@@ -80,6 +80,13 @@ const settingsSections: SettingsSection[] = [
     icon: "stethoscope",
   },
   {
+    title: "Customer Emails",
+    description: "Brings in Gmail messages to and from customers, and nothing else.",
+    href: "/settings/customer-emails",
+    icon: "mail",
+    adminOnly: true,
+  },
+  {
     title: "Jobber Messages",
     description: "Old texts and emails from Jobber, loaded into each customer's history.",
     href: "/settings/jobber-messages",
