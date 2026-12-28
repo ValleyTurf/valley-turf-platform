@@ -560,7 +560,12 @@ Picked 1, 2, 4 and 10; asked about 8.
 5. Fill an open day. *(no answer)*
 6. Odor readings. *(no answer)*
 7. Chargeback packet. *(no answer)*
-8. Practice restore from the weekly backup. *(asked about it)*
+8. ~~Practice restore from the weekly backup.~~ **Built (2026-12-28).** The old
+   file had rows but no structure, and 17 tables (mileage, truck service,
+   holds...) weren't in it. Migration 169 adds the structure;
+   `scripts/restore-backup.mjs` rebuilds from the file alone, and `--practice`
+   does it on a throwaway database and compares every value. A test fails if
+   a new table isn't given a decision in `lib/backupTables.ts`.
 9. 1099 check. *(no answer)*
 10. ~~Tighter pages everywhere.~~ **Done.** Full width (`max-w-[1800px]`), lists
     two or three across on a wide screen, one line per invoice, less padding,

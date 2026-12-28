@@ -7,11 +7,15 @@ import { rowsToCsv } from "@/lib/csv";
 import { buildZip, type ZipEntry } from "@/lib/zip";
 import {
   BACKUP_TABLES,
+  RESTORE_NOTES,
   backupFileName,
   backupsToDelete,
   manifestText,
+  structureSql,
   summarizeBackup,
+  unlistedTables,
   type BackupSummary,
+  type DatabaseStructure,
   type TableResult,
 } from "@/lib/backupTables";
 
@@ -23,15 +27,16 @@ const LINK_SECONDS = 7 * 24 * 60 * 60;
 async function fetchAllRows(
   table: string,
   columns: string,
-  orderBy?: string
+  orderBy: string[]
 ): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
   let from = 0;
 
   // PostgREST caps a single response, so page through with a stable order.
   while (true) {
-    const query = supabaseServer.from(table).select(columns);
-    const { data, error } = await (orderBy ? query.order(orderBy) : query).range(from, from + PAGE_SIZE - 1);
+    let query = supabaseServer.from(table).select(columns);
+    for (const column of orderBy) query = query.order(column);
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
 
     if (error) {
       throw new Error(error.message);
@@ -63,9 +68,28 @@ export async function buildBackup(): Promise<BuiltBackup> {
   const entries: ZipEntry[] = [];
   const results: TableResult[] = [];
 
+  // The tables, keys and rules themselves (migration 169). Without these
+  // the rows have nowhere to go.
+  const { data, error: structureError } = await supabaseServer.rpc("backup_schema");
+  const structure = structureError ? null : (data as DatabaseStructure);
+  if (structure) {
+    entries.push({ name: "1-tables.sql", data: Buffer.from(structureSql(structure.before), "utf8") });
+    entries.push({ name: "2-rules.sql", data: Buffer.from(structureSql(structure.after), "utf8") });
+    entries.push({ name: "HOW-TO-RESTORE.txt", data: Buffer.from(RESTORE_NOTES, "utf8") });
+  } else {
+    results.push({ table: "database structure", rows: 0, error: structureError?.message ?? "Unknown error" });
+  }
+  for (const what of structure?.skipped ?? []) {
+    results.push({ table: what, rows: 0, error: "Its structure can't be copied" });
+  }
+  for (const table of unlistedTables(Object.keys(structure?.tables ?? {}))) {
+    results.push({ table, rows: 0, error: "Not on the backup list" });
+  }
+
   for (const { table, columns, orderBy } of BACKUP_TABLES) {
+    const key = structure?.tables[table];
     try {
-      const rows = await fetchAllRows(table, columns ?? "*", orderBy);
+      const rows = await fetchAllRows(table, columns ?? "*", key?.length ? key : orderBy ? [orderBy] : []);
 
       entries.push({
         name: `${table}.csv`,

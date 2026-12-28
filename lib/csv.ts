@@ -13,6 +13,11 @@ function csvCell(value: unknown): string {
   const text =
     typeof value === "object" ? JSON.stringify(value) : String(value);
 
+  // Quoted, so a restored backup can tell "blank" from "never set".
+  if (text === "") {
+    return '""';
+  }
+
   if (/[",\r\n]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }

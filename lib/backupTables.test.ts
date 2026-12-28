@@ -1,11 +1,16 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   BACKUP_TABLES,
   NEVER_BACK_UP,
+  REBUILDS_ITSELF,
+  STATEMENT_BREAK,
   backupFileName,
   backupsToDelete,
   manifestText,
+  structureSql,
   summarizeBackup,
+  unlistedTables,
 } from "./backupTables";
 
 describe("BACKUP_TABLES", () => {
@@ -25,6 +30,29 @@ describe("BACKUP_TABLES", () => {
     const users = BACKUP_TABLES.find((t) => t.table === "users");
     expect(Boolean(users?.columns)).toBe(true);
     expect(users?.columns).not.toContain("password");
+  });
+});
+
+describe("every table is accounted for", () => {
+  it("has a decision for each table a migration creates", () => {
+    const folder = "supabase/migrations";
+    const created = readdirSync(folder)
+      .filter((file) => file.endsWith(".sql"))
+      .flatMap((file) =>
+        [...readFileSync(`${folder}/${file}`, "utf8").matchAll(/^\s*create table (?:if not exists )?(?:public\.)?([a-z_]+)/gim)].map((m) => m[1])
+      );
+    expect(unlistedTables([...new Set(created)])).toEqual([]);
+  });
+
+  it("doesn't list a table twice", () => {
+    const names = [...BACKUP_TABLES.map((t) => t.table), ...NEVER_BACK_UP, ...REBUILDS_ITSELF];
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("separates statements so functions with semicolons survive", () => {
+    expect(structureSql(["create table a (b int);", "select 1"])).toBe(
+      `create table a (b int);\n${STATEMENT_BREAK}\nselect 1;\n`
+    );
   });
 });
 
