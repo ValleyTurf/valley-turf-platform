@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
+import JobberRecords from "./JobberRecords";
+import RemindMe from "@/app/components/RemindMe";
 import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -3114,6 +3116,8 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
+            {tab === "jobs" && <JobberRecords clientId={decodedId} kind="quote" />}
+
             {tab === "property" && (
             <section className="rounded-2xl bg-white p-5 shadow">
               <h2 className="text-lg font-bold">
@@ -3494,6 +3498,7 @@ export default async function CustomerDetailPage({
                 <ComposeEmailForm jobberClientId={decodedId} />
                 <ComposeSmsForm jobberClientId={decodedId} />
                 <LogCallForm jobberClientId={decodedId} />
+                <RemindMe clientId={decodedId} text="Follow up" />
               </div>
 
               <div className="mt-4 max-h-[500px] space-y-2 overflow-y-auto border-t border-[#e7e2d5] pt-4 pr-1">
@@ -4303,6 +4308,8 @@ export default async function CustomerDetailPage({
               />
             </section>
             )}
+
+            {tab === "invoices" && <JobberRecords clientId={decodedId} kind="invoice" />}
 
             {tab === "invoices" && (
             <section className="rounded-2xl bg-white p-5 shadow">

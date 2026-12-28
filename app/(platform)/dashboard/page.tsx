@@ -15,6 +15,7 @@ import { loadPayoutsView } from "@/lib/stripePayouts";
 import { supabaseServer } from "@/lib/supabase-server";
 import { disputeUrl, listDisputesToAnswer } from "@/lib/disputes";
 import { disputeReason } from "@/lib/disputesLogic";
+import { listDueTasks, taskLine } from "@/lib/tasks";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { formatCurrency, formatCurrencyPrecise, formatDateOnly, formatNumber, formatPercent, toNumber } from "@/lib/format";
 import { computeDisplayStatus, type QuoteStatus } from "@/lib/quotes";
@@ -635,6 +636,7 @@ export default async function DashboardPage() {
   // thing here, so its tile fills in after the rest of the page.
   const payoutsPromise = loadPayoutsView().catch(() => null);
   const disputesPromise = listDisputesToAnswer().catch(() => []);
+  const dueTasksPromise = listDueTasks().catch(() => []);
 
   try {
     data = await getDashboardData();
@@ -666,7 +668,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const disputes = await disputesPromise;
+  const [disputes, dueTasks] = await Promise.all([disputesPromise, dueTasksPromise]);
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -707,6 +709,23 @@ export default async function DashboardPage() {
               </a>
             </section>
           ))}
+          {dueTasks.length > 0 && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-[#ecdca8] bg-[#faf4e3] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold">
+                  {dueTasks.length} {dueTasks.length === 1 ? "task" : "tasks"} due
+                </p>
+                <ul className="mt-1 text-sm">
+                  {dueTasks.slice(0, 5).map((task) => (
+                    <li key={task.id}>{taskLine(task)}</li>
+                  ))}
+                </ul>
+              </div>
+              <Link href="/tasks" className="shrink-0 rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]">
+                Open Task List
+              </Link>
+            </section>
+          )}
           <DashboardTopRow
             outstandingTotalLabel={formatCurrency(data.outstandingTotal)}
             outstandingCount={data.outstandingCount}

@@ -33,7 +33,7 @@ export async function countJobberMessages(): Promise<JobberMessageCounts | null>
   return { saved: saved.count ?? 0, withWording: withWording.count ?? 0, unmatched: unmatched.count ?? 0 };
 }
 
-async function loadKnownCustomers(): Promise<KnownCustomer[]> {
+export async function loadKnownCustomers(): Promise<KnownCustomer[]> {
   type Customer = { jobber_client_id: string | null; full_name: string | null; company_name: string | null; phone: string | null; email: string | null };
   type Contact = { jobber_client_id: string | null; phone: string | null; email: string | null };
   const [customers, contacts] = await Promise.all([

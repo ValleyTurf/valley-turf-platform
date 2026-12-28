@@ -15,6 +15,7 @@ import { selectByIds } from "@/lib/selectByIds";
 import { draftAgeLabel, listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import { describeTwilioError } from "@/lib/textDeliveryStatus";
 import { loadNeedsReply } from "@/lib/needsReply";
+import { listDueTasks, taskLine } from "@/lib/tasks";
 import { formatWaiting } from "@/lib/needsReplyLogic";
 import { elapsedMinutes, firstQuoteSentAt, formatDuration } from "@/lib/quoteSpeedLogic";
 import "server-only";
@@ -779,6 +780,11 @@ async function countFailedTexts(): Promise<{ count: number; sample: string[] }> 
   }
 }
 
+async function countDueTasks(): Promise<{ count: number; sample: string[] }> {
+  const due = await listDueTasks().catch(() => []);
+  return { count: due.length, sample: due.slice(0, SAMPLE_LIMIT).map(taskLine) };
+}
+
 // Customers who wrote to us more than a day ago and are still waiting on
 // an answer (lib/needsReply.ts).
 async function countWaitingReplies(): Promise<{ count: number; sample: string[] }> {
@@ -976,6 +982,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     truckService,
     autoInvoices,
     unsentQuotes,
+    dueTasks,
   ] = await Promise.all([
     countUnloggedJobCosts(),
     countVisitsMissingPhotos(),
@@ -996,6 +1003,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     countTruckServiceDue(),
     countAutoInvoices(),
     countUnsentQuotes(),
+    countDueTasks(),
   ]);
 
   const data: DailyDigestData = {
@@ -1020,6 +1028,7 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     autoInvoiced: autoInvoices.invoiced,
     autoInvoiceSkipped: autoInvoices.skipped,
     unsentQuotes,
+    dueTasks,
   };
 
   // Reminders queued for today count toward "is there anything worth
@@ -1046,7 +1055,8 @@ export async function sendDailyDigest(): Promise<SendDailyDigestResult> {
     data.truckService.count +
     data.autoInvoiced.count +
     data.autoInvoiceSkipped.count +
-    data.unsentQuotes.count;
+    data.unsentQuotes.count +
+    data.dueTasks.count;
 
   if (totalFlagged === 0) {
     return { sent: false, reason: "Nothing to report today -- digest skipped." };

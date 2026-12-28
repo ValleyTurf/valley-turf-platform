@@ -30,6 +30,7 @@ import {
   type EndedPlan,
   type RecurringJob,
 } from "@/lib/deactivation";
+import RemindMe from "@/app/components/RemindMe";
 import { ExclusionSaveForm } from "./ExclusionSaveForm";
 import { LoggedReason } from "./LoggedReason";
 import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
@@ -1204,6 +1205,7 @@ export default async function CustomerIntelligencePage({
                         defaultReason=""
                         reasons={CHURN_REASONS}
                       />
+                      <RemindMe clientId={summary.customer.jobber_client_id} text="Check back" />
                     </div>
                   </div>
                 </div>

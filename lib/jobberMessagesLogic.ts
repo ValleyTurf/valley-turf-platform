@@ -93,7 +93,9 @@ export type KnownCustomer = { id: string; names: (string | null)[]; contacts: (s
 
 // Phone or email first. When a couple shares one, the name decides. A name
 // alone only counts when exactly one customer has it.
-export function customerFinder(customers: KnownCustomer[]): (row: MessageRow) => string | null {
+export function customerFinder(
+  customers: KnownCustomer[]
+): (row: Pick<MessageRow, "contact" | "client_name">) => string | null {
   const byContact = new Map<string, Set<string>>();
   const byName = new Map<string, Set<string>>();
   const add = (map: Map<string, Set<string>>, key: string | null, id: string) => {

@@ -1,306 +1,166 @@
 "use client";
 
-// Interactive half of /tasks -- add/toggle/delete, all via useTransition
-// so a click updates the UI without a full page navigation. No local
-// copy of the task list is held in state: revalidatePath("/tasks") in
-// each server action re-renders the parent server component with fresh
-// data, which flows back down as a new `tasks` prop automatically.
-import { useState, useTransition, type FormEvent } from "react";
-import { addTask, toggleTask, editTask, deleteTask } from "./actions";
+// Interactive half of /tasks. No local copy of the list is held in state:
+// each server action re-renders the page with fresh data.
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import Link from "@/app/components/Link";
+import { buttonClass } from "@/app/components/ui";
+import { formatDateOnly } from "@/lib/format";
+import type { Task } from "@/lib/tasks";
+import { addTask, deleteTask, editTask, toggleTask } from "./actions";
 
-export type TaskRow = {
-  id: string;
-  description: string;
-  is_done: boolean;
-  created_by_name: string | null;
-  created_at: string;
-};
+const INPUT = "rounded-xl border border-[#d9d4c6] bg-white px-3 py-2 text-sm outline-none focus:border-[#d4af37]";
+const LINK = "text-xs font-bold hover:underline disabled:opacity-50";
 
-export default function TaskList({ tasks }: { tasks: TaskRow[] }) {
+export default function TaskList({ tasks, today }: { tasks: Task[]; today: string }) {
   const [newTask, setNewTask] = useState("");
+  const [newDay, setNewDay] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string; day: string } | null>(null);
 
-  const openTasks = tasks.filter((task) => !task.is_done);
-  const doneTasks = tasks.filter((task) => task.is_done);
-
-  function handleAdd(event: FormEvent) {
-    event.preventDefault();
-
-    const description = newTask.trim();
-
-    if (!description) {
-      return;
-    }
-
+  const run = (work: () => Promise<{ error: string | null }>, after?: () => void) =>
     startTransition(async () => {
-      const result = await addTask(description);
+      const result = await work().catch(() => ({ error: "Didn't save. Try again." }));
+      setError(result.error);
+      if (!result.error) after?.();
+    });
 
-      if (result.error) {
-        setError(result.error);
-      } else {
-        setError(null);
+  const open = tasks.filter((t) => !t.is_done);
+  const byDay = (a: Task, b: Task) => (a.due_on ?? "").localeCompare(b.due_on ?? "");
+  const due = open.filter((t) => t.due_on && t.due_on <= today).sort(byDay);
+  const later = open.filter((t) => t.due_on && t.due_on > today).sort(byDay);
+  const anytime = open.filter((t) => !t.due_on);
+  const done = tasks.filter((t) => t.is_done);
+
+  function add(event: FormEvent) {
+    event.preventDefault();
+    if (!newTask.trim()) return;
+    run(
+      () => addTask(newTask, newDay || null),
+      () => {
         setNewTask("");
+        setNewDay("");
       }
-    });
+    );
   }
 
-  function handleToggle(id: string, isDone: boolean) {
-    startTransition(async () => {
-      const result = await toggleTask(id, isDone);
+  const row = (task: Task) => (
+    <li key={task.id} className="flex items-start gap-3 rounded-xl border border-[#e6e2d8] px-3 py-2">
+      <input
+        type="checkbox"
+        checked={task.is_done}
+        onChange={() => run(() => toggleTask(task.id, !task.is_done))}
+        disabled={isPending || editing?.id === task.id}
+        aria-label={task.is_done ? "Mark not done" : "Mark done"}
+        className="mt-1 h-4 w-4 accent-[#174734]"
+      />
+      {editing?.id === task.id ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (editing.text.trim()) run(() => editTask(task.id, editing.text, editing.day || null), () => setEditing(null));
+          }}
+          className="flex flex-1 flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            value={editing.text}
+            onChange={(event) => setEditing({ ...editing, text: event.target.value })}
+            autoFocus
+            aria-label="Task"
+            className={`min-w-40 flex-1 ${INPUT}`}
+          />
+          <input
+            type="date"
+            value={editing.day}
+            onChange={(event) => setEditing({ ...editing, day: event.target.value })}
+            aria-label="Day"
+            className={INPUT}
+          />
+          <button type="submit" disabled={isPending || !editing.text.trim()} className={`${LINK} text-[#174734]`}>
+            Save
+          </button>
+          <button type="button" onClick={() => setEditing(null)} disabled={isPending} className={`${LINK} text-[#6b705c]`}>
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1">
+            <p className={`text-sm font-semibold ${task.is_done ? "text-[#6b705c] line-through" : ""}`}>{task.description}</p>
+            <p className="text-xs text-[#9c9887]">
+              {task.due_on && (
+                <span className={!task.is_done && task.due_on < today ? "font-bold text-red-700" : "font-bold text-[#9c7a20]"}>
+                  {task.due_on === today ? "Today" : formatDateOnly(task.due_on)}
+                </span>
+              )}
+              {task.customer && (
+                <>
+                  {task.due_on ? " · " : ""}
+                  <Link href={`/customers/${encodeURIComponent(task.customer.id)}`} className="font-semibold text-[#174734] underline">
+                    {task.customer.name}
+                  </Link>
+                </>
+              )}
+              {task.created_by_name && `${task.due_on || task.customer ? " · " : ""}Added by ${task.created_by_name}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setEditing({ id: task.id, text: task.description, day: task.due_on ?? "" });
+            }}
+            disabled={isPending}
+            className={`${LINK} text-[#174734]`}
+          >
+            Edit
+          </button>
+          <button type="button" onClick={() => run(() => deleteTask(task.id))} disabled={isPending} className={`${LINK} text-red-600`}>
+            Delete
+          </button>
+        </>
+      )}
+    </li>
+  );
 
-      if (result.error) {
-        setError(result.error);
-      }
-    });
-  }
-
-  function handleDelete(id: string) {
-    startTransition(async () => {
-      const result = await deleteTask(id);
-
-      if (result.error) {
-        setError(result.error);
-      }
-    });
-  }
-
-  function startEdit(task: TaskRow) {
-    setError(null);
-    setEditingId(task.id);
-    setEditValue(task.description);
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setEditValue("");
-  }
-
-  function handleEditSubmit(event: FormEvent, id: string) {
-    event.preventDefault();
-
-    const description = editValue.trim();
-
-    if (!description) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await editTask(id, description);
-
-      if (result.error) {
-        setError(result.error);
-      } else {
-        setError(null);
-        setEditingId(null);
-        setEditValue("");
-      }
-    });
-  }
+  const group = (title: string, list: Task[]): ReactNode =>
+    list.length > 0 && (
+      <section className="rounded-2xl bg-white p-4 shadow">
+        <h2 className="mb-3 text-sm font-bold">{title}</h2>
+        <ul className="space-y-2">{list.map(row)}</ul>
+      </section>
+    );
 
   return (
     <div className="space-y-4">
-      <form
-        onSubmit={handleAdd}
-        className="flex gap-2 rounded-2xl bg-white p-4 shadow"
-      >
+      <form onSubmit={add} className="flex flex-wrap gap-2 rounded-2xl bg-white p-4 shadow">
         <input
           type="text"
           value={newTask}
           onChange={(event) => setNewTask(event.target.value)}
-          placeholder="Add a task..."
-          className="flex-1 rounded-xl border border-[#d9d4c6] px-3 py-2 text-sm"
+          placeholder="Add a task"
+          aria-label="New task"
+          className={`min-w-48 flex-1 ${INPUT}`}
         />
-        <button
-          type="submit"
-          disabled={isPending || !newTask.trim()}
-          className="rounded-xl bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246] disabled:opacity-50"
-        >
+        <input type="date" value={newDay} onChange={(event) => setNewDay(event.target.value)} aria-label="Day, optional" className={INPUT} />
+        <button type="submit" disabled={isPending || !newTask.trim()} className={buttonClass("primary")}>
           Add
         </button>
       </form>
 
-      {error && (
-        <div className="rounded-2xl border border-red-200 bg-white p-3 text-sm text-red-600 shadow">
-          {error}
-        </div>
-      )}
+      {error && <p className="rounded-2xl border border-red-200 bg-white p-3 text-sm font-semibold text-red-700">{error}</p>}
 
-      <div className="rounded-2xl bg-white p-4 shadow">
-        {openTasks.length === 0 ? (
-          <p className="text-sm text-[#6b705c]">
-            No open tasks. Add one above.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {openTasks.map((task) => (
-              <li
-                key={task.id}
-                className="flex items-start gap-3 rounded-xl border border-[#e6e2d8] px-3 py-2"
-              >
-                <input
-                  type="checkbox"
-                  checked={false}
-                  onChange={() => handleToggle(task.id, true)}
-                  disabled={isPending || editingId === task.id}
-                  className="mt-1 h-4 w-4 accent-[#174734]"
-                />
+      {open.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-[#6b705c] shadow">Nothing on the list.</p>}
+      {group("Due", due)}
+      {group("Any time", anytime)}
+      {group("Coming up", later)}
 
-                {editingId === task.id ? (
-                  <form
-                    onSubmit={(event) => handleEditSubmit(event, task.id)}
-                    className="flex flex-1 items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      value={editValue}
-                      onChange={(event) => setEditValue(event.target.value)}
-                      autoFocus
-                      className="flex-1 rounded-lg border border-[#d9d4c6] px-2 py-1 text-sm"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isPending || !editValue.trim()}
-                      className="text-xs font-bold text-[#174734] hover:underline disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelEdit}
-                      disabled={isPending}
-                      className="text-xs font-bold text-[#6b705c] hover:underline"
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-[#174734]">
-                        {task.description}
-                      </p>
-
-                      {task.created_by_name && (
-                        <p className="text-xs text-[#9c9990]">
-                          Added by {task.created_by_name}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => startEdit(task)}
-                      disabled={isPending}
-                      className="text-xs font-bold text-[#174734] hover:underline"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(task.id)}
-                      disabled={isPending}
-                      className="text-xs font-bold text-red-500 hover:text-red-700"
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {doneTasks.length > 0 && (
+      {done.length > 0 && (
         <details className="rounded-2xl bg-white p-4 shadow">
-          <summary className="cursor-pointer text-sm font-bold text-[#6b705c]">
-            Completed ({doneTasks.length})
-          </summary>
-
-          <ul className="mt-3 space-y-2">
-            {doneTasks.map((task) => (
-              <li
-                key={task.id}
-                className={`flex items-start gap-3 rounded-xl border border-[#e6e2d8] px-3 py-2 ${
-                  editingId === task.id ? "" : "opacity-60"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked
-                  onChange={() => handleToggle(task.id, false)}
-                  disabled={isPending || editingId === task.id}
-                  className="mt-1 h-4 w-4 accent-[#174734]"
-                />
-
-                {editingId === task.id ? (
-                  <form
-                    onSubmit={(event) => handleEditSubmit(event, task.id)}
-                    className="flex flex-1 items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      value={editValue}
-                      onChange={(event) => setEditValue(event.target.value)}
-                      autoFocus
-                      className="flex-1 rounded-lg border border-[#d9d4c6] px-2 py-1 text-sm"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isPending || !editValue.trim()}
-                      className="text-xs font-bold text-[#174734] hover:underline disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelEdit}
-                      disabled={isPending}
-                      className="text-xs font-bold text-[#6b705c] hover:underline"
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-[#174734] line-through">
-                        {task.description}
-                      </p>
-
-                      {task.created_by_name && (
-                        <p className="text-xs text-[#9c9990]">
-                          Added by {task.created_by_name}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => startEdit(task)}
-                      disabled={isPending}
-                      className="text-xs font-bold text-[#174734] hover:underline"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(task.id)}
-                      disabled={isPending}
-                      className="text-xs font-bold text-red-500 hover:text-red-700"
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+          <summary className="cursor-pointer text-sm font-bold text-[#6b705c]">Done ({done.length})</summary>
+          <ul className="mt-3 space-y-2">{done.map(row)}</ul>
         </details>
       )}
     </div>

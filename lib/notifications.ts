@@ -332,6 +332,8 @@ export type DailyDigestData = {
   autoInvoiceSkipped: DailyDigestSection;
   // Quotes created but never sent (lib/draftQuotes.ts).
   unsentQuotes: DailyDigestSection;
+  // Tasks whose day has come (lib/tasks.ts).
+  dueTasks: DailyDigestSection;
 };
 
 function digestSectionHtml(title: string, section: DailyDigestSection, emptyLabel: string): string {
@@ -392,6 +394,11 @@ export async function sendDailyDigestEmail(
         "Visits missing photos (last 7 days)",
         data.visitsMissingPhotos,
         "All good."
+      )}
+      ${digestSectionHtml(
+        "Tasks due (Task List)",
+        data.dueTasks,
+        "None due."
       )}
       ${digestSectionHtml(
         "Low invoice ratings (last 24h, 4 stars or below)",

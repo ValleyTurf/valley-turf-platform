@@ -103,6 +103,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   // Messaging
   { table: "contact_history", orderBy: "id" },
   { table: "jobber_messages", orderBy: "id" },
+  { table: "jobber_records", orderBy: "id" },
   { table: "customer_emails", orderBy: "id" },
   { table: "gmail_mailboxes" },
   { table: "gmail_skipped_customers" },

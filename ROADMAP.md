@@ -545,6 +545,25 @@ on 2, 4 and 6.
    days even after the login is turned off.
 6. **Take "Valley Turf" out of the code** so a second business can use it.
 
+## Eighteenth list (December 27, 2026)
+
+Picked 1, 2, 4 and 10; asked about 8.
+
+1. ~~Fill in where customers came from, from Jobber's lead sources.~~ **Done.**
+   Settings > Jobber History loads them, only where the customer had none.
+2. ~~Show what was on the old Jobber invoices and quotes.~~ **Done.** Line
+   items, notes and turf size, on the customer's Invoices and Jobs tabs.
+3. Search every message. *(no answer)*
+4. ~~Tasks with a date.~~ **Done.** Task List has a day and a customer; Remind
+   Me is on the customer page and on Deactivations; due tasks show on the
+   Dashboard and in the morning email.
+5. Fill an open day. *(no answer)*
+6. Odor readings. *(no answer)*
+7. Chargeback packet. *(no answer)*
+8. Practice restore from the weekly backup. *(asked about it)*
+9. 1099 check. *(no answer)*
+10. Tighter pages everywhere. *(in progress)*
+
 ## Already settled - read this before suggesting anything
 
 - Built since the lists above were written: balance sheet, owner draws,
