@@ -31,6 +31,7 @@ import {
   type RecurringJob,
 } from "@/lib/deactivation";
 import { ExclusionSaveForm } from "./ExclusionSaveForm";
+import { LoggedReason } from "./LoggedReason";
 import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
 
 type Timeframe =
@@ -291,6 +292,10 @@ async function fetchIntelligenceExclusions(): Promise<IntelligenceExclusion[]> {
   if (error) throw error;
 
   return (data ?? []) as IntelligenceExclusion[];
+}
+
+function customerName(customer: Customer): string {
+  return customer.full_name || customer.company_name || "Unnamed Customer";
 }
 
 function planEnding(plan: EndedPlan | undefined): string {
@@ -679,12 +684,9 @@ export default async function CustomerIntelligencePage({
   // customer list behind that count (via summaryMap), so the pill can
   // expand to show exactly who's in it, same collapsible pattern as
   // the Reactivation Pipeline buckets elsewhere on this page.
-  // "not_a_cancel" is deliberately excluded here — it's a dismissal
-  // for a false-positive flag, not an actual cancellation reason, so
-  // it doesn't get a pill in "Reasons Logged So Far".
-  const deactivationReasonTally = CHURN_REASONS.filter(
-    (reason) => reason.value !== "not_a_cancel",
-  ).map((reason) => {
+  // "not_a_cancel" isn't a cancellation, so it goes last, and only so a
+  // wrong pick can be fixed.
+  const deactivationReasonTally = CHURN_REASONS.map((reason) => {
     const customersForReason = deactivationExclusionRows
       .filter((row) => row.reason === reason.value)
       .map((row) => summaryMap.get(row.jobber_client_id))
@@ -698,7 +700,11 @@ export default async function CustomerIntelligencePage({
     };
   })
     .filter((entry) => entry.count > 0)
-    .sort((a, b) => b.count - a.count);
+    .sort(
+      (a, b) =>
+        Number(a.value === "not_a_cancel") - Number(b.value === "not_a_cancel") ||
+        b.count - a.count,
+    );
 
   const topCustomers = [...customersWithInvoices]
     .sort((a, b) => b.lifetimeRevenue - a.lifetimeRevenue)
@@ -1117,22 +1123,30 @@ export default async function CustomerIntelligencePage({
 
                     <div className="mt-3 space-y-2 border-t border-[#e7e2d5] pt-3">
                       {entry.customers.map((summary) => (
-                        <Link
+                        <div
                           key={summary.customer.jobber_client_id}
-                          href={`/customers/${encodeURIComponent(
-                            summary.customer.jobber_client_id,
-                          )}`}
-                          className="flex items-center justify-between gap-3 text-sm text-[#174734] hover:underline"
+                          className="flex items-center justify-between gap-3 text-sm"
                         >
-                          <span className="truncate font-semibold">
-                            {summary.customer.full_name ||
-                              summary.customer.company_name ||
-                              "Unnamed Customer"}
-                          </span>
-                          <span className="shrink-0 text-[#6b705c]">
-                            {formatCurrency(summary.lifetimeRevenue)}
-                          </span>
-                        </Link>
+                          <Link
+                            href={`/customers/${encodeURIComponent(
+                              summary.customer.jobber_client_id,
+                            )}`}
+                            className="min-w-0 text-[#174734] hover:underline"
+                          >
+                            <span className="block truncate font-semibold">
+                              {customerName(summary.customer)}
+                            </span>
+                            <span className="text-xs text-[#6b705c]">
+                              {formatCurrency(summary.lifetimeRevenue)}
+                            </span>
+                          </Link>
+                          <LoggedReason
+                            clientId={summary.customer.jobber_client_id}
+                            name={customerName(summary.customer)}
+                            reason={entry.value}
+                            canClear={!summary.customer.permanently_canceled_at}
+                          />
+                        </div>
                       ))}
                     </div>
                   </details>

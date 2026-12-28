@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recordAuditLog } from "@/lib/auditLog";
+import { requireManager } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isChurnReason } from "@/lib/deactivation";
 
@@ -56,4 +58,58 @@ export async function saveExclusionReason(formData: FormData) {
 
   revalidatePath("/customers/intelligence");
   revalidatePath("/reactivation");
+}
+
+// Changes a cancellation reason already logged, or with null removes it so
+// the customer goes back to being reviewed (Ryan, 2026-12-28).
+export async function changeCancelReason(jobberClientId: string, reason: string | null): Promise<void> {
+  const actor = await requireManager();
+  if (!jobberClientId || (reason !== null && !isChurnReason(reason))) throw new Error("Pick a reason.");
+
+  const { data: before, error: readError } = await supabaseServer
+    .from("customer_intelligence_exclusions")
+    .select("reason")
+    .eq("jobber_client_id", jobberClientId)
+    .eq("exclusion_type", "deactivation")
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+
+  if (reason === null) {
+    const { error } = await supabaseServer
+      .from("customer_intelligence_exclusions")
+      .delete()
+      .eq("jobber_client_id", jobberClientId)
+      .eq("exclusion_type", "deactivation");
+    if (error) throw new Error(error.message);
+  } else {
+    const formData = new FormData();
+    formData.set("jobber_client_id", jobberClientId);
+    formData.set("exclusion_type", "deactivation");
+    formData.set("reason", reason);
+    await saveExclusionReason(formData);
+
+    // Keep the customer's page saying the same thing. "Still active"
+    // isn't a reason to be permanently canceled, so that's left alone.
+    if (reason !== "not_a_cancel") {
+      const { error } = await supabaseServer
+        .from("customers")
+        .update({ permanently_canceled_reason: reason })
+        .eq("jobber_client_id", jobberClientId)
+        .not("permanently_canceled_at", "is", null);
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "customer",
+    entityId: jobberClientId,
+    entityLabel: "Cancellation reason",
+    before: { cancellation_reason: before?.reason ?? null },
+    after: { cancellation_reason: reason },
+  });
+
+  revalidatePath("/customers/intelligence");
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
 }
