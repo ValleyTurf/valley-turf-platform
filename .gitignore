@@ -52,3 +52,4 @@ next-env.d.ts
 jobber-messages*.json
 jobber-records*.json
 Jobber Records*.xlsx
+*_Report_*.csv
