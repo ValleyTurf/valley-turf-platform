@@ -1180,7 +1180,7 @@ async function getCustomerProfile(
         referred_by_customer_id,
         referral_campaign_id,
         gallery_consent,
-        notifications_opted_out,
+        notifications_opted_out
       `
     )
     .eq("jobber_client_id", jobberClientId)
