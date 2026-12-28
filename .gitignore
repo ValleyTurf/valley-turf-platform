@@ -50,3 +50,5 @@ next-env.d.ts
 
 # Customer texts and emails copied out of Jobber. Never commit.
 jobber-messages*.json
+jobber-records*.json
+Jobber Records*.xlsx
