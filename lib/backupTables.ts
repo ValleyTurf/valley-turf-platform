@@ -6,8 +6,9 @@
 // Jobber's API from scratch.
 //
 // Deliberately excluded (never put these in a downloadable file):
-// - jobber_tokens, quickbooks_tokens, bank_connections: OAuth / Plaid
-//   credentials.
+// - jobber_tokens, quickbooks_tokens, google_connections: sign-ins to other
+//   services. The bank's is held back column by column, because bank_accounts
+//   point at that table.
 // - portal_login_tokens, push_subscriptions: login links and device keys.
 // - REBUILDS_ITSELF below: bookkeeping the app fills in again.
 // - The *_summary / *_financials / *_profitability / *_costing views:
@@ -43,7 +44,6 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "customer_duplicate_dismissals" },
   { table: "customer_payment_methods" },
   { table: "customer_intelligence_exclusions" },
-  { table: "recurring_customers" },
   { table: "referral_sources" },
   { table: "marketing_spend_rules" },
   { table: "unknown_contacts" },
@@ -101,6 +101,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "equipment" },
   { table: "overhead_costs" },
   { table: "invoice_material_usage" },
+  { table: "job_material_usage" },
   { table: "visit_material_usage", orderBy: "id" },
   { table: "equipment_usage" },
   { table: "visit_equipment_usage" },
@@ -109,6 +110,12 @@ export const BACKUP_TABLES: BackupTable[] = [
   // Books
   { table: "expenses", orderBy: "id" },
   { table: "expense_category_rules" },
+  {
+    table: "bank_connections",
+    // Everything but plaid_access_token.
+    columns:
+      "id, provider, plaid_item_id, institution_name, institution_id, status, cursor, last_synced_at, last_error, created_at, updated_at",
+  },
   { table: "bank_accounts" },
   { table: "business_owners" },
   { table: "equipment_assets" },
@@ -165,7 +172,6 @@ export const BACKUP_TABLES: BackupTable[] = [
 export const NEVER_BACK_UP = [
   "jobber_tokens",
   "quickbooks_tokens",
-  "bank_connections",
   "google_connections",
   "portal_login_tokens",
   "push_subscriptions",

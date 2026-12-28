@@ -31,6 +31,12 @@ describe("BACKUP_TABLES", () => {
     expect(Boolean(users?.columns)).toBe(true);
     expect(users?.columns).not.toContain("password");
   });
+
+  it("holds back the bank sign-in", () => {
+    const bank = BACKUP_TABLES.find((t) => t.table === "bank_connections");
+    expect(Boolean(bank?.columns)).toBe(true);
+    expect(bank?.columns).not.toContain("token");
+  });
 });
 
 describe("every table is accounted for", () => {
