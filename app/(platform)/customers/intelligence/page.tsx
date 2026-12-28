@@ -4,10 +4,12 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { TileIcon } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
   toNumber,
   formatCurrency,
+  formatDateOnly,
   formatNumber,
   formatPercent,
 } from "@/lib/format";
@@ -20,8 +22,13 @@ import {
 import {
   CHURN_REASONS,
   cadenceCategoryFor,
+  endedPlans,
   isDeactivationCandidate,
+  isReasonLogged,
+  planNeedsReason,
   type CadenceCategory,
+  type EndedPlan,
+  type RecurringJob,
 } from "@/lib/deactivation";
 import { ExclusionSaveForm } from "./ExclusionSaveForm";
 import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
@@ -48,6 +55,8 @@ type Customer = {
   // the moment they're being actively worked there, so the two pages
   // don't show the same person as if nobody had touched them yet.
   reactivation_status: string | null;
+  permanently_canceled_at: string | null;
+  permanently_canceled_reason: string | null;
 };
 
 type Invoice = {
@@ -87,7 +96,8 @@ type RecurringServiceRow = {
 type IntelligenceExclusion = {
   jobber_client_id: string;
   exclusion_type: string;
-  reason: string | null;
+  reason: string;
+  excluded_at: string | null;
 };
 
 type ReactivationBucket = {
@@ -229,7 +239,7 @@ async function fetchCustomers(): Promise<Customer[]> {
     const { data, error } = await supabaseServer
       .from("customers")
       .select(
-        "jobber_client_id, full_name, company_name, city, postal_code, recurring_service, status, reactivation_status",
+        "jobber_client_id, full_name, company_name, city, postal_code, recurring_service, status, reactivation_status, permanently_canceled_at, permanently_canceled_reason",
       )
       .not("jobber_client_id", "is", null)
       .range(from, from + pageSize - 1);
@@ -276,11 +286,29 @@ async function fetchRecurringServiceRows(): Promise<RecurringServiceRow[]> {
 async function fetchIntelligenceExclusions(): Promise<IntelligenceExclusion[]> {
   const { data, error } = await supabaseServer
     .from("customer_intelligence_exclusions")
-    .select("jobber_client_id, exclusion_type, reason");
+    .select("jobber_client_id, exclusion_type, reason, excluded_at");
 
   if (error) throw error;
 
   return (data ?? []) as IntelligenceExclusion[];
+}
+
+function planEnding(plan: EndedPlan | undefined): string {
+  if (!plan) return "Gone quiet, plan still open";
+  return plan.endedAt ? `Plan ended ${formatDateOnly(plan.endedAt)}` : "Plan ended";
+}
+
+async function fetchRecurringJobs(): Promise<RecurringJob[]> {
+  const { data, error } = await fetchAllRows<RecurringJob>((from, to) =>
+    supabaseServer
+      .from("jobber_jobs")
+      .select("jobber_client_id, job_status, recurrence_cancelled_at, completed_at")
+      .eq("job_type", "RECURRING")
+      .order("id")
+      .range(from, to),
+  );
+  if (error) throw error;
+  return data;
 }
 
 async function fetchInvoices(): Promise<Invoice[]> {
@@ -414,11 +442,13 @@ export default async function CustomerIntelligencePage({
     invoices,
     recurringServiceRows,
     intelligenceExclusions,
+    recurringJobs,
   ] = await Promise.all([
     fetchCustomers(),
     fetchInvoices(),
     fetchRecurringServiceRows(),
     fetchIntelligenceExclusions(),
+    fetchRecurringJobs(),
   ]);
 
   const summaries = buildCustomerSummaries(customers, invoices);
@@ -485,9 +515,28 @@ export default async function CustomerIntelligencePage({
     (row) => row.exclusion_type === "reactivation",
   );
 
+  const plansEnded = endedPlans(recurringJobs);
+
+  // A reason saved here counts, unless "still active" was picked before
+  // the plan ended. So does the one picked for "Permanently canceled" on
+  // the customer's page, so nobody has to be logged twice.
   const deactivationExclusionRows = intelligenceExclusions.filter(
-    (row) => row.exclusion_type === "deactivation",
+    (row) =>
+      row.exclusion_type === "deactivation" &&
+      isReasonLogged(row, plansEnded.get(row.jobber_client_id)),
   );
+  const alreadyLogged = new Set(deactivationExclusionRows.map((row) => row.jobber_client_id));
+  for (const customer of customers) {
+    const id = customer.jobber_client_id;
+    const reason = customer.permanently_canceled_reason;
+    if (!customer.permanently_canceled_at || !reason || !plansEnded.has(id) || alreadyLogged.has(id)) continue;
+    deactivationExclusionRows.push({
+      jobber_client_id: id,
+      exclusion_type: "deactivation",
+      reason,
+      excluded_at: customer.permanently_canceled_at,
+    });
+  }
 
   const reactivationExcludedClientIds = new Set(
     reactivationExclusionRows.map((row) => row.jobber_client_id),
@@ -596,8 +645,8 @@ export default async function CustomerIntelligencePage({
     }),
   );
 
-  // Customers who had a recurring service and have gone quiet well past
-  // their expected cadence — the population the Deactivation section
+  // Customers whose recurring plan was closed, plus any whose plan is
+  // still open but who have gone quiet well past their cadence — the population the Deactivation section
   // below asks you to log a reason for. Deliberately separate from
   // reactivationCandidates: those are non-recurring customers who were
   // never on a plan in the first place; these are ex-recurring
@@ -607,17 +656,21 @@ export default async function CustomerIntelligencePage({
   const deactivationCandidates = summaries
     .filter((summary) => {
       const clientId = summary.customer.jobber_client_id;
+      const isLogged = deactivationExcludedClientIds.has(clientId);
+
+      if (planNeedsReason(plansEnded.get(clientId), summary.invoiceCount, isLogged)) return true;
 
       return isDeactivationCandidate({
         invoiceCount: summary.invoiceCount,
         daysSinceLastInvoice: summary.daysSinceLastInvoice,
         isRecurring: recurringClientIds.has(clientId),
         cadenceCategory: cadenceByClient.get(clientId) ?? "other",
-        isLogged: deactivationExcludedClientIds.has(clientId),
+        isLogged,
       });
     })
+    // Newest cancellations first, while the reason is still fresh.
     .sort(
-      (a, b) => (b.daysSinceLastInvoice ?? 0) - (a.daysSinceLastInvoice ?? 0),
+      (a, b) => (a.daysSinceLastInvoice ?? Infinity) - (b.daysSinceLastInvoice ?? Infinity),
     );
 
   // A running tally of reasons already logged — this is the actual
@@ -750,7 +803,7 @@ export default async function CustomerIntelligencePage({
     {
       title: "Deactivations To Review",
       value: formatNumber(deactivationCandidates.length),
-      subtitle: "Recurring customers gone quiet",
+      subtitle: "Plans ended or gone quiet",
       icon: "ban" as IconName,
     },
   ];
@@ -1043,18 +1096,6 @@ export default async function CustomerIntelligencePage({
         <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
           <h2 className="text-2xl font-bold">Deactivation</h2>
 
-          <p className="mt-1 text-[#6b705c]">
-            Customers with a recurring-service history who&apos;ve gone quiet
-            well past their expected visit cadence — their regular service
-            looks like it stopped. Log why so this list starts building a
-            real picture of why people cancel. Logging a reason here just
-            removes them from this queue; it doesn&apos;t send them to the{" "}
-            <Link href="/reactivation" className="font-semibold underline">
-              Reactivation Pipeline
-            </Link>
-            .
-          </p>
-
           {deactivationReasonTally.length > 0 && (
             <div className="mt-6">
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
@@ -1107,8 +1148,7 @@ export default async function CustomerIntelligencePage({
 
             {deactivationCandidates.length === 0 ? (
               <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                No recurring customers look like they&apos;ve gone quiet right
-                now.
+                Every canceled plan has a reason logged.
               </p>
             ) : (
               deactivationCandidates.map((summary) => (
@@ -1130,8 +1170,11 @@ export default async function CustomerIntelligencePage({
                       </Link>
 
                       <p className="mt-1 text-sm text-[#6b705c]">
-                        {formatNumber(summary.daysSinceLastInvoice ?? 0)} days
-                        since last invoice ·{" "}
+                        {planEnding(plansEnded.get(summary.customer.jobber_client_id))} ·{" "}
+                        {summary.latestInvoiceDate
+                          ? `last invoice ${formatDateOnly(summary.latestInvoiceDate)}`
+                          : "never invoiced"}{" "}
+                        ·{" "}
                         {formatNumber(summary.invoiceCount)} invoices ·{" "}
                         {formatCurrency(summary.lifetimeRevenue)} lifetime
                       </p>
@@ -1144,7 +1187,7 @@ export default async function CustomerIntelligencePage({
                       <ExclusionSaveForm
                         jobberClientId={summary.customer.jobber_client_id}
                         exclusionType="deactivation"
-                        defaultReason="price"
+                        defaultReason=""
                         reasons={CHURN_REASONS}
                       />
                     </div>

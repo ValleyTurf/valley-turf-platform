@@ -81,6 +81,64 @@ export function isDeactivationCandidate(input: {
   );
 }
 
+// --- Plans that have actually ended (Ryan, 2026-12-28) ---
+// Waiting two missed cycles hid people for months after their plan was
+// closed: Ashlye Carll's bimonthly job closed Aug 20 and she still wasn't
+// listed on Dec 28. A closed plan needs no waiting.
+
+export type RecurringJob = {
+  jobber_client_id: string | null;
+  job_status: string | null;
+  recurrence_cancelled_at: string | null;
+  completed_at: string | null;
+};
+
+export type EndedPlan = {
+  // When the last plan closed. null when no date was kept.
+  endedAt: string | null;
+  // Canceled here in the CRM, rather than closed back in Jobber.
+  canceled: boolean;
+};
+
+// Customers whose recurring jobs are all closed. One still open means
+// they only switched plans.
+export function endedPlans(jobs: RecurringJob[]): Map<string, EndedPlan> {
+  const ended = new Map<string, EndedPlan>();
+  const active = new Set<string>();
+  for (const job of jobs) {
+    const id = job.jobber_client_id;
+    if (!id) continue;
+    if (job.job_status !== "archived" && job.job_status !== "completed") {
+      active.add(id);
+      continue;
+    }
+    const endedAt = job.recurrence_cancelled_at ?? job.completed_at;
+    const before = ended.get(id);
+    ended.set(id, {
+      endedAt: [before?.endedAt ?? null, endedAt].filter((d) => d !== null).sort().at(-1) ?? null,
+      canceled: Boolean(before?.canceled || job.recurrence_cancelled_at),
+    });
+  }
+  for (const id of active) ended.delete(id);
+  return ended;
+}
+
+export type LoggedReason = { reason: string; excluded_at: string | null };
+
+// Someone marked "still active" who canceled later needs a reason after
+// all (Wendy Roberts: marked Aug 29, canceled Sep 27).
+export function isReasonLogged(logged: LoggedReason | undefined, plan: EndedPlan | undefined): boolean {
+  if (!logged) return false;
+  if (logged.reason !== "not_a_cancel" || !plan?.endedAt || !logged.excluded_at) return true;
+  return Date.parse(logged.excluded_at) >= Date.parse(plan.endedAt);
+}
+
+// One invoice and no cancellation was never really a plan.
+export function planNeedsReason(plan: EndedPlan | undefined, invoiceCount: number, isLogged: boolean): boolean {
+  if (!plan || isLogged) return false;
+  return plan.canceled || invoiceCount > 1;
+}
+
 // Shared by both the Deactivation dropdown (below) and the Reactivation
 // Pipeline's "Save" exclusion dropdown on the same page — one list so
 // the two contexts always match, per explicit request. "Canceled

@@ -594,6 +594,10 @@ on 2, 4 and 6.
 - Visits with no time set (2026-12-26, `lib/visitTime.ts`) are stored as
   midnight to 11:59 PM. They say "Any time", customers get only the date,
   and they don't count toward scheduled hours.
+- Deactivations (2026-12-28, `lib/deactivation.ts`): anyone whose
+  recurring plan is closed shows up right away; plans still open keep the
+  old rule (two missed cycles). A "Permanently canceled" reason counts,
+  and "still active" picked before they canceled doesn't.
 - How We're Showing Up (Reports, 2026-12-26): last 28 days vs the 28
   before, plus 12 monthly bars. Nothing is saved for it; Search Console
   keeps the history. Competitors' ratings are looked up live only.

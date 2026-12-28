@@ -50,6 +50,7 @@ export function ExclusionSaveForm({
         disabled={isPending}
         className="rounded-lg border border-[#d8d3c6] bg-white px-3 py-2 text-xs font-semibold text-[#174734] disabled:opacity-60"
       >
+        {defaultReason === "" && <option value="">Pick a reason</option>}
         {reasons.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -59,7 +60,7 @@ export function ExclusionSaveForm({
 
       <button
         type="submit"
-        disabled={isPending}
+        disabled={isPending || !reason}
         className="rounded-lg border border-[#174734] px-3 py-2 text-xs font-bold transition hover:bg-[#174734] hover:text-white disabled:opacity-60"
       >
         {isPending ? "Saving…" : saved ? "Saved ✓" : "Save"}

@@ -4,8 +4,12 @@ import {
   cadenceCategoryFor,
   churnReasonLabel,
   deactivationThresholdDays,
+  endedPlans,
   isChurnReason,
   isDeactivationCandidate,
+  isReasonLogged,
+  planNeedsReason,
+  type RecurringJob,
 } from "./deactivation";
 
 describe("cadenceCategoryFor", () => {
@@ -206,5 +210,45 @@ describe("churnReasonLabel", () => {
 
   it("falls back to the raw value for unknown reasons", () => {
     expect(churnReasonLabel("mystery_reason")).toBe("mystery_reason");
+  });
+});
+
+describe("plans that ended", () => {
+  const job = (over: Partial<RecurringJob>): RecurringJob => ({
+    jobber_client_id: "a",
+    job_status: "archived",
+    recurrence_cancelled_at: null,
+    completed_at: null,
+    ...over,
+  });
+
+  it("uses the last plan to close, and skips anyone with one still open", () => {
+    const plans = endedPlans([
+      job({ completed_at: "2026-03-19T22:48:15+00:00" }),
+      job({ completed_at: "2026-08-21T04:36:28+00:00" }),
+      job({ jobber_client_id: "switched", completed_at: "2026-05-01T00:00:00+00:00" }),
+      job({ jobber_client_id: "switched", job_status: "upcoming" }),
+      job({ jobber_client_id: "undated" }),
+    ]);
+    expect(plans.get("a")).toEqual({ endedAt: "2026-08-21T04:36:28+00:00", canceled: false });
+    expect(plans.has("switched")).toBe(false);
+    expect(plans.get("undated")).toEqual({ endedAt: null, canceled: false });
+  });
+
+  it("asks again when 'still active' was picked before they canceled", () => {
+    const plan = { endedAt: "2026-09-28T02:38:56+00:00", canceled: true };
+    expect(isReasonLogged({ reason: "not_a_cancel", excluded_at: "2026-08-29T00:00:00+00:00" }, plan)).toBe(false);
+    expect(isReasonLogged({ reason: "not_a_cancel", excluded_at: "2026-10-29T00:00:00+00:00" }, plan)).toBe(true);
+    expect(isReasonLogged({ reason: "price", excluded_at: "2026-08-29T00:00:00+00:00" }, plan)).toBe(true);
+    expect(isReasonLogged({ reason: "not_a_cancel", excluded_at: "2026-08-29T00:00:00+00:00" }, undefined)).toBe(true);
+    expect(isReasonLogged(undefined, plan)).toBe(false);
+  });
+
+  it("lists them right away, but not a single visit that was never a plan", () => {
+    expect(planNeedsReason({ endedAt: null, canceled: false }, 8, false)).toBe(true);
+    expect(planNeedsReason({ endedAt: null, canceled: true }, 1, false)).toBe(true);
+    expect(planNeedsReason({ endedAt: null, canceled: false }, 1, false)).toBe(false);
+    expect(planNeedsReason({ endedAt: null, canceled: true }, 8, true)).toBe(false);
+    expect(planNeedsReason(undefined, 8, false)).toBe(false);
   });
 });
