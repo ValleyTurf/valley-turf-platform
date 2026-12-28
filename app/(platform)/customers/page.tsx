@@ -383,7 +383,7 @@ export default async function CustomersPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl space-y-5">
+      <div className="mx-auto max-w-[1800px] space-y-5">
         {/* Look-and-feel pass (2026-12-21): compact list instead of big
             cards, one search box, header buttons trimmed. */}
         <PageHeader
@@ -498,7 +498,7 @@ export default async function CustomersPage({
         </section>
 
         {error ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
             <h2 className="text-xl font-bold text-red-700">Customers could not be loaded</h2>
             <p className="mt-2 text-sm text-red-600">{error.message}</p>
           </div>
@@ -541,7 +541,7 @@ export default async function CustomersPage({
                   <li key={customer.id}>
                     <Link
                       href={`/customers/${encodeURIComponent(customer.jobber_client_id)}`}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 transition hover:bg-[#faf9f4] md:grid-cols-[minmax(0,2.2fr)_140px_minmax(0,1.2fr)_minmax(0,1.3fr)_100px] md:px-5"
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-2 transition hover:bg-[#faf9f4] md:grid-cols-[minmax(0,2.2fr)_140px_minmax(0,1.2fr)_minmax(0,1.3fr)_100px] md:px-5"
                     >
                       <div className="min-w-0">
                         <p className="flex items-center gap-2 truncate font-semibold">

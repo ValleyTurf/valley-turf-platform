@@ -60,7 +60,7 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import VacationHoldCard, { type VacationHoldView } from "./VacationHoldCard";
 import { listHoldsForClient, phoenixToday } from "@/lib/vacationHolds";
 import { startEarly } from "@/lib/startEarly";
-import { MailIcon, MessageSquareIcon, PhoneCallIcon } from "@/app/components/icons";
+import { BellIcon, MailIcon, MessageSquareIcon, PhoneCallIcon } from "@/app/components/icons";
 import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
@@ -1899,8 +1899,8 @@ export default async function CustomerDetailPage({
   if (!client) {
     return (
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-        <div className="mx-auto max-w-5xl">
-          <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <div className="mx-auto max-w-[1800px]">
+          <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
               Customer Profile
             </p>
@@ -1914,7 +1914,7 @@ export default async function CustomerDetailPage({
                 "This customer could not be found."}
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               <Link
                 href="/customers"
                 className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white"
@@ -2567,7 +2567,7 @@ export default async function CustomerDetailPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <div className="mb-3">
           <Link href="/customers" className="text-sm font-semibold text-[#7a5f12]">
             Customers / {client.name || "Unnamed Customer"}
@@ -2610,9 +2610,9 @@ export default async function CustomerDetailPage({
             />
           </div>
 
-          {/* Look-and-feel pass (2026-12-21): icon + short label so all four
-              fit in one row on a phone. */}
-          <div className="grid shrink-0 grid-cols-4 items-start gap-2 sm:flex sm:flex-wrap lg:flex-nowrap lg:justify-end">
+          {/* Look-and-feel pass (2026-12-21): icon + short label three
+              across on a phone. */}
+          <div className="grid shrink-0 grid-cols-3 items-start gap-2 sm:flex sm:flex-wrap lg:flex-nowrap lg:justify-end">
             <ComposeSmsForm
               jobberClientId={decodedId}
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
@@ -2627,6 +2627,12 @@ export default async function CustomerDetailPage({
               jobberClientId={decodedId}
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
               buttonLabel={<><PhoneCallIcon size={16} /><span>Log call</span></>}
+            />
+            <RemindMe
+              clientId={decodedId}
+              text="Follow up"
+              buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
+              buttonLabel={<><BellIcon size={16} /><span>Remind</span></>}
             />
             <AddJobModal
               presetCustomer={{ id: decodedId, name: client.name || "Unnamed Customer" }}
@@ -2745,7 +2751,15 @@ export default async function CustomerDetailPage({
           })}
         </nav>
 
-        <div className="space-y-6">
+        <div
+          className={
+            tab === "property"
+              ? "grid items-start gap-5 xl:grid-cols-2 xl:grid-rows-[auto_1fr]"
+              : tab === "settings"
+                ? "grid items-start gap-5 xl:grid-cols-2"
+                : "space-y-5"
+          }
+        >
           <>
             {tab === "overview" && (
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
@@ -3118,8 +3132,16 @@ export default async function CustomerDetailPage({
 
             {tab === "jobs" && <JobberRecords clientId={decodedId} kind="quote" />}
 
-            {tab === "property" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
+            {/* A failed lookup must never show an empty form: saving it
+                would wipe the real gate code, notes and so on. */}
+            {tab === "property" && !profile && (
+              <p className="rounded-2xl border border-red-200 bg-white p-5 text-sm font-semibold text-red-700 shadow">
+                The property profile and notes couldn&apos;t load. Nothing was changed. Refresh the page.
+              </p>
+            )}
+
+            {tab === "property" && profile && (
+            <section className="xl:col-start-2 xl:row-span-2 xl:row-start-1 rounded-2xl bg-white p-5 shadow">
               <h2 className="text-lg font-bold">
                 Property Profile
               </h2>
@@ -3352,7 +3374,7 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
-            {tab === "property" && (
+            {tab === "property" && profile && (
             <section className="rounded-2xl bg-white p-5 shadow">
               <h2 className="text-lg font-bold">Notes</h2>
 
@@ -3498,7 +3520,6 @@ export default async function CustomerDetailPage({
                 <ComposeEmailForm jobberClientId={decodedId} />
                 <ComposeSmsForm jobberClientId={decodedId} />
                 <LogCallForm jobberClientId={decodedId} />
-                <RemindMe clientId={decodedId} text="Follow up" />
               </div>
 
               <div className="mt-4 max-h-[500px] space-y-2 overflow-y-auto border-t border-[#e7e2d5] pt-4 pr-1">

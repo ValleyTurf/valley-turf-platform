@@ -112,7 +112,7 @@ export default async function CampaignsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
@@ -131,7 +131,7 @@ export default async function CampaignsPage({
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
             1. Build your audience
           </p>
@@ -259,14 +259,14 @@ export default async function CampaignsPage({
           </p>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
             2. Write &amp; send
           </p>
           <CampaignComposeForm filters={filters} audienceCount={audience.length} />
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
             Recent Campaigns
           </p>

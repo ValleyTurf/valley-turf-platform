@@ -26,7 +26,7 @@ export default async function TipsByYearPage({ searchParams }: { searchParams: P
   const view = await loadTipYear(year);
 
   return (
-    <PageShell maxWidth="max-w-6xl">
+    <PageShell maxWidth="max-w-[1800px]">
       <PageHeader
         kicker="Reports"
         title="Tips by Year"

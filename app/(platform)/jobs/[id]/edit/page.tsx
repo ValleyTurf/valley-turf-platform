@@ -124,7 +124,7 @@ export default async function JobEditPage({
         )}
 
         {!job ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">Couldn&apos;t load this job</p>
             <p className="mt-1 text-sm text-[#6b705c]">
               It may have been deleted.
@@ -136,7 +136,7 @@ export default async function JobEditPage({
 
         <Link
           href="/recurring-services"
-          className="mt-6 block text-center text-sm font-semibold text-[#9c7a20] hover:underline"
+          className="mt-4 block text-center text-sm font-semibold text-[#9c7a20] hover:underline"
         >
           ← Back to Recurring Services
         </Link>

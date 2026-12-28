@@ -281,7 +281,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -351,14 +351,14 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
             </p>
           </section>
         ) : (
-          <div className="mt-5 space-y-3">
+          <div className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
             {jobs.map((job) => {
               const isNative = job.source === "native" || job.jobber_job_id.startsWith("native-");
 
               return (
                 <article
                   key={job.jobber_job_id}
-                  className="rounded-2xl bg-white p-4 shadow"
+                  className="rounded-xl bg-white px-4 py-3 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -425,7 +425,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
         )}
 
         {totalJobs > 0 && (
-          <nav className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
+          <nav className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
             {currentPage > 1 ? (
               <Link
                 href={previousPageUrl}

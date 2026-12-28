@@ -195,7 +195,7 @@ export default async function QuoteDetailPage({
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="text-xs font-bold text-[#9c7a20]">Price</p>
@@ -280,7 +280,7 @@ export default async function QuoteDetailPage({
           </div>
 
           {quote.pricing_mode === "flat" && whatsIncluded.length > 0 && (
-            <div className="mt-6 border-t border-[#eee9dc] pt-6">
+            <div className="mt-4 border-t border-[#eee9dc] pt-6">
               <p className="text-xs font-bold text-[#9c7a20]">
                 What&apos;s Included
               </p>
@@ -293,7 +293,7 @@ export default async function QuoteDetailPage({
           )}
 
           {quote.pricing_mode === "flat" && addons.length > 0 && (
-            <div className="mt-6 border-t border-[#eee9dc] pt-6">
+            <div className="mt-4 border-t border-[#eee9dc] pt-6">
               <p className="text-xs font-bold text-[#9c7a20]">Add-ons</p>
               <ul className="mt-2 space-y-1 text-sm text-[#174734]">
                 {addons.map((addon) => (
@@ -308,7 +308,7 @@ export default async function QuoteDetailPage({
             </div>
           )}
 
-          <div className="mt-6 border-t border-[#eee9dc] pt-6">
+          <div className="mt-4 border-t border-[#eee9dc] pt-6">
             <p className="text-xs font-bold text-[#9c7a20]">Description</p>
             <p className="mt-2 whitespace-pre-wrap text-sm text-[#174734]">
               {quote.description}
@@ -316,7 +316,7 @@ export default async function QuoteDetailPage({
           </div>
 
           {quote.pricing_mode === "tiered" && tiers.length > 0 && (
-            <div className="mt-6 border-t border-[#eee9dc] pt-6">
+            <div className="mt-4 border-t border-[#eee9dc] pt-6">
               <p className="text-xs font-bold text-[#9c7a20]">
                 Pricing Options
               </p>
@@ -363,7 +363,7 @@ export default async function QuoteDetailPage({
           )}
 
           {(quote.viewed_at || quote.responded_at || quote.response_note) && (
-            <div className="mt-6 space-y-1 border-t border-[#eee9dc] pt-6 text-sm text-[#6b705c]">
+            <div className="mt-4 space-y-1 border-t border-[#eee9dc] pt-6 text-sm text-[#6b705c]">
               {quote.viewed_at && (
                 <p>Customer first viewed this on {formatDateOnly(quote.viewed_at)}.</p>
               )}
@@ -377,7 +377,7 @@ export default async function QuoteDetailPage({
           )}
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <p className="text-xs font-bold text-[#9c7a20]">Shareable Link</p>
           <p className="mt-1 break-all text-sm">{shareUrl}</p>
           <div className="mt-3">
@@ -389,19 +389,19 @@ export default async function QuoteDetailPage({
         </section>
 
         {justSent && quote.status === "sent" && (
-          <p className="mt-6 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
+          <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
             Quote created and sent.
           </p>
         )}
 
         {sendError && quote.status === "draft" && (
-          <p className="mt-6 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+          <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
             Saved as a draft, but it wasn&apos;t sent: {sendError}
           </p>
         )}
 
         {quote.status === "draft" && (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-bold text-[#9c7a20]">Send Quote</p>
 
             {quote.recipient_email || quote.recipient_phone ? (
@@ -471,7 +471,7 @@ export default async function QuoteDetailPage({
         )}
 
         {displayStatus === "expired" && (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-bold text-[#9c7a20]">Renew for 30 Days</p>
             {stillInterestedOn && (
               <p className="mt-2 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
@@ -512,7 +512,7 @@ export default async function QuoteDetailPage({
         )}
 
         {quote.status === "accepted" && (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-bold text-[#9c7a20]">Job</p>
 
             {quote.jobber_job_id ? (
@@ -553,7 +553,7 @@ export default async function QuoteDetailPage({
         )}
 
         {(transitions.length > 0 || canEditQuote(quote.status)) && (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-bold text-[#9c7a20]">Update Status</p>
             <div className="mt-3 flex flex-wrap gap-3">
               {transitions.map((nextStatus) => (

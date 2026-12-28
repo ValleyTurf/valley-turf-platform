@@ -48,7 +48,7 @@ export function ExclusionSaveForm({
         value={reason}
         onChange={(event) => setReason(event.target.value)}
         disabled={isPending}
-        className="rounded-lg border border-[#d8d3c6] bg-white px-3 py-2 text-xs font-semibold text-[#174734] disabled:opacity-60"
+        className="w-44 rounded-lg border border-[#d8d3c6] bg-white px-3 py-2 text-xs font-semibold text-[#174734] disabled:opacity-60"
       >
         {defaultReason === "" && <option value="">Pick a reason</option>}
         {reasons.map((option) => (

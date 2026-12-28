@@ -84,7 +84,7 @@ export default async function NewCustomerPage() {
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <NewCustomerForm
             customers={customers}
             campaigns={campaigns}

@@ -124,7 +124,7 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
           })}
         </div>
 
-        <h2 className="mt-8 text-xl font-bold text-[#174734]">{monthLabel(month)}</h2>
+        <h2 className="mt-5 text-xl font-bold text-[#174734]">{monthLabel(month)}</h2>
 
         {record ? (
           <div
@@ -195,7 +195,7 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
           })}
         </ul>
 
-        <section className="mt-6 rounded-xl border border-[#e4dfd0] bg-white p-4">
+        <section className="mt-4 rounded-xl border border-[#e4dfd0] bg-white p-4">
           <h3 className="font-bold text-[#174734]">
             {monthLabel(month)} at a glance
           </h3>
@@ -234,11 +234,11 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
         </section>
 
         {!over ? (
-          <p className="mt-6 text-sm text-[#6b705c]">
+          <p className="mt-4 text-sm text-[#6b705c]">
             {monthLabel(month)} isn&apos;t over yet, so it can&apos;t be closed.
           </p>
         ) : record ? (
-          <form action={reopenMonth} className="mt-6 flex flex-wrap items-center gap-3">
+          <form action={reopenMonth} className="mt-4 flex flex-wrap items-center gap-3">
             <input type="hidden" name="month" value={month} />
             <button
               type="submit"
@@ -251,7 +251,7 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
             </span>
           </form>
         ) : (
-          <form action={closeMonth} className="mt-6 space-y-3">
+          <form action={closeMonth} className="mt-4 space-y-3">
             <input type="hidden" name="month" value={month} />
             <textarea
               name="notes"

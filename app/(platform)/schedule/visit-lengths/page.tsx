@@ -23,7 +23,7 @@ export default async function VisitLengthsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link href="/schedule" className="text-sm font-semibold text-[#6b705c] hover:underline">
           &larr; Schedule
         </Link>
@@ -52,15 +52,15 @@ export default async function VisitLengthsPage({
           )}
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow">
+        <div className="mt-3">
           {suggestions.length === 0 ? (
-            <p className="p-5 text-sm text-[#6b705c]">
+            <p className="rounded-2xl bg-white p-5 text-sm text-[#6b705c] shadow">
               Every recurring job with enough timer history is already scheduled for about the right length.
             </p>
           ) : (
-            <ul className="divide-y divide-[#f0eee6]">
+            <ul className="grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
               {suggestions.map((s) => (
-                <li key={s.jobId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <li key={s.jobId} className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
                   <div className="min-w-0 flex-1">
                     {s.jobberClientId ? (
                       <Link

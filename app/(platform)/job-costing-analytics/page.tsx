@@ -417,14 +417,14 @@ export default async function JobCostingAnalyticsPage({
         </section>
 
         {fetchError ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Analytics could not be loaded
             </p>
             <p className="mt-1 text-sm text-red-600">{fetchError}</p>
           </section>
         ) : categories.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               No invoice data found for this timeframe.
             </p>

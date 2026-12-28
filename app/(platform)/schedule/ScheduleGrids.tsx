@@ -56,7 +56,7 @@ export default function ScheduleGrids({
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   if (view === "week") {
     return (
-      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-7">
+      <section className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-7">
         {dates.map((day) => {
           const dayVisits = visitsByDate[day.dateStr] ?? [];
           const visibleVisits = dayVisits.slice(0, 5);
@@ -147,7 +147,7 @@ export default function ScheduleGrids({
   const weekdayHeaders = dates.slice(0, 7);
 
   return (
-    <section className="mt-6 hidden overflow-hidden rounded-2xl bg-white shadow md:block">
+    <section className="mt-4 hidden overflow-hidden rounded-2xl bg-white shadow md:block">
       <div className="overflow-x-auto">
         <div className="min-w-[840px]">
           <div className="grid grid-cols-7 border-b border-[#eee9dc] bg-[#f7f6f1]">

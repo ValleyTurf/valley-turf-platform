@@ -92,7 +92,7 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
 
   return (
     <>
-      <div className="mt-5">
+      <div className="mt-3">
         <input
           type="search"
           value={query}
@@ -135,7 +135,7 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
         )}
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-3 overflow-x-auto xl:overflow-visible">
         {filteredRows.length === 0 ? (
           <p className="text-sm text-[#6b705c]">
             No leads match &quot;{query}&quot;.
@@ -146,24 +146,21 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
               <tr className="border-b border-[#e7e2d5] text-[#6b705c]">
                 <th className="pb-2 pr-4">Captured</th>
                 <th className="pb-2 pr-4">Name</th>
-                <th className="pb-2 pr-4">Phone</th>
-                <th className="pb-2 pr-4">Email</th>
+                <th className="pb-2 pr-4">Contact</th>
                 <th className="pb-2 pr-4">Address</th>
                 <th className="pb-2 pr-4">Source</th>
-                <th className="pb-2 pr-4">Campaign</th>
                 <th className="pb-2 pr-4">Status</th>
-                <th className="pb-2 pr-4">Scans</th>
-                <th className="pb-2 pr-4">Customer Match</th>
-                <th className="pb-2 pr-4">Actions</th>
+                <th className="pb-2 pr-4">Customer</th>
+                <th className="pb-2" />
               </tr>
             </thead>
             <tbody>
               {filteredRows.map((row) => (
                 <tr key={row.id} className="border-b border-[#f0eee6]">
-                  <td className="whitespace-nowrap py-2 pr-4">
+                  <td className="whitespace-nowrap py-1.5 pr-4 align-top">
                     {row.capturedAt}
                   </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-1.5 pr-4 align-top">
                     <Link
                       href={`/leads/${encodeURIComponent(row.id)}`}
                       className="font-semibold text-[#174734] hover:underline"
@@ -171,11 +168,13 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
                       {row.name}
                     </Link>
                   </td>
-                  <td className="py-2 pr-4">{row.phone || "—"}</td>
-                  <td className="py-2 pr-4">{row.email || "—"}</td>
-                  <td className="py-2 pr-4">
+                  <td className="py-1.5 pr-4 align-top">
+                    <p className="whitespace-nowrap">{row.phone || (row.email ? "" : "—")}</p>
+                    {row.email && <p className="break-all text-xs text-[#6b705c]">{row.email}</p>}
+                  </td>
+                  <td className="py-1.5 pr-4 align-top">
                     {row.displayAddress ? (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-x-2">
                         <span>{row.displayAddress}</span>
                         {row.addressBadge && (
                           <span
@@ -189,46 +188,38 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
                       "—"
                     )}
                   </td>
-                  <td className="py-2 pr-4">{row.source || "—"}</td>
-                  <td className="py-2 pr-4">
-                    {row.campaign ? (
+                  <td className="py-1.5 pr-4 align-top">
+                    <p>{row.source || (row.campaign ? "" : "—")}</p>
+                    {row.campaign && (
                       <Link
                         href={`/campaigns/${row.campaign.slug}`}
-                        className="font-semibold text-[#174734] hover:underline"
+                        className="text-xs font-semibold text-[#174734] hover:underline"
                       >
                         {row.campaign.label}
                       </Link>
-                    ) : (
-                      "—"
                     )}
+                    {row.scanCount && row.scanCount > 1 ? (
+                      <p className="text-xs text-[#6b705c]">{row.scanCount} scans</p>
+                    ) : null}
                   </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-1.5 pr-4 align-top">
                     <span
-                      className={`whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold ${row.stage.className}`}
+                      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${row.stage.className}`}
                     >
                       {row.stage.label}
                     </span>
                     {row.stage.detail && (
-                      <p className="mt-1 text-xs text-[#6b705c]">
+                      <p className="mt-0.5 text-xs text-[#6b705c]">
                         {row.stage.detail}
                       </p>
                     )}
                     {row.speed && (
-                      <p className={`mt-1 text-xs ${row.speed.className}`}>
+                      <p className={`mt-0.5 text-xs ${row.speed.className}`}>
                         {row.speed.label}
                       </p>
                     )}
                   </td>
-                  <td className="py-2 pr-4">
-                    {row.scanCount && row.scanCount > 1 ? (
-                      <span className="rounded-full bg-[#f0eee6] px-2 py-1 text-xs font-bold text-[#6b705c]">
-                        {row.scanCount} scans
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-1.5 pr-4 align-top">
                     {row.customerMatch ? (
                       <Link
                         href={`/customers/${encodeURIComponent(
@@ -239,8 +230,7 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
                         {row.customerMatch.label}
                       </Link>
                     ) : (
-                      <div className="flex flex-col gap-1">
-                        <span className="text-[#6b705c]">Not linked yet</span>
+                      <div>
                         <form action={createCustomerForLead.bind(null, row.id)}>
                           <button
                             type="submit"
@@ -252,14 +242,19 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
                       </div>
                     )}
                   </td>
-                  <td className="py-2 pr-4">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <td className="py-1.5 pr-4 align-top">
+                    <div className="flex items-center justify-end gap-1.5">
                       <Link
                         href={`/quotes/new?leadId=${encodeURIComponent(row.id)}`}
-                        className="rounded-lg bg-[#174734] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#226246]"
+                        className="rounded-lg bg-[#174734] whitespace-nowrap px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#226246]"
                       >
                         Create Quote
                       </Link>
+                      <details className="relative">
+                        <summary className="cursor-pointer list-none whitespace-nowrap rounded-lg border border-[#d8d3c6] bg-white px-2.5 py-1 text-xs font-bold [&::-webkit-details-marker]:hidden">
+                          More
+                        </summary>
+                        <div className="absolute right-0 z-20 mt-1 flex w-40 flex-col gap-1.5 rounded-xl border border-[#ece8dc] bg-white p-2 shadow-lg [&_button]:w-full">
 
                       {row.rawStatus !== "contacted" && (
                         <form
@@ -317,6 +312,8 @@ export default function LeadsTable({ rows }: { rows: LeadRow[] }) {
                           Delete
                         </ConfirmSubmitButton>
                       </form>
+                        </div>
+                      </details>
                     </div>
                   </td>
                 </tr>

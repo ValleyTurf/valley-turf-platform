@@ -112,7 +112,7 @@ export default async function ExpenseTotalsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
@@ -136,7 +136,7 @@ export default async function ExpenseTotalsPage({
           </div>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <form className="flex flex-wrap items-end gap-3" method="get">
             <div>
               <label htmlFor="start" className="text-xs font-bold text-[#9c7a20]">
@@ -196,14 +196,14 @@ export default async function ExpenseTotalsPage({
         </section>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Couldn&apos;t load expenses: {error.message}
             </p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold">
               {formatDate(start)} – {formatDate(end)}
@@ -216,7 +216,7 @@ export default async function ExpenseTotalsPage({
             </div>
           </div>
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
             {groups.length === 0 ? (
               <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
                 No expenses in this range.

@@ -132,7 +132,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
             Operations
@@ -141,7 +141,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Audit Log</h1>
         </header>
 
-        <section className="mt-6 flex flex-wrap gap-2">
+        <section className="mt-4 flex flex-wrap gap-2">
           <Link href={hrefFor(null, 1)} className={pillClasses(!entityFilter)}>
             All
           </Link>
@@ -158,20 +158,20 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
         </section>
 
         {error ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Audit log could not be loaded
             </p>
             <p className="mt-1 text-sm text-red-600">{error.message}</p>
           </section>
         ) : rows.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-8 text-center shadow">
+          <section className="mt-4 rounded-2xl bg-white p-8 text-center shadow">
             <p className="text-[#6b705c]">
               No audit entries {entityFilter ? "for this type " : ""}yet.
             </p>
           </section>
         ) : (
-          <section className="mt-6 space-y-3">
+          <section className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
             {rows.map((row) => (
               <AuditRowItem key={row.id} row={row} />
             ))}
@@ -179,7 +179,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
         )}
 
         {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between text-sm">
+          <div className="mt-4 flex items-center justify-between text-sm">
             <Link
               href={hrefFor(entityFilter, Math.max(1, page - 1))}
               className={`${pillClasses(false)} ${
@@ -243,7 +243,7 @@ function AuditRowItem({ row }: { row: AuditRow }) {
   ][];
 
   return (
-    <details className="rounded-xl border border-[#e7e2d5] bg-white px-4 py-3">
+    <details className="rounded-xl border border-[#e7e2d5] bg-white px-3 py-2">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
         <span
           className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold uppercase ${actionBadgeClasses(

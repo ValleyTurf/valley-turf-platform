@@ -72,7 +72,7 @@ export default function CopilotChat() {
   }
 
   return (
-    <section className="mt-6 flex flex-col rounded-3xl bg-white p-5 shadow sm:p-8">
+    <section className="mt-4 flex flex-col rounded-2xl bg-white p-4 shadow sm:p-5">
       {messages.length === 0 ? (
         <div>
           <p className="text-sm text-[#6b705c]">

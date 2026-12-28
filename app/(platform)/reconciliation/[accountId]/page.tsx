@@ -361,7 +361,7 @@ export default async function ReconciliationAccountPage({
             </p>
           )}
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-3">
             {rowsNewestFirst.length === 0 ? (
               <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
                 {showingNeedsReview

@@ -79,14 +79,14 @@ export default function AddExpenseForm() {
         />
       </div>
 
-      <div className="sm:col-span-2 lg:col-span-3">
+      <div>
         <label htmlFor="notes" className={labelClasses}>
           Notes
         </label>
         <textarea
           id="notes"
           name="notes"
-          rows={2}
+          rows={1}
           className={inputClasses}
         />
       </div>

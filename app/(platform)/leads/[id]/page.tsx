@@ -254,7 +254,7 @@ export default async function LeadDetailPage({
           ← Back to Leads
         </Link>
 
-        <section className="mt-4 rounded-3xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
+        <section className="mt-4 rounded-2xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#d4af37]">
             Valley Turf Revival
           </p>
@@ -275,7 +275,7 @@ export default async function LeadDetailPage({
           {quoteTimer && <p className="mt-1 text-sm text-green-50">{quoteTimer}</p>}
         </section>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             href={`/quotes/new?leadId=${encodeURIComponent(lead.id)}`}
             className="rounded-xl bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
@@ -338,7 +338,7 @@ export default async function LeadDetailPage({
         </div>
 
         {!customerMatch && (
-          <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/10 p-4">
+          <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/10 p-4">
             <p className="text-sm">Not linked to a customer record yet.</p>
             <form action={createCustomerForLead.bind(null, lead.id)}>
               <button
@@ -352,7 +352,7 @@ export default async function LeadDetailPage({
         )}
 
         {customerMatch && (
-          <section className="mt-6 rounded-2xl border border-[#174734]/20 bg-[#174734]/5 p-4">
+          <section className="mt-4 rounded-2xl border border-[#174734]/20 bg-[#174734]/5 p-4">
             <p className="text-sm">
               Already a customer:{" "}
               <Link
@@ -367,7 +367,7 @@ export default async function LeadDetailPage({
           </section>
         )}
 
-        <section className="mt-6 grid gap-6 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm sm:grid-cols-2">
+        <section className="mt-4 grid gap-6 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm sm:grid-cols-2">
           <div>
             <p className={fieldLabel}>Phone</p>
             <p className={fieldValue}>{lead.phone || "—"}</p>
@@ -436,7 +436,7 @@ export default async function LeadDetailPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+        <section className="mt-4 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
           <p className={fieldLabel}>Quotes</p>
           {quotes.length === 0 ? (
             <p className={fieldValue}>No quote has been created for this lead yet.</p>
@@ -478,7 +478,7 @@ export default async function LeadDetailPage({
         </section>
 
         {photoPaths.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+          <section className="mt-4 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
             <p className={fieldLabel}>Photos From the Form</p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photoPaths.map((path) => (

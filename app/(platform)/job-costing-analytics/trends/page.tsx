@@ -140,7 +140,7 @@ export default async function SeasonalTrendsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[1800px]">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
             Reports
@@ -152,14 +152,14 @@ export default async function SeasonalTrendsPage() {
         </header>
 
         {fetchError ? (
-          <section className="mt-8 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-5 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Trends could not be loaded
             </p>
             <p className="mt-1 text-sm text-red-600">{fetchError}</p>
           </section>
         ) : monthlyTotals.length === 0 ? (
-          <section className="mt-8 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-5 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               No dated invoice data found yet. Once invoices with a
               logged issue date come in, monthly and year-over-year
@@ -168,7 +168,7 @@ export default async function SeasonalTrendsPage() {
           </section>
         ) : (
           <>
-            <section className="mt-8 rounded-3xl bg-[#174734] p-5 text-white shadow sm:p-8">
+            <section className="mt-5 rounded-2xl bg-[#174734] p-5 text-white shadow sm:p-8">
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#d4af37]">
                 Year to Date vs Same Period Last Year
               </p>
@@ -180,7 +180,7 @@ export default async function SeasonalTrendsPage() {
                 </p>
               ) : !ytd.hasEnoughData ? (
                 <>
-                  <h2 className="mt-2 text-2xl font-bold">
+                  <h2 className="mt-2 text-lg font-bold">
                     Jan 1 – {ytd.throughMonthLabel} {ytdCurrentYear}
                   </h2>
                   <p className="mt-2 text-white/80">
@@ -192,12 +192,12 @@ export default async function SeasonalTrendsPage() {
                 </>
               ) : (
                 <>
-                  <h2 className="mt-2 text-2xl font-bold">
+                  <h2 className="mt-2 text-lg font-bold">
                     Jan 1 – {ytd.throughMonthLabel} {ytdCurrentYear} vs{" "}
                     {ytdPreviousYear}
                   </h2>
 
-                  <div className="mt-6 grid gap-5 sm:grid-cols-3">
+                  <div className="mt-4 grid gap-5 sm:grid-cols-3">
                     <div>
                       <p className="text-sm text-white/60">Revenue</p>
                       <p className="mt-1 text-3xl font-bold">
@@ -249,15 +249,15 @@ export default async function SeasonalTrendsPage() {
               )}
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">Revenue by Month</h2>
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">Revenue by Month</h2>
               <p className="mt-1 text-[#6b705c]">
                 {chartYears.length > 1
                   ? `Comparing ${chartYears.join(", ")} — overlapping seasonal patterns show up as bars lining up in the same months.`
                   : `${chartYears[0] ?? "—"} so far. Add another year of data to see seasonal patterns line up.`}
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-4 text-sm">
+              <div className="mt-4 flex flex-wrap gap-4 text-sm">
                 {chartYears.map((year, index) => (
                   <div key={year} className="flex items-center gap-2">
                     <span
@@ -303,8 +303,8 @@ export default async function SeasonalTrendsPage() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">Month-by-Month, Year over Year</h2>
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">Month-by-Month, Year over Year</h2>
 
               {latestDataYear === null || priorDataYear === null ? (
                 <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
@@ -319,7 +319,7 @@ export default async function SeasonalTrendsPage() {
                     recent years with invoice data.
                   </p>
 
-                  <div className="mt-6 overflow-x-auto">
+                  <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-[#e7e2d5] text-[#6b705c]">

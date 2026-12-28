@@ -78,7 +78,7 @@ export default function PlatformError({
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
-        <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
             Valley Turf Revival OS
           </p>
@@ -111,7 +111,7 @@ export default function PlatformError({
             </a>
           </div>
 
-          <div className="mt-6 rounded-xl bg-[#f7f6f1] px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl bg-[#f7f6f1] px-4 py-3 text-sm">
             {digest && (
               <p>
                 <span className="font-semibold">Error code:</span> {digest}

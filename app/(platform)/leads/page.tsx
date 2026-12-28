@@ -326,10 +326,10 @@ export default async function LeadsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <PageHeader kicker="Jobs" title="Leads" />
 
-        <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile center label="Total leads" value={totalLeads} icon="target" />
           <StatTile
             center
@@ -385,15 +385,12 @@ export default async function LeadsPage() {
           />
         )}
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">Quote Speed</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            How fast a new lead gets its first quote, and how often each speed
-            wins the job. Last {SPEED_WINDOW_DAYS} days.
-          </p>
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">Quote Speed, last {SPEED_WINDOW_DAYS} days</h2>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl bg-[#f7f6f1] p-4">
+          <div className="mt-3 grid items-start gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div className="rounded-xl bg-[#f7f6f1] p-3">
               <p className="text-xs text-[#6b705c]">Typical time to quote</p>
               <p className="mt-1 text-2xl font-bold text-[#174734]">
                 {speedSummary.medianMinutes !== null
@@ -405,7 +402,7 @@ export default async function LeadsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#f7f6f1] p-4">
+            <div className="rounded-xl bg-[#f7f6f1] p-3">
               <p className="text-xs text-[#6b705c]">Quoted within 1 hour</p>
               <p className="mt-1 text-2xl font-bold text-[#174734]">
                 {speedSummary.within1hPercent !== null
@@ -414,7 +411,7 @@ export default async function LeadsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#f7f6f1] p-4">
+            <div className="rounded-xl bg-[#f7f6f1] p-3">
               <p className="text-xs text-[#6b705c]">Quoted within 24 hours</p>
               <p className="mt-1 text-2xl font-bold text-[#174734]">
                 {speedSummary.within24hPercent !== null
@@ -423,7 +420,7 @@ export default async function LeadsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#f7f6f1] p-4">
+            <div className="rounded-xl bg-[#f7f6f1] p-3">
               <p className="text-xs text-[#6b705c]">Waiting for a quote now</p>
               <p
                 className={`mt-1 text-2xl font-bold ${
@@ -442,7 +439,7 @@ export default async function LeadsPage() {
             </div>
           </div>
 
-          <div className="mt-5 overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#e7e2d5] text-[#6b705c]">
@@ -455,10 +452,10 @@ export default async function LeadsPage() {
               <tbody>
                 {speedSummary.buckets.map((bucket) => (
                   <tr key={bucket.key} className="border-b border-[#f0eee6]">
-                    <td className="py-2 pr-4 font-semibold">{bucket.label}</td>
-                    <td className="py-2 pr-4 text-right">{bucket.quoted}</td>
-                    <td className="py-2 pr-4 text-right">{bucket.accepted}</td>
-                    <td className="py-2 text-right font-bold">
+                    <td className="py-1.5 pr-4 font-semibold">{bucket.label}</td>
+                    <td className="py-1.5 pr-4 text-right">{bucket.quoted}</td>
+                    <td className="py-1.5 pr-4 text-right">{bucket.accepted}</td>
+                    <td className="py-1.5 text-right font-bold">
                       {bucket.closeRatePercent !== null
                         ? `${bucket.closeRatePercent}%`
                         : "—"}
@@ -473,17 +470,11 @@ export default async function LeadsPage() {
               </tbody>
             </table>
           </div>
-
-          <p className="mt-3 text-xs text-[#6b705c]">
-            The timer runs on the clock, nights and weekends included, from
-            when the lead came in to when the first quote went out. Recent
-            quotes may still be waiting on an answer, so close rates firm up
-            over time.
-          </p>
+          </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">All Leads</h2>
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">All Leads</h2>
 
           {error ? (
             <p className="mt-5 text-sm text-red-600">

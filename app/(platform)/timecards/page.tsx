@@ -104,7 +104,7 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
     return (
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-xl">
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="font-bold">Manager access required</p>
             <p className="mt-2 text-sm text-[#6b705c]">
               Timecards is limited to managers and admins.{" "}
@@ -242,7 +242,7 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -372,7 +372,7 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
           {tipRows.length === 0 ? (
             <p className="mt-2 text-sm text-[#6b705c]">No tips recorded this pay period.</p>
           ) : (
-            <div className="mt-2 divide-y divide-[#f0eee6]">
+            <div className="mt-2 grid gap-x-8 md:grid-cols-2 min-[106rem]:grid-cols-3">
               {tipRows.map((row, index) => (
                 <div key={`${row.userId}-${row.date}-${index}`} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
@@ -394,8 +394,8 @@ export default async function TimecardsPage({ searchParams }: TimecardsPageProps
           <TimecardsInteractive employees={employees} punches={punches} />
         </div>
 
-        <h2 className="mt-6 text-lg font-bold">Previous Pay Periods</h2>
-        <section className="mt-2 rounded-2xl bg-white p-2 shadow">
+        <h2 className="mt-4 text-lg font-bold">Previous Pay Periods</h2>
+        <section className="mt-2 grid rounded-2xl bg-white p-2 shadow sm:grid-cols-2 lg:grid-cols-4">
           {previousPeriods.map((period) => (
             <Link
               key={period.startDate}

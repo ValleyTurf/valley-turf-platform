@@ -106,13 +106,13 @@ export default async function CodesPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <PageHeader kicker="Marketing" title="Links & QR Codes" />
 
-        <details className="group mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+        <details className="group mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
             <div>
-              <h2 className="text-2xl font-bold text-[#174734]">
+              <h2 className="text-lg font-bold text-[#174734]">
                 New Campaign
               </h2>
               <p className="mt-1 text-sm text-[#6b705c] group-open:hidden">
@@ -220,11 +220,8 @@ export default async function CodesPage() {
           </form>
         </details>
 
-        <section className="mt-10">
-          <h2 className="text-2xl font-bold text-[#174734]">QR Codes</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Printed on trucks, flyers, and signage.
-          </p>
+        <section className="mt-5">
+          <h2 className="text-lg font-bold text-[#174734]">QR Codes</h2>
 
           {qrCampaigns.length === 0 ? (
             <p className="mt-4 rounded-2xl border border-[#e7e2d5] bg-white p-6 text-sm text-[#6b705c] shadow-sm">
@@ -388,14 +385,10 @@ export default async function CodesPage() {
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-2xl font-bold text-[#174734]">
+        <section className="mt-5">
+          <h2 className="text-lg font-bold text-[#174734]">
             Social & Bio Links
           </h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Trackable short links for Instagram, Facebook, Google, and
-            anywhere else you can drop a URL.
-          </p>
 
           {socialCampaigns.length === 0 ? (
             <p className="mt-4 rounded-2xl border border-[#e7e2d5] bg-white p-6 text-sm text-[#6b705c] shadow-sm">

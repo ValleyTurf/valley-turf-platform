@@ -43,7 +43,7 @@ export default async function PermissionsPage() {
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <PermissionsForm sections={SECTIONS} permissions={permissions} />
 
           <p className="mt-5 border-t border-[#f0ead9] pt-4 text-xs text-[#6b705c]">

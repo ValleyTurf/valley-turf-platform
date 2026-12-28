@@ -564,7 +564,7 @@ export default async function HealthPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -583,7 +583,7 @@ export default async function HealthPage() {
         </header>
 
         <section
-          className={`mt-6 rounded-2xl border p-5 shadow-sm ${overallMeta.classes}`}
+          className={`mt-4 rounded-2xl border p-4 shadow-sm ${overallMeta.classes}`}
         >
           <div className="flex items-center gap-3">
             <span className="text-2xl">{overallMeta.icon}</span>
@@ -603,14 +603,14 @@ export default async function HealthPage() {
           </div>
         </section>
 
-        <section className="mt-6 space-y-3">
+        <section className="mt-4 grid gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
           {checks.map((check) => {
             const meta = statusMeta(check.status);
 
             return (
               <div
                 key={check.name}
-                className={`rounded-2xl border bg-white p-5 shadow-sm ${
+                className={`rounded-xl border bg-white px-4 py-3 shadow-sm ${
                   check.status === "pass"
                     ? "border-[#e7e2d5]"
                     : meta.classes.split(" ").find((c) => c.startsWith("border-"))
@@ -623,7 +623,7 @@ export default async function HealthPage() {
                       {check.detail}
                     </p>
                     {check.hint && (
-                      <p className="mt-2 text-xs text-[#9c7a20]">
+                      <p className="mt-1 text-xs text-[#9c7a20]">
                         {check.hint}
                       </p>
                     )}

@@ -40,7 +40,7 @@ export default async function ImportQuickBooksExpensesPage() {
           Import QuickBooks History
         </h1>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Step 1 — Preview</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Upload the CSV. Nothing is saved yet -- this just shows what
@@ -70,7 +70,7 @@ export default async function ImportQuickBooksExpensesPage() {
           </form>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#d4af37]/40 bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl border border-[#d4af37]/40 bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Step 2 — Import</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Once the preview looks right, upload the{" "}

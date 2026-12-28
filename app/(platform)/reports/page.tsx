@@ -183,7 +183,7 @@ export default async function ReportsPage() {
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Reports</h1>
 
         {visibleCards.length === 0 ? (
-          <section className="mt-8 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-5 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               You don&apos;t currently have access to any reports. Ask an
               admin to grant access under Settings → Permissions.

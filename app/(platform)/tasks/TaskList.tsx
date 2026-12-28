@@ -153,9 +153,11 @@ export default function TaskList({ tasks, today }: { tasks: Task[]; today: strin
       {error && <p className="rounded-2xl border border-red-200 bg-white p-3 text-sm font-semibold text-red-700">{error}</p>}
 
       {open.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-[#6b705c] shadow">Nothing on the list.</p>}
-      {group("Due", due)}
-      {group("Any time", anytime)}
-      {group("Coming up", later)}
+      <div className="grid items-start gap-4 lg:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))]">
+        {group("Due", due)}
+        {group("Any time", anytime)}
+        {group("Coming up", later)}
+      </div>
 
       {done.length > 0 && (
         <details className="rounded-2xl bg-white p-4 shadow">

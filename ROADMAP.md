@@ -555,14 +555,16 @@ Picked 1, 2, 4 and 10; asked about 8.
    items, notes and turf size, on the customer's Invoices and Jobs tabs.
 3. Search every message. *(no answer)*
 4. ~~Tasks with a date.~~ **Done.** Task List has a day and a customer; Remind
-   Me is on the customer page and on Deactivations; due tasks show on the
+   is on the customer page and on Deactivations; due tasks show on the
    Dashboard and in the morning email.
 5. Fill an open day. *(no answer)*
 6. Odor readings. *(no answer)*
 7. Chargeback packet. *(no answer)*
 8. Practice restore from the weekly backup. *(asked about it)*
 9. 1099 check. *(no answer)*
-10. Tighter pages everywhere. *(in progress)*
+10. ~~Tighter pages everywhere.~~ **Done.** Full width (`max-w-[1800px]`), lists
+    two or three across on a wide screen, one line per invoice, less padding,
+    explainer text dropped. Forms, a single quote and a message thread stay narrow.
 
 ## Already settled - read this before suggesting anything
 

@@ -70,13 +70,13 @@ function getPhoenixToday(): Date {
 function ErrorState({ message }: { message: string }) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[1800px]">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Reports
         </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Transactions</h1>
 
-        <section className="mt-6 rounded-3xl border border-red-200 bg-white p-6 shadow">
+        <section className="mt-4 rounded-2xl border border-red-200 bg-white p-4 shadow">
           <p className="font-bold text-red-700">Couldn&apos;t load transactions</p>
           <p className="mt-2 text-sm text-[#6b705c]">{message}</p>
           <p className="mt-4 text-sm text-[#6b705c]">
@@ -205,7 +205,7 @@ export default async function TransactionsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -230,7 +230,7 @@ export default async function TransactionsPage({
           </div>
         </header>
 
-        <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <form method="GET" className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="sort" value={sortField} />
             <input type="hidden" name="dir" value={sortDir} />
@@ -329,48 +329,48 @@ export default async function TransactionsPage({
           </form>
         </section>
 
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <article className="rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Transactions
             </p>
-            <p className="mt-2 text-2xl font-bold">{formatNumber(rows.length)}</p>
+            <p className="mt-1 text-xl font-bold">{formatNumber(rows.length)}</p>
           </article>
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Total Collected
             </p>
-            <p className="mt-2 text-2xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {formatCurrencyPrecise(totals.amount)}
             </p>
           </article>
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Tips
             </p>
-            <p className="mt-2 text-2xl font-bold text-green-700">
+            <p className="mt-1 text-xl font-bold text-green-700">
               {formatCurrencyPrecise(totals.tip)}
             </p>
           </article>
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Processing Fees
             </p>
-            <p className="mt-2 text-2xl font-bold text-red-700">
+            <p className="mt-1 text-xl font-bold text-red-700">
               {formatCurrencyPrecise(totals.fee)}
             </p>
           </article>
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Net
             </p>
-            <p className="mt-2 text-2xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {formatCurrencyPrecise(totals.amount - totals.fee)}
             </p>
           </article>
         </section>
 
-        <section className="mt-6 overflow-hidden rounded-3xl bg-white shadow">
+        <section className="mt-4 overflow-hidden rounded-2xl bg-white shadow">
           {rows.length === 0 ? (
             <p className="p-8 text-center text-[#6b705c]">
               No transactions match this filter.
@@ -381,30 +381,30 @@ export default async function TransactionsPage({
                 <table className="w-full min-w-[860px] text-left text-sm">
                   <thead className="border-b border-[#eee9dc] bg-[#f7f6f1] text-xs font-bold uppercase tracking-[0.08em] text-[#6b705c]">
                     <tr>
-                      <th className="px-5 py-3">
+                      <th className="px-3 py-2">
                         <Link href={sortHref("client")} className="hover:text-[#174734]">
                           Client{sortIndicator("client")}
                         </Link>
                       </th>
-                      <th className="px-5 py-3">
+                      <th className="px-3 py-2">
                         <Link href={sortHref("date")} className="hover:text-[#174734]">
                           Date{sortIndicator("date")}
                         </Link>
                       </th>
-                      <th className="px-5 py-3">Type</th>
-                      <th className="px-5 py-3">Paid With</th>
-                      <th className="px-5 py-3">Invoice #</th>
-                      <th className="px-5 py-3 text-right">
+                      <th className="px-3 py-2">Type</th>
+                      <th className="px-3 py-2">Paid With</th>
+                      <th className="px-3 py-2">Invoice #</th>
+                      <th className="px-3 py-2 text-right">
                         <Link href={sortHref("amount")} className="hover:text-[#174734]">
                           Total{sortIndicator("amount")}
                         </Link>
                       </th>
-                      <th className="px-5 py-3 text-right">
+                      <th className="px-3 py-2 text-right">
                         <Link href={sortHref("tip")} className="hover:text-[#174734]">
                           Tip{sortIndicator("tip")}
                         </Link>
                       </th>
-                      <th className="px-5 py-3 text-right">
+                      <th className="px-3 py-2 text-right">
                         <Link href={sortHref("fee")} className="hover:text-[#174734]">
                           Fee{sortIndicator("fee")}
                         </Link>
@@ -419,7 +419,7 @@ export default async function TransactionsPage({
                           index % 2 === 1 ? "bg-[#fbfaf6]" : ""
                         }`}
                       >
-                        <td className="px-5 py-3 font-semibold">
+                        <td className="whitespace-nowrap px-3 py-1.5 font-semibold">
                           {row.clientId ? (
                             <Link
                               href={`/customers/${encodeURIComponent(row.clientId)}`}
@@ -431,10 +431,10 @@ export default async function TransactionsPage({
                             row.clientName
                           )}
                         </td>
-                        <td className="px-5 py-3 text-[#6b705c]">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">
                           {formatDateOnly(row.date)}
                         </td>
-                        <td className="px-5 py-3">
+                        <td className="whitespace-nowrap px-3 py-1.5">
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                               row.type === "Payment"
@@ -445,17 +445,17 @@ export default async function TransactionsPage({
                             {row.type}
                           </span>
                         </td>
-                        <td className="px-5 py-3 text-[#6b705c]">{row.method}</td>
-                        <td className="px-5 py-3 text-[#6b705c]">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">{row.method}</td>
+                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">
                           {row.invoiceNumber || "—"}
                         </td>
-                        <td className="px-5 py-3 text-right font-bold">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right font-bold">
                           {formatCurrencyPrecise(row.amount)}
                         </td>
-                        <td className="px-5 py-3 text-right text-green-700">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right text-green-700">
                           {row.tip > 0 ? formatCurrencyPrecise(row.tip) : "—"}
                         </td>
-                        <td className="px-5 py-3 text-right text-red-700">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right text-red-700">
                           {row.fee > 0 ? formatCurrencyPrecise(row.fee) : "—"}
                         </td>
                       </tr>

@@ -109,7 +109,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
@@ -153,14 +153,14 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
         </header>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Couldn&apos;t load expenses: {error.message}
             </p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Add Expense</h2>
           <AddExpenseForm />
         </section>
@@ -171,7 +171,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
           monthLabel={monthLabel}
         />
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold">
               {showingNeedsReview ? (
@@ -239,7 +239,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             </div>
           )}
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
             {expenses.length === 0 ? (
               <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
                 {showingNeedsReview

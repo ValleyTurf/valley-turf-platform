@@ -20,7 +20,7 @@ export default async function CopilotPage() {
     return (
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-xl">
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="font-bold">Manager access required</p>
             <p className="mt-2 text-sm text-[#6b705c]">
               The AI Copilot can surface financial and job-costing

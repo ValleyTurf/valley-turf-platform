@@ -39,11 +39,11 @@ export default function UnfinishedQuotes({ drafts }: { drafts: UnfinishedQuote[]
   };
 
   return (
-    <Card title={`Didn't finish the quote form (${drafts.length})`} icon="file-clock" padded={false} className="mt-6">
+    <Card title={`Didn't finish the quote form (${drafts.length})`} icon="file-clock" padded={false} className="mt-4">
       {error && <p className="px-5 pt-3 text-sm font-semibold text-red-700">{error}</p>}
-      <ul className="divide-y divide-[#f0ece2]">
+      <ul className="grid xl:grid-cols-2">
         {drafts.map((d) => (
-          <li key={d.id} className="flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <li key={d.id} className="flex flex-col gap-3 border-b border-[#f0ece2] px-5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="truncate font-semibold">{d.name}</p>
               <p className="break-words text-sm text-[#6b705c]">{[d.phone, d.email].filter(Boolean).join(" · ")}</p>

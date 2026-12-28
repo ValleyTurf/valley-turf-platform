@@ -247,7 +247,7 @@ export default async function SchedulePage({
   const periodLabel =
     view === "day" ? "today" : view === "week" ? "this week" : "this month";
 
-  const containerMaxWidth = view === "day" ? "max-w-4xl" : "max-w-6xl";
+  const containerMaxWidth = "max-w-[1600px]";
 
   const viewLabel: Record<ViewMode, string> = {
     day: "Today",
@@ -410,7 +410,7 @@ export default async function SchedulePage({
           )}
 
           {error && (
-            <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+            <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
               <p className="font-bold text-red-700">
                 Schedule could not be loaded
               </p>

@@ -245,7 +245,7 @@ export default async function CustomerReviewsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -267,14 +267,14 @@ export default async function CustomerReviewsPage({
 
         <section
           id="timeframe"
-          className="mt-8 scroll-mt-6 rounded-3xl bg-white p-6 shadow"
+          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Timeframe
               </p>
-              <h2 className="mt-1 text-2xl font-bold">{label}</h2>
+              <h2 className="mt-1 text-lg font-bold">{label}</h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -334,20 +334,20 @@ export default async function CustomerReviewsPage({
         </section>
 
         {fetchError ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">Reviews could not be loaded</p>
             <p className="mt-1 text-sm text-red-600">{fetchError}</p>
           </section>
         ) : totalCount === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               No ratings found for {label}.
             </p>
           </section>
         ) : (
           <>
-            <section className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-3xl bg-white p-6 shadow">
+            <section className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <article className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Total Ratings
                 </p>
@@ -356,7 +356,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-3xl bg-white p-6 shadow">
+              <article className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Average Score
                 </p>
@@ -366,7 +366,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-3xl bg-white p-6 shadow">
+              <article className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   5-Star Ratings
                 </p>
@@ -380,7 +380,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-3xl bg-white p-6 shadow">
+              <article className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   4 &amp; Below
                 </p>
@@ -397,10 +397,10 @@ export default async function CustomerReviewsPage({
               </article>
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">Score Breakdown</h2>
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">Score Breakdown</h2>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-4 space-y-3">
                 {scoreCounts.map(({ score, count }) => (
                   <div key={score} className="flex items-center gap-3">
                     <span className="w-16 shrink-0 text-sm font-semibold text-[#9c7a20]">
@@ -422,8 +422,8 @@ export default async function CustomerReviewsPage({
               </div>
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">All Ratings</h2>
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">All Ratings</h2>
               <p className="mt-1 text-[#6b705c]">
                 Newest first, for {label}.
               </p>

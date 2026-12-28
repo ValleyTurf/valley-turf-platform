@@ -648,8 +648,8 @@ export default async function DashboardPage() {
   if (!data || errorMessage) {
     return (
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-        <div className="mx-auto max-w-7xl">
-          <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <div className="mx-auto max-w-[1800px]">
+          <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <h1 className="mt-3 text-3xl font-bold">Dashboard could not be loaded</h1>
 
             <p className="mt-4 text-[#6b705c]">
@@ -658,7 +658,7 @@ export default async function DashboardPage() {
 
             <Link
               href="/"
-              className="mt-6 inline-block rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white"
+              className="mt-4 inline-block rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white"
             >
               Back Home
             </Link>
@@ -672,7 +672,7 @@ export default async function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <PageHeader
           kicker={new Intl.DateTimeFormat("en-US", {
             timeZone: "America/Phoenix",
@@ -683,7 +683,7 @@ export default async function DashboardPage() {
           title="Dashboard"
         />
 
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="mt-4 flex flex-col gap-6">
           {disputes.map((dispute) => (
             <section
               key={dispute.stripe_dispute_id}
@@ -751,7 +751,7 @@ export default async function DashboardPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-3xl bg-white p-6 shadow">
+              <div className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Scheduled Today —{" "}
                   <span className="normal-case tracking-normal text-[#6b705c]">
@@ -764,7 +764,7 @@ export default async function DashboardPage() {
                 </h3>
               </div>
 
-              <div className="rounded-3xl bg-white p-6 shadow">
+              <div className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Job Value This Month
                 </p>
@@ -773,7 +773,7 @@ export default async function DashboardPage() {
                 </h3>
               </div>
 
-              <Link href="/revenue/payouts" className="rounded-3xl bg-white p-6 shadow transition hover:shadow-lg">
+              <Link href="/revenue/payouts" className="rounded-2xl bg-white p-4 shadow transition hover:shadow-lg">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Next Stripe Deposit
                 </p>
@@ -784,7 +784,7 @@ export default async function DashboardPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-5 rounded-3xl bg-white p-6 shadow">
+              <div className="flex flex-col gap-5 rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   One-off vs. Recurring — this month
                 </p>
@@ -845,7 +845,7 @@ export default async function DashboardPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col rounded-3xl bg-white p-6 shadow">
+              <div className="flex flex-col rounded-2xl bg-white p-4 shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Job Value by Week
                 </p>
@@ -872,7 +872,7 @@ export default async function DashboardPage() {
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-bold">Requests &amp; Quotes</h2>
 
-            <div className="grid gap-5 rounded-3xl bg-white p-6 shadow sm:grid-cols-4">
+            <div className="grid gap-5 rounded-2xl bg-white p-4 shadow sm:grid-cols-4">
               <div className="sm:border-r sm:border-[#ece8dc] sm:pr-5">
                 <p className="text-2xl font-bold">
                   {formatNumber(data.leadsThisWeekCount)}{" "}

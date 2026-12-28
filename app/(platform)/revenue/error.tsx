@@ -27,8 +27,8 @@ export default function RevenueError({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
-        <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+      <div className="mx-auto max-w-[1800px]">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#9c7a20]">
             Valley Turf Revival OS
           </p>
@@ -39,7 +39,7 @@ export default function RevenueError({
 
           <p className="mt-4 text-[#6b705c]">{message}</p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={reset}

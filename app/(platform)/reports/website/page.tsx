@@ -353,7 +353,7 @@ export default async function WebsiteAndSpeedPage({
             <StatTile center label="Came back" value={visits.engagement.returningVisitors} hint="visitors, 2+ visits" />
           </section>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="gap-5 lg:columns-2 min-[106rem]:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid">
             <Card title="Quote form" icon="file-text">
               {visits.form ? (
                 <div className="space-y-4">
@@ -413,7 +413,6 @@ export default async function WebsiteAndSpeedPage({
                 <span>11p</span>
               </div>
             </Card>
-          </div>
 
           <Card title="Landing pages (first page of a visit)" icon="target" padded={false}>
             {visits.landingPages.length === 0 ? (
@@ -471,7 +470,6 @@ export default async function WebsiteAndSpeedPage({
             )}
           </Card>
 
-          <div className="grid gap-5 lg:grid-cols-2">
             <Card title="Top pages" icon="file-text">
               <CountList rows={visits.topPages} empty="No page views yet." />
             </Card>

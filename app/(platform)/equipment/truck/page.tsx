@@ -43,7 +43,7 @@ export default async function TruckPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto max-w-[1800px] space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -78,29 +78,27 @@ export default async function TruckPage({
           <MileageSection requestedYear={params.year} />
         ) : (
           <>
-            <p className="max-w-2xl text-[#6b705c]">
-              Service history for the company truck. Add an entry whenever work is done or you note the
-              odometer. Overdue items also show in your morning email.
-            </p>
 
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Latest odometer</p>
-            <p className="mt-2 text-2xl font-bold">
+            <p className="mt-1 text-xl font-bold">
               {odometer !== null ? `${odometer.toLocaleString("en-US")} mi` : "Not entered"}
             </p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Needs attention</p>
-            <p className="mt-2 text-2xl font-bold">{due.filter((d) => d.status !== "ok").length}</p>
+            <p className="mt-1 text-xl font-bold">{due.filter((d) => d.status !== "ok").length}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Spent on the truck {yearPrefix}</p>
-            <p className="mt-2 text-2xl font-bold">{formatCurrency(spentThisYear)}</p>
+            <p className="mt-1 text-xl font-bold">{formatCurrency(spentThisYear)}</p>
             <p className="text-xs text-[#6b705c]">from entries below</p>
           </div>
         </section>
 
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="space-y-5">
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Coming due</h2>
           {due.length === 0 ? (
@@ -135,6 +133,7 @@ export default async function TruckPage({
           <h2 className="mb-3 text-lg font-bold">Add an entry</h2>
           <TruckForm today={today} />
         </section>
+        </div>
 
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">History</h2>
@@ -148,6 +147,7 @@ export default async function TruckPage({
             </ul>
           )}
         </section>
+        </div>
           </>
         )}
       </div>

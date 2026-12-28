@@ -12,7 +12,7 @@ export default async function TasksPage() {
   const { tasks, error } = await loadTasks();
 
   return (
-    <PageShell maxWidth="max-w-4xl">
+    <PageShell maxWidth="max-w-[1800px]">
       <PageHeader kicker="Operations" title="Task List" />
       {error ? (
         <p className="rounded-2xl border border-red-200 bg-white p-5 text-sm font-semibold text-red-700 shadow">{error}</p>

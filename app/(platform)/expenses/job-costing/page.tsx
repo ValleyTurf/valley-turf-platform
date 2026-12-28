@@ -107,7 +107,7 @@ export default async function JobCostingOverheadPage({
 
   return (
     <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#174734]">
@@ -122,7 +122,7 @@ export default async function JobCostingOverheadPage({
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <form className="flex flex-wrap items-end gap-3" method="get">
             <div>
               <label htmlFor="month" className="text-xs font-bold text-[#9c7a20]">
@@ -146,7 +146,7 @@ export default async function JobCostingOverheadPage({
         </section>
 
         {(overheadError || expensesError) && (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Couldn&apos;t load overhead data:{" "}
               {overheadError?.message || expensesError?.message}
@@ -154,7 +154,7 @@ export default async function JobCostingOverheadPage({
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">{monthLabel}</h2>
 
           {!overhead ? (
@@ -234,7 +234,7 @@ export default async function JobCostingOverheadPage({
           )}
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">
             Tagged Expenses — One-Time{" "}
             <span className="font-normal text-[#6b705c]">
@@ -258,7 +258,7 @@ export default async function JobCostingOverheadPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">
             Tagged Expenses — Amortized{" "}
             <span className="font-normal text-[#6b705c]">

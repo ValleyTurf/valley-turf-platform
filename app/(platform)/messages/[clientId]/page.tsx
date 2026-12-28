@@ -381,7 +381,7 @@ export default async function CustomerMessageThreadPage({
         </p>
 
         {requests.length > 0 && (
-          <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-6">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow sm:p-6">
             <h2 className="text-lg font-bold">Service Requests</h2>
 
             <div className="mt-4 space-y-3">
@@ -414,7 +414,7 @@ export default async function CustomerMessageThreadPage({
           </section>
         )}
 
-        <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-6">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow sm:p-6">
           <h2 className="text-lg font-bold">Messages</h2>
 
           {/* Reply box above the thread, since the newest messages are at
@@ -446,7 +446,7 @@ export default async function CustomerMessageThreadPage({
             Sends a real email or text to the customer and logs here.
           </p>
 
-          <p className="mt-6 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">Newest first</p>
+          <p className="mt-4 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">Newest first</p>
 
           <div className="mt-2 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
             {threadItems.length === 0 ? (

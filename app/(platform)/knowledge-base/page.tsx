@@ -69,7 +69,7 @@ export default async function KnowledgeBasePage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -90,7 +90,7 @@ export default async function KnowledgeBasePage({
           )}
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <form method="GET" className="flex flex-wrap items-end gap-3">
             {activeTag && <input type="hidden" name="tag" value={activeTag} />}
             <div className="flex-1 min-w-[200px]">
@@ -144,14 +144,14 @@ export default async function KnowledgeBasePage({
         </section>
 
         {error ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Knowledge Base could not be loaded
             </p>
             <p className="mt-1 text-sm text-red-600">{error.message}</p>
           </section>
         ) : articles.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               {allArticles.length === 0
                 ? canEdit
@@ -161,7 +161,7 @@ export default async function KnowledgeBasePage({
             </p>
           </section>
         ) : (
-          <section className="mt-6 space-y-3">
+          <section className="mt-4 space-y-3">
             {articles.map((article) => (
               <Link
                 key={article.id}

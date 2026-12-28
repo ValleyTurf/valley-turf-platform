@@ -2,7 +2,7 @@
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
-import { TileIcon } from "@/app/components/ui";
+import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -1172,7 +1172,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -1186,17 +1186,14 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
         <section
           id="financial-snapshot"
-          className="mt-8 scroll-mt-6 rounded-3xl bg-white p-6 shadow"
+          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Financial Snapshot
               </p>
-              <h2 className="mt-1 text-2xl font-bold">{marketDateLabel}</h2>
-              <p className="mt-1 text-sm text-[#6b705c]">
-                The cards and market analytics below use this selected period.
-              </p>
+              <h2 className="mt-1 text-lg font-bold">{marketDateLabel}</h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -1264,42 +1261,23 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           ) : null}
         </section>
 
-        <section className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {primaryCards.map((card) => (
-            <article
-              key={card.title}
-              className="rounded-3xl bg-white p-6 shadow"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                    {card.title}
-                  </p>
-
-                  <p className="mt-3 text-3xl font-bold tabular-nums xl:text-4xl">{card.value}</p>
-
-                  <p className="mt-2 text-sm text-[#6b705c]">
-                    {card.subtitle}
-                  </p>
-                </div>
-
-                <TileIcon name={card.icon} />
-              </div>
-            </article>
+            <StatTile key={card.title} center label={card.title} value={card.value} hint={card.subtitle} icon={card.icon} />
           ))}
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <section
           id="revenue-by-market"
-          className="scroll-mt-6 rounded-3xl bg-white p-5 shadow sm:p-8"
+          className="scroll-mt-6 rounded-2xl bg-white p-4 shadow sm:p-5"
         >
           <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Market Intelligence
               </p>
-              <h2 className="mt-2 text-2xl font-bold">Revenue by Market</h2>
+              <h2 className="mt-2 text-lg font-bold">Revenue by Market</h2>
               <p className="mt-2 text-sm font-semibold text-[#174734]">
                 {marketDateLabel}
               </p>
@@ -1348,7 +1326,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-[#6b705c]">
               Ranked by{" "}
               <span className="font-bold text-[#174734]">
@@ -1385,13 +1363,13 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           </div>
 
           {topMarkets.length === 0 ? (
-            <p className="mt-6 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
+            <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
               No invoice revenue with customer location data was found for
               this timeframe.
             </p>
           ) : (
             <>
-              <div className="mt-7 space-y-4">
+              <div className="mt-3 grid items-start gap-2 min-[106rem]:grid-cols-2">
                 {topMarkets.map((market, index) => {
                   const metricValue = marketMetricValue(market, rankMetric);
                   const revenueShare =
@@ -1414,7 +1392,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                   return (
                     <details
                       key={market.market}
-                      className="group rounded-2xl border border-[#e7e2d5] px-5 py-3"
+                      className="group rounded-xl border border-[#e7e2d5] px-3 py-2"
                     >
                       <summary className="flex cursor-pointer list-none items-center gap-4">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">
@@ -1425,7 +1403,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                           {market.market}
                         </p>
 
-                        <p className="shrink-0 text-lg font-bold text-[#9c7a20]">
+                        <p className="shrink-0 text-sm font-bold text-[#9c7a20]">
                           {formatMarketMetric(metricValue, rankMetric)}
                         </p>
 
@@ -1485,12 +1463,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           )}
         </section>
 
-        <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Market Intelligence
             </p>
-            <h2 className="mt-2 text-2xl font-bold">Revenue by Service</h2>
+            <h2 className="mt-2 text-lg font-bold">Revenue by Service</h2>
             <p className="mt-2 text-sm font-semibold text-[#174734]">
               {marketDateLabel}
             </p>
@@ -1500,11 +1478,11 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           </div>
 
           {serviceCategoryRevenue.length === 0 ? (
-            <p className="mt-6 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
+            <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
               No invoice revenue was found for this timeframe.
             </p>
           ) : (
-            <div className="mt-7 space-y-3">
+            <div className="mt-3 grid items-start gap-2 min-[106rem]:grid-cols-2">
               {serviceCategoryRevenue.map((service, index) => {
                 const averageTicket =
                   service.invoiceCount > 0
@@ -1525,11 +1503,11 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                 return (
                 <div
                   key={service.category}
-                  className="rounded-2xl border border-[#e7e2d5] p-4"
+                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">
                         {index + 1}
                       </div>
                       <div className="min-w-0">
@@ -1543,12 +1521,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                       </div>
                     </div>
 
-                    <p className="shrink-0 text-xl font-bold text-[#9c7a20]">
+                    <p className="shrink-0 text-sm font-bold text-[#9c7a20]">
                       {formatCurrency(service.revenue)}
                     </p>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#eee9dc] pt-3 text-xs text-[#6b705c]">
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6b705c]">
                     <span>{formatCurrency(averageTicket)} avg ticket</span>
                     <span>{formatPercent(revenueShare)} of revenue</span>
                     <span className="flex items-center gap-1.5">
@@ -1564,7 +1542,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                   </div>
 
                   {service.customerIds.size > 0 && (
-                    <details className="mt-3">
+                    <details className="mt-1.5">
                       <summary className="cursor-pointer text-xs font-semibold text-[#9c7a20] hover:underline">
                         Show {service.customerIds.size} customer
                         {service.customerIds.size === 1 ? "" : "s"}
@@ -1595,10 +1573,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         </section>
         </div>
 
-        <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-lg font-bold">
                 Revenue Forecast — Next 12 Months
               </h2>
 
@@ -1624,21 +1602,21 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-[#eef4ee] p-5">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl bg-[#eef4ee] p-3 text-center">
               <p className="text-sm text-[#174734]">
                 Locked-in recurring (12mo)
               </p>
-              <p className="mt-2 text-2xl font-bold text-[#174734]">
+              <p className="mt-1 text-xl font-bold text-[#174734]">
                 {formatCurrency(totalForecastRecurring)}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#faf4e3] p-5">
+            <div className="rounded-xl bg-[#faf4e3] p-3 text-center">
               <p className="text-sm text-[#9c7a20]">
                 Seasonal / one-off estimate (12mo)
               </p>
-              <p className="mt-2 text-2xl font-bold text-[#9c7a20]">
+              <p className="mt-1 text-xl font-bold text-[#9c7a20]">
                 {formatCurrency(
                   totalForecastRevenue - totalForecastRecurring,
                 )}
@@ -1646,7 +1624,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             </div>
           </div>
 
-          <div className="mt-8 space-y-6">
+          <div className="mt-4 grid gap-x-10 gap-y-3 xl:grid-cols-2">
             {forecastMonths.length === 0 ? (
               <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                 No forecast data available yet.
@@ -1669,7 +1647,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                 return (
                   <div
                     key={month.month}
-                    className="grid gap-3 md:grid-cols-[110px_1fr_170px]"
+                    className="grid items-center gap-3 md:grid-cols-[80px_1fr_220px]"
                   >
                     <p className="font-bold">{formatMonth(month.month)}</p>
 
@@ -1688,21 +1666,17 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                       </div>
                     </div>
 
-                    <div className="text-sm">
-                      <p className="font-semibold">
-                        {formatCurrency(total)} total
-                      </p>
-                      <p className="text-[#6b705c]">
-                        {formatCurrency(recurring)} recurring
-                      </p>
-                    </div>
+                    <p className="text-sm">
+                      <b>{formatCurrency(total)}</b>{" "}
+                      <span className="text-[#6b705c]">{formatCurrency(recurring)} recurring</span>
+                    </p>
                   </div>
                 );
               })
             )}
           </div>
 
-          <div className="mt-7 flex flex-wrap gap-6 text-sm">
+          <div className="mt-4 flex flex-wrap gap-6 text-sm">
             <div className="flex items-center gap-2">
               <span className="h-3 w-3 rounded-full bg-[#174734]" />
               <span>Recurring (locked-in)</span>
@@ -1715,19 +1689,15 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           </div>
         </section>
 
-        <section className="mt-8 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-5 grid gap-6 xl:grid-cols-2">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold">Top Customers</h2>
-
-                <p className="mt-1 text-[#6b705c]">
-                  Ranked by lifetime cash collected.
-                </p>
+                <h2 className="text-lg font-bold">Top Customers, all time</h2>
               </div>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
               {topCustomers.length === 0 ? (
                 <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                   No customer financial data found.
@@ -1739,10 +1709,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                     href={`/customers/${encodeURIComponent(
                       customer.jobber_client_id,
                     )}`}
-                    className="flex items-center justify-between gap-4 rounded-2xl border border-[#e7e2d5] p-5 transition hover:border-[#d4af37]"
+                    className="flex items-center justify-between gap-4 rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
                   >
                     <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
+                      <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
                         {index + 1}
                       </div>
 
@@ -1751,7 +1721,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                           {customer.customer_name || "Unnamed Customer"}
                         </p>
 
-                        <p className="mt-1 text-sm text-[#6b705c]">
+                        <p className="text-xs text-[#6b705c]">
                           {formatNumber(toNumber(customer.invoice_count))}{" "}
                           invoices
                         </p>
@@ -1765,7 +1735,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                         )}
                       </p>
 
-                      <p className="mt-1 text-sm text-[#6b705c]">collected</p>
+                      <p className="text-xs text-[#6b705c]">collected</p>
                     </div>
                   </Link>
                 ))
@@ -1773,18 +1743,14 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             </div>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-lg font-bold">
                 Largest Outstanding Invoices
               </h2>
-
-              <p className="mt-1 text-[#6b705c]">
-                Highest remaining invoice balances requiring attention.
-              </p>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
               {outstandingInvoices.length === 0 ? (
                 <p className="rounded-2xl bg-green-50 p-5 text-green-800">
                   No outstanding invoices found.
@@ -1796,7 +1762,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                   return (
                     <div
                       key={invoice.jobber_invoice_id}
-                      className="rounded-2xl border border-[#e7e2d5] p-5"
+                      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
@@ -1804,19 +1770,19 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                             {invoice.customer_name || "Unnamed Customer"}
                           </p>
 
-                          <p className="mt-1 text-sm text-[#6b705c]">
+                          <p className="text-xs text-[#6b705c]">
                             Invoice #{invoice.invoice_number || "—"}
                           </p>
                         </div>
 
-                        <p className="text-xl font-bold">
+                        <p className="text-sm font-bold">
                           {formatCurrency(
                             toNumber(invoice.outstanding_balance),
                           )}
                         </p>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-[#6b705c]">
                           Due {formatDate(invoice.due_date)}
                         </p>

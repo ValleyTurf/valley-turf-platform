@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
-import { TileIcon } from "@/app/components/ui";
+import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -817,7 +817,7 @@ export default async function CustomerIntelligencePage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -839,7 +839,7 @@ export default async function CustomerIntelligencePage({
 
         <section
           id="customer-intelligence-filters"
-          className="mt-8 scroll-mt-6 rounded-3xl bg-white p-6 shadow"
+          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -847,7 +847,7 @@ export default async function CustomerIntelligencePage({
                 Customer Snapshot
               </p>
 
-              <h2 className="mt-1 text-2xl font-bold">{label}</h2>
+              <h2 className="mt-1 text-lg font-bold">{label}</h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -913,34 +913,15 @@ export default async function CustomerIntelligencePage({
           ) : null}
         </section>
 
-        <section className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
           {cards.map((card) => (
-            <article
-              key={card.title}
-              className="rounded-3xl bg-white p-6 shadow"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                    {card.title}
-                  </p>
-
-                  <p className="mt-3 text-4xl font-bold">{card.value}</p>
-
-                  <p className="mt-2 text-sm text-[#6b705c]">
-                    {card.subtitle}
-                  </p>
-                </div>
-
-                <TileIcon name={card.icon} />
-              </div>
-            </article>
+            <StatTile key={card.title} center label={card.title} value={card.value} hint={card.subtitle} icon={card.icon} />
           ))}
         </section>
 
-        <section className="mt-8 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
-            <h2 className="text-2xl font-bold">
+        <section className="mt-5 grid gap-6 xl:grid-cols-2">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
+            <h2 className="text-lg font-bold">
               Recurring Opportunities
             </h2>
 
@@ -949,7 +930,7 @@ export default async function CustomerIntelligencePage({
               on file.
             </p>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
               {recurringOpportunities.length === 0 ? (
                 <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                   No recurring opportunities found.
@@ -961,7 +942,7 @@ export default async function CustomerIntelligencePage({
                     href={`/customers/${encodeURIComponent(
                       summary.customer.jobber_client_id,
                     )}`}
-                    className="block rounded-2xl border border-[#e7e2d5] p-5 transition hover:border-[#d4af37]"
+                    className="block rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
@@ -984,7 +965,7 @@ export default async function CustomerIntelligencePage({
                       </p>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#6b705c]">
+                    <div className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-[#6b705c]">
                       <span>{formatNumber(summary.invoiceCount)} invoices</span>
                       <span>
                         {formatCurrency(summary.averageTicket)} avg ticket
@@ -999,9 +980,9 @@ export default async function CustomerIntelligencePage({
             </div>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="text-2xl font-bold">Reactivation Pipeline</h2>
+              <h2 className="text-lg font-bold">Reactivation Pipeline</h2>
 
               <Link
                 href="/reactivation"
@@ -1011,29 +992,15 @@ export default async function CustomerIntelligencePage({
               </Link>
             </div>
 
-            <p className="mt-1 text-[#6b705c]">
-              Non-recurring customers grouped by time since their last invoice
-              who haven&apos;t been touched yet — the moment you log a
-              contact, follow-up, or outcome for someone in{" "}
-              <Link href="/reactivation" className="font-semibold underline">
-                Manage Outreach
-              </Link>
-              , they drop off this list and live there instead. Use a reason
-              below only to remove someone for good (moved, do not contact,
-              etc.) without ever working them in Manage Outreach.
-              Customers at 18+ months are automatically left off the active
-              list.
-            </p>
-
-            <div className="mt-6 space-y-3">
+            <div className="mt-3 space-y-2">
               {reactivationBuckets.map((bucket) => (
                 <details
                   key={bucket.title}
-                  className="rounded-2xl border border-[#e7e2d5] p-5"
+                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
                 >
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-bold">{bucket.title}</h3>
+                      <h3 className="text-sm font-bold">{bucket.title}</h3>
                       <p className="mt-1 text-sm text-[#6b705c]">
                         {bucket.subtitle}
                       </p>
@@ -1100,16 +1067,16 @@ export default async function CustomerIntelligencePage({
           </article>
         </section>
 
-        <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-          <h2 className="text-2xl font-bold">Deactivation</h2>
+        <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+          <h2 className="text-lg font-bold">Deactivation</h2>
 
           {deactivationReasonTally.length > 0 && (
-            <div className="mt-6">
+            <div className="mt-4">
               <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 Reasons Logged So Far
               </p>
 
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid items-start gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {deactivationReasonTally.map((entry) => (
                   <details
                     key={entry.value}
@@ -1119,7 +1086,7 @@ export default async function CustomerIntelligencePage({
                       <span className="text-sm font-semibold text-[#6b705c]">
                         {entry.label}
                       </span>
-                      <span className="text-2xl font-bold">{entry.count}</span>
+                      <span className="text-lg font-bold">{entry.count}</span>
                     </summary>
 
                     <div className="mt-3 space-y-2 border-t border-[#e7e2d5] pt-3">
@@ -1156,20 +1123,20 @@ export default async function CustomerIntelligencePage({
             </div>
           )}
 
-          <div className="mt-6 space-y-3">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+          <div className="mt-4 grid gap-2 min-[106rem]:grid-cols-2">
+            <p className="col-span-full text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               {formatNumber(deactivationCandidates.length)} To Review
             </p>
 
             {deactivationCandidates.length === 0 ? (
-              <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
+              <p className="col-span-full rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                 Every canceled plan has a reason logged.
               </p>
             ) : (
               deactivationCandidates.map((summary) => (
                 <div
                   key={summary.customer.jobber_client_id}
-                  className="rounded-xl bg-[#f7f6f1] p-4"
+                  className="rounded-xl bg-[#f7f6f1] px-4 py-2.5"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -1195,17 +1162,19 @@ export default async function CustomerIntelligencePage({
                       </p>
                     </div>
 
-                    <div className="flex flex-col items-end gap-2">
-                      <ComposeEmailForm
-                        jobberClientId={summary.customer.jobber_client_id}
-                      />
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <RemindMe clientId={summary.customer.jobber_client_id} text="Check back" />
+                        <ComposeEmailForm
+                          jobberClientId={summary.customer.jobber_client_id}
+                        />
+                      </div>
                       <ExclusionSaveForm
                         jobberClientId={summary.customer.jobber_client_id}
                         exclusionType="deactivation"
                         defaultReason=""
                         reasons={CHURN_REASONS}
                       />
-                      <RemindMe clientId={summary.customer.jobber_client_id} text="Check back" />
                     </div>
                   </div>
                 </div>
@@ -1214,25 +1183,21 @@ export default async function CustomerIntelligencePage({
           </div>
         </section>
 
-        <section className="mt-8 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
-            <h2 className="text-2xl font-bold">Top Customers</h2>
+        <section className="mt-5 grid gap-6 xl:grid-cols-2">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
+            <h2 className="text-lg font-bold">Top Customers, all time</h2>
 
-            <p className="mt-1 text-[#6b705c]">
-              Ranked by lifetime invoiced revenue.
-            </p>
-
-            <div className="mt-6 space-y-3">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {topCustomers.map((summary, index) => (
                 <Link
                   key={summary.customer.jobber_client_id}
                   href={`/customers/${encodeURIComponent(
                     summary.customer.jobber_client_id,
                   )}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-[#e7e2d5] p-5 transition hover:border-[#d4af37]"
+                  className="flex items-center justify-between gap-4 rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
+                    <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
                       {index + 1}
                     </div>
 
@@ -1258,10 +1223,10 @@ export default async function CustomerIntelligencePage({
             </div>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-8">
+          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 className="text-2xl font-bold">
+                <h2 className="text-lg font-bold">
                   Customer Growth by Market
                 </h2>
 
@@ -1309,7 +1274,7 @@ export default async function CustomerIntelligencePage({
               </div>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-4 space-y-3">
               {marketSummaries.length === 0 ? (
                 <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                   No customer market data found for this timeframe.
@@ -1318,11 +1283,11 @@ export default async function CustomerIntelligencePage({
                 marketSummaries.map((market, index) => (
                   <div
                     key={market.market}
-                    className="rounded-2xl border border-[#e7e2d5] p-5"
+                    className="rounded-xl border border-[#e7e2d5] px-3 py-2"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-4">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
+                        <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
                           {index + 1}
                         </div>
 

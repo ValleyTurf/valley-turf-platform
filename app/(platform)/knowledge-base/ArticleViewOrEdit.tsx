@@ -47,7 +47,7 @@ export default function ArticleViewOrEdit({
     <div>
       {children}
 
-      <div className="mt-6 flex flex-wrap gap-3 border-t border-[#eee9dc] pt-6">
+      <div className="mt-4 flex flex-wrap gap-3 border-t border-[#eee9dc] pt-6">
         <button
           type="button"
           onClick={() => setEditing(true)}

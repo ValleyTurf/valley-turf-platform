@@ -19,7 +19,7 @@ export default async function RecurringRevenuePage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -38,7 +38,7 @@ export default async function RecurringRevenuePage() {
           </Link>
         </header>
 
-        <section className="mt-8 rounded-3xl bg-white p-6 shadow">
+        <section className="mt-5 rounded-2xl bg-white p-4 shadow">
           <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
             Current MRR
           </p>
@@ -51,7 +51,7 @@ export default async function RecurringRevenuePage() {
           </p>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">New &amp; Lost MRR by Month</h2>
           <p className="mt-1 text-xs text-[#6b705c]">
             New is derived from when each recurring job actually started

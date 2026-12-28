@@ -238,7 +238,7 @@ function CategoryBox({
   );
 
   return (
-    <div className="rounded-2xl bg-white p-6 shadow">
+    <div className="rounded-2xl bg-white p-4 shadow">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-[#9c7a20]">
@@ -485,7 +485,7 @@ export default async function RecurringServicesPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
             Jobs
@@ -495,7 +495,7 @@ export default async function RecurringServicesPage({
         </header>
 
         {scheduleGaps.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-[#e3c98a] bg-[#fdf8ea] p-5">
+          <section className="mt-4 rounded-2xl border border-[#e3c98a] bg-[#fdf8ea] p-5">
             <h2 className="text-lg font-bold">
               Schedule gaps to review ({scheduleGaps.length})
             </h2>
@@ -538,7 +538,7 @@ export default async function RecurringServicesPage({
           </section>
         )}
 
-        <section className="mt-6 flex flex-wrap gap-2">
+        <section className="mt-4 flex flex-wrap gap-2">
           <Link href={hrefFor("7")} className={rangePillClasses(range === "7")}>
             Next 7 Days
           </Link>
@@ -633,14 +633,14 @@ export default async function RecurringServicesPage({
         </div>
 
         {error ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Recurring services could not be loaded
             </p>
             <p className="mt-1 text-sm text-red-600">{error.message}</p>
           </section>
         ) : visits.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-8 text-center shadow">
+          <section className="mt-4 rounded-2xl bg-white p-8 text-center shadow">
             <p className="text-[#6b705c]">
               No recurring-job visits scheduled in this window.
             </p>
@@ -650,7 +650,7 @@ export default async function RecurringServicesPage({
             </p>
           </section>
         ) : (
-          <section className="mt-6 grid gap-4 lg:grid-cols-3">
+          <section className="mt-4 grid gap-4 lg:grid-cols-3">
             <div className="grid gap-4 lg:col-span-2 lg:grid-cols-2">
               <CategoryBox
                 categoryKey="monthly"

@@ -149,7 +149,7 @@ export default async function CampaignDetailPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link
           href="/codes"
           className="text-sm font-semibold text-[#174734] hover:underline"
@@ -157,7 +157,7 @@ export default async function CampaignDetailPage({
           ← Back to Links & QR Codes
         </Link>
 
-        <section className="mt-4 rounded-3xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
+        <section className="mt-4 rounded-2xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#d4af37]">
             Campaign
           </p>
@@ -167,8 +167,8 @@ export default async function CampaignDetailPage({
           <p className="mt-3 text-green-50">/r/{campaign.slug}</p>
         </section>
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+        <section className="mt-5 grid gap-6 sm:grid-cols-3">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
             <p className="text-xs text-[#6b705c]">
               Total {channel === "social" ? "Clicks" : "Scans"}
             </p>
@@ -177,14 +177,14 @@ export default async function CampaignDetailPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
             <p className="text-xs text-[#6b705c]">Leads Captured</p>
             <p className="mt-1 text-4xl font-bold text-[#174734]">
               {totalLeads}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
             <p className="text-xs text-[#6b705c]">
               Last {channel === "social" ? "Click" : "Scan"}
             </p>
@@ -197,8 +197,8 @@ export default async function CampaignDetailPage({
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">
             Campaign ROI
           </h2>
           <p className="mt-1 text-sm text-[#6b705c]">
@@ -247,7 +247,7 @@ export default async function CampaignDetailPage({
           </div>
 
           {roi && roi.matchedCustomers.length > 0 && (
-            <div className="mt-6 overflow-x-auto">
+            <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#e7e2d5] text-[#6b705c]">
@@ -286,8 +286,8 @@ export default async function CampaignDetailPage({
           )}
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">Tracking Link</h2>
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">Tracking Link</h2>
 
           <div className="mt-5 flex flex-col gap-6 sm:flex-row">
             {qrDataUrl && (
@@ -331,8 +331,8 @@ export default async function CampaignDetailPage({
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">Edit Campaign</h2>
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">Edit Campaign</h2>
 
           <form
             action={updateCampaign}
@@ -449,8 +449,8 @@ export default async function CampaignDetailPage({
           </form>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">
             Leads Captured
           </h2>
 
@@ -494,8 +494,8 @@ export default async function CampaignDetailPage({
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#e7e2d5] bg-white p-6 shadow-sm">
-          <h2 className="text-2xl font-bold text-[#174734]">
+        <section className="mt-5 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-[#174734]">
             {channel === "social" ? "Click History" : "Scan History"}
           </h2>
 

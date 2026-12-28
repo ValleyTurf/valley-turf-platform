@@ -40,7 +40,7 @@ function renderBlock(block: MarkdownLiteBlock, index: number): ReactNode {
   switch (block.type) {
     case "h2":
       return (
-        <h2 key={index} className="mt-6 text-xl font-bold first:mt-0">
+        <h2 key={index} className="mt-4 text-xl font-bold first:mt-0">
           {renderInlineBold(block.text)}
         </h2>
       );
@@ -125,7 +125,7 @@ export default async function KnowledgeBaseArticlePage({
         </div>
       )}
 
-      <div className="mt-6 border-t border-[#eee9dc] pt-6 text-[#174734]">
+      <div className="mt-4 border-t border-[#eee9dc] pt-6 text-[#174734]">
         {blocks.map((block, index) => renderBlock(block, index))}
       </div>
     </>
@@ -152,7 +152,7 @@ export default async function KnowledgeBaseArticlePage({
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           {canEdit ? (
             <ArticleViewOrEdit
               articleId={article.id}

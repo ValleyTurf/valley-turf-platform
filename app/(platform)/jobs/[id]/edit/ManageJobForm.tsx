@@ -164,7 +164,7 @@ export default function ManageJobForm({
   }
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="mt-4 space-y-6">
       <form action={formAction} className="space-y-6 rounded-2xl bg-white p-5 shadow">
         <input type="hidden" name="job_id" value={job.id} />
 

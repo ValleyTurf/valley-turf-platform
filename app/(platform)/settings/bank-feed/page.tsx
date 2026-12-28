@@ -165,14 +165,14 @@ export default async function BankFeedSettingsPage() {
       className="px-4 py-6 sm:p-8"
       style={{ minHeight: "100vh", background: "#faf9f4" }}
     >
-      <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
+      <div style={{ maxWidth: "1800px", margin: "0 auto" }}>
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-start",
             gap: "24px",
-            marginBottom: "32px",
+            marginBottom: "20px",
           }}
         >
           <div>
@@ -220,7 +220,7 @@ export default async function BankFeedSettingsPage() {
               border: "1px solid #ece8dc",
               borderRadius: "16px",
               padding: "32px",
-              marginBottom: "32px",
+              marginBottom: "20px",
               textAlign: "center",
             }}
           >
@@ -242,7 +242,7 @@ export default async function BankFeedSettingsPage() {
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
               gap: "18px",
-              marginBottom: "32px",
+              marginBottom: "20px",
             }}
           >
             {activeConnections.map((connection) => {
@@ -258,7 +258,7 @@ export default async function BankFeedSettingsPage() {
                     background: "#ffffff",
                     border: "1px solid #ece8dc",
                     borderRadius: "16px",
-                    padding: "22px",
+                    padding: "18px",
                   }}
                 >
                   <div
@@ -291,6 +291,7 @@ export default async function BankFeedSettingsPage() {
                   <div
                     style={{
                       display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
                       gap: "4px",
                       color: "#5b5f4f",
                       fontSize: "12px",
@@ -364,7 +365,7 @@ export default async function BankFeedSettingsPage() {
             border: "1px solid #ece8dc",
             borderRadius: "16px",
             padding: "18px 22px",
-            marginBottom: "32px",
+            marginBottom: "20px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -406,24 +407,16 @@ export default async function BankFeedSettingsPage() {
               background: "#ffffff",
               border: "1px solid #ece8dc",
               borderRadius: "16px",
-              padding: "22px",
-              marginBottom: "32px",
+              padding: "18px",
+              marginBottom: "20px",
             }}
           >
             <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
               Tracked Accounts
             </h2>
 
-            <p style={{ margin: "0 0 18px", color: "#6b705c", fontSize: "14px" }}>
-              Some institutions grant Plaid access to every account on
-              file with no way to pick just a few -- that doesn&apos;t mean
-              they all belong in the business ledger. Only accounts
-              checked here feed <code>/expenses</code> on the next sync;
-              everything else is ignored even though Plaid can see it.
-            </p>
-
             <form action={updateTrackedAccounts}>
-              <div style={{ display: "grid", gap: "2px" }}>
+              <div style={{ display: "grid", alignItems: "start", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: "2px" }}>
                 {accounts.map((account) => (
                   <label
                     key={account.id}
@@ -431,7 +424,7 @@ export default async function BankFeedSettingsPage() {
                       display: "flex",
                       alignItems: "center",
                       gap: "10px",
-                      padding: "10px 8px",
+                      padding: "6px 8px",
                       borderBottom: "1px solid #f5f4ef",
                       fontSize: "14px",
                       color: "#174734",
@@ -478,8 +471,8 @@ export default async function BankFeedSettingsPage() {
             background: "#ffffff",
             border: "1px solid #ece8dc",
             borderRadius: "16px",
-            padding: "22px",
-            marginBottom: "32px",
+            padding: "18px",
+            marginBottom: "20px",
           }}
         >
           <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
@@ -498,7 +491,7 @@ export default async function BankFeedSettingsPage() {
               No rules yet.
             </div>
           ) : (
-            <div style={{ display: "grid", gap: "10px" }}>
+            <div style={{ display: "grid", alignItems: "start", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 440px), 1fr))", gap: "10px" }}>
               {categoryRules.map((rule) => (
                 <div
                   key={rule.id}
@@ -508,7 +501,7 @@ export default async function BankFeedSettingsPage() {
                     alignItems: "center",
                     gap: "16px",
                     flexWrap: "wrap",
-                    padding: "14px",
+                    padding: "10px 12px",
                     border: "1px solid #ece8dc",
                     borderRadius: "10px",
                   }}
@@ -552,7 +545,7 @@ export default async function BankFeedSettingsPage() {
             background: "#ffffff",
             border: "1px solid #ece8dc",
             borderRadius: "16px",
-            padding: "22px",
+            padding: "18px",
           }}
         >
           <h2 style={{ margin: "0 0 18px", color: "#174734", fontSize: "20px" }}>
@@ -564,7 +557,7 @@ export default async function BankFeedSettingsPage() {
               No syncs run yet.
             </div>
           ) : (
-            <div style={{ display: "grid", gap: "10px" }}>
+            <div style={{ display: "grid", alignItems: "start", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 440px), 1fr))", gap: "10px" }}>
               {recentActivity.map((entry) => {
                 const rawChanges = entry.changes;
                 const changes = (
@@ -613,7 +606,7 @@ export default async function BankFeedSettingsPage() {
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: "16px",
-                      padding: "14px",
+                      padding: "10px 12px",
                       border: "1px solid #ece8dc",
                       borderRadius: "10px",
                     }}

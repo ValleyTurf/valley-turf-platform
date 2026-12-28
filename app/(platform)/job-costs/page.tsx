@@ -523,7 +523,7 @@ export default async function JobCostsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -580,7 +580,7 @@ export default async function JobCostsPage({
         </header>
 
         {materials.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               No materials defined yet.{" "}
               <Link
@@ -846,7 +846,7 @@ export default async function JobCostsPage({
             )}
 
             {totalVisits > 0 && (
-              <nav className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
+              <nav className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
                 {currentPage > 1 ? (
                   <Link
                     href={previousPageUrl}

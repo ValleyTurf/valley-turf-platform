@@ -56,13 +56,13 @@ export default async function NewJobPage() {
         </header>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
+          <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
             <p className="font-bold">Couldn&apos;t load customers</p>
             <p className="mt-1 text-sm">{error.message}</p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <NewJobForm customers={customers} />
         </section>
       </div>

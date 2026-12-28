@@ -108,7 +108,7 @@ export default async function ReferralSourcesReportPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -128,20 +128,21 @@ export default async function ReferralSourcesReportPage() {
         </header>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
+          <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
             <p className="font-bold">Couldn&apos;t load customers</p>
             <p className="mt-1 text-sm">{error.message}</p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">By Source</h2>
 
-          <div className="mt-4 divide-y divide-[#eee9dc]">
+          <div className="mt-3 grid gap-x-8 sm:grid-cols-2 [&>div]:border-b [&>div]:border-[#eee9dc]">
             {referralSourceOptions.map((option) => (
               <div
                 key={option.value}
-                className="flex items-center justify-between py-2 text-sm"
+                className="flex items-center justify-between py-1.5 text-sm"
               >
                 <span>{option.label}</span>
                 <span className="font-bold">
@@ -150,14 +151,14 @@ export default async function ReferralSourcesReportPage() {
               </div>
             ))}
 
-            <div className="flex items-center justify-between py-2 text-sm text-[#6b705c]">
+            <div className="flex items-center justify-between py-1.5 text-sm text-[#6b705c]">
               <span>Not set</span>
               <span className="font-bold">{unsetCount}</span>
             </div>
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">Top Referrers</h2>
           <p className="mt-1 text-xs text-[#6b705c]">
             Customers whose referrals converted into other customers.
@@ -202,6 +203,7 @@ export default async function ReferralSourcesReportPage() {
             </div>
           )}
         </section>
+        </div>
       </div>
     </main>
   );

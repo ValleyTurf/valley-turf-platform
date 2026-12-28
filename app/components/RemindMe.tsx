@@ -1,10 +1,20 @@
 "use client";
 
 // A task about one customer that comes up on a chosen day.
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { addTask } from "@/app/(platform)/tasks/actions";
 
-export default function RemindMe({ clientId, text }: { clientId: string; text: string }) {
+export default function RemindMe({
+  clientId,
+  text,
+  buttonClassName,
+  buttonLabel = "Remind Me",
+}: {
+  clientId: string;
+  text: string;
+  buttonClassName?: string;
+  buttonLabel?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [what, setWhat] = useState(text);
   const [day, setDay] = useState("");
@@ -15,8 +25,8 @@ export default function RemindMe({ clientId, text }: { clientId: string; text: s
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={button}>
-        {state?.ok ? state.text : "Remind Me"}
+      <button type="button" onClick={() => setOpen(true)} className={buttonClassName ?? button}>
+        {state?.ok ? state.text : buttonLabel}
       </button>
     );
   }
@@ -31,7 +41,7 @@ export default function RemindMe({ clientId, text }: { clientId: string; text: s
           if (!error) setOpen(false);
         });
       }}
-      className="flex flex-wrap items-center gap-2"
+      className="col-span-full flex flex-wrap items-center gap-2"
     >
       <input value={what} onChange={(event) => setWhat(event.target.value)} aria-label="Reminder" className={`w-48 ${field}`} />
       <input type="date" required value={day} onChange={(event) => setDay(event.target.value)} aria-label="Day" className={field} />

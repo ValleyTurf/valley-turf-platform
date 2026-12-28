@@ -83,7 +83,7 @@ export default async function TeamPerformancePage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -102,7 +102,7 @@ export default async function TeamPerformancePage({
           </Link>
         </header>
 
-        <section className="mt-6 flex flex-wrap gap-2">
+        <section className="mt-4 flex flex-wrap gap-2">
           {TIMEFRAME_OPTIONS.map((option) => (
             <Link
               key={option.value}
@@ -118,7 +118,7 @@ export default async function TeamPerformancePage({
           ))}
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow sm:p-8">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           {rows.length === 0 ? (
             <p className="text-sm text-[#6b705c]">
               No clocked visit time or tips in this period.

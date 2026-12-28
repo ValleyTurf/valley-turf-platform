@@ -69,7 +69,7 @@ export default async function CommandCenterPage() {
     return (
       <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-xl">
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="font-bold">Manager access required</p>
             <p className="mt-2 text-sm text-[#6b705c]">
               Command Center combines live crew activity with financial
@@ -102,7 +102,7 @@ export default async function CommandCenterPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -136,15 +136,15 @@ export default async function CommandCenterPage() {
           </div>
         </header>
 
-        <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-3xl bg-white p-5 shadow">
+        <section className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Clocked In Right Now
             </p>
             <p className="mt-2 text-3xl font-bold">{crewSnapshot.clockedInCount}</p>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue Today
             </p>
@@ -153,7 +153,7 @@ export default async function CommandCenterPage() {
             </p>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue This Week
             </p>
@@ -165,7 +165,7 @@ export default async function CommandCenterPage() {
             </p>
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-5 shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Outstanding Invoices
             </p>
@@ -179,8 +179,8 @@ export default async function CommandCenterPage() {
           </article>
         </section>
 
-        <section className="mt-6 grid gap-5 lg:grid-cols-2">
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-6">
+        <section className="mt-4 grid gap-5 lg:grid-cols-2">
+          <article className="rounded-2xl bg-white p-5 shadow sm:p-6">
             <h2 className="text-xl font-bold">Who&apos;s Working Right Now</h2>
 
             {crewSnapshot.crew.length === 0 ? (
@@ -208,7 +208,7 @@ export default async function CommandCenterPage() {
             )}
           </article>
 
-          <article className="rounded-3xl bg-white p-5 shadow sm:p-6">
+          <article className="rounded-2xl bg-white p-5 shadow sm:p-6">
             <h2 className="text-xl font-bold">Reactivation Pipeline</h2>
             <p className="mt-1 text-sm text-[#6b705c]">
               {formatNumber(reactivationSummary.totalInPipeline)} customers in

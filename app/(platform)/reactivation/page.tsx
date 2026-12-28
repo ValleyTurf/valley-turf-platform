@@ -481,7 +481,7 @@ export default async function ReactivationPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -501,9 +501,9 @@ export default async function ReactivationPage({
           </Link>
         </header>
 
-        <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {metricCards.map((card) => (
-            <article key={card.label} className="rounded-3xl bg-white p-5 shadow">
+            <article key={card.label} className="rounded-2xl bg-white p-5 shadow">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
@@ -517,7 +517,7 @@ export default async function ReactivationPage({
           ))}
         </section>
 
-        <section className="mt-6 grid gap-5 sm:grid-cols-3">
+        <section className="mt-4 grid gap-5 sm:grid-cols-3">
           <FollowUpCard
             title="Overdue Follow-Ups"
             entries={overdueEntries}
@@ -538,21 +538,18 @@ export default async function ReactivationPage({
           />
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-8">
-          <h2 className="text-2xl font-bold">Reconnection Rate by Bucket</h2>
-          <p className="mt-1 text-[#6b705c]">
-            Of everyone who landed in each time bucket, what share are now a
-            Cleaning Scheduled.
-          </p>
+        <div className="mt-4 grid gap-4 xl:grid-cols-[3fr_1fr]">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
+          <h2 className="text-lg font-bold">Reconnection Rate by Bucket</h2>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             {reconnectionRates.map((bucket) => (
               <div
                 key={bucket.key}
-                className="rounded-2xl border border-[#e7e2d5] p-5"
+                className="rounded-xl border border-[#e7e2d5] p-3 text-center"
               >
-                <p className="font-bold">{bucket.title}</p>
-                <p className="mt-2 text-3xl font-bold">
+                <p className="text-sm font-bold">{bucket.title}</p>
+                <p className="mt-1 text-2xl font-bold">
                   {formatPercent(bucket.rate)}
                 </p>
                 <p className="mt-1 text-sm text-[#6b705c]">
@@ -563,13 +560,8 @@ export default async function ReactivationPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-8">
-          <h2 className="text-2xl font-bold">Win-Back, Confirmed</h2>
-          <p className="mt-1 text-[#6b705c]">
-            Of everyone we&apos;ve ever contacted, how many have a real
-            invoice dated after that outreach — not just marked Cleaning
-            Scheduled.
-          </p>
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
+          <h2 className="text-lg font-bold">Win-Back, Confirmed</h2>
 
           <div className="mt-5 flex flex-wrap items-end gap-6">
             <div>
@@ -584,8 +576,10 @@ export default async function ReactivationPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-8">
-          <h2 className="text-2xl font-bold">Reactivation Pipeline</h2>
+        </div>
+
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
+          <h2 className="text-lg font-bold">Reactivation Pipeline</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             {filteredPipeline.length} customers shown.
           </p>
@@ -622,7 +616,7 @@ export default async function ReactivationPage({
             })}
           </div>
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-3">
             {buckets.length === 0 ? (
               <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
                 No customers match this filter.

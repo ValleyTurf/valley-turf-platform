@@ -137,7 +137,7 @@ export default async function MaterialsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -167,19 +167,19 @@ export default async function MaterialsPage() {
         </header>
 
         {loadErrors.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">
               Couldn&apos;t load {loadErrors.join(", ")}
             </p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Add</h2>
           <AddCostInputForm />
         </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl bg-white p-5 shadow">
             <h2 className="text-lg font-bold">Current Materials</h2>
 
@@ -254,7 +254,7 @@ export default async function MaterialsPage() {
               </div>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-4">
               <p className="text-sm font-semibold text-[#6b705c]">
                 Amortized
                 <span className="ml-2 font-normal text-xs text-[#9c7a20]">

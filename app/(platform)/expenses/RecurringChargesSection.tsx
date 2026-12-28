@@ -38,13 +38,8 @@ export default function RecurringChargesSection({
   monthLabel: string;
 }) {
   return (
-    <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+    <section className="mt-4 rounded-2xl bg-white p-5 shadow">
       <h2 className="text-lg font-bold">Recurring Charges Check</h2>
-      <p className="mt-1 text-sm text-[#6b705c]">
-        Not part of your P&amp;L -- just a checklist of known recurring
-        costs, so a missed entry or a late bank-feed charge doesn&apos;t
-        quietly understate expenses and inflate your margin.
-      </p>
 
       {statuses.length === 0 ? (
         <p className="mt-4 rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">

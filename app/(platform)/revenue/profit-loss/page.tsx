@@ -257,7 +257,7 @@ export default async function ProfitAndLossPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#174734]">
@@ -287,7 +287,7 @@ export default async function ProfitAndLossPage() {
           </div>
         </header>
 
-        <section className="mt-6 overflow-x-auto rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 overflow-x-auto rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">{currentYear} Month by Month</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Click a month for the full breakdown -- every invoice, every
@@ -361,7 +361,7 @@ export default async function ProfitAndLossPage() {
           </table>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">
             {months[months.length - 1].label} Expenses by Category
           </h2>

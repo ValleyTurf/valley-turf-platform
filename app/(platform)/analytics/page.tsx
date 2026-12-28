@@ -151,19 +151,19 @@ export default async function AnalyticsPage({
 
   return (
     <main className="min-h-screen bg-[#F7F6F2] p-4 text-[#1F2937] sm:p-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link
           href="/dashboard"
           className="text-sm font-semibold text-[#0E3B2E] hover:underline"
         >
-          ? Back to Dashboard
+          &larr; Back to Dashboard
         </Link>
 
         <div className="mt-4">
           <PageHeader kicker="Marketing" title="Analytics" />
         </div>
 
-        <section className="mt-6 flex flex-wrap gap-2">
+        <section className="mt-4 flex flex-wrap gap-2">
           {RANGE_OPTIONS.map((option) => (
             <Link
               key={option.key}
@@ -179,20 +179,20 @@ export default async function AnalyticsPage({
           ))}
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#D9E4D4] bg-white p-6 shadow-sm">
+        <section className="mt-4 rounded-2xl border border-[#D9E4D4] bg-white p-4 shadow-sm">
           <p className="text-xs text-[#6B7280]">Total Scans</p>
           <p className="mt-1 text-4xl font-bold text-[#0E3B2E]">
             {totalScans}
           </p>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#D9E4D4] bg-white p-6 shadow-sm">
+        <section className="mt-4 rounded-2xl border border-[#D9E4D4] bg-white p-4 shadow-sm">
           <h2 className="text-xl font-bold text-[#0E3B2E]">
             Scans Over Time
           </h2>
 
           {buckets.length > 0 ? (
-            <div className="mt-6 flex items-end gap-2 overflow-x-auto pb-2">
+            <div className="mt-4 flex items-end gap-2 overflow-x-auto pb-2">
               {buckets.map(([label, count]) => (
                 <div
                   key={label}
@@ -218,8 +218,8 @@ export default async function AnalyticsPage({
           )}
         </section>
 
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#D9E4D4] bg-white p-6 shadow-sm">
+        <section className="mt-4 grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-[#D9E4D4] bg-white p-4 shadow-sm">
             <h2 className="text-xl font-bold text-[#0E3B2E]">
               Scans by Campaign
             </h2>
@@ -256,7 +256,7 @@ export default async function AnalyticsPage({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D9E4D4] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#D9E4D4] bg-white p-4 shadow-sm">
             <h2 className="text-xl font-bold text-[#0E3B2E]">
               Top Locations
             </h2>
@@ -286,7 +286,7 @@ export default async function AnalyticsPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#D9E4D4] bg-white p-6 shadow-sm">
+        <section className="mt-4 rounded-2xl border border-[#D9E4D4] bg-white p-4 shadow-sm">
           <h2 className="text-xl font-bold text-[#0E3B2E]">
             Device Breakdown
           </h2>

@@ -86,7 +86,7 @@ export default async function NotificationsSettingsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -106,7 +106,8 @@ export default async function NotificationsSettingsPage() {
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <div className="mt-4 gap-4 lg:columns-2 [&>section]:mb-4 [&>section]:break-inside-avoid">
+        <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Pre-Visit Reminders</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Sent automatically once a day for every rule below that&apos;s
@@ -160,7 +161,7 @@ export default async function NotificationsSettingsPage() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Overdue Invoice Reminders</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Sent automatically once a day for every rule below that&apos;s
@@ -213,7 +214,7 @@ export default async function NotificationsSettingsPage() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Quote Follow-Ups</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Sent automatically once a day for every rule below that&apos;s
@@ -267,7 +268,7 @@ export default async function NotificationsSettingsPage() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Daily Ops Digest</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             One internal email each morning flagging unlogged job costs,
@@ -316,7 +317,7 @@ export default async function NotificationsSettingsPage() {
           </form>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Review Requests</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Sends a request for a Google review a set number of days after
@@ -385,6 +386,7 @@ export default async function NotificationsSettingsPage() {
             </button>
           </form>
         </section>
+        </div>
       </div>
     </main>
   );

@@ -74,19 +74,19 @@ export default async function TeamPage() {
         </header>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">Team could not be loaded</p>
             <p className="mt-1 text-sm text-red-600">{error.message}</p>
           </section>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Add a Team Member</h2>
 
           <AddUserForm />
         </section>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Current Team</h2>
 
           <div className="mt-4 space-y-3">

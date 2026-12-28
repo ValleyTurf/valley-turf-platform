@@ -32,7 +32,7 @@ export default async function PayoutsPage() {
   const view = await loadPayoutsView();
 
   return (
-    <PageShell maxWidth="max-w-5xl">
+    <PageShell maxWidth="max-w-[1800px]">
       <PageHeader kicker="Financial" title="Stripe Payouts" />
 
       {!view.ok ? (

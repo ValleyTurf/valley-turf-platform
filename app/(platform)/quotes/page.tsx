@@ -92,7 +92,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -128,7 +128,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
           </div>
         </header>
 
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <form method="GET" className="flex flex-wrap items-end gap-3">
             {statusFilter !== "all" && (
               <input type="hidden" name="status" value={statusFilter} />
@@ -155,14 +155,14 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
           </form>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={statusUrl("all")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${statusFilter === "all" ? "bg-[#174734] text-white" : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"}`}>
+            <Link href={statusUrl("all")} className={`rounded-xl px-3 py-1.5 text-sm font-bold transition ${statusFilter === "all" ? "bg-[#174734] text-white" : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"}`}>
               All
             </Link>
             {QUOTE_STATUSES.map((status) => (
               <Link
                 key={status}
                 href={statusUrl(status)}
-                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                className={`rounded-xl px-3 py-1.5 text-sm font-bold transition ${
                   statusFilter === status
                     ? "bg-[#174734] text-white"
                     : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"
@@ -171,39 +171,26 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                 {quoteStatusLabel(status)}
               </Link>
             ))}
+            <p className="ml-auto self-center text-sm text-[#6b705c]">
+              <b className="text-[#174734]">{totals.count}</b> shown ·{" "}
+              <b className="text-green-700">{formatCurrency(totals.accepted)}</b> accepted
+            </p>
           </div>
         </section>
 
-        <section className="mt-4 grid gap-4 sm:grid-cols-2">
-          <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Quotes Shown
-            </p>
-            <p className="mt-2 text-3xl font-bold">{totals.count}</p>
-          </article>
-          <article className="rounded-2xl bg-white p-5 shadow">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Accepted Value (shown)
-            </p>
-            <p className="mt-2 text-3xl font-bold text-green-700">
-              {formatCurrency(totals.accepted)}
-            </p>
-          </article>
-        </section>
-
         {error ? (
-          <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
             <p className="font-bold text-red-700">Quotes could not be loaded</p>
             <p className="mt-1 text-sm text-red-600">{error.message}</p>
           </section>
         ) : quotes.length === 0 ? (
-          <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
             <p className="text-sm text-[#6b705c]">
               No quotes match this filter yet.
             </p>
           </section>
         ) : (
-          <section className="mt-6 space-y-3">
+          <section className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
             {quotes.map((quote) => {
               const displayStatus = isQuoteStatus(quote.status)
                 ? computeDisplayStatus(quote.status, quote.expires_at)
@@ -213,34 +200,31 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                 <Link
                   key={quote.id}
                   href={`/quotes/${quote.id}`}
-                  className="flex flex-col gap-3 rounded-2xl border border-[#e7e2d5] bg-white p-5 shadow-sm transition hover:border-[#d4af37] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e7e2d5] bg-white px-4 py-3 shadow-sm transition hover:border-[#d4af37]"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#9c7a20]">
-                      Quote #{quote.quote_number}
-                    </p>
-                    <p className="mt-0.5 truncate font-bold">
+                    <p className="truncate text-sm font-bold">
                       {quote.recipient_name}
                     </p>
-                    <p className="mt-0.5 text-sm text-[#6b705c]">
-                      {quote.service_category || "General"} ·{" "}
+                    <p className="truncate text-xs text-[#6b705c]">
+                      #{quote.quote_number} · {quote.service_category || "General"} ·{" "}
                       {formatDateOnly(quote.created_at)}
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-4 sm:text-right">
+                  <div className="flex shrink-0 flex-col items-end gap-1">
                     {displayStatus === "expired" && stillInterested.has(quote.id) && (
                       <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
                         Still interested
                       </span>
                     )}
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_BADGE_CLASSES[displayStatus]}`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_BADGE_CLASSES[displayStatus]}`}
                     >
                       {quoteStatusLabel(displayStatus)}
                     </span>
                     {quote.price_total !== null ? (
-                      <p className="text-xl font-bold">
+                      <p className="text-sm font-bold">
                         {formatCurrency(quote.price_total)}
                       </p>
                     ) : (

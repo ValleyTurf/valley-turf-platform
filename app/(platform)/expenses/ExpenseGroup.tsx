@@ -21,7 +21,7 @@ export default function ExpenseGroup({
 
   return (
     <details
-      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
+      className={`rounded-xl border border-[#e7e2d5] px-3 py-2 ${open ? "col-span-full" : ""}`}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -38,7 +38,7 @@ export default function ExpenseGroup({
         <p className="shrink-0 text-sm font-bold">{formatCurrency(total)}</p>
       </summary>
       {open && (
-        <div className="mt-4 space-y-3 border-t border-[#e7e2d5] pt-4">
+        <div className="mt-3 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3 border-t border-[#e7e2d5] pt-3">
           {rows.map((expense) => (
             <ExpenseRowItem key={expense.id} expense={expense} />
           ))}

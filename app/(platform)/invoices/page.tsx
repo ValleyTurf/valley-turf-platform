@@ -196,7 +196,7 @@ export default async function InvoicesPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl space-y-5">
+      <div className="mx-auto max-w-[1800px] space-y-5">
         {/* Look-and-feel pass (2026-12-21): header trimmed (old move-off-
             Jobber pages under More), quick filters, compact rows. */}
         <PageHeader
@@ -294,31 +294,33 @@ export default async function InvoicesPage({
                 const name = invoice.customer_name || "Unknown customer";
 
                 return (
-                  <li key={invoice.jobber_invoice_id} className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
-                    <div className="min-w-0">
-                      {invoice.jobber_client_id ? (
-                        <Link
-                          href={`/customers/${encodeURIComponent(invoice.jobber_client_id)}`}
-                          className="block truncate font-semibold hover:underline"
-                        >
-                          {name}
-                        </Link>
-                      ) : (
-                        <p className="truncate font-semibold">{name}</p>
-                      )}
-                      <p className="mt-0.5 truncate text-xs text-[#6b705c]">
-                        #{invoice.invoice_number ?? "-"}
-                        {invoice.subject ? ` · ${invoice.subject}` : ""}
-                      </p>
-                      <p className="text-xs text-[#6b705c]">
-                        Issued {formatDateOnly(invoice.issue_date, "-")}
-                        {invoice.due_date ? ` · Due ${formatDateOnly(invoice.due_date)}` : ""}
-                        {!isNative ? " · From Jobber" : ""}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <p className="font-semibold tabular-nums">{formatCurrency(toNumber(invoice.total))}</p>
+                  <li
+                    key={invoice.jobber_invoice_id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_170px_100px_190px]"
+                  >
+                    {invoice.jobber_client_id ? (
+                      <Link
+                        href={`/customers/${encodeURIComponent(invoice.jobber_client_id)}`}
+                        className="truncate text-sm font-semibold hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      <p className="truncate text-sm font-semibold">{name}</p>
+                    )}
+                    <p className="order-3 truncate text-xs text-[#6b705c] lg:order-none lg:text-sm">
+                      #{invoice.invoice_number ?? "-"}
+                      {invoice.subject ? ` · ${invoice.subject}` : ""}
+                      {!isNative ? " · From Jobber" : ""}
+                    </p>
+                    <p className="order-5 text-xs text-[#6b705c] lg:order-none">
+                      {formatDateOnly(invoice.issue_date, "-")}
+                      {invoice.due_date && balance > 0 ? ` · Due ${formatDateOnly(invoice.due_date)}` : ""}
+                    </p>
+                    <p className="order-2 text-right text-sm font-semibold tabular-nums lg:order-none">
+                      {formatCurrency(toNumber(invoice.total))}
+                    </p>
+                    <div className="order-4 text-right lg:order-none">
                       {isOverdue ? (
                         <Badge tone="bad">Overdue · {formatCurrency(balance)} due</Badge>
                       ) : balance > 0 ? (

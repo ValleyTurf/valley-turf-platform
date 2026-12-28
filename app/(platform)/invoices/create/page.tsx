@@ -401,7 +401,7 @@ export default async function CreateInvoicesPage({
         )}
 
         {totalVisits > 0 && (
-          <nav className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
+          <nav className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow">
             {currentPage > 1 ? (
               <Link
                 href={previousPageUrl}

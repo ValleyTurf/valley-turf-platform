@@ -12,7 +12,7 @@ export default async function JobberRecords({ clientId, kind }: { clientId: stri
       <h2 className="text-lg font-bold">
         {kind === "invoice" ? "Jobber Invoices" : "Jobber Quotes"} ({records.length})
       </h2>
-      <div className="mt-3 max-h-[500px] space-y-2 overflow-y-auto pr-1">
+      <div className="mt-3 grid max-h-[500px] items-start gap-2 overflow-y-auto pr-1 lg:grid-cols-2 min-[106rem]:grid-cols-3">
         {records.map((r) => (
           <details key={r.id} className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">

@@ -66,7 +66,7 @@ export default async function AlertsPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -84,7 +84,7 @@ export default async function AlertsPage() {
           </Link>
         </header>
 
-        <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
+        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
           <p className="text-sm">
             These numbers only reflect costs that have actually been logged
             on{" "}
@@ -98,7 +98,7 @@ export default async function AlertsPage() {
         </section>
 
         {!hasAnyAlerts ? (
-          <section className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-8 text-center shadow-sm">
+          <section className="mt-4 rounded-2xl border border-green-200 bg-green-50 p-8 text-center shadow-sm">
             <p className="text-2xl">✅</p>
             <p className="mt-2 font-bold text-green-800">
               No profitability concerns right now
@@ -110,8 +110,8 @@ export default async function AlertsPage() {
           </section>
         ) : (
           <>
-            <section className="mt-6 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">
+            <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">
                 Customers Running at a Loss
               </h2>
 
@@ -120,7 +120,7 @@ export default async function AlertsPage() {
                 negative.
               </p>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-4 space-y-3">
                 {customerAlerts.length === 0 ? (
                   <p className="rounded-2xl bg-green-50 p-5 text-green-800">
                     No customers currently running at a loss.
@@ -153,12 +153,12 @@ export default async function AlertsPage() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">
                 Service Categories Running at a Loss
               </h2>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-4 space-y-3">
                 {lossCategories.length === 0 ? (
                   <p className="rounded-2xl bg-green-50 p-5 text-green-800">
                     No service categories currently running at a loss.
@@ -188,8 +188,8 @@ export default async function AlertsPage() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-3xl bg-white p-5 shadow sm:p-8">
-              <h2 className="text-2xl font-bold">
+            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
+              <h2 className="text-lg font-bold">
                 Thin-Margin Service Categories
               </h2>
 
@@ -198,7 +198,7 @@ export default async function AlertsPage() {
                 worth keeping an eye on.
               </p>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-4 space-y-3">
                 {thinMarginCategories.length === 0 ? (
                   <p className="rounded-2xl bg-green-50 p-5 text-green-800">
                     No categories currently sitting on a thin margin.

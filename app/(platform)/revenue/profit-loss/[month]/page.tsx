@@ -188,7 +188,7 @@ export default async function ProfitAndLossMonthPage({ params }: PageProps) {
 
   return (
     <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link
           href="/revenue/profit-loss"
           className="text-sm font-semibold text-[#9c7a20] hover:underline"
@@ -230,7 +230,7 @@ export default async function ProfitAndLossMonthPage({ params }: PageProps) {
 
         {/* QuickBooks-style statement -- everything collapsed to a total
             by default, click a category to expand its line items. */}
-        <section className="mt-6 rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Profit &amp; Loss Statement</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
             Click any line to see what&apos;s in it. Expense categories

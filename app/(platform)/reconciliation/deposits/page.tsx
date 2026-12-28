@@ -136,7 +136,7 @@ export default async function MatchDepositsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link href="/reconciliation" className="text-sm font-semibold text-[#6b705c] hover:underline">
           ← Reconciliation
         </Link>

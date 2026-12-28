@@ -106,7 +106,7 @@ export default async function CustomerMapPage() {
 
   return (
     <main className="flex min-h-screen flex-col bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-[1800px]">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
           Customers
         </p>
@@ -142,7 +142,7 @@ export default async function CustomerMapPage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-6 h-[65vh] w-full max-w-7xl overflow-hidden rounded-3xl border border-[#e7e2d5] shadow sm:h-[75vh]">
+      <div className="mx-auto mt-6 h-[65vh] w-full max-w-7xl overflow-hidden rounded-2xl border border-[#e7e2d5] shadow sm:h-[75vh]">
         <MapLoader customers={customers} doorHangers={doorHangers} />
       </div>
     </main>

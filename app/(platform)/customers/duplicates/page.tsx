@@ -58,7 +58,7 @@ export default async function DuplicateCustomersPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <Link
           href="/customers"
           className="text-sm font-semibold text-[#9c7a20] hover:underline"
@@ -69,7 +69,7 @@ export default async function DuplicateCustomersPage() {
         <h1 className="mt-2 text-2xl font-bold text-[#174734]">Duplicate customers</h1>
 
         {review.totalPairs === 0 ? (
-          <p className="mt-8 rounded-xl border border-[#b7d9c3] bg-[#eaf5ee] p-4 text-[#1d6b3f]">
+          <p className="mt-5 rounded-xl border border-[#b7d9c3] bg-[#eaf5ee] p-4 text-[#1d6b3f]">
             No likely duplicates found.
           </p>
         ) : (
@@ -82,7 +82,7 @@ export default async function DuplicateCustomersPage() {
           </p>
         )}
 
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
           {review.pairs.map((pair) => {
             const keepSide = pair.suggested;
             const keep = keepSide === "a" ? pair.a : pair.b;

@@ -31,14 +31,14 @@ export function buttonClass(variant: ButtonVariant = "primary", size: "sm" | "md
 
 export function PageShell({
   children,
-  maxWidth = "max-w-7xl",
+  maxWidth = "max-w-[1800px]",
 }: {
   children: ReactNode;
   maxWidth?: string;
 }) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className={`mx-auto ${maxWidth} space-y-6`}>{children}</div>
+      <div className={`mx-auto ${maxWidth} space-y-5`}>{children}</div>
     </main>
   );
 }

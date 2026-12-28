@@ -37,7 +37,7 @@ export default async function BusinessSettingsPage({ searchParams }: PageProps) 
           </p>
         )}
 
-        <form action={saveBusinessDetails} className="mt-6 space-y-5 rounded-3xl bg-white p-5 shadow sm:p-8">
+        <form action={saveBusinessDetails} className="mt-4 space-y-5 rounded-2xl bg-white p-4 shadow sm:p-5">
           <label className="block text-sm font-bold">
             Business name
             <input name="name" defaultValue={business.name} required maxLength={80} className={inputClasses} />

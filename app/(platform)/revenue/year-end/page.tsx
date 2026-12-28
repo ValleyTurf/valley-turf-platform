@@ -71,7 +71,7 @@ export default async function YearEndPage({ searchParams }: PageProps) {
   const years = Array.from({ length: thisYear - FIRST_BOOKS_YEAR + 1 }, (_, i) => thisYear - i);
 
   return (
-    <PageShell maxWidth="max-w-5xl">
+    <PageShell maxWidth="max-w-[1800px]">
       <PageHeader
         kicker="Financial"
         title="Year-End Books"

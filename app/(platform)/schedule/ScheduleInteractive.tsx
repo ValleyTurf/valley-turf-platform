@@ -129,11 +129,11 @@ export default function ScheduleInteractive({
 
         {view === "day" &&
           (visits.length === 0 ? (
-            <section className="mt-6 rounded-2xl bg-white p-8 text-center shadow">
+            <section className="mt-4 rounded-2xl bg-white p-8 text-center shadow">
               <p className="text-[#6b705c]">No visits scheduled this day.</p>
             </section>
           ) : (
-            <section className="mt-6 space-y-3">
+            <section className="mt-4 space-y-3">
               {visits.map((visit) => (
                 // A div, not a button: the phone button and customer link
                 // inside can't legally sit in another button, and React

@@ -31,7 +31,7 @@ export default async function CashFlowPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto max-w-[1800px] space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -93,7 +93,7 @@ export default async function CashFlowPage() {
           </div>
         </section>
 
-        <section className="overflow-x-auto rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="overflow-x-auto rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">Week by week</h2>
           <table className="mt-4 w-full min-w-[640px] text-left text-sm">
             <thead>
@@ -129,7 +129,7 @@ export default async function CashFlowPage() {
           </p>
         </section>
 
-        <section className="rounded-3xl bg-white p-5 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">What this assumes</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#4b5043]">
             <li>

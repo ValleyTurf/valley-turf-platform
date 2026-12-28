@@ -67,7 +67,7 @@ export default async function ServicePricingPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-[1800px]">
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
@@ -87,13 +87,13 @@ export default async function ServicePricingPage() {
         </header>
 
         {error && (
-          <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
+          <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-800 shadow-sm">
             <p className="font-bold">Couldn&apos;t load pricing</p>
             <p className="mt-1 text-sm">{error.message}</p>
           </section>
         )}
 
-        <section className="mt-6">
+        <section className="mt-4">
           <PricingGrid initialGroups={initialGroups} />
 
           {initialGroups.length === 0 && (
@@ -103,16 +103,10 @@ export default async function ServicePricingPage() {
           )}
         </section>
 
-        <section className="mt-12">
-          <h2 className="text-2xl font-bold">What&apos;s Included</h2>
-          <p className="mt-2 max-w-2xl text-[#6b705c]">
-            The bulleted list each service shows on a flat-price quote —
-            e.g. &quot;Full Cleaning&quot; lists Turf Fluff Up, Edge
-            Cleaning, and so on. The same list for every turf size; only
-            the price above changes with size.
-          </p>
+        <section className="mt-5">
+          <h2 className="text-lg font-bold">What&apos;s Included</h2>
 
-          <div className="mt-6">
+          <div className="mt-4">
             <IncludedItemsGrid initialGroups={initialItemGroups} />
 
             {initialItemGroups.length === 0 && (
