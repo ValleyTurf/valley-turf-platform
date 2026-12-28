@@ -751,7 +751,7 @@ export default async function DashboardPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl bg-white p-4 shadow">
+              <div className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Scheduled Today —{" "}
                   <span className="normal-case tracking-normal text-[#6b705c]">
@@ -764,7 +764,7 @@ export default async function DashboardPage() {
                 </h3>
               </div>
 
-              <div className="rounded-2xl bg-white p-4 shadow">
+              <div className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Job Value This Month
                 </p>
@@ -773,7 +773,7 @@ export default async function DashboardPage() {
                 </h3>
               </div>
 
-              <Link href="/revenue/payouts" className="rounded-2xl bg-white p-4 shadow transition hover:shadow-lg">
+              <Link href="/revenue/payouts" className="rounded-2xl bg-white p-3 text-center shadow transition hover:shadow-lg">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Next Stripe Deposit
                 </p>

@@ -236,7 +236,7 @@ export default async function TransactionsPage({
             <input type="hidden" name="dir" value={sortDir} />
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
+              <label className="block text-xs font-bold text-[#9c7a20]">
                 Entries Within
               </label>
               <select
@@ -255,7 +255,7 @@ export default async function TransactionsPage({
             {timeframe === "custom" && (
               <>
                 <div>
-                  <label className="text-xs font-bold text-[#9c7a20]">Start</label>
+                  <label className="block text-xs font-bold text-[#9c7a20]">Start</label>
                   <input
                     type="date"
                     name="start"
@@ -264,7 +264,7 @@ export default async function TransactionsPage({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#9c7a20]">End</label>
+                  <label className="block text-xs font-bold text-[#9c7a20]">End</label>
                   <input
                     type="date"
                     name="end"
@@ -276,7 +276,7 @@ export default async function TransactionsPage({
             )}
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">Type</label>
+              <label className="block text-xs font-bold text-[#9c7a20]">Type</label>
               <select
                 name="type"
                 defaultValue={type}
@@ -292,7 +292,7 @@ export default async function TransactionsPage({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">Paid With</label>
+              <label className="block text-xs font-bold text-[#9c7a20]">Paid With</label>
               <select
                 name="method"
                 defaultValue={method}
@@ -308,7 +308,7 @@ export default async function TransactionsPage({
             </div>
 
             <div className="min-w-[200px] flex-1">
-              <label className="text-xs font-bold text-[#9c7a20]">
+              <label className="block text-xs font-bold text-[#9c7a20]">
                 Search Client
               </label>
               <input

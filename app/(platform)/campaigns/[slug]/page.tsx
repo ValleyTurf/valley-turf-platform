@@ -168,7 +168,7 @@ export default async function CampaignDetailPage({
         </section>
 
         <section className="mt-5 grid gap-6 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-3 text-center shadow-sm">
             <p className="text-xs text-[#6b705c]">
               Total {channel === "social" ? "Clicks" : "Scans"}
             </p>
@@ -177,14 +177,14 @@ export default async function CampaignDetailPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-3 text-center shadow-sm">
             <p className="text-xs text-[#6b705c]">Leads Captured</p>
             <p className="mt-1 text-4xl font-bold text-[#174734]">
               {totalLeads}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-[#e7e2d5] bg-white p-3 text-center shadow-sm">
             <p className="text-xs text-[#6b705c]">
               Last {channel === "social" ? "Click" : "Scan"}
             </p>

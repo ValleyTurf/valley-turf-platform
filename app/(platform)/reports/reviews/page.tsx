@@ -347,7 +347,7 @@ export default async function CustomerReviewsPage({
         ) : (
           <>
             <section className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-2xl bg-white p-4 shadow">
+              <article className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Total Ratings
                 </p>
@@ -356,7 +356,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-2xl bg-white p-4 shadow">
+              <article className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   Average Score
                 </p>
@@ -366,7 +366,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-2xl bg-white p-4 shadow">
+              <article className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   5-Star Ratings
                 </p>
@@ -380,7 +380,7 @@ export default async function CustomerReviewsPage({
                 </p>
               </article>
 
-              <article className="rounded-2xl bg-white p-4 shadow">
+              <article className="rounded-2xl bg-white p-3 text-center shadow">
                 <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                   4 &amp; Below
                 </p>

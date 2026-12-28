@@ -225,7 +225,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             <input type="hidden" name="dir" value={sortDir} />
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
+              <label className="block text-xs font-bold text-[#9c7a20]">
                 Entries Within
               </label>
               <select
@@ -244,7 +244,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             {timeframe === "custom" && (
               <>
                 <div>
-                  <label className="text-xs font-bold text-[#9c7a20]">Start</label>
+                  <label className="block text-xs font-bold text-[#9c7a20]">Start</label>
                   <input
                     type="date"
                     name="start"
@@ -253,7 +253,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#9c7a20]">End</label>
+                  <label className="block text-xs font-bold text-[#9c7a20]">End</label>
                   <input
                     type="date"
                     name="end"
@@ -265,7 +265,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             )}
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">Job Type</label>
+              <label className="block text-xs font-bold text-[#9c7a20]">Job Type</label>
               <select
                 name="jobType"
                 defaultValue={jobType}
@@ -281,7 +281,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-[#9c7a20]">Status</label>
+              <label className="block text-xs font-bold text-[#9c7a20]">Status</label>
               <select
                 name="status"
                 defaultValue={status}
@@ -297,7 +297,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             </div>
 
             <div className="min-w-[200px] flex-1">
-              <label className="text-xs font-bold text-[#9c7a20]">
+              <label className="block text-xs font-bold text-[#9c7a20]">
                 Search Client
               </label>
               <input
@@ -318,7 +318,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
           </form>
         </section>
 
-        <section className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
           <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Visits
@@ -326,7 +326,7 @@ export default async function VisitsPage({ searchParams }: VisitsPageProps) {
             <p className="mt-1 text-xl font-bold">{formatNumber(rows.length)}</p>
           </article>
           {jobTypeSummary.map((group) => (
-            <article key={group.jobType} className="rounded-2xl bg-white p-5 shadow">
+            <article key={group.jobType} className="rounded-2xl bg-white p-3 text-center shadow">
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 {group.jobType} Jobs
               </p>

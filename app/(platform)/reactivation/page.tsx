@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
-import { TileIcon } from "@/app/components/ui";
+import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -501,19 +501,9 @@ export default async function ReactivationPage({
           </Link>
         </header>
 
-        <section className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {metricCards.map((card) => (
-            <article key={card.label} className="rounded-2xl bg-white p-5 shadow">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                    {card.label}
-                  </p>
-                  <p className="mt-2 text-3xl font-bold">{card.value}</p>
-                </div>
-                <TileIcon name={card.icon} size="sm" />
-              </div>
-            </article>
+            <StatTile key={card.label} center label={card.label} value={card.value} icon={card.icon} />
           ))}
         </section>
 

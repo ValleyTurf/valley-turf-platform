@@ -147,7 +147,7 @@ export default async function NativeMigrationPage({
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "good" }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow">
+    <div className="rounded-2xl bg-white p-3 text-center shadow">
       <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${tone === "good" ? "text-green-700" : ""}`}>{value}</p>
     </div>

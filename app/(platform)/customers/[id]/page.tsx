@@ -1693,7 +1693,7 @@ function KpiCard({
         : "text-[#174734]";
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow">
+    <div className="rounded-2xl bg-white p-3 text-center shadow">
       <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#9c7a20]">
         {label}
       </p>

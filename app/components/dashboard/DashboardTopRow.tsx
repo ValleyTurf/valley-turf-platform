@@ -92,23 +92,23 @@ export default function DashboardTopRow({
             setLeadsOpen(false);
           }}
           aria-expanded={outstandingOpen}
-          className={`rounded-3xl bg-white p-6 text-left shadow transition hover:shadow-lg ${
+          className={`flex flex-col justify-start rounded-2xl bg-white p-4 text-center shadow transition hover:shadow-lg ${
             outstandingOpen ? "ring-2 ring-[#d4af37]" : ""
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div>
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+              <p className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 <TileGlyph name="file-clock" />
                 Outstanding
               </p>
-              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{outstandingTotalLabel}</h2>
-              <p className="mt-2 text-sm text-[#6b705c]">
+              <h2 className="mt-2 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{outstandingTotalLabel}</h2>
+              <p className="mt-1 text-sm text-[#6b705c]">
                 {outstandingCount} unpaid invoice{outstandingCount === 1 ? "" : "s"}
               </p>
             </div>
           </div>
-          <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
+          <div className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{outstandingOpen ? "Hide invoices" : "See who owes what"}</span>
             <Chevron open={outstandingOpen} />
           </div>
@@ -121,66 +121,66 @@ export default function DashboardTopRow({
             setOutstandingOpen(false);
           }}
           aria-expanded={leadsOpen}
-          className={`rounded-3xl bg-white p-6 text-left shadow transition hover:shadow-lg ${
+          className={`flex flex-col justify-start rounded-2xl bg-white p-4 text-center shadow transition hover:shadow-lg ${
             leadsOpen ? "ring-2 ring-[#d4af37]" : ""
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div>
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+              <p className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 <TileGlyph name="user-plus" />
                 Leads
               </p>
-              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{leadsCount}</h2>
-              <p className="mt-2 text-sm text-[#6b705c]">New this month</p>
+              <h2 className="mt-2 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{leadsCount}</h2>
+              <p className="mt-1 text-sm text-[#6b705c]">New this month</p>
             </div>
           </div>
-          <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#174734]">
+          <div className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[#174734]">
             <span>{leadsOpen ? "Hide leads" : "See recent leads"}</span>
             <Chevron open={leadsOpen} />
           </div>
         </button>
 
-        <div className="rounded-3xl bg-white p-6 shadow">
-          <div className="flex items-start justify-between gap-3">
+        <div className="rounded-2xl bg-white p-4 text-center shadow">
+          <div>
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+              <p className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 <TileGlyph name="circle-dollar-sign" />
                 Revenue
               </p>
-              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{revenueThisMonthLabel}</h2>
-              <p className="mt-2 text-sm text-[#6b705c]">
+              <h2 className="mt-2 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{revenueThisMonthLabel}</h2>
+              <p className="mt-1 text-sm text-[#6b705c]">
                 {revenueComparisonLabel} vs last month to date
               </p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-3xl bg-white p-6 shadow">
-          <div className="flex items-start justify-between gap-3">
+        <div className="rounded-2xl bg-white p-4 text-center shadow">
+          <div>
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+              <p className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
                 <TileGlyph name="sprout" />
                 New Customers
               </p>
-              <h2 className="mt-3 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{newCustomersThisMonth}</h2>
-              <p className="mt-2 text-sm text-[#6b705c]">First invoice this month</p>
+              <h2 className="mt-2 text-3xl font-bold tabular-nums text-[#174734] xl:text-4xl">{newCustomersThisMonth}</h2>
+              <p className="mt-1 text-sm text-[#6b705c]">First invoice this month</p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-3xl bg-white p-6 shadow">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]"><TileGlyph name="scan-line" />Scans</p>
-          <div className="mt-3 flex flex-col">
-            <div className="flex items-baseline justify-between py-1.5">
+        <div className="rounded-2xl bg-white p-4 text-center shadow">
+          <p className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]"><TileGlyph name="scan-line" />Scans</p>
+          <div className="mt-2 flex flex-col">
+            <div className="flex items-baseline justify-between py-1">
               <span className="text-sm text-[#6b705c]">Today</span>
               <span className="text-xl font-bold text-[#174734]">{scansToday}</span>
             </div>
-            <div className="flex items-baseline justify-between border-t border-[#ece8dc] py-1.5">
+            <div className="flex items-baseline justify-between border-t border-[#ece8dc] py-1">
               <span className="text-sm text-[#6b705c]">This Week</span>
               <span className="text-xl font-bold text-[#174734]">{scansWeek}</span>
             </div>
-            <div className="flex items-baseline justify-between border-t border-[#ece8dc] py-1.5">
+            <div className="flex items-baseline justify-between border-t border-[#ece8dc] py-1">
               <span className="text-sm text-[#6b705c]">MTD</span>
               <span className="text-xl font-bold text-[#174734]">{scansMtd}</span>
             </div>
@@ -189,7 +189,7 @@ export default function DashboardTopRow({
       </section>
 
       {outstandingOpen && (
-        <section className="rounded-3xl bg-white p-6 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-xl font-bold">Who owes what</h3>
@@ -239,7 +239,7 @@ export default function DashboardTopRow({
       )}
 
       {leadsOpen && (
-        <section className="rounded-3xl bg-white p-6 shadow sm:p-8">
+        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-xl font-bold">Recent leads</h3>

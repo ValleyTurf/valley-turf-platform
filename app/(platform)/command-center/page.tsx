@@ -137,14 +137,14 @@ export default async function CommandCenterPage() {
         </header>
 
         <section className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Clocked In Right Now
             </p>
             <p className="mt-2 text-3xl font-bold">{crewSnapshot.clockedInCount}</p>
           </article>
 
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue Today
             </p>
@@ -153,7 +153,7 @@ export default async function CommandCenterPage() {
             </p>
           </article>
 
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Revenue This Week
             </p>
@@ -165,7 +165,7 @@ export default async function CommandCenterPage() {
             </p>
           </article>
 
-          <article className="rounded-2xl bg-white p-5 shadow">
+          <article className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
               Outstanding Invoices
             </p>

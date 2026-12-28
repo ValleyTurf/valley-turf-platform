@@ -55,7 +55,7 @@ export default async function CashFlowPage() {
         )}
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Cash today</p>
             <p className="mt-2 text-2xl font-bold">
               {data.startingCash === null ? "Not available" : formatCurrency(data.startingCash)}
@@ -66,7 +66,7 @@ export default async function CashFlowPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Lowest point</p>
             <p className={`mt-2 text-2xl font-bold ${cashClass(forecast.lowWeek?.conservativeEnd ?? null)}`}>
               {forecast.lowWeek?.conservativeEnd == null ? "Not available" : formatCurrency(forecast.lowWeek.conservativeEnd)}
@@ -76,7 +76,7 @@ export default async function CashFlowPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">In 9 weeks (cautious)</p>
             <p className={`mt-2 text-2xl font-bold ${cashClass(last.conservativeEnd)}`}>
               {last.conservativeEnd === null ? "Not available" : formatCurrency(last.conservativeEnd)}
@@ -84,7 +84,7 @@ export default async function CashFlowPage() {
             <p className="mt-1 text-xs text-[#6b705c]">Unpaid invoices + recurring customers only</p>
           </div>
 
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">In 9 weeks (expected)</p>
             <p className={`mt-2 text-2xl font-bold ${cashClass(last.expectedEnd)}`}>
               {last.expectedEnd === null ? "Not available" : formatCurrency(last.expectedEnd)}

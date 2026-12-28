@@ -64,20 +64,20 @@ export default async function MileageSection({ requestedYear }: { requestedYear?
         </div>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Total miles {year}</p>
             <p className="mt-2 text-2xl font-bold">{total.toLocaleString("en-US", { maximumFractionDigits: 1 })}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Customer routes</p>
             <p className="mt-2 text-2xl font-bold">{routeMiles.toLocaleString("en-US", { maximumFractionDigits: 1 })}</p>
             <p className="text-xs text-[#6b705c]">{driveDays} driving days</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Added trips</p>
             <p className="mt-2 text-2xl font-bold">{extraMiles.toLocaleString("en-US", { maximumFractionDigits: 1 })}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Days to check</p>
             <p className="mt-2 text-2xl font-bold">{incompleteDays}</p>
             <p className="text-xs text-[#6b705c]">a drive could not be measured</p>

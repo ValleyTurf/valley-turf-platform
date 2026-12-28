@@ -68,19 +68,19 @@ export default async function MarketingReturnPage({
         </div>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Marketing spend</p>
             <p className="mt-2 text-2xl font-bold">{formatCurrency(data.total.spend)}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">New customers</p>
             <p className="mt-2 text-2xl font-bold">{data.total.customers}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Cost per new customer</p>
             <p className="mt-2 text-2xl font-bold">{money(data.total.costPerCustomer)}</p>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow">
+          <div className="rounded-2xl bg-white p-3 text-center shadow">
             <p className="text-xs font-bold uppercase text-[#9c7a20]">Revenue per $1 spent</p>
             <p className="mt-2 text-2xl font-bold">
               {data.total.returnPerDollar === null ? "-" : `$${data.total.returnPerDollar.toFixed(2)}`}
