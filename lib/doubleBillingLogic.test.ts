@@ -31,7 +31,7 @@ describe("describeOverlap", () => {
   it("names the customer, amount and invoice", () => {
     const text = describeOverlap("Patricia Bach", { invoiceNumber: "5512", issueDate: "2026-12-01", paidAmount: 180 });
     expect(text).toBe(
-      "Patricia Bach already paid $180.00 in Jobber on invoice #5512 from Dec 1, the same month as this invoice. Charging here may bill them twice."
+      "Patricia Bach already paid $180.00 on invoice #5512 from Dec 1, the same month as this invoice. Charging here may bill them twice."
     );
   });
 });

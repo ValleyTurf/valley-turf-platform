@@ -122,7 +122,6 @@ export default function PrivacyPolicyPage() {
               including:
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Jobber — scheduling, dispatching, and client management</li>
               <li>Stripe — payment processing</li>
               <li>Twilio — text message delivery</li>
               <li>Resend — email delivery</li>

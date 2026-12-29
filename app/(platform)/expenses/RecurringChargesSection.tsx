@@ -43,7 +43,7 @@ export default function RecurringChargesSection({
 
       {statuses.length === 0 ? (
         <p className="mt-4 rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-          Nothing set up yet. Add your known recurring costs below (Jobber,
+          Nothing set up yet. Add your known recurring costs below (software,
           insurance, etc.) and this will flag any that haven&apos;t shown up
           in {monthLabel} yet.
         </p>

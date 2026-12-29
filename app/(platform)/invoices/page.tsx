@@ -311,7 +311,6 @@ export default async function InvoicesPage({
                     <p className="order-3 truncate text-xs text-[#6b705c] lg:order-none lg:text-sm">
                       #{invoice.invoice_number ?? "-"}
                       {invoice.subject ? ` · ${invoice.subject}` : ""}
-                      {!isNative ? " · From Jobber" : ""}
                     </p>
                     <p className="order-5 text-xs text-[#6b705c] lg:order-none">
                       {formatDateOnly(invoice.issue_date, "-")}

@@ -40,7 +40,6 @@ Message frequency varies based on your service schedule. Message and data rates 
 
 We share information only as needed to operate our business, with service providers who help us run it, including:
 
-- **Jobber** — scheduling, dispatching, and client management
 - **Stripe** — payment processing
 - **Twilio** — text message delivery
 - **Resend** — email delivery

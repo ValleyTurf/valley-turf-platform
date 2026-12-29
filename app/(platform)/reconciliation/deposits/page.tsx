@@ -171,7 +171,7 @@ export default async function MatchDepositsPage({
 
           {!matchedPayouts.available && payouts.length > 0 && (
             <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-              Run migration 135 in Supabase to match Stripe and Jobber payouts here.
+              Run migration 135 in Supabase to match payouts here.
             </p>
           )}
 
@@ -191,7 +191,7 @@ export default async function MatchDepositsPage({
               <div className="mt-3 space-y-2 border-t border-[#eee9dc] pt-3">
                 {payoutSuggestions.map((payout) => {
                   const breakdown = breakdowns.get(payout.payoutId);
-                  const sourceName = payout.source === "stripe" ? "Stripe" : "Jobber";
+                  const sourceName = payout.source === "stripe" ? "Stripe" : "Earlier";
                   const gross = breakdown ? breakdown.grossAmount : payout.grossAmount;
                   const fees = breakdown ? breakdown.feeAmount : payout.feeAmount;
 

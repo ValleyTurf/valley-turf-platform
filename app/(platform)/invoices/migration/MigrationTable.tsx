@@ -281,7 +281,7 @@ export default function MigrationTable({
                     <p className="text-xs text-[#6b705c]">
                       {row.phone ? "Has phone" : row.email ? "Email only" : "No phone or email"}
                       {row.optedOut ? " · Opted out of messages" : ""}
-                      {row.cardInJobber ? " · Had a card in Jobber" : ""}
+                      {row.cardInJobber ? " · Had a card on file before" : ""}
                       {row.cardLast4 ? ` · Saved card ending ${row.cardLast4}` : ""}
                       {scheduled.has(row.jobberClientId) ? " · Scheduled to send" : ""}
                       {row.lastInvitedAt

@@ -52,7 +52,7 @@ export type JobDetails = {
 };
 
 const OLD_JOBBER_JOB =
-  "This is an old job from Jobber that was never moved into this app, so it can't be changed here. Create a new job for this customer instead.";
+  "This is an old job that was never moved into this app, so it can't be changed here. Create a new job for this customer instead.";
 
 export async function fetchJobDetails(jobId: string): Promise<JobDetails | null> {
   const native = await fetchNativeJobDetails(jobId);

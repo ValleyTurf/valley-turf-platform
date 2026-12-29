@@ -352,7 +352,7 @@ export default async function AutopaySettingsPage({
                 For customers billed natively: the moment a visit is marked complete, its invoice is created
                 from the job&apos;s price (plus any one-time charges) and either charged to the card or bank
                 account on file or sent, same as pressing Create &amp; Send. A visit with no price, no email or
-                phone, or a paid Jobber invoice the same month stays on Ready to Invoice. The daily email lists
+                phone, or an invoice already paid that month stays on Ready to Invoice. The daily email lists
                 what was invoiced and what wasn&apos;t.
               </p>
               {autoInvoiceError && (

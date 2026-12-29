@@ -190,7 +190,7 @@ export async function matchDepositToPayout(params: {
     return { ok: false, error: linkError.message };
   }
 
-  const label = `${params.source === "stripe" ? "Stripe" : "Jobber"} payout ${params.payoutId}`;
+  const label = `${params.source === "stripe" ? "Stripe" : "Earlier"} payout ${params.payoutId}`;
   const note = `Matched to ${label}.`;
 
   const { error: updateError } = await supabaseServer

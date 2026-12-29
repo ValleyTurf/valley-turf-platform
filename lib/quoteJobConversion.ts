@@ -143,7 +143,7 @@ export async function attemptQuoteJobConversion(
       quoteId,
       error instanceof Error
         ? error.message
-        : "Unknown error creating the Jobber job."
+        : "Unknown error creating the job."
     );
   }
 }

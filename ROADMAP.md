@@ -573,6 +573,10 @@ Picked 1, 2, 4 and 10; asked about 8.
 
 ## Already settled - read this before suggesting anything
 
+- Jobber is gone (2026-12-29): Ryan has no access, everything worth keeping
+  was copied in, and the import page is deleted. Don't mention Jobber on any
+  page (`lib/noJobberWording.test.ts` checks). Table and column names such as
+  `jobber_client_id` stay; the data hangs off them.
 - Built since the lists above were written: balance sheet, owner draws,
   equipment list, documents and the Google Drive backup (twelfth list 8,
   sixteenth list 4). Full vs. Maintenance month labels are done too

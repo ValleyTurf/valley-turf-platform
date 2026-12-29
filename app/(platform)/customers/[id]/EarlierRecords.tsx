@@ -1,16 +1,16 @@
-// What was on a customer's old Jobber invoices or quotes. Shows nothing
+// What was on a customer's invoices or quotes from before this app. Shows nothing
 // for customers without any.
 import { formatCurrencyPrecise, formatDateOnly, toNumber } from "@/lib/format";
-import { loadJobberRecords } from "@/lib/jobberRecords";
+import { loadEarlierRecords } from "@/lib/earlierRecords";
 
-export default async function JobberRecords({ clientId, kind }: { clientId: string; kind: "invoice" | "quote" }) {
-  const records = await loadJobberRecords(clientId, kind);
+export default async function EarlierRecords({ clientId, kind }: { clientId: string; kind: "invoice" | "quote" }) {
+  const records = await loadEarlierRecords(clientId, kind);
   if (records.length === 0) return null;
 
   return (
     <section className="rounded-2xl bg-white p-5 shadow">
       <h2 className="text-lg font-bold">
-        {kind === "invoice" ? "Jobber Invoices" : "Jobber Quotes"} ({records.length})
+        {kind === "invoice" ? "Earlier Invoices" : "Earlier Quotes"} ({records.length})
       </h2>
       <div className="mt-3 grid max-h-[500px] items-start gap-2 overflow-y-auto pr-1 lg:grid-cols-2 min-[106rem]:grid-cols-3">
         {records.map((r) => (

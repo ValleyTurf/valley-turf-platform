@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
-import JobberRecords from "./JobberRecords";
+import EarlierRecords from "./EarlierRecords";
 import RemindMe from "@/app/components/RemindMe";
 import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
@@ -1129,7 +1129,7 @@ async function getArchivedJobberQuotePrices(
     .in("jobber_quote_id", jobberQuoteIds);
 
   if (error) {
-    console.error("Jobber quote price archive lookup failed:", error.message);
+    console.error("Quote price archive lookup failed:", error.message);
     return new Map();
   }
 
@@ -3130,7 +3130,7 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
-            {tab === "jobs" && <JobberRecords clientId={decodedId} kind="quote" />}
+            {tab === "jobs" && <EarlierRecords clientId={decodedId} kind="quote" />}
 
             {/* A failed lookup must never show an empty form: saving it
                 would wipe the real gate code, notes and so on. */}
@@ -3463,15 +3463,8 @@ export default async function CustomerDetailPage({
               {jobberJobNotes.length > 0 && (
                 <details className="mt-5 border-t border-[#e7e2d5] pt-4">
                   <summary className="cursor-pointer list-none text-xs font-bold text-[#9c7a20]">
-                    Imported from Jobber ({formatNumber(jobberJobNotes.length)}) ▾
+                    Earlier notes and photos ({formatNumber(jobberJobNotes.length)}) ▾
                   </summary>
-
-                  <p className="mt-2 text-xs text-[#6b705c]">
-                    Notes and photos logged directly in Jobber before this
-                    page existed. Jobber only tracks these at the job
-                    level, not per visit, so they&apos;re listed here by
-                    job rather than attached to a specific visit above.
-                  </p>
 
                   <div className="mt-3 max-h-[500px] space-y-2 overflow-y-auto pr-1">
                     {jobberJobNotes.map((note: JobberJobNote) => (
@@ -3538,10 +3531,8 @@ export default async function CustomerDetailPage({
                             Inbound
                           </span>
                         )}
-                        {(entry.relatedType === "jobber" || entry.relatedType === "gmail") && (
-                          <span className="text-[10px] font-bold text-[#9c9887]">
-                            From {entry.relatedType === "jobber" ? "Jobber" : "Gmail"}
-                          </span>
+                        {entry.relatedType === "gmail" && (
+                          <span className="text-[10px] font-bold text-[#9c9887]">From Gmail</span>
                         )}
                         {entry.channel === "sms" &&
                           deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode) && (
@@ -4045,7 +4036,7 @@ export default async function CustomerDetailPage({
                                   {visitDisplayDurationMap.get(visit.jobber_visit_id)!
                                     .source === "own"
                                     ? "on site"
-                                    : "logged (Jobber)"}
+                                    : "logged"}
                                 </>
                               )}
                               {visitDisplayDurationMap.get(visit.jobber_visit_id) &&
@@ -4305,7 +4296,7 @@ export default async function CustomerDetailPage({
                         )}
                         {jobberRefundHint && (
                           <p className="mt-1 text-right text-[11px] text-[#6b705c]">
-                            Taken through Jobber, before we moved. It can&apos;t be refunded from here.
+                            Taken before we moved to this system, so it can&apos;t be refunded from here.
                           </p>
                         )}
                       </div>
@@ -4330,7 +4321,7 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
-            {tab === "invoices" && <JobberRecords clientId={decodedId} kind="invoice" />}
+            {tab === "invoices" && <EarlierRecords clientId={decodedId} kind="invoice" />}
 
             {tab === "invoices" && (
             <section className="rounded-2xl bg-white p-5 shadow">

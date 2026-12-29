@@ -45,7 +45,7 @@ export function describeOverlap(customerName: string | null, overlap: JobberOver
     new Date(Date.UTC(y, m - 1, d))
   );
 
-  return `${who} already paid $${overlap.paidAmount.toFixed(2)} in Jobber on invoice ${
+  return `${who} already paid $${overlap.paidAmount.toFixed(2)} on invoice ${
     overlap.invoiceNumber ? `#${overlap.invoiceNumber}` : "(no number)"
   } from ${when}, the same month as this invoice. Charging here may bill them twice.`;
 }

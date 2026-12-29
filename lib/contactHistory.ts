@@ -24,7 +24,7 @@
 // chat message, since those never pass through this function.
 import "server-only";
 import { emailText, loadCustomerEmails } from "@/lib/gmail";
-import { loadJobberMessages } from "@/lib/jobberMessages";
+import { loadEarlierMessages } from "@/lib/earlierMessages";
 import { supabaseServer } from "@/lib/supabase-server";
 import { sendPush } from "@/lib/webPush";
 
@@ -285,7 +285,7 @@ type PortalMessageRow = {
 export async function getContactHistoryForCustomer(
   jobberClientId: string
 ): Promise<ContactHistoryEntry[]> {
-  const [historyResult, messagesResult, jobberMessages, gmailMessages] = await Promise.all([
+  const [historyResult, messagesResult, earlierMessages, gmailMessages] = await Promise.all([
     supabaseServer
       .from("contact_history")
       .select(
@@ -302,7 +302,7 @@ export async function getContactHistoryForCustomer(
       .order("created_at", { ascending: false })
       .limit(100),
 
-    loadJobberMessages(jobberClientId),
+    loadEarlierMessages(jobberClientId),
     loadCustomerEmails(jobberClientId),
   ]);
 
@@ -339,7 +339,7 @@ export async function getContactHistoryForCustomer(
     createdAt: row.created_at,
   }));
 
-  const jobberEntries: ContactHistoryEntry[] = jobberMessages.map((row) => ({
+  const earlierEntries: ContactHistoryEntry[] = earlierMessages.map((row) => ({
     id: `jobber-${row.id}`,
     channel: row.channel,
     direction: row.direction,
@@ -371,7 +371,7 @@ export async function getContactHistoryForCustomer(
     relatedId: null,
   }));
 
-  return [...historyEntries, ...chatEntries, ...jobberEntries, ...gmailEntries].sort(
+  return [...historyEntries, ...chatEntries, ...earlierEntries, ...gmailEntries].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }

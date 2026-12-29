@@ -1034,7 +1034,7 @@ export async function refundCustomerPayment(
   }
 
   if (!paymentRecordId.startsWith("native-payment-")) {
-    return { error: "This payment was taken through Jobber. Refund it in Jobber." };
+    return { error: "This payment was taken before we moved to this system, so it can't be refunded from here." };
   }
 
   const paymentIntentId = paymentRecordId.slice("native-payment-".length);

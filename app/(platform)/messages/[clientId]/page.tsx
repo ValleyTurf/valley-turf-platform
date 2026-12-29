@@ -8,7 +8,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";
 import { emailText, loadCustomerEmails } from "@/lib/gmail";
-import { loadJobberMessages } from "@/lib/jobberMessages";
+import { loadEarlierMessages } from "@/lib/earlierMessages";
 import {
   replyToCustomerByEmail,
   replyToCustomerBySms,
@@ -144,7 +144,7 @@ export default async function CustomerMessageThreadPage({
     outboundEmailsResult,
     outboundSmsResult,
     inboundSmsResult,
-    jobberMessages,
+    earlierMessages,
     gmailMessages,
   ] = await Promise.all([
       supabaseServer
@@ -232,7 +232,7 @@ export default async function CustomerMessageThreadPage({
         .order("created_at", { ascending: false })
         .limit(200),
 
-      loadJobberMessages(jobberClientId),
+      loadEarlierMessages(jobberClientId),
 
       loadCustomerEmails(jobberClientId),
     ]);
@@ -325,16 +325,16 @@ export default async function CustomerMessageThreadPage({
         created_at: email.sent_at,
       })
     ),
-    // Only what people wrote. Jobber's reminders and receipts are under
+    // Only what people wrote. The old system's reminders and receipts are under
     // Contact History on the customer's page.
-    ...jobberMessages
+    ...earlierMessages
       .filter((message) => message.body && /^(text|email|message) (from|to) client$/i.test(message.type))
       .map(
         (message): ThreadItem => ({
           id: `jobber-${message.id}`,
           kind: message.channel,
           sender: message.direction === "inbound" ? "customer" : "staff",
-          senderLabel: `${message.direction === "inbound" ? customer?.full_name || "Customer" : message.sent_by || "Staff"}, in Jobber`,
+          senderLabel: message.direction === "inbound" ? customer?.full_name || "Customer" : message.sent_by || "Staff",
           subject: message.subject,
           body: message.body ?? "",
           created_at: message.sent_at,

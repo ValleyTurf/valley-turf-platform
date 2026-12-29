@@ -87,13 +87,6 @@ const settingsSections: SettingsSection[] = [
     adminOnly: true,
   },
   {
-    title: "Jobber History",
-    description: "Old Jobber texts, emails, invoices and quotes, loaded onto each customer.",
-    href: "/settings/jobber-messages",
-    icon: "message-square",
-    adminOnly: true,
-  },
-  {
     title: "Data Backup",
     description: "The Sunday backup, your Google Drive copy, and a download any time.",
     href: "/settings/backup",

@@ -582,7 +582,7 @@ export async function attemptAutopayCharge(
       if (trigger === "enrollment") {
         await sendPush("autopay_failed", {
           title: `Autopay held: ${invoice.customerName ?? "Customer"}`,
-          body: `Invoice ${invoice.invoiceNumber} may already be paid in Jobber. Not charged.`,
+          body: `Invoice ${invoice.invoiceNumber} may already be paid. Not charged.`,
           url: `/customers/${encodeURIComponent(invoice.jobberClientId)}`,
           badgeCount: await getUnreadMessageCount().catch(() => 0),
         });

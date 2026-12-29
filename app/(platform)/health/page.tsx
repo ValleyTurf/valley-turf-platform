@@ -67,7 +67,7 @@ async function checkInvoiceSubjects(): Promise<Check> {
     return {
       name: "Invoice subjects populated",
       status: "warn",
-      detail: "No invoices found in jobber_invoices.",
+      detail: "No invoices found.",
     };
   }
 
@@ -136,7 +136,7 @@ async function checkJobStatusValues(): Promise<Check> {
     return {
       name: "Job status values",
       status: "warn",
-      detail: "No rows found in jobber_jobs.",
+      detail: "No jobs found.",
     };
   }
 
@@ -223,7 +223,7 @@ async function checkCustomerIdIntegrity(): Promise<Check> {
     return {
       name: "Customer ID integrity",
       status: "fail",
-      detail: `${nullCount} customer rows have no jobber_client_id.`,
+      detail: `${nullCount} customer rows have no customer ID.`,
     };
   }
 
@@ -231,7 +231,7 @@ async function checkCustomerIdIntegrity(): Promise<Check> {
     return {
       name: "Customer ID integrity",
       status: "fail",
-      detail: `${nonNullCount - distinctCount} duplicate jobber_client_id values found.`,
+      detail: `${nonNullCount - distinctCount} duplicate customer IDs found.`,
     };
   }
 
@@ -270,7 +270,7 @@ async function checkInvoiceCountConsistency(): Promise<Check> {
     return {
       name: "Invoice count consistency",
       status: "warn",
-      detail: "No invoices found in jobber_invoices.",
+      detail: "No invoices found.",
     };
   }
 
@@ -281,7 +281,7 @@ async function checkInvoiceCountConsistency(): Promise<Check> {
     return {
       name: "Invoice count consistency",
       status: "warn",
-      detail: `jobber_invoices has ${rawCount} rows, but customer_financials sums to ${summedInvoices} (${formatPercent(
+      detail: `${rawCount} invoices are saved, but customer totals add up to ${summedInvoices} (${formatPercent(
         diffRate
       )} difference).`,
       hint: "A meaningful gap can mean invoices without a matched customer, or a view that's out of date.",
@@ -291,7 +291,7 @@ async function checkInvoiceCountConsistency(): Promise<Check> {
   return {
     name: "Invoice count consistency",
     status: "pass",
-    detail: `jobber_invoices (${rawCount}) and customer_financials (${summedInvoices}) are consistent.`,
+    detail: `${rawCount} invoices saved, ${summedInvoices} on customer totals.`,
   };
 }
 

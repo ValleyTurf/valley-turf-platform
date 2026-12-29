@@ -581,9 +581,7 @@ export default async function JobCostingAnalyticsPage({
               one. Visits (in a category&apos;s job list above) is which visits
               that dollar figure covers —
               matched to the invoice by calendar month (same month as the
-              invoice date), not by Jobber&apos;s own visit-to-invoice link,
-              which doesn&apos;t line up with how this business actually
-              bills.
+              invoice date).
             </p>
           </>
         )}

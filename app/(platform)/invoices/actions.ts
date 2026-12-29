@@ -824,7 +824,7 @@ export async function dismissVisitInvoice(
     entityType: "visit_invoice_dismissal",
     entityId: visitId,
     entityLabel: `${visitRow?.customer_name ?? "Customer"} — ${visitRow?.title ?? "Visit"}`,
-    note: "Marked as already invoiced in Jobber",
+    note: "Marked as already invoiced",
   });
 
   revalidatePath("/invoices/create");
@@ -878,7 +878,7 @@ export async function undoDismissVisitInvoice(
     entityType: "visit_invoice_dismissal",
     entityId: visitId,
     entityLabel: `${visitRow?.customer_name ?? "Customer"} — ${visitRow?.title ?? "Visit"}`,
-    note: "Undid \"invoiced in Jobber\" dismissal",
+    note: "Undid \"already invoiced\"",
   });
 
   revalidatePath("/invoices/create");

@@ -628,7 +628,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
                 <dt className="text-[#6b705c]">On site</dt>
                 <dd className="font-semibold">
                   {duration
-                    ? `${formatDurationMinutes(duration.minutes)}${duration.source === "jobber" ? " (from Jobber)" : ""}`
+                    ? formatDurationMinutes(duration.minutes)
                     : "Not recorded"}
                 </dd>
               </div>
