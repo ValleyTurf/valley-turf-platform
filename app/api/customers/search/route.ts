@@ -10,7 +10,7 @@
 // surface.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { escapeSearchValue } from "@/lib/searchUtils";
+import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +59,7 @@ export async function GET(request: NextRequest) {
         `company_name.ilike.%${safeQuery}%`,
         `email.ilike.%${safeQuery}%`,
         `phone.ilike.%${safeQuery}%`,
+        ...phonePatterns(query).map((pattern) => `phone.ilike.${pattern}`),
       ].join(",")
     )
     .order("full_name", { ascending: true })

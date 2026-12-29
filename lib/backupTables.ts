@@ -38,6 +38,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "customers", orderBy: "id" },
   { table: "customer_addresses" },
   { table: "customer_contacts" },
+  { table: "phone_originals" },
   { table: "customer_aliases" },
   { table: "customer_holds" },
   { table: "customer_merges" },

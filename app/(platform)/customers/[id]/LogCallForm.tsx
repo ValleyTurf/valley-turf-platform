@@ -16,16 +16,28 @@
 // in" error to show up instead of just failing silently.
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import BusinessCallButton from "@/app/components/BusinessCallButton";
+import { buttonClass } from "@/app/components/ui";
+import { formatPhone } from "@/lib/phoneFormat";
 import { logPhoneCall } from "./actions";
 
 type CallDirection = "outbound" | "inbound";
 
+export type CallNumber = {
+  // null for the customer's own number, otherwise who the extra one is.
+  contactId: string | null;
+  name: string;
+  phone: string;
+};
+
 export function LogCallForm({
   jobberClientId,
+  numbers,
   buttonClassName,
   buttonLabel,
 }: {
   jobberClientId: string;
+  numbers: CallNumber[];
   buttonClassName?: string;
   // Optional custom button content (customer page uses icon + short label).
   buttonLabel?: ReactNode;
@@ -74,7 +86,7 @@ export function LogCallForm({
           "whitespace-nowrap rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
         }
       >
-        {buttonLabel ?? "Log Phone Call"}
+        {buttonLabel ?? "Call"}
       </button>
     );
   }
@@ -82,8 +94,26 @@ export function LogCallForm({
   return (
     <form
       action={handleSubmit}
-      className="mt-2 w-full space-y-2 rounded-xl border border-[#e7e2d5] bg-white p-3"
+      className="col-span-full w-full space-y-3 rounded-xl border border-[#e7e2d5] bg-white p-3 text-left sm:w-80"
     >
+      {numbers.length > 0 ? (
+        <div className="space-y-2 [&>span]:block">
+          {numbers.map((n) => (
+            <BusinessCallButton
+              key={n.contactId ?? "main"}
+              jobberClientId={jobberClientId}
+              contactId={n.contactId}
+              className={`${buttonClass("primary")} w-full`}
+            >
+              Call {n.contactId ? `${n.name} ` : ""}{formatPhone(n.phone)}
+            </BusinessCallButton>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-[#6b705c]">No phone number on file.</p>
+      )}
+
+      <p className="border-t border-[#ece8dc] pt-3 text-xs font-bold text-[#9c7a20]">Or log a call</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-xs">
           <input
@@ -113,7 +143,7 @@ export function LogCallForm({
 
       <textarea
         name="summary"
-        rows={4}
+        rows={3}
         placeholder="Quick summary of what was discussed"
         value={summary}
         onChange={(event) => setSummary(event.target.value)}

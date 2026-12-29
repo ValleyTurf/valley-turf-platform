@@ -575,6 +575,10 @@ Picked 1, 2, 4 and 10; asked about 8.
 
 ## Already settled - read this before suggesting anything
 
+- Calling (2026-12-28): Messages > Call takes a name or a number, and Call on
+  the customer page rings any of their numbers or logs one. Phone numbers are
+  saved as (480) 555-0123 by the database itself (migration 171); the
+  originals are in `phone_originals`.
 - Jobber is gone (2026-12-29): Ryan has no access, everything worth keeping
   was copied in, and the import page is deleted. Don't mention Jobber on any
   page (`lib/noJobberWording.test.ts` checks). Table and column names such as

@@ -9,6 +9,9 @@ import { getCurrentUser } from "@/lib/currentUser";
 import { startBridgedCall } from "@/lib/outboundCall";
 import { toE164 } from "@/lib/outboundCallLogic";
 import { findJobberClientIdByPhone } from "@/lib/customerContacts";
+import type { PersonToCall } from "@/lib/peopleToCall";
+import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
+import { selectByIds } from "@/lib/selectByIds";
 
 export async function callCustomerViaBusinessLine(
   jobberClientId: string,
@@ -79,6 +82,59 @@ export async function callNumberViaBusinessLine(
   const result = await startBridgedCall({ staffPhone: staff.phone, customerPhone, jobberClientId });
 
   return { error: result.ok ? null : result.error };
+}
+
+// The dial pad's search: customers and their extra contacts who have a
+// number, by name or by part of the number.
+export async function findPeopleToCall(search: string): Promise<PersonToCall[]> {
+  if (!(await getCurrentUser())) return [];
+  const query = search.trim();
+  if (query.length < 2) return [];
+
+  const text = `%${escapeSearchValue(query)}%`;
+  const numbers = phonePatterns(query).map((pattern) => `phone.ilike.${pattern}`);
+  const [customers, contacts] = await Promise.all([
+    supabaseServer
+      .from("customers")
+      .select("jobber_client_id, full_name, company_name, phone, city")
+      .not("jobber_client_id", "is", null)
+      .not("phone", "is", null)
+      .or([`full_name.ilike.${text}`, `company_name.ilike.${text}`, ...numbers].join(","))
+      .order("full_name")
+      .limit(8),
+    supabaseServer
+      .from("customer_contacts")
+      .select("id, jobber_client_id, contact_name, label, phone")
+      .not("phone", "is", null)
+      .or([`contact_name.ilike.${text}`, ...numbers].join(","))
+      .order("contact_name")
+      .limit(8),
+  ]);
+
+  const { rows: owners } = await selectByIds<{ jobber_client_id: string; full_name: string | null; company_name: string | null }>(
+    "customers",
+    "jobber_client_id, full_name, company_name",
+    "jobber_client_id",
+    (contacts.data ?? []).map((c) => c.jobber_client_id as string)
+  );
+  const ownerName = new Map(owners.map((o) => [o.jobber_client_id, o.full_name || o.company_name || "a customer"]));
+
+  return [
+    ...(customers.data ?? []).map((c) => ({
+      clientId: c.jobber_client_id as string,
+      contactId: null,
+      name: (c.full_name || c.company_name || "Unnamed customer") as string,
+      phone: c.phone as string,
+      note: (c.city as string | null) ?? "",
+    })),
+    ...(contacts.data ?? []).map((c) => ({
+      clientId: c.jobber_client_id as string,
+      contactId: c.id as string,
+      name: (c.contact_name || c.label || "Extra contact") as string,
+      phone: c.phone as string,
+      note: `for ${ownerName.get(c.jobber_client_id as string) ?? "a customer"}`,
+    })),
+  ].filter((person) => toE164(person.phone));
 }
 
 // The staff member's own cell (Account page). Falls back to the owner's

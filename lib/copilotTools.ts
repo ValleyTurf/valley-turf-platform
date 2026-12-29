@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabaseServer } from "@/lib/supabase-server";
-import { escapeSearchValue } from "@/lib/searchUtils";
+import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
 import { getFinancialMetrics } from "@/lib/financial/metrics";
 import { getJobCostingSummary } from "@/lib/jobCostingSummary";
 import { getReactivationPipelineSummary } from "@/lib/reactivationSummary";
@@ -262,6 +262,7 @@ const searchCustomersTool: CopilotTool = {
           `company_name.ilike.%${safeQuery}%`,
           `email.ilike.%${safeQuery}%`,
           `phone.ilike.%${safeQuery}%`,
+        ...phonePatterns(query).map((pattern) => `phone.ilike.${pattern}`),
         ].join(",")
       )
       .order("full_name", { ascending: true })

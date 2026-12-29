@@ -5,6 +5,7 @@
 // listNewUnknownContacts() at request time, but "Add as Lead"/"Dismiss"
 // need an onClick, so that part lives here. See lib/unknownContactActions.ts
 // for what each button actually does server-side.
+import { formatPhone } from "@/lib/phoneFormat";
 import { useState, useTransition } from "react";
 import type { UnknownContact } from "@/lib/unknownContacts";
 import { addUnknownContactAsLead, dismissUnknownContact } from "@/lib/unknownContactActions";
@@ -98,7 +99,7 @@ export default function UnknownContactsPanel({
               : contact.channel === "call"
                 ? "📞"
                 : "✉️";
-          const identity = contact.phone || contact.email || "Unknown";
+          const identity = (contact.phone && formatPhone(contact.phone)) || contact.email || "Unknown";
           const busy = isPending && pendingId === contact.id;
           const error = errorById[contact.id];
 

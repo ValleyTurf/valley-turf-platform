@@ -9,7 +9,8 @@ import { tagClass } from "@/lib/customerTagsLogic";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
-import { escapeSearchValue } from "@/lib/searchUtils";
+import { formatPhone } from "@/lib/phoneFormat";
+import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
 import { startEarly } from "@/lib/startEarly";
 import { Badge, EmptyState, PageHeader, buttonClass } from "@/app/components/ui";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
@@ -111,28 +112,6 @@ const VALID_FILTER_KEYS = [
 ];
 
 const PAGE_SIZE = 50;
-
-function formatPhone(phone: string | null): string {
-  if (!phone) {
-    return "No phone";
-  }
-
-  const digits = phone.replace(/\D/g, "");
-
-  const normalized =
-    digits.length === 11 && digits.startsWith("1")
-      ? digits.slice(1)
-      : digits;
-
-  if (normalized.length !== 10) {
-    return phone;
-  }
-
-  return `(${normalized.slice(0, 3)}) ${normalized.slice(
-    3,
-    6
-  )}-${normalized.slice(6)}`;
-}
 
 function buildCustomersUrl(
   page: number,
@@ -252,6 +231,7 @@ export default async function CustomersPage({
         `company_name.ilike.%${safeSearch}%`,
         `email.ilike.%${safeSearch}%`,
         `phone.ilike.%${safeSearch}%`,
+        ...phonePatterns(search).map((pattern) => `phone.ilike.${pattern}`),
         `city.ilike.%${safeSearch}%`,
         `state.ilike.%${safeSearch}%`,
       ].join(",")

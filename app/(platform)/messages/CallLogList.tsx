@@ -3,6 +3,7 @@
 // business number, then connects).
 import Link from "@/app/components/Link";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
+import { formatPhone } from "@/lib/phoneFormat";
 import { callKindLabel, needsCallback } from "@/lib/callLogLogic";
 import type { CallLogEntry } from "@/lib/callLog";
 import UnknownCallActions from "./UnknownCallActions";
@@ -19,16 +20,6 @@ function formatTimestamp(iso: string): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
-}
-
-// "+14808734123" -> "(480) 873-4123". Anything else is shown as it came.
-function formatPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
-
-  if (ten.length !== 10) return raw;
-
-  return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`;
 }
 
 const KIND_STYLE: Record<string, string> = {

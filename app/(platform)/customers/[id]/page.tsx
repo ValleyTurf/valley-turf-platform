@@ -65,7 +65,7 @@ import { listRecurringNativeJobsForClient } from "@/lib/nativeJobs";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
 import ProfitTimeframePicker from "./ProfitTimeframePicker";
 import Pagination from "./Pagination";
-import { LogCallForm } from "./LogCallForm";
+import { LogCallForm, type CallNumber } from "./LogCallForm";
 import {
   toNumber,
   formatCurrency,
@@ -1930,6 +1930,12 @@ export default async function CustomerDetailPage({
 
   const email = client.emails?.[0]?.address ?? null;
   const phone = client.phones?.[0]?.number ?? null;
+  const callNumbers: CallNumber[] = [
+    ...(phone ? [{ contactId: null, name: client.name || "Customer", phone }] : []),
+    ...additionalContacts.flatMap((c) =>
+      c.phone ? [{ contactId: c.id, name: c.contactName || c.label || "Extra number", phone: c.phone }] : []
+    ),
+  ];
 
   // Reads that need the first batch's results, started together.
   const attributionLeadsEarly = startEarly(getAttributionLeads(email, phone));
@@ -2625,8 +2631,9 @@ export default async function CustomerDetailPage({
             />
             <LogCallForm
               jobberClientId={decodedId}
+              numbers={callNumbers}
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
-              buttonLabel={<><PhoneCallIcon size={16} /><span>Log call</span></>}
+              buttonLabel={<><PhoneCallIcon size={16} /><span>Call</span></>}
             />
             <RemindMe
               clientId={decodedId}
@@ -3512,7 +3519,7 @@ export default async function CustomerDetailPage({
               <div className="mt-4 flex flex-wrap gap-2">
                 <ComposeEmailForm jobberClientId={decodedId} />
                 <ComposeSmsForm jobberClientId={decodedId} />
-                <LogCallForm jobberClientId={decodedId} />
+                <LogCallForm jobberClientId={decodedId} numbers={callNumbers} />
               </div>
 
               <div className="mt-4 max-h-[500px] space-y-2 overflow-y-auto border-t border-[#e7e2d5] pt-4 pr-1">

@@ -32,6 +32,7 @@ import {
 } from "./actions";
 import { formatCurrency } from "@/lib/format";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
+import { formatPhone } from "@/lib/phoneFormat";
 
 export type AdditionalContact = {
   id: string;
@@ -73,20 +74,6 @@ type JobberProperty = {
   jobberWebUri: string | null;
   address: JobberPropertyAddress | null;
 };
-
-// Same formatter page.tsx used to own for this block.
-function formatPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-
-  const normalized =
-    digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
-
-  if (normalized.length !== 10) {
-    return phone;
-  }
-
-  return `(${normalized.slice(0, 3)}) ${normalized.slice(3, 6)}-${normalized.slice(6)}`;
-}
 
 function formatPropertyAddress(property: JobberProperty): string {
   const address = property.address;
@@ -913,7 +900,7 @@ export default function CustomerContactsSection({
                       contactId={contact.id}
                       className="mt-0.5 block text-left text-xs font-semibold hover:underline disabled:opacity-60"
                     >
-                      {contact.phone}
+                      {formatPhone(contact.phone)}
                     </BusinessCallButton>
                   )}
                 </div>
