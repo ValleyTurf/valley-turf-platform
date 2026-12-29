@@ -566,6 +566,8 @@ Picked 1, 2, 4 and 10; asked about 8.
    `scripts/restore-backup.mjs` rebuilds from the file alone, and `--practice`
    does it on a throwaway database and compares every value. A test fails if
    a new table isn't given a decision in `lib/backupTables.ts`.
+   Passed on Ryan's real data the same night. Photos and documents go to his
+   Google Drive nightly (migration 170, `lib/fileCopy.ts`).
 9. 1099 check. *(no answer)*
 10. ~~Tighter pages everywhere.~~ **Done.** Full width (`max-w-[1800px]`), lists
     two or three across on a wide screen, one line per invoice, less padding,

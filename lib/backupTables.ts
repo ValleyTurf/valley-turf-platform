@@ -122,6 +122,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "balance_sheets" },
   { table: "balance_sheet_items" },
   { table: "books_documents" },
+  { table: "file_copies" },
   { table: "month_closes" },
   { table: "cfo_memos" },
   // Messaging
@@ -228,7 +229,9 @@ export const RESTORE_NOTES = `How to rebuild the CRM's database from this file
 4. Point Vercel at the new project (its URL and keys), then reconnect the
    bank feed and Google. Their sign-ins aren't in the backup either.
 
-Photos and document files aren't in this file, only the list of them.
+5. Photos and documents are in Google Drive, in "Photos and files" next to
+   the backups. Download that folder, unzip it, and run:
+     node scripts/restore-files.mjs <folder> --to <project URL> --key <service role key>
 
 To practice without touching anything real:
      npm install --no-save @electric-sql/pglite

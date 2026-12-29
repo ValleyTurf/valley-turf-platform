@@ -140,6 +140,8 @@ const CRON_PATHS = [
   "/api/ops/map-rankings",
   // Customer emails from Gmail, daily (lib/gmail.ts).
   "/api/ops/customer-emails",
+  // New photos and documents to Google Drive, nightly (lib/fileCopy.ts).
+  "/api/ops/copy-files",
   // Hourly watchdog that alerts when another scheduled job did not run.
   "/api/ops/check-scheduled-jobs",
 ];

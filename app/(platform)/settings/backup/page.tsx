@@ -7,10 +7,13 @@ export const maxDuration = 300;
 import { Badge, buttonClass, Card, PageHeader, PageShell } from "@/app/components/ui";
 import { latestStoredBackup } from "@/lib/backup";
 import { loadDriveStatus } from "@/lib/driveBackup";
+import { loadFileTotals } from "@/lib/fileCopy";
+import { fileSize } from "@/lib/fileCopyLogic";
 import { formatDateOnly } from "@/lib/format";
 import { googleOAuthConfigured } from "@/lib/googleOAuth";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import BackupNow from "./BackupNow";
+import CopyFiles from "./CopyFiles";
 
 type PageProps = { searchParams: Promise<{ google?: string; msg?: string }> };
 
@@ -24,7 +27,12 @@ const FLASH: Record<string, string> = {
 const day = (iso: string | null) => formatDateOnly(toPhoenixDateString(iso) ?? "");
 
 export default async function BackupPage({ searchParams }: PageProps) {
-  const [params, latest, drive] = await Promise.all([searchParams, latestStoredBackup(), loadDriveStatus()]);
+  const [params, latest, drive, files] = await Promise.all([
+    searchParams,
+    latestStoredBackup(),
+    loadDriveStatus(),
+    loadFileTotals(),
+  ]);
   const flash =
     params.google === "error" ? `Couldn't connect: ${params.msg ?? "unknown error"}` : FLASH[params.google ?? ""];
 
@@ -44,7 +52,7 @@ export default async function BackupPage({ searchParams }: PageProps) {
 
       <Card title="Backup" icon="save">
         <p className="text-sm">
-          {latest ? `Last one: ${day(latest.createdAt)}.` : "None yet."} Runs every Sunday. Photos and document files aren&apos;t included.
+          {latest ? `Last one: ${day(latest.createdAt)}.` : "None yet."} Runs every Sunday.
         </p>
         <div className="mt-4 flex flex-wrap items-start gap-3">
           <BackupNow />
@@ -112,6 +120,21 @@ export default async function BackupPage({ searchParams }: PageProps) {
           </form>
         )}
       </Card>
+
+      {files && (
+        <Card title="Photos and documents" icon="image">
+          <p className="text-sm">
+            {(files.files - files.waiting).toLocaleString("en-US")} of {files.files.toLocaleString("en-US")} are in Google Drive
+            {files.waiting > 0 ? `, ${fileSize(files.waitingBytes)} to go` : ""}. New ones are copied every night.
+          </p>
+          {drive.state === "ok" && drive.room !== null && files.waitingBytes > drive.room && (
+            <p className="mt-2 text-sm font-semibold text-red-700">
+              Not enough room: {fileSize(drive.room)} can be used in that Google account, after leaving 1 GB for email.
+            </p>
+          )}
+          {drive.state === "ok" && <CopyFiles waiting={files.waiting} />}
+        </Card>
+      )}
     </PageShell>
   );
 }
