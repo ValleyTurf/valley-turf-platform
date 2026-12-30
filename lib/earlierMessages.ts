@@ -25,5 +25,7 @@ export async function loadEarlierMessages(clientId: string): Promise<EarlierMess
     .eq("jobber_client_id", clientId)
     .order("sent_at", { ascending: false })
     .limit(SHOWN);
-  return error ? [] : (data as EarlierMessage[]);
+  if (error) return [];
+  // Reminders and receipts the old system sent by itself carry its name.
+  return (data as EarlierMessage[]).map((m) => (/^jobber\b/i.test(m.sent_by ?? "") ? { ...m, sent_by: "Automatic" } : m));
 }
