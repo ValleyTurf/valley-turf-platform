@@ -1,5 +1,7 @@
 "use client";
 
+import { isOneTime, planOffers } from "@/lib/quotePlansLogic";
+import { formatCurrency } from "@/lib/format";
 import { useActionState, useMemo, useState } from "react";
 import { createQuote } from "../actions";
 import { initialActionState } from "../actionState";
@@ -49,6 +51,9 @@ export default function NewQuoteForm({
     [servicePrices, serviceCategory, turfSizeRange]
   );
 
+  // The same offer the customer sees next to Accept.
+  const plans = planOffers(turfSizeRange || null, servicePrices);
+
   return (
     <form action={formAction} className="mt-4 space-y-6">
       <QuoteRecipientPicker
@@ -61,12 +66,13 @@ export default function NewQuoteForm({
       <div>
         <label
           htmlFor="turf_size_range"
-          className="text-xs font-bold text-[#9c7a20]"
+          className="block text-xs font-bold text-[#9c7a20]"
         >
           Turf Size
         </label>
         <select
           id="turf_size_range"
+          name="turf_size_range"
           value={turfSizeRange}
           onChange={(event) => setTurfSizeRange(event.target.value)}
           className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20 sm:w-64"
@@ -79,16 +85,19 @@ export default function NewQuoteForm({
           ))}
         </select>
         <p className="mt-1 text-xs text-[#6b705c]">
-          Auto-filled from the selected customer or lead when known —
-          change it anytime. Used only to suggest a price below, it
-          isn&apos;t saved on the quote.
+          Filled in from the customer or lead when known. Sets the suggested price and the plan prices.
         </p>
+        {isOneTime(serviceCategory) && plans.length > 0 && (
+          <p className="mt-1 text-xs font-bold text-green-700">
+            They can also pick {plans.map((plan) => `${plan.label} at ${formatCurrency(plan.price)}`).join(" or ")} a visit
+          </p>
+        )}
       </div>
 
       <div>
         <label
           htmlFor="service_category"
-          className="text-xs font-bold text-[#9c7a20]"
+          className="block text-xs font-bold text-[#9c7a20]"
         >
           Service Category
         </label>
