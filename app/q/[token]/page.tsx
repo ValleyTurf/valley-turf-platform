@@ -144,6 +144,17 @@ export default async function PublicQuotePage({
 
   const plans = await loadQuotePlans(quote.id);
   const offersPlans = hasPlans(plans.prices) && !plans.chosen;
+  // So nobody expects the plan price on the first cleaning.
+  const firstVisitNote = (
+    <p className="mt-1 text-sm text-[#6b705c]">
+      {quote.price_total !== null && (
+        <>
+          Your first visit is <strong className="text-[#174734]">{formatCurrency(quote.price_total)}</strong> whichever you pick.{" "}
+        </>
+      )}
+      Plan prices start with the next one.
+    </p>
+  );
 
   const serviceHeader = [quote.turf_size_range ? `${quote.turf_size_range} Sq Ft` : null, quote.service_category]
     .filter(Boolean)
@@ -161,9 +172,12 @@ export default async function PublicQuotePage({
 
       <section className="mt-8 rounded-3xl bg-white p-6 shadow sm:p-8">
         {quote.pricing_mode === "flat" && (
-          <p className="text-center text-5xl font-bold">
-            {formatCurrency(quote.price_total)}
-          </p>
+          <div className="text-center">
+            {(offersPlans || plans.chosen) && (
+              <p className="mb-1 text-sm font-bold uppercase tracking-wide text-[#9c7a20]">Your first visit</p>
+            )}
+            <p className="text-5xl font-bold">{formatCurrency(quote.price_total)}</p>
+          </div>
         )}
 
         {quote.pricing_mode === "flat" && (whatsIncluded.length > 0 || serviceHeader) && (
@@ -324,13 +338,19 @@ export default async function PublicQuotePage({
 
       {displayStatus === "accepted" && plans.chosen && (
         <p className="mt-4 rounded-xl bg-white p-4 text-center text-sm font-semibold shadow">
-          After that: {planLabel(plans.chosen.key)}, {formatCurrency(plans.chosen.price)} a visit. We&apos;ll set the dates with you.
+          {quote.price_total !== null && <span className="block">First visit: {formatCurrency(quote.price_total)}</span>}
+          <span className="block">
+            After that: {formatCurrency(plans.chosen.price)} a visit
+          </span>
+          <span className="block">{planLabel(plans.chosen.key)}</span>
+          <span className="mt-1 block font-normal text-[#6b705c]">We&apos;ll set the dates with you.</span>
         </p>
       )}
 
       {displayStatus === "accepted" && offersPlans && (
         <section className="mt-4 rounded-2xl bg-white p-5 text-center shadow">
-          <p className="text-lg font-bold">Keep it clean after that?</p>
+          <p className="text-lg font-bold">After your first visit</p>
+          {firstVisitNote}
           <form action={choosePlan.bind(null, token)}>
             <PlanChoices prices={plans.prices} justThis={false} />
             <button
@@ -364,8 +384,9 @@ export default async function PublicQuotePage({
             <form action={acceptQuote.bind(null, token)} className={offersPlans ? "sm:col-span-2" : ""}>
               {offersPlans && (
                 <fieldset className="mb-4 rounded-2xl bg-white p-5 shadow">
-                  <legend className="sr-only">After this cleaning</legend>
-                  <p className="text-lg font-bold">Keep it clean after that?</p>
+                  <legend className="sr-only">After your first visit</legend>
+                  <p className="text-lg font-bold">After your first visit</p>
+                  {firstVisitNote}
                   <PlanChoices prices={plans.prices} justThis />
                 </fieldset>
               )}

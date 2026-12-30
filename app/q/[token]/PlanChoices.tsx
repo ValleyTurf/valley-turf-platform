@@ -30,7 +30,7 @@ function Choice({
       <span className="flex-1">
         <span className="font-semibold sm:flex sm:justify-between sm:gap-3">
           <span className="block">{title}</span>
-          {price !== undefined && <span className="block font-bold">{formatCurrency(price)} a visit</span>}
+          {price !== undefined && <span className="block font-bold">{formatCurrency(price)} a visit after that</span>}
         </span>
         {about && <span className="mt-1 block text-sm leading-5 text-[#6b705c]">{about}</span>}
       </span>
@@ -43,7 +43,7 @@ export default function PlanChoices({ prices, justThis }: { prices: PlanPrices; 
     <div className="mt-3 space-y-2 text-left">
       {justThis && (
         <div className={ROW}>
-          <Choice value="" title="Just this cleaning" checked />
+          <Choice value="" title="Just the first visit" checked />
         </div>
       )}
       {prices.monthly !== null && (
