@@ -573,6 +573,21 @@ Picked 1, 2, 4 and 10; asked about 8.
     two or three across on a wide screen, one line per invoice, less padding,
     explainer text dropped. Forms, a single quote and a message thread stay narrow.
 
+## Nineteenth list (December 29, 2026)
+
+Checked against every list above, the code and the live numbers. No answer yet.
+
+1. Offer a recurring plan when a one-time quote is accepted.
+2. Save-the-plan step before a cancellation (smaller plan, or pause with a restart date).
+3. Campaign audience for people who never had a service, with an unsubscribe link.
+4. Quote starts on the homepage itself.
+5. Neighborhood pages (Sky Crossing first).
+6. Door-knocking log on the phone.
+7. Door hangers around each stop, logged from My Day.
+8. Ask new customers with no source how they heard, one tap.
+9. Gmail messages in Needs reply.
+10. Clean up city names and spam sign-ups.
+
 ## Already settled - read this before suggesting anything
 
 - Calling (2026-12-28): Messages > Call takes a name or a number, and Call on
