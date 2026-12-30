@@ -152,7 +152,7 @@ export default async function PublicQuotePage({
           Your first visit is <strong className="text-[#174734]">{formatCurrency(quote.price_total)}</strong> whichever you pick.{" "}
         </>
       )}
-      Plan prices start with the next one.
+      Plan prices start with the next visit.
     </p>
   );
 
