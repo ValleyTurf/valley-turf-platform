@@ -5,6 +5,7 @@
 // `response.ok` / `response.text()` handling unchanged.
 import "server-only";
 import { getBaseUrl, resolveBaseUrl } from "@/lib/baseUrl";
+import { toE164 } from "@/lib/outboundCallLogic";
 
 export const TWILIO_STATUS_CALLBACK_PATH = "/api/webhooks/twilio-status";
 
@@ -38,7 +39,8 @@ export async function sendTwilioMessage(params: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams({
-        To: params.to,
+        // +14805550123, however the number was saved.
+        To: toE164(params.to) ?? params.to,
         From: params.from,
         Body: params.body,
         StatusCallback: callback,

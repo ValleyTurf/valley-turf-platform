@@ -3,7 +3,7 @@ import { formatPhone } from "./phoneFormat";
 import { phonePatterns } from "./searchUtils";
 
 describe("formatPhone", () => {
-  it.each(["4805550123", "480-555-0123", "+14805550123", "1 (480) 555.0123", "(480) 555-0123"])("%s", (raw) => {
+  it.each(["4805550123", "480-555-0123", "+14805550123", "1 (480) 555.0123", "(480) 555-0123", "'+14805550123", "\u202a480-555-0123\u202c"])("%s", (raw) => {
     expect(formatPhone(raw)).toBe("(480) 555-0123");
   });
 
