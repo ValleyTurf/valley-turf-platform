@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { loadQuotePlans } from "@/lib/quotePlans";
+import { planLabel } from "@/lib/quotePlansLogic";
 import { loadAllCustomerContacts } from "@/lib/leadCustomers";
 import { ArrowLeftIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
@@ -169,6 +171,8 @@ export default async function QuoteDetailPage({
   const transitions = allowedStatusTransitions(quote.status);
   const shareUrl = `https://go.valleyturfrevival.com/q/${quote.public_token}`;
 
+  const plans = await loadQuotePlans(quote.id);
+
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
@@ -221,6 +225,16 @@ export default async function QuoteDetailPage({
                 {quote.service_category || "General"}
                 {quote.turf_size_range ? ` · ${quote.turf_size_range} sq ft` : ""}
               </p>
+              {plans.chosen && (
+                <p className="mt-1 text-sm font-bold text-green-700">
+                  Wants {planLabel(plans.chosen.key)}, {formatCurrency(plans.chosen.price)} a visit
+                </p>
+              )}
+              {plans.offers.length > 0 && displayStatus !== "accepted" && (
+                <p className="mt-1 text-xs text-[#6b705c]">
+                  Also offers {plans.offers.map((o) => `${o.label} at ${formatCurrency(o.price)}`).join(", ")}
+                </p>
+              )}
             </div>
             <div>
               <p className="text-xs font-bold text-[#9c7a20]">Contact</p>

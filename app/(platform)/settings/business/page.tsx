@@ -67,6 +67,14 @@ export default async function BusinessSettingsPage({ searchParams }: PageProps) 
             />
           </label>
 
+          <label className="block text-sm font-bold">
+            Mailing address
+            <input name="mailingAddress" defaultValue={business.mailingAddress} maxLength={160} className={inputClasses} />
+            <span className="mt-1 block text-xs font-normal text-[#6b705c]">
+              Shown at the bottom of campaign emails, which the law asks for. A PO box is fine.
+            </span>
+          </label>
+
           <button
             type="submit"
             className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"

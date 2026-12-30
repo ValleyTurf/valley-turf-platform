@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { planLabel } from "@/lib/quotePlansLogic";
 import { listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -61,6 +62,9 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
     // Separate so the list still loads before migration 157 is run.
     supabaseServer.from("quotes").select("id").not("renewal_requested_at", "is", null).limit(200),
   ]);
+  // Separate for the same reason: migration 173.
+  const { data: planRows } = await supabaseServer.from("quotes").select("id, plan_choice").not("plan_choice", "is", null).limit(500);
+  const planChosen = new Map((planRows ?? []).map((row) => [row.id as string, planLabel(row.plan_choice as string)]));
   const stillInterested = new Set((renewals ?? []).map((row) => row.id as string));
   const allQuotes = (data ?? []) as QuoteRow[];
 
@@ -216,6 +220,11 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                     {displayStatus === "expired" && stillInterested.has(quote.id) && (
                       <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
                         Still interested
+                      </span>
+                    )}
+                    {planChosen.has(quote.id) && (
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">
+                        Wants {planChosen.get(quote.id)}
                       </span>
                     )}
                     <span

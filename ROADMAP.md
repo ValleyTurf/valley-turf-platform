@@ -575,7 +575,7 @@ Picked 1, 2, 4 and 10; asked about 8.
 
 ## Nineteenth list (December 29, 2026)
 
-Checked against every list above, the code and the live numbers. No answer yet.
+Checked against every list above, the code and the live numbers. Ryan picked 10, 1, 3 and 4 (built 2026-12-30). No answer yet on the rest.
 
 1. Offer a recurring plan when a one-time quote is accepted.
 2. Save-the-plan step before a cancellation (smaller plan, or pause with a restart date).
@@ -590,6 +590,19 @@ Checked against every list above, the code and the live numbers. No answer yet.
 
 ## Already settled - read this before suggesting anything
 
+- Plans on quotes (2026-12-30): Accept offers "Then monthly / quarterly" at the
+  Service Pricing price for that turf size, no discount (Ryan's call). A plan
+  with no price there isn't shown, nor on a quote that is already a plan or for
+  someone on one. Picking one adds a task to set it up; nothing is scheduled by
+  itself (`lib/quotePlans.ts`).
+- Campaigns (2026-12-30): "Never Had a Service" is email only (they never
+  agreed to texts) and leaves out anyone added in the last 90 days. At most 75
+  emails a go: Resend's free plan stops at 100 a day, invoices included.
+  Anyone sent a campaign in the last 30 days is skipped, so the next batch
+  carries on. Every campaign email has an unsubscribe link and the mailing
+  address from Business Details.
+- Bot sign-ups (2026-12-30): `lib/spamLogic.ts` saves them on Leads as Lost,
+  with no customer and no alerts. Cities are tidied by the database (migration 173).
 - Calling (2026-12-28): Messages > Call takes a name or a number, and Call on
   the customer page rings any of their numbers or logs one. Phone numbers are
   saved as (480) 555-0123 by the database itself (migration 171); the

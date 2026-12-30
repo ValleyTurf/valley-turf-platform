@@ -1,3 +1,4 @@
+import QuoteStart from "./QuoteStart";
 import Image from "next/image";
 import Link from "@/app/components/Link";
 import type { Metadata } from "next";
@@ -259,7 +260,7 @@ export default async function MarketingHomePage() {
 
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
+        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
 
           <div className="max-w-3xl">
 
@@ -284,14 +285,9 @@ export default async function MarketingHomePage() {
               Gilbert, Chandler, Mesa and the rest of the Valley.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <QuoteStart />
 
-              <Link
-                href="/request-quote"
-                className="rounded-xl bg-[#f1c343] px-7 py-3.5 text-sm font-black text-[#123e31] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#ffd45a] sm:text-base"
-              >
-                Get My Free Quote →
-              </Link>
+            <div className="mt-4 flex flex-wrap gap-3">
 
               <a
                 href="tel:4803314596"

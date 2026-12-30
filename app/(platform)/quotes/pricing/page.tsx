@@ -5,6 +5,7 @@ import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { groupByService, TURF_SIZE_RANGES, type ServicePriceRow } from "@/lib/servicePricing";
 import { groupIncludedItems, type IncludedItemRow } from "@/lib/serviceIncludedItems";
+import { PLANS } from "@/lib/quotePlansLogic";
 import PricingGrid, { type PricingGroup } from "./PricingGrid";
 import IncludedItemsGrid, { type IncludedItemsGroup } from "./IncludedItemsGrid";
 
@@ -52,6 +53,14 @@ export default async function ServicePricingPage() {
       return { serviceName, prices };
     }
   );
+
+  // Ready to fill in: a plan shows on quotes once it has a price
+  // (lib/quotePlansLogic.ts).
+  for (const plan of PLANS) {
+    if (!initialGroups.some((g) => g.serviceName.trim().toLowerCase() === plan.service.toLowerCase())) {
+      initialGroups.push({ serviceName: plan.service, prices: {} });
+    }
+  }
 
   const includedItemRows: IncludedItemRow[] = ((includedItemsResult.data ??
     []) as IncludedItemsQueryRow[]).map((row) => ({

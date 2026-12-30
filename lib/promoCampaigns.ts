@@ -16,12 +16,14 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
 import { listPromotionsOptedOut } from "@/lib/notificationPrefs";
+import { unsubscribeToken } from "@/lib/unsubscribe";
 
 export type RecurringStatusFilter =
   | "all"
   | "active_recurring"
   | "non_recurring"
-  | "cancelled_recurring";
+  | "cancelled_recurring"
+  | "never_served";
 
 export const RECURRING_STATUS_OPTIONS: {
   key: RecurringStatusFilter;
@@ -31,6 +33,7 @@ export const RECURRING_STATUS_OPTIONS: {
   { key: "active_recurring", label: "Active Recurring" },
   { key: "non_recurring", label: "Never Recurring" },
   { key: "cancelled_recurring", label: "Cancelled Recurring" },
+  { key: "never_served", label: "Never Had a Service" },
 ];
 
 export function isRecurringStatusFilter(
@@ -134,8 +137,30 @@ async function getActiveAndCancelledIds(): Promise<{
   return { activeIds, activeCategoriesById, cancelledIds };
 }
 
+// Asked about us once and never booked anything. Someone added in the last
+// 90 days is left out: their quote already has its own reminders.
+const STILL_NEW_DAYS = 90;
+// A campaign goes to each person at most once in this long, so sending in
+// batches always picks up where the last one stopped.
+export const REST_DAYS = 30;
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
+async function listClientIds(table: string, campaign?: CampaignChannel): Promise<Set<string>> {
+  const { data, error } = await fetchAllRows<{ jobber_client_id: string | null }>((from, to) => {
+    let query = supabaseServer.from(table).select("jobber_client_id").not("jobber_client_id", "is", null);
+    if (campaign) query = query.eq("channel", campaign).eq("status", "sent").gte("created_at", daysAgo(REST_DAYS));
+    return query.order("id").range(from, to);
+  });
+  // Better no campaign than one to the wrong people.
+  if (error) throw new Error(`Couldn't read ${table}: ${error.message}`);
+  return new Set(data.map((row) => row.jobber_client_id as string));
+}
+
 type CustomerRow = {
   jobber_client_id: string;
+  created_at: string;
+  email_bounced_at?: string | null;
   full_name: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -162,7 +187,7 @@ export async function resolveAudience(
     let query = supabaseServer
       .from("customers")
       .select(
-        "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, city"
+        "jobber_client_id, created_at, email_bounced_at, full_name, first_name, last_name, company_name, email, phone, city"
       )
       // Permanently canceled customers never get a campaign.
       .is("permanently_canceled_at", null);
@@ -175,8 +200,17 @@ export async function resolveAudience(
   // Never send to a partial list.
   if (error) return [];
 
+  const neverServed = filters.recurringStatus === "never_served";
   const needsEmail = channels.includes("email");
-  const needsSms = channels.includes("sms");
+  // They never agreed to texts.
+  const needsSms = channels.includes("sms") && !neverServed;
+
+  const [recentlyEmailed, recentlyTexted, ...booked] = await Promise.all([
+    listClientIds("promo_campaign_sends", "email"),
+    listClientIds("promo_campaign_sends", "sms"),
+    ...(neverServed ? ["jobber_jobs", "jobber_visits", "jobber_invoices", "invoices"].map((table) => listClientIds(table)) : []),
+  ]);
+  const newSince = daysAgo(STILL_NEW_DAYS);
 
   // Customers who turned promotions off in the portal are never included,
   // so the preview count and the real send both leave them out.
@@ -199,10 +233,13 @@ export async function resolveAudience(
       if (activeIds.has(id) || cancelledIds.has(id)) continue;
     } else if (filters.recurringStatus === "cancelled_recurring") {
       if (!cancelledIds.has(id)) continue;
+    } else if (neverServed) {
+      if (row.created_at > newSince || booked.some((ids) => ids.has(id))) continue;
     }
 
-    const email = row.email?.trim() || null;
-    const phone = row.phone?.trim() || null;
+    // A bad address, or one that just got a campaign, is skipped.
+    const email = row.email_bounced_at || recentlyEmailed.has(id) ? null : row.email?.trim() || null;
+    const phone = recentlyTexted.has(id) ? null : row.phone?.trim() || null;
 
     // "Has email / has phone on file" folded into channel selection
     // rather than a separate filter control -- a customer only needs to
@@ -268,7 +305,11 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-const SEND_CONCURRENCY = 5;
+// One at a time with a breath between, well under Resend's 10 a second.
+// Its free plan also stops at 100 emails a day, invoices included, which is
+// why the form never emails more than 75 at once.
+const SEND_CONCURRENCY = 1;
+const SEND_PAUSE_MS = 250;
 
 export type SendCampaignParams = {
   name: string;
@@ -276,6 +317,8 @@ export type SendCampaignParams = {
   subject: string | null;
   body: string;
   filters: CampaignFilters;
+  // At most this many people. null for everyone.
+  limit: number | null;
   actorUserId: string | null;
   actorName: string | null;
 };
@@ -311,7 +354,9 @@ export async function sendPromoCampaign(
     return { ok: false, error: "Write a message before sending." };
   }
 
-  const recipients = await resolveAudience(params.filters, params.channels);
+  const everyone = await resolveAudience(params.filters, params.channels);
+  const recipients = params.limit ? everyone.slice(0, params.limit) : everyone;
+  if (recipients.length === 0) return { ok: false, error: "Nobody left to send this to." };
 
   const { data: campaignRow, error: insertError } = await supabaseServer
     .from("promo_campaigns")
@@ -339,6 +384,20 @@ export async function sendPromoCampaign(
 
   const attempts: SendAttempt[] = [];
 
+  // Written down as each one goes, so a run that gets cut off never sends
+  // the same person a second copy.
+  async function record(attempt: SendAttempt) {
+    attempts.push(attempt);
+    const { error } = await supabaseServer.from("promo_campaign_sends").insert({
+      campaign_id: campaignId,
+      jobber_client_id: attempt.jobberClientId,
+      channel: attempt.channel,
+      status: attempt.status,
+      error: attempt.error,
+    });
+    if (error) console.error("Couldn't record a campaign send:", error.message);
+  }
+
   await mapWithConcurrency(recipients, SEND_CONCURRENCY, async (recipient) => {
     if (params.channels.includes("email") && recipient.email) {
       const sent = await sendManualEmail({
@@ -349,9 +408,10 @@ export async function sendPromoCampaign(
         jobberClientId: recipient.jobberClientId,
         createdByUserId: params.actorUserId,
         createdByName: params.actorName,
+        unsubscribeToken: unsubscribeToken(recipient.jobberClientId),
       });
 
-      attempts.push({
+      await record({
         jobberClientId: recipient.jobberClientId,
         channel: "email",
         status: sent ? "sent" : "failed",
@@ -368,26 +428,16 @@ export async function sendPromoCampaign(
         createdByName: params.actorName,
       });
 
-      attempts.push({
+      await record({
         jobberClientId: recipient.jobberClientId,
         channel: "sms",
         status: sent ? "sent" : "failed",
         error: sent ? null : "Text send failed.",
       });
     }
-  });
 
-  if (attempts.length > 0) {
-    await supabaseServer.from("promo_campaign_sends").insert(
-      attempts.map((attempt) => ({
-        campaign_id: campaignId,
-        jobber_client_id: attempt.jobberClientId,
-        channel: attempt.channel,
-        status: attempt.status,
-        error: attempt.error,
-      }))
-    );
-  }
+    await new Promise((resolve) => setTimeout(resolve, SEND_PAUSE_MS));
+  });
 
   const sentCount = attempts.filter((a) => a.status === "sent").length;
   const failedCount = attempts.filter((a) => a.status === "failed").length;
@@ -411,6 +461,8 @@ export async function sendPromoCampaign(
 export type CampaignHistoryRow = {
   id: string;
   name: string;
+  subject: string;
+  body: string;
   channels: string[];
   audienceDescription: string;
   recipientCount: number;
@@ -423,6 +475,8 @@ export type CampaignHistoryRow = {
 type PromoCampaignRow = {
   id: string;
   name: string;
+  subject: string | null;
+  body: string | null;
   channels: string[] | null;
   audience_description: string;
   recipient_count: number;
@@ -438,7 +492,7 @@ export async function getRecentCampaigns(
   const { data, error } = await supabaseServer
     .from("promo_campaigns")
     .select(
-      "id, name, channels, audience_description, recipient_count, sent_count, failed_count, created_at, created_by_name"
+      "id, name, subject, body, channels, audience_description, recipient_count, sent_count, failed_count, created_at, created_by_name"
     )
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -448,6 +502,8 @@ export async function getRecentCampaigns(
   return (data as PromoCampaignRow[]).map((row) => ({
     id: row.id,
     name: row.name,
+    subject: row.subject ?? "",
+    body: row.body ?? "",
     channels: row.channels ?? [],
     audienceDescription: row.audience_description,
     recipientCount: row.recipient_count,

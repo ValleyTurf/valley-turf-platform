@@ -28,11 +28,9 @@ export async function getBusiness(): Promise<Business> {
   let value = buildBusiness(DEFAULT_BUSINESS_INPUT);
 
   try {
-    const { data, error } = await supabaseServer
-      .from("business_settings")
-      .select("business_name, phone_digits, website, owner_first_name")
-      .eq("id", 1)
-      .maybeSingle();
+    // Everything, so a column that's still waiting on its migration can't
+    // blank the rest.
+    const { data, error } = await supabaseServer.from("business_settings").select("*").eq("id", 1).maybeSingle();
 
     if (!error && data) {
       value = buildBusiness({
@@ -40,6 +38,7 @@ export async function getBusiness(): Promise<Business> {
         phoneDigits: data.phone_digits as string,
         website: data.website as string,
         ownerFirstName: data.owner_first_name as string,
+        mailingAddress: (data.mailing_address as string | null) ?? "",
       });
     } else if (error) {
       console.error("getBusiness read failed, using defaults:", error.message);

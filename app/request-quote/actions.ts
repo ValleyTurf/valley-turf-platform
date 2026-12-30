@@ -14,6 +14,7 @@ import { sendNewLeadAlerts } from "@/lib/notifications";
 import { sendLeadAcknowledgement } from "@/lib/leadAck";
 import { cleanHowHeard } from "@/lib/howHeardOptions";
 import { clearQuoteDraft } from "@/lib/quoteDrafts";
+import { looksLikeSpam } from "@/lib/spamLogic";
 import { channelFromAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
 
 export type SubmitQuoteRequestInput = {
@@ -31,6 +32,8 @@ export type SubmitQuoteRequestInput = {
   photoPaths: string[];
   smsConsent: boolean;
   howHeard?: string;
+  // A box people never see (lib/spamLogic.ts).
+  trap?: string;
   // Where the visitor came from, recorded by the site (lib/attributionCookie.ts).
   attribution?: unknown;
 };
@@ -69,6 +72,29 @@ export async function submitQuoteRequest(
   const photoPaths = Array.isArray(input.photoPaths) ? input.photoPaths : [];
 
   const { firstName, lastName } = splitName(fullName);
+
+  // Kept on Leads as Lost in case it was a real person, but it never
+  // becomes a customer and nobody gets alerted. The bot is told it worked.
+  if (looksLikeSpam({ name: fullName, email, street, city, zip, trap: input.trap })) {
+    const { error } = await supabaseServer.from("leads").insert({
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      phone,
+      address: street,
+      city,
+      state,
+      zip,
+      source: "Website Form",
+      notes: ["Looks like a bot sign-up.", notes].filter(Boolean).join(" "),
+      status: "Lost",
+      turf_size_range: turfSizeRange,
+      photo_paths: photoPaths,
+    });
+    if (error) console.error("Couldn't save a suspected bot sign-up:", error.message);
+    after(() => clearQuoteDraft(input.draftId));
+    return { ok: true };
+  }
 
   // Fails soft (null) if GOOGLE_ADDRESS_VALIDATION_API_KEY isn't
   // configured — same as app/api/leads/route.ts.

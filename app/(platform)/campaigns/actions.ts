@@ -41,6 +41,7 @@ export async function sendCampaignAction(params: {
   subject: string;
   body: string;
   filters: CampaignFilters;
+  limit: number | null;
 }): Promise<SendCampaignActionResult> {
   // Defense in depth -- the real enforcement is /campaigns' entry in
   // lib/permissionRules.ts's MANAGER_PLUS_PREFIXES, same relationship
@@ -58,9 +59,10 @@ export async function sendCampaignAction(params: {
     subject: params.subject.trim() || null,
     body: params.body.trim(),
     filters: params.filters,
+    limit: params.limit && params.limit > 0 ? Math.floor(params.limit) : null,
     actorUserId: actor.id,
     actorName: actor.name,
-  });
+  }).catch((error) => ({ ok: false as const, error: error instanceof Error ? error.message : "The campaign couldn't be sent." }));
 
   revalidatePath("/campaigns");
 

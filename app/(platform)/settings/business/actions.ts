@@ -21,6 +21,7 @@ export async function saveBusinessDetails(formData: FormData): Promise<void> {
     phone: field(formData, "phone"),
     website: field(formData, "website"),
     ownerFirstName: field(formData, "ownerFirstName"),
+    mailingAddress: field(formData, "mailingAddress"),
   });
 
   if (!result.ok) {
@@ -36,6 +37,10 @@ export async function saveBusinessDetails(formData: FormData): Promise<void> {
       phone_digits: result.value.phoneDigits,
       website: result.value.website,
       owner_first_name: result.value.ownerFirstName,
+      // Left out when blank, so the rest still saves before migration 173.
+      ...(result.value.mailingAddress || before.mailingAddress
+        ? { mailing_address: result.value.mailingAddress || null }
+        : {}),
       updated_at: new Date().toISOString(),
       updated_by_name: user.name,
     },
@@ -59,12 +64,14 @@ export async function saveBusinessDetails(formData: FormData): Promise<void> {
       phone: before.phoneDigits,
       website: before.website,
       owner_first_name: before.ownerFirstName,
+      mailing_address: before.mailingAddress,
     },
     after: {
       name: result.value.name,
       phone: result.value.phoneDigits,
       website: result.value.website,
       owner_first_name: result.value.ownerFirstName,
+      mailing_address: result.value.mailingAddress,
     },
   });
 

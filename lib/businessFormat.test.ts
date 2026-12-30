@@ -52,6 +52,7 @@ describe("validateBusinessInput", () => {
         phoneDigits: "5551234567",
         website: "test.example",
         ownerFirstName: "Sam",
+        mailingAddress: "",
       },
     });
   });

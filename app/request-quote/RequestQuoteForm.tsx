@@ -20,28 +20,13 @@ import { draftIsReachable } from "@/lib/quoteDraftLogic";
 import { submitQuoteRequest } from "./actions";
 import { uploadLeadPhotosFromBrowser } from "@/lib/uploadLeadPhotosClient";
 import { HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
-
-const SQFT_OPTIONS = [
-  "<300",
-  "300-500",
-  "500-750",
-  "750-1000",
-  "1000-1250",
-  "1250-1500",
-  "1500-1750",
-  "1750-2000",
-  "2000-2250",
-  "2250-2500",
-  "2500-2750",
-  "2750-3000",
-  ">3000",
-];
+import { TURF_SIZE_RANGES } from "@/lib/servicePricing";
 
 const inputClasses =
   "mt-1 block w-full rounded-xl border border-[#d8d3c6] bg-white px-4 py-3 text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
 const labelClasses = "text-sm font-semibold text-[#6b705c]";
 
-export default function RequestQuoteForm() {
+export default function RequestQuoteForm({ size = "", zip = "" }: { size?: string; zip?: string }) {
   const [draftId] = useState(() => crypto.randomUUID());
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +71,7 @@ export default function RequestQuoteForm() {
         turfSizeRange: text("turfSizeRange"),
         notes: text("notes"),
         howHeard: text("howHeard"),
+        trap: text("company_site"),
         lastField: track.lastField,
         attribution: readAttributionCookie(),
       };
@@ -163,6 +149,7 @@ export default function RequestQuoteForm() {
         photoPaths,
         smsConsent: formData.get("smsConsent") === "on",
         howHeard: String(formData.get("howHeard") || ""),
+        trap: String(formData.get("company_site") || ""),
         attribution: readAttributionCookie(),
       });
 
@@ -192,6 +179,12 @@ export default function RequestQuoteForm() {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} onFocus={handleFocus} className="space-y-5">
+      {/* Out of sight for people; bots fill in every box they find. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="company_site">Leave this empty</label>
+        <input id="company_site" name="company_site" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+
       <div>
         <label htmlFor="fullName" className={labelClasses}>
           Full Name
@@ -298,6 +291,7 @@ export default function RequestQuoteForm() {
               required
               inputMode="numeric"
               placeholder="Zip"
+              defaultValue={zip}
               className={inputClasses}
             />
           </div>
@@ -320,14 +314,14 @@ export default function RequestQuoteForm() {
           id="turfSizeRange"
           name="turfSizeRange"
           required
-          defaultValue=""
+          defaultValue={size}
           className={`${inputClasses} bg-white`}
         >
           <option value="" disabled>
             Select one
           </option>
           <option value="Not sure">Not sure</option>
-          {SQFT_OPTIONS.map((range) => (
+          {TURF_SIZE_RANGES.map((range) => (
             <option key={range} value={range}>
               {range} sq ft
             </option>

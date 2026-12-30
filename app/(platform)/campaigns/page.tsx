@@ -20,6 +20,7 @@ import Link from "@/app/components/Link";
 import {
   RECURRING_STATUS_OPTIONS,
   CAMPAIGN_CATEGORY_OPTIONS,
+  describeCampaignAudience,
   isRecurringStatusFilter,
   resolveAudience,
   getDistinctCustomerCities,
@@ -27,6 +28,7 @@ import {
   type CampaignFilters,
   type RecurringStatusFilter,
 } from "@/lib/promoCampaigns";
+import { getBusiness } from "@/lib/business";
 import CampaignComposeForm from "./CampaignComposeForm";
 
 type CampaignsPageProps = {
@@ -96,7 +98,8 @@ export default async function CampaignsPage({
 
   const filters: CampaignFilters = { recurringStatus, category, city, tag };
 
-  const [audience, cities, recentCampaigns, usedTags] = await Promise.all([
+  const [business, audience, cities, recentCampaigns, usedTags] = await Promise.all([
+    getBusiness(),
     resolveAudience(filters, ["email", "sms"]),
     getDistinctCustomerCities(),
     getRecentCampaigns(),
@@ -247,8 +250,8 @@ export default async function CampaignsPage({
           <p className="mt-4 text-sm text-[#6b705c]">
             Matches{" "}
             <span className="font-bold text-[#174734]">{audience.length}</span>{" "}
-            customer{audience.length === 1 ? "" : "s"} reachable by email or
-            text (exact reach depends on which channel(s) you pick below).
+            customer{audience.length === 1 ? "" : "s"}
+            {recurringStatus === "never_served" ? " with an email." : " reachable by email or text."}
             {audience.length > 0 && (
               <>
                 {" "}
@@ -263,7 +266,15 @@ export default async function CampaignsPage({
           <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
             2. Write &amp; send
           </p>
-          <CampaignComposeForm filters={filters} audienceCount={audience.length} />
+          <CampaignComposeForm
+            // Starts over with a different audience.
+            key={describeCampaignAudience(filters)}
+            filters={filters}
+            audienceCount={audience.length}
+            emailOnly={recurringStatus === "never_served"}
+            hasMailingAddress={Boolean(business.mailingAddress)}
+            last={recentCampaigns.find((c) => c.audienceDescription === describeCampaignAudience(filters)) ?? null}
+          />
         </section>
 
         <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">

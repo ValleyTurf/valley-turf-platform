@@ -50,6 +50,9 @@ const PUBLIC_PATHS = [
   "/api/metrics",
   // Unfinished quote form beacon, same rules (app/api/quote-drafts).
   "/api/quote-drafts",
+  // Unsubscribe from campaign emails; the link itself is signed.
+  "/unsubscribe",
+  "/api/unsubscribe",
   // PWA installability assets — none of these carry sensitive data, and
   // all of them need to be fetchable with no session cookie present.
   // Before this, they all silently 302'd to /login (HTML) instead of

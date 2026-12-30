@@ -7,6 +7,8 @@ export type BusinessInput = {
   phoneDigits: string;
   website: string;
   ownerFirstName: string;
+  // At the bottom of campaign emails. Blank until it's filled in.
+  mailingAddress: string;
 };
 
 export type Business = BusinessInput & {
@@ -21,6 +23,7 @@ export const DEFAULT_BUSINESS_INPUT: BusinessInput = {
   phoneDigits: "4803314596",
   website: "valleyturfrevival.com",
   ownerFirstName: "Ryan",
+  mailingAddress: "",
 };
 
 export function buildBusiness(input: BusinessInput): Business {
@@ -58,6 +61,7 @@ export function validateBusinessInput(raw: {
   phone: string;
   website: string;
   ownerFirstName: string;
+  mailingAddress?: string;
 }): { ok: true; value: BusinessInput } | { ok: false; error: string } {
   const name = raw.name.trim();
   const ownerFirstName = raw.ownerFirstName.trim();
@@ -79,5 +83,8 @@ export function validateBusinessInput(raw: {
   if (!ownerFirstName) return { ok: false, error: "Enter the first name that signs quotes." };
   if (ownerFirstName.length > 40) return { ok: false, error: "That name is too long." };
 
-  return { ok: true, value: { name, phoneDigits, website, ownerFirstName } };
+  const mailingAddress = (raw.mailingAddress ?? "").trim().replace(/\s+/g, " ");
+  if (mailingAddress.length > 160) return { ok: false, error: "That address is too long." };
+
+  return { ok: true, value: { name, phoneDigits, website, ownerFirstName, mailingAddress } };
 }

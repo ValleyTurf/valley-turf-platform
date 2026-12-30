@@ -12,10 +12,20 @@ export const revalidate = 0;
 // transactional-only opt-in, and that checkbox can't be removed from
 // Jobber's side.
 import RequestQuoteForm from "./RequestQuoteForm";
+import { TURF_SIZE_RANGES } from "@/lib/servicePricing";
 import AttributionCapture from "@/app/components/AttributionCapture";
 import SitePageviewBeacon from "@/app/site/SitePageviewBeacon";
 
-export default function RequestQuotePage() {
+export default async function RequestQuotePage({
+  searchParams,
+}: {
+  // Already answered on the homepage (app/site/QuoteStart.tsx).
+  searchParams: Promise<{ size?: string; zip?: string }>;
+}) {
+  const answers = await searchParams;
+  const size = [...TURF_SIZE_RANGES, "Not sure"].includes(answers.size ?? "") ? answers.size : "";
+  const zip = /^\d{5}$/.test(answers.zip ?? "") ? answers.zip : "";
+
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-10 text-[#174734] sm:px-6">
       <AttributionCapture />
@@ -42,7 +52,7 @@ export default function RequestQuotePage() {
         </p>
 
         <section className="mt-8 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-          <RequestQuoteForm />
+          <RequestQuoteForm size={size} zip={zip} />
           <SitePageviewBeacon />
         </section>
 

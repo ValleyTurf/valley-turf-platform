@@ -684,6 +684,8 @@ export type ManualEmail = {
   jobberClientId: string | null;
   createdByUserId?: string | null;
   createdByName?: string | null;
+  // Campaigns only: the signed token for this person's unsubscribe link.
+  unsubscribeToken?: string;
 };
 
 // Staff-composed, one-off email -- unlike every other function in this
@@ -703,6 +705,14 @@ export async function sendManualEmail(request: ManualEmail): Promise<boolean> {
     return false;
   }
 
+  const unsubscribe = request.unsubscribeToken ? `https://go.valleyturfrevival.com/unsubscribe/${request.unsubscribeToken}` : null;
+  const footer = unsubscribe
+    ? `<p style="margin-top: 28px; border-top: 1px solid #e7e2d5; padding-top: 12px; font-size: 12px; color: #6b705c;">
+        ${escapeHtmlText([biz.name, biz.mailingAddress].filter(Boolean).join(", "))}<br>
+        <a href="${unsubscribe}" style="color: #6b705c;">Unsubscribe</a> from offers and news.
+      </p>`
+    : "";
+
   // Each blank-line-separated chunk of the staff-typed body becomes its
   // own paragraph; single newlines within a chunk become <br> -- close
   // enough to how the plain text reads without asking staff to write any
@@ -716,6 +726,7 @@ export async function sendManualEmail(request: ManualEmail): Promise<boolean> {
             `<p>${escapeHtmlText(paragraph).replace(/\n/g, "<br>")}</p>`
         )
         .join("")}
+      ${footer}
     </div>
   `;
 
@@ -734,6 +745,14 @@ export async function sendManualEmail(request: ManualEmail): Promise<boolean> {
         reply_to: replyTo,
         subject: request.subject,
         html,
+        ...(unsubscribe
+          ? {
+              headers: {
+                "List-Unsubscribe": `<${unsubscribe.replace("/unsubscribe/", "/api/unsubscribe/")}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            }
+          : {}),
       }),
     });
 
@@ -1485,6 +1504,22 @@ export async function sendQuoteViewedAlert(alert: QuoteStatusAlert): Promise<voi
     </div>
   `;
   const sms = `Quote #${alert.quoteNumber} viewed by ${name}.`;
+  await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
+}
+
+export async function sendQuotePlanAlert(alert: QuoteStatusAlert & { plan: string }): Promise<void> {
+  const name = alert.recipientName || "A customer";
+  const subject = `${name} wants a plan: ${alert.plan}`;
+  const html = `
+    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
+      <p style="font-size: 16px; font-weight: bold;">New recurring plan</p>
+      <p><strong>Customer:</strong> ${escapeHtml(alert.recipientName)}</p>
+      <p><strong>Plan:</strong> ${escapeHtml(alert.plan)}</p>
+      <p><strong>Quote:</strong> <a href="${alert.quoteUrl}">#${alert.quoteNumber}</a></p>
+      <p>It's on the Task List to set up.</p>
+    </div>
+  `;
+  const sms = `${name} picked a plan on quote #${alert.quoteNumber}: ${alert.plan}. It's on your Task List.`;
   await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
 }
 

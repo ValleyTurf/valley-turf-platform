@@ -16,6 +16,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
 import { computeDisplayStatus, isQuoteStatus } from "@/lib/quotes";
 import { attemptQuoteJobConversion } from "@/lib/quoteJobConversion";
+import { loadQuotePlans, saveQuotePlan } from "@/lib/quotePlans";
 import {
   sendQuoteViewedAlert,
   sendQuoteAcceptedAlert,
@@ -33,7 +34,8 @@ function quoteUrlFor(token: string): string {
 async function respond(
   token: string,
   decision: "accepted" | "declined",
-  note: string | null
+  note: string | null,
+  plan: string | null = null
 ): Promise<void> {
   const { data: quote, error: fetchError } = await supabaseServer
     .from("quotes")
@@ -50,6 +52,10 @@ async function respond(
   if (displayStatus !== "sent") {
     redirect(`/q/${token}?result=error`);
   }
+
+  // Looked up first: creating the job can change the turf size on file,
+  // and this has to be the price they were looking at.
+  const planOffer = plan ? (await loadQuotePlans(quote.id)).offers.find((offer) => offer.key === plan) : undefined;
 
   const { error } = await supabaseServer
     .from("quotes")
@@ -86,6 +92,9 @@ async function respond(
       recipientName: quote.recipient_name,
       quoteUrl: quoteUrlFor(token),
     });
+    // After the job, so the plan's task lands on the right customer. The
+    // quote is accepted whatever happens here.
+    if (planOffer) await saveQuotePlan(quote.id, planOffer).catch((cause) => console.error("Plan choice failed:", cause));
   } else {
     await sendQuoteDeclinedAlert({
       quoteNumber: quote.quote_number,
@@ -101,8 +110,21 @@ async function respond(
   redirect(`/q/${token}?result=${decision}`);
 }
 
-export async function acceptQuote(token: string): Promise<void> {
-  await respond(token, "accepted", null);
+export async function acceptQuote(token: string, formData: FormData): Promise<void> {
+  const plan = formData.get("plan");
+  await respond(token, "accepted", null, typeof plan === "string" && plan ? plan : null);
+}
+
+// Picking a plan after the quote was already accepted.
+export async function choosePlan(token: string, plan: string): Promise<void> {
+  const { data: quote } = await supabaseServer.from("quotes").select("id, status").eq("public_token", token).maybeSingle();
+  if (!quote || quote.status !== "accepted") redirect(`/q/${token}?result=error`);
+
+  const offer = (await loadQuotePlans(quote.id)).offers.find((o) => o.key === plan);
+  if (offer) await saveQuotePlan(quote.id, offer);
+  revalidatePath("/quotes");
+  revalidatePath(`/quotes/${quote.id}`);
+  redirect(`/q/${token}?result=${offer ? "plan" : "error"}`);
 }
 
 // Tiered-quote acceptance — the customer picked one of the good/better/

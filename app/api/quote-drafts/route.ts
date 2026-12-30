@@ -10,6 +10,7 @@ import { clip } from "@/lib/metricsLogic";
 import { draftIsReachable } from "@/lib/quoteDraftLogic";
 import { sanitizeAttribution } from "@/lib/leadAttributionLogic";
 import { cleanHowHeard } from "@/lib/howHeardOptions";
+import { looksLikeSpam } from "@/lib/spamLogic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Far above real traffic; stops a script from filling the table.
@@ -32,6 +33,18 @@ export async function POST(request: NextRequest) {
   const phone = clip(body.phone, 40);
   const email = clip(body.email, 200);
   if (!id || !draftIsReachable({ phone, email })) return done();
+  if (
+    looksLikeSpam({
+      name: clip(body.fullName, 120),
+      email,
+      street: clip(body.street, 200),
+      city: clip(body.city, 80),
+      zip: clip(body.zip, 12),
+      trap: clip(body.trap, 40),
+    })
+  ) {
+    return done();
+  }
 
   const { count } = await supabaseServer
     .from("quote_drafts")
