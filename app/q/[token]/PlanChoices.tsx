@@ -3,15 +3,37 @@
 import { formatCurrency } from "@/lib/format";
 import { FULL_FREQUENCIES, type PlanPrices } from "@/lib/quotePlansLogic";
 
+// Same work as What's Included on Quotes > Service Pricing.
+const MONTHLY =
+  "Includes a full cleaning every 3 months, same price every visit. On the visits in between, we blow off surface debris, deodorize and disinfect.";
+const FULL = "A full cleaning every visit. You choose how often.";
+
 const ROW =
   "group rounded-xl border border-[#e7e2d5] has-[input:checked]:border-[#174734] has-[input:checked]:bg-[#eef4ee]";
 
-function Choice({ value, title, price, checked }: { value: string; title: string; price?: number; checked?: boolean }) {
+function Choice({
+  value,
+  title,
+  about,
+  price,
+  checked,
+}: {
+  value: string;
+  title: string;
+  about?: string;
+  price?: number;
+  checked?: boolean;
+}) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
-      <input type="radio" name="plan" value={value} defaultChecked={checked} required className="h-4 w-4 accent-[#174734]" />
-      <span className="flex-1 font-semibold">{title}</span>
-      {price !== undefined && <span className="font-bold">{formatCurrency(price)} a visit</span>}
+    <label className="flex cursor-pointer gap-3 px-4 py-3">
+      <input type="radio" name="plan" value={value} defaultChecked={checked} required className="mt-1 h-4 w-4 shrink-0 accent-[#174734]" />
+      <span className="flex-1">
+        <span className="font-semibold sm:flex sm:justify-between sm:gap-3">
+          <span className="block">{title}</span>
+          {price !== undefined && <span className="block font-bold">{formatCurrency(price)} a visit</span>}
+        </span>
+        {about && <span className="mt-1 block text-sm leading-5 text-[#6b705c]">{about}</span>}
+      </span>
     </label>
   );
 }
@@ -26,12 +48,12 @@ export default function PlanChoices({ prices, justThis }: { prices: PlanPrices; 
       )}
       {prices.monthly !== null && (
         <div className={ROW}>
-          <Choice value="monthly" title="Monthly maintenance" price={prices.monthly} />
+          <Choice value="monthly" title="Monthly maintenance" about={MONTHLY} price={prices.monthly} />
         </div>
       )}
       {prices.full !== null && (
         <div className={ROW}>
-          <Choice value="full" title="Regular full cleaning" price={prices.full} />
+          <Choice value="full" title="Regular full cleaning" about={FULL} price={prices.full} />
           <label className="hidden items-center gap-3 px-4 pb-4 pl-11 text-sm font-semibold group-has-[input:checked]:flex">
             How often?
             <select
