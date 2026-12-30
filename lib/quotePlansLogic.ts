@@ -1,17 +1,22 @@
 // Offering a recurring plan next to a one-time quote (Ryan, 2026-12-29).
 // Pure; lib/quotePlans.ts reads and saves.
-import { findPrice, TURF_SIZE_RANGES, type ServicePriceRow } from "@/lib/servicePricing";
+//
+// Prices are typed on each quote, never taken from the price list on their
+// own: they change with the location (Ryan, 2026-12-30). A blank price means
+// that plan isn't offered. Full cleaning is one price whatever the
+// frequency, and the customer picks the frequency.
 
-export type PlanKey = "monthly" | "quarterly";
+// The keys are the job schedule's own (lib/nativeRecurrence.ts).
+export const FULL_FREQUENCIES = [
+  { key: "bimonthly", label: "every 2 months" },
+  { key: "quarterly", label: "every 3 months" },
+  { key: "triannual", label: "every 4 months" },
+  { key: "semiannual", label: "twice a year" },
+  { key: "annual", label: "once a year" },
+] as const;
 
-// `service` is the name on Quotes > Service Pricing. A plan only shows when
-// it has a price there for that turf size.
-export const PLANS: { key: PlanKey; label: string; service: string }[] = [
-  { key: "monthly", label: "Monthly", service: "Monthly Maintenance" },
-  { key: "quarterly", label: "Quarterly", service: "Quarterly Cleaning" },
-];
-
-export type PlanOffer = { key: PlanKey; label: string; price: number };
+export type PlanPrices = { monthly: number | null; full: number | null };
+export type PickedPlan = { key: string; label: string; price: number };
 
 const ALREADY_A_PLAN = /month|quarter|weekly|annual|plan|recurring/i;
 
@@ -19,41 +24,31 @@ export function isOneTime(service: string | null): boolean {
   return !ALREADY_A_PLAN.test(service ?? "");
 }
 
-export function rangeForSqft(sqft: number | null): string | null {
-  if (!sqft || sqft <= 0) return null;
-  return (
-    TURF_SIZE_RANGES.find((range) => {
-      const [low, high] = range.split("-").map(Number);
-      if (range.startsWith("<")) return sqft < Number(range.slice(1));
-      if (range.startsWith(">")) return sqft > Number(range.slice(1));
-      return sqft >= low && sqft <= high;
-    }) ?? null
-  );
+export function hasPlans(prices: PlanPrices): boolean {
+  return prices.monthly !== null || prices.full !== null;
 }
 
-// Most quotes don't have the size filled in, but the price gives it away
-// when it matches exactly one size for that service.
-export function turfRange(
-  quote: { size: string | null; service: string | null; price: number | null },
-  customer: { size: string | null; sqft: number | null },
-  prices: ServicePriceRow[]
-): string | null {
-  for (const size of [quote.size, customer.size, rangeForSqft(customer.sqft)]) {
-    if (size && TURF_SIZE_RANGES.includes(size)) return size;
+// "" and 0 both mean "don't offer it".
+export function readPlanPrice(value: unknown): number | null {
+  const price = Number(value ?? 0);
+  return Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : null;
+}
+
+// What someone picked on their quote. null for "just this cleaning", or for
+// anything the quote doesn't offer.
+export function pickPlan(prices: PlanPrices, plan: unknown, often: unknown): PickedPlan | null {
+  if (plan === "monthly" && prices.monthly !== null) {
+    return { key: "monthly", label: "Monthly maintenance", price: prices.monthly };
   }
-  const service = quote.service?.trim().toLowerCase();
-  const matches = prices.filter((p) => p.serviceName.trim().toLowerCase() === service && p.price === quote.price);
-  return matches.length === 1 ? matches[0].turfSizeRange : null;
+  const frequency = FULL_FREQUENCIES.find((f) => f.key === often);
+  if (plan === "full" && prices.full !== null && frequency) {
+    const key = `full_${frequency.key}`;
+    return { key, label: planLabel(key), price: prices.full };
+  }
+  return null;
 }
 
-export function planOffers(range: string | null, prices: ServicePriceRow[]): PlanOffer[] {
-  if (!range) return [];
-  return PLANS.flatMap(({ key, label, service }) => {
-    const price = findPrice(prices, service, range);
-    return price && price > 0 ? [{ key, label, price }] : [];
-  });
-}
-
-export function planLabel(key: string | null): string | null {
-  return PLANS.find((p) => p.key === key)?.label ?? null;
+export function planLabel(key: string): string {
+  const frequency = FULL_FREQUENCIES.find((f) => `full_${f.key}` === key);
+  return frequency ? `Full cleaning ${frequency.label}` : "Monthly maintenance";
 }

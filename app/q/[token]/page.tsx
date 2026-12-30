@@ -16,7 +16,8 @@ import {
 import { findIncludedItems } from "@/lib/serviceIncludedItems";
 import { loadQuoteTrust } from "@/lib/quoteTrust";
 import { loadQuotePlans } from "@/lib/quotePlans";
-import { planLabel } from "@/lib/quotePlansLogic";
+import { hasPlans, planLabel } from "@/lib/quotePlansLogic";
+import PlanChoices from "./PlanChoices";
 import { acceptQuote, acceptQuoteTier, choosePlan, declineQuote, markQuoteViewed, requestQuoteRenewal } from "./actions";
 import TrustSection from "./TrustSection";
 
@@ -53,16 +54,6 @@ function Shell({ children }: { children: ReactNode }) {
         {children}
       </div>
     </main>
-  );
-}
-
-function PlanChoice({ value, title, price, checked = false }: { value: string; title: string; price?: number; checked?: boolean }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e7e2d5] px-4 py-3 has-[:checked]:border-[#174734] has-[:checked]:bg-[#eef4ee]">
-      <input type="radio" name="plan" value={value} defaultChecked={checked} className="h-4 w-4 accent-[#174734]" />
-      <span className="flex-1 font-semibold">{title}</span>
-      {price !== undefined && <span className="font-bold">{formatCurrency(price)} a visit</span>}
-    </label>
   );
 }
 
@@ -151,8 +142,8 @@ export default async function PublicQuotePage({
       ? await loadQuoteTrust({ customerId: quote.customer_id, address: quote.recipient_address })
       : null;
 
-  const plans =
-    displayStatus === "sent" || displayStatus === "accepted" ? await loadQuotePlans(quote.id) : { offers: [], chosen: null };
+  const plans = await loadQuotePlans(quote.id);
+  const offersPlans = hasPlans(plans.prices) && !plans.chosen;
 
   const serviceHeader = [quote.turf_size_range ? `${quote.turf_size_range} Sq Ft` : null, quote.service_category]
     .filter(Boolean)
@@ -337,21 +328,18 @@ export default async function PublicQuotePage({
         </p>
       )}
 
-      {displayStatus === "accepted" && plans.offers.length > 0 && (
+      {displayStatus === "accepted" && offersPlans && (
         <section className="mt-4 rounded-2xl bg-white p-5 text-center shadow">
           <p className="text-lg font-bold">Keep it clean after that?</p>
-          <div className="mt-3 grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
-            {plans.offers.map((offer) => (
-              <form key={offer.key} action={choosePlan.bind(null, token, offer.key)}>
-                <button
-                  type="submit"
-                  className="w-full rounded-xl border border-[#174734] px-4 py-3 text-sm font-bold transition hover:bg-[#174734] hover:text-white"
-                >
-                  {offer.label}, {formatCurrency(offer.price)} a visit
-                </button>
-              </form>
-            ))}
-          </div>
+          <form action={choosePlan.bind(null, token)}>
+            <PlanChoices prices={plans.prices} justThis={false} />
+            <button
+              type="submit"
+              className="mt-3 w-full rounded-xl bg-[#174734] px-5 py-4 text-base font-bold text-white transition hover:bg-[#226246]"
+            >
+              Add This Plan
+            </button>
+          </form>
         </section>
       )}
 
@@ -373,17 +361,12 @@ export default async function PublicQuotePage({
           }`}
         >
           {quote.pricing_mode === "flat" && (
-            <form action={acceptQuote.bind(null, token)} className={plans.offers.length > 0 ? "sm:col-span-2" : ""}>
-              {plans.offers.length > 0 && (
+            <form action={acceptQuote.bind(null, token)} className={offersPlans ? "sm:col-span-2" : ""}>
+              {offersPlans && (
                 <fieldset className="mb-4 rounded-2xl bg-white p-5 shadow">
                   <legend className="sr-only">After this cleaning</legend>
                   <p className="text-lg font-bold">Keep it clean after that?</p>
-                  <div className="mt-3 space-y-2">
-                    <PlanChoice value="" title="Just this cleaning" checked />
-                    {plans.offers.map((offer) => (
-                      <PlanChoice key={offer.key} value={offer.key} title={`Then ${offer.label.toLowerCase()}`} price={offer.price} />
-                    ))}
-                  </div>
+                  <PlanChoices prices={plans.prices} justThis />
                 </fieldset>
               )}
               <button
@@ -396,7 +379,7 @@ export default async function PublicQuotePage({
           )}
 
           <details
-            className={`rounded-xl border border-[#d8d3c6] bg-white p-4 ${plans.offers.length > 0 ? "sm:col-span-2" : ""}`}
+            className={`rounded-xl border border-[#d8d3c6] bg-white p-4 ${offersPlans ? "sm:col-span-2" : ""}`}
           >
             <summary className="cursor-pointer text-center text-base font-bold text-[#6b705c]">
               Decline

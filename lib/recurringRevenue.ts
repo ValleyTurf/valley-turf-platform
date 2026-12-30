@@ -25,6 +25,7 @@ export const MONTHLY_EQUIVALENT: Record<RecurrenceFrequency, number> = {
   quarterly: 1 / 3,
   triannual: 0.25,
   semiannual: 1 / 6,
+  annual: 1 / 12,
 };
 
 export function monthlyEquivalentValue(

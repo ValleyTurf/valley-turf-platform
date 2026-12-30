@@ -11,6 +11,7 @@ const INTERVAL_DAYS: Record<string, number> = {
   quarterly: 92,
   triannual: 123,
   semiannual: 184,
+  annual: 366,
 };
 
 const FREQUENCY_LABELS: Record<string, string> = {
@@ -21,6 +22,7 @@ const FREQUENCY_LABELS: Record<string, string> = {
   quarterly: "quarterly",
   triannual: "every 4 months",
   semiannual: "every 6 months",
+  annual: "once a year",
 };
 
 export type GapJob = {

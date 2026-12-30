@@ -57,6 +57,7 @@ const RECURRENCE_VALUES: RecurrenceFrequency[] = [
   "quarterly",
   "triannual",
   "semiannual",
+  "annual",
 ];
 
 function isRecurrenceFrequency(

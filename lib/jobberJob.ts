@@ -34,7 +34,8 @@ export type RecurrenceFrequency =
   | "monthly"
   | "quarterly"
   | "triannual"
-  | "semiannual";
+  | "semiannual"
+  | "annual";
 
 export type JobDetails = {
   id: string;

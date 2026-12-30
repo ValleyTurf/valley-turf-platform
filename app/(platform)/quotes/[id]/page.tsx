@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import PlanPriceFields from "../PlanPriceFields";
 import { loadQuotePlans } from "@/lib/quotePlans";
 import { planLabel } from "@/lib/quotePlansLogic";
 import { loadAllCustomerContacts } from "@/lib/leadCustomers";
@@ -29,6 +30,7 @@ import {
   markQuoteStatus,
   deleteDraftQuote,
   retryQuoteJobConversion,
+  setQuotePlanPrices,
   linkQuoteToCustomer,
   renewQuote,
   sendQuote,
@@ -227,12 +229,7 @@ export default async function QuoteDetailPage({
               </p>
               {plans.chosen && (
                 <p className="mt-1 text-sm font-bold text-green-700">
-                  Wants {planLabel(plans.chosen.key)}, {formatCurrency(plans.chosen.price)} a visit
-                </p>
-              )}
-              {plans.offers.length > 0 && displayStatus !== "accepted" && (
-                <p className="mt-1 text-xs text-[#6b705c]">
-                  Also offers {plans.offers.map((o) => `${o.label} at ${formatCurrency(o.price)}`).join(", ")}
+                  Wants: {planLabel(plans.chosen.key)}, {formatCurrency(plans.chosen.price)} a visit
                 </p>
               )}
             </div>
@@ -390,6 +387,21 @@ export default async function QuoteDetailPage({
             </div>
           )}
         </section>
+
+        {quote.status !== "declined" && !plans.chosen && (
+          <form action={setQuotePlanPrices.bind(null, quote.id)} className="mt-4 rounded-2xl bg-white p-5 shadow">
+            <p className="text-xs font-bold text-[#9c7a20]">Plans on this quote</p>
+            <div className="mt-2 flex flex-wrap items-end gap-3">
+              <PlanPriceFields monthly={plans.prices.monthly} full={plans.prices.full} />
+              <button
+                type="submit"
+                className="rounded-lg border border-[#174734] px-4 py-2 text-sm font-bold transition hover:bg-[#174734] hover:text-white"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        )}
 
         <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <p className="text-xs font-bold text-[#9c7a20]">Shareable Link</p>

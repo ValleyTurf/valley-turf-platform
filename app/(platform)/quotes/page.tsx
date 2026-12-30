@@ -224,7 +224,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                     )}
                     {planChosen.has(quote.id) && (
                       <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">
-                        Wants {planChosen.get(quote.id)}
+                        Plan: {planChosen.get(quote.id)}
                       </span>
                     )}
                     <span

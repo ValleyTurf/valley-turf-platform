@@ -590,11 +590,12 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
-- Plans on quotes (2026-12-30): Accept offers "Then monthly / quarterly" at the
-  Service Pricing price for that turf size, no discount (Ryan's call). A plan
-  with no price there isn't shown, nor on a quote that is already a plan or for
-  someone on one. Picking one adds a task to set it up; nothing is scheduled by
-  itself (`lib/quotePlans.ts`).
+- Plans on quotes (2026-12-30): next to Accept, monthly maintenance and regular
+  full cleaning. Ryan types both prices on each quote (they vary by location),
+  never filled in from Service Pricing; blank means not offered. Full cleaning
+  is one price whatever the frequency, and the customer picks the frequency.
+  No discount. Picking one adds a task to set it up; nothing is scheduled by
+  itself (`lib/quotePlans.ts`). Jobs can repeat once a year (migration 174).
 - Campaigns (2026-12-30): "Never Had a Service" is email only (they never
   agreed to texts) and leaves out anyone added in the last 90 days. At most 75
   emails a go: Resend's free plan stops at 100 a day, invoices included.

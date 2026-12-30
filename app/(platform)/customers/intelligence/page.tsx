@@ -308,7 +308,7 @@ async function fetchRecurringJobs(): Promise<RecurringJob[]> {
   const { data, error } = await fetchAllRows<RecurringJob>((from, to) =>
     supabaseServer
       .from("jobber_jobs")
-      .select("jobber_client_id, job_status, recurrence_cancelled_at, completed_at")
+      .select("jobber_client_id, job_status, recurrence_frequency, recurrence_cancelled_at, completed_at")
       .eq("job_type", "RECURRING")
       .order("id")
       .range(from, to),
@@ -587,6 +587,13 @@ export default async function CustomerIntelligencePage({
     }
 
     cadenceByClient.set(clientId, bestCategory);
+  }
+
+  // A full cleaning once or twice a year has a plain "Full Cleaning" title,
+  // so go by the schedule or they'd look like they went quiet.
+  for (const job of recurringJobs) {
+    const slow = job.recurrence_frequency;
+    if (job.jobber_client_id && (slow === "annual" || slow === "semiannual")) cadenceByClient.set(job.jobber_client_id, slow);
   }
 
   const recurringOpportunities = summaries

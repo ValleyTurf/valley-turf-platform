@@ -1,5 +1,6 @@
 "use server";
 
+import { readPlanPrice } from "@/lib/quotePlansLogic";
 import { resolveCustomerForNewQuote } from "@/lib/quoteCustomer";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -46,6 +47,13 @@ function cleanFeatures(value: FormDataEntryValue | null): string[] {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+function planPricesFrom(formData: FormData) {
+  return {
+    plan_monthly_price: readPlanPrice(formData.get("plan_monthly_price")),
+    plan_full_price: readPlanPrice(formData.get("plan_full_price")),
+  };
 }
 
 type ParsedTier = {
@@ -230,6 +238,13 @@ export async function createQuote(
     return { error: `Failed to create quote: ${error.message}` };
   }
 
+  const plans = planPricesFrom(formData);
+  if (plans.plan_monthly_price !== null || plans.plan_full_price !== null) {
+    const { error: plansError } = await supabaseServer.from("quotes").update(plans).eq("id", data.id);
+    // Stops here, unsent, so a quote never goes out missing its plans.
+    if (plansError) return { error: `Saved as a draft, but the plan prices weren't: ${plansError.message}` };
+  }
+
   if (pricingMode === "tiered") {
     const { error: tiersError } = await supabaseServer.from("quote_tiers").insert(
       tiers.map((tier) => ({ ...tier, quote_id: data.id }))
@@ -256,7 +271,7 @@ export async function createQuote(
     entityType: "quote",
     entityId: data?.id ?? null,
     entityLabel: `Quote for ${recipientName}`,
-    after: pricingMode === "tiered" ? { ...row, tiers } : { ...row, addons },
+    after: pricingMode === "tiered" ? { ...row, ...plans, tiers } : { ...row, ...plans, addons },
   });
 
   revalidatePath("/quotes");
@@ -285,6 +300,36 @@ export async function createQuote(
   }
 
   redirect(`/quotes/${data.id}`);
+}
+
+// Changes which plans an existing quote offers, and for how much.
+export async function setQuotePlanPrices(id: string, formData: FormData): Promise<void> {
+  const actor = await getCurrentUser();
+  if (!actor) throw new Error("You must be signed in to change a quote.");
+
+  const { data: before } = await supabaseServer
+    .from("quotes")
+    .select("recipient_name, public_token, plan_monthly_price, plan_full_price")
+    .eq("id", id)
+    .maybeSingle();
+  if (!before) throw new Error("Quote not found.");
+
+  const plans = planPricesFrom(formData);
+  const { error } = await supabaseServer.from("quotes").update(plans).eq("id", id);
+  if (error) throw new Error(`The plan prices weren't saved: ${error.message}`);
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "quote",
+    entityId: id,
+    entityLabel: `Quote for ${before.recipient_name}`,
+    before: { plan_monthly_price: before.plan_monthly_price, plan_full_price: before.plan_full_price },
+    after: plans,
+  });
+
+  revalidatePath(`/quotes/${id}`);
+  revalidatePath(`/q/${before.public_token}`);
 }
 
 export async function deleteDraftQuote(id: string): Promise<void> {

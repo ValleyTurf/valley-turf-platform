@@ -19,7 +19,8 @@ export type RecurrenceFrequency =
   | "monthly"
   | "quarterly"
   | "triannual"
-  | "semiannual";
+  | "semiannual"
+  | "annual";
 
 function parseDateOnly(date: string): Date {
   const [year, month, day] = date.split("-").map(Number);
@@ -39,6 +40,7 @@ const MONTHS_PER_STEP: Partial<Record<RecurrenceFrequency, number>> = {
   quarterly: 3,
   triannual: 4,
   semiannual: 6,
+  annual: 12,
 };
 
 const DAYS_PER_STEP: Partial<Record<RecurrenceFrequency, number>> = {

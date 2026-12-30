@@ -1,47 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { isOneTime, planOffers, rangeForSqft, turfRange } from "./quotePlansLogic";
+import { hasPlans, isOneTime, pickPlan, planLabel, readPlanPrice } from "./quotePlansLogic";
 
-const prices = [
-  { serviceName: "Initial Full Cleaning", turfSizeRange: "<300", price: 225 },
-  { serviceName: "Initial Full Cleaning", turfSizeRange: "300-500", price: 275 },
-  { serviceName: "Monthly Maintenance", turfSizeRange: "300-500", price: 125 },
-  { serviceName: "Monthly Maintenance", turfSizeRange: "<300", price: 115 },
-  { serviceName: "One Time Extraction", turfSizeRange: "<300", price: 100 },
-  { serviceName: "One Time Extraction", turfSizeRange: "300-500", price: 100 },
-];
-const nobody = { size: null, sqft: null };
+const both = { monthly: 125, full: 225 };
 
-describe("which size", () => {
-  it("uses what's on the quote, then the customer", () => {
-    expect(turfRange({ size: "300-500", service: null, price: null }, { size: "<300", sqft: null }, prices)).toBe("300-500");
-    expect(turfRange({ size: "Not sure", service: null, price: null }, { size: null, sqft: 420 }, prices)).toBe("300-500");
+describe("pickPlan", () => {
+  it("takes the plan at the price on the quote", () => {
+    expect(pickPlan(both, "monthly", "quarterly")).toEqual({ key: "monthly", label: "Monthly maintenance", price: 125 });
+    expect(pickPlan(both, "full", "triannual")).toEqual({
+      key: "full_triannual",
+      label: "Full cleaning every 4 months",
+      price: 225,
+    });
   });
 
-  it("works it out from the price only when one size fits", () => {
-    expect(turfRange({ size: null, service: "Initial Full Cleaning", price: 275 }, nobody, prices)).toBe("300-500");
-    expect(turfRange({ size: null, service: "One Time Extraction", price: 100 }, nobody, prices)).toBeNull();
-    expect(turfRange({ size: null, service: "Initial Full Cleaning", price: 300 }, nobody, prices)).toBeNull();
-  });
-
-  it("reads square feet", () => {
-    expect(rangeForSqft(250)).toBe("<300");
-    expect(rangeForSqft(500)).toBe("300-500");
-    expect(rangeForSqft(4000)).toBe(">3000");
-    expect(rangeForSqft(0)).toBeNull();
+  it("never gives a plan that isn't offered", () => {
+    expect(pickPlan(both, "", "quarterly")).toBeNull();
+    expect(pickPlan({ monthly: null, full: 225 }, "monthly", null)).toBeNull();
+    expect(pickPlan({ monthly: 125, full: null }, "full", "quarterly")).toBeNull();
+    expect(pickPlan(both, "full", "hourly")).toBeNull();
   });
 });
 
-describe("what's offered", () => {
-  it("only shows plans with a price", () => {
-    expect(planOffers("300-500", prices)).toEqual([{ key: "monthly", label: "Monthly", price: 125 }]);
-    expect(planOffers("500-750", prices)).toEqual([]);
-    expect(planOffers(null, prices)).toEqual([]);
+describe("prices", () => {
+  it("treats blank and zero as not offered", () => {
+    expect(readPlanPrice("")).toBeNull();
+    expect(readPlanPrice(null)).toBeNull();
+    expect(readPlanPrice("0")).toBeNull();
+    expect(readPlanPrice("-5")).toBeNull();
+    expect(readPlanPrice("abc")).toBeNull();
+    expect(readPlanPrice("189.50")).toBe(189.5);
+    expect(hasPlans({ monthly: null, full: null })).toBe(false);
   });
+});
 
-  it("isn't for quotes that are already a plan", () => {
-    expect(isOneTime("Initial Full Cleaning")).toBe(true);
-    expect(isOneTime(null)).toBe(true);
-    expect(isOneTime("Monthly Maintenance")).toBe(false);
-    expect(isOneTime("Quarterly Cleaning")).toBe(false);
-  });
+it("names a saved plan", () => {
+  expect(planLabel("monthly")).toBe("Monthly maintenance");
+  expect(planLabel("full_annual")).toBe("Full cleaning once a year");
+});
+
+it("isn't for quotes that are already a plan", () => {
+  expect(isOneTime("Initial Full Cleaning")).toBe(true);
+  expect(isOneTime(null)).toBe(true);
+  expect(isOneTime("Monthly Maintenance")).toBe(false);
 });

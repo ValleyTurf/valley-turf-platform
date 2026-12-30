@@ -18,6 +18,7 @@ const FREQUENCY_OPTIONS: { value: string; label: string }[] = [
   { value: "quarterly", label: "Quarterly" },
   { value: "triannual", label: "Every 4 Months" },
   { value: "semiannual", label: "Semi-Annual" },
+  { value: "annual", label: "Once a Year" },
 ];
 
 export default function NewJobForm({

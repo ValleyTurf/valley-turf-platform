@@ -1,7 +1,7 @@
 "use client";
 
-import { isOneTime, planOffers } from "@/lib/quotePlansLogic";
-import { formatCurrency } from "@/lib/format";
+import { isOneTime } from "@/lib/quotePlansLogic";
+import PlanPriceFields from "../PlanPriceFields";
 import { useActionState, useMemo, useState } from "react";
 import { createQuote } from "../actions";
 import { initialActionState } from "../actionState";
@@ -51,9 +51,6 @@ export default function NewQuoteForm({
     [servicePrices, serviceCategory, turfSizeRange]
   );
 
-  // The same offer the customer sees next to Accept.
-  const plans = planOffers(turfSizeRange || null, servicePrices);
-
   return (
     <form action={formAction} className="mt-4 space-y-6">
       <QuoteRecipientPicker
@@ -85,13 +82,8 @@ export default function NewQuoteForm({
           ))}
         </select>
         <p className="mt-1 text-xs text-[#6b705c]">
-          Filled in from the customer or lead when known. Sets the suggested price and the plan prices.
+          Filled in from the customer or lead when known. Sets the suggested price.
         </p>
-        {isOneTime(serviceCategory) && plans.length > 0 && (
-          <p className="mt-1 text-xs font-bold text-green-700">
-            They can also pick {plans.map((plan) => `${plan.label} at ${formatCurrency(plan.price)}`).join(" or ")} a visit
-          </p>
-        )}
       </div>
 
       <div>
@@ -244,6 +236,20 @@ export default function NewQuoteForm({
                 </label>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {isOneTime(serviceCategory) && (
+        <div>
+          <p className="text-xs font-bold text-[#9c7a20]">Plans they can add</p>
+          <p className="mt-1 text-xs text-[#6b705c]">Leave one blank to leave it off. They pick how often for full cleaning.</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <PlanPriceFields
+              monthly={null}
+              full={null}
+              monthlyHint={findPrice(servicePrices, "Monthly Maintenance", turfSizeRange)}
+            />
           </div>
         </div>
       )}

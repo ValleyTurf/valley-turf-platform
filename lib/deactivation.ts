@@ -9,6 +9,7 @@ export type CadenceCategory =
   | "quarterly"
   | "bimonthly"
   | "semiannual"
+  | "annual"
   | "other";
 
 // Expected days between visits for each recurring service category —
@@ -22,6 +23,7 @@ export const CADENCE_INTERVAL_DAYS: Record<CadenceCategory, number> = {
   quarterly: 90,
   bimonthly: 60,
   semiannual: 180,
+  annual: 365,
   other: 90,
 };
 
@@ -87,6 +89,7 @@ export function isDeactivationCandidate(input: {
 // listed on Dec 28. A closed plan needs no waiting.
 
 export type RecurringJob = {
+  recurrence_frequency?: string | null;
   jobber_client_id: string | null;
   job_status: string | null;
   recurrence_cancelled_at: string | null;
