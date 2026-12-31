@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickPhotos, shortReview } from "./quoteTrustLogic";
+import { pickPhotos, shortReview, withoutQuoteMarks } from "./quoteTrustLogic";
 
 const at = (id: number, city: string | null) => ({ id, city });
 const ids = (rows: { id: number }[]) => rows.map((r) => r.id);
@@ -42,4 +42,9 @@ describe("shortReview", () => {
   it("cuts at a word when there's no sentence to stop at", () => {
     expect(shortReview("word ".repeat(40), 22)).toBe("word word word word...");
   });
+});
+
+it("drops quote marks around a review, not inside it", () => {
+  expect(withoutQuoteMarks("\u201cGreat service.\u201d")).toBe("Great service.");
+  expect(withoutQuoteMarks('He said "wow" twice')).toBe('He said "wow" twice');
 });

@@ -33,3 +33,8 @@ export function shortReview(text: string, max = 240): string {
   if (sentence > max / 3) return `${start.slice(0, sentence + 1)} ...`;
   return `${start.slice(0, start.lastIndexOf(" "))}...`;
 }
+
+// Reviews pasted in with quote marks around them.
+export function withoutQuoteMarks(text: string): string {
+  return text.trim().replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, "").trim();
+}
