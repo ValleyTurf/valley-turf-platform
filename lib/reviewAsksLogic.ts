@@ -47,15 +47,45 @@ const NOT_A_NAME =
   /^(like|share|reply|edit|delete|more|new|all|sort|newest|reviews?|photos?|helpful|report|respond|response from the owner.*|.*\(owner\)|valley turf revival.*|golden turf care.*|local guide.*|\d.*|.*\bago\b.*|.*\breviews?\b.*|.*\bphotos?\b.*|.*\bstars?\b.*)$/i;
 const REVIEW_SIGN = /\breviews?\b|\blocal guide\b|\bago\b|\bstars?\b|★|\b\d\/5\b/i;
 
+// Under a review: the buttons, and our reply.
+const REVIEW_END = /^(like|share|reply|edit|delete|response from the owner.*|.*\(owner\)|\+\d+)$/i;
+const REVIEW_AGE = /\bago$/i;
+
+export type PastedReview = { reviewer: string; text: string | null };
+
 // Takes anything copied from Google: the whole reviews page, or just a list
-// of names. Returns the names of the reviewers.
-export function reviewerNames(pasted: string): string[] {
+// of names. Returns who left a review and what they wrote. A long one Google
+// cut short ends in "...".
+export function pastedReviews(pasted: string): PastedReview[] {
   const lines = pasted.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const looksLikeName = (line: string) => line.length <= 40 && line.split(" ").length <= 4 && /[a-z]/i.test(line) && !/[.!?,:;]\s*$/.test(line.replace(/\b[a-z]\.$/i, "")) && !NOT_A_NAME.test(line);
+  const looksLikeName = (line: string) => line.length <= 40 && line.split(" ").length <= 4 && /[a-z]/i.test(line) && !/[.!?,:;]\s*$/.test(line.replace(/\b([a-z]|\d+)\.$/i, "")) && !NOT_A_NAME.test(line);
   // A plain list has no "2 months ago" or "4 reviews" in it.
   const plainList = !lines.some((line) => REVIEW_SIGN.test(line));
-  const names = lines.filter((line, i) => looksLikeName(line) && (plainList || REVIEW_SIGN.test(lines[i + 1] ?? "")));
-  return [...new Map(names.map((name) => [clean(name), name])).values()];
+  const starts = lines.flatMap((line, i) => (looksLikeName(line) && (plainList || REVIEW_SIGN.test(lines[i + 1] ?? "")) ? [i] : []));
+
+  const found = new Map<string, PastedReview>();
+  starts.forEach((start, n) => {
+    const reviewer = lines[start].replace(/(\d)\.$/, "$1");
+    if (!found.has(clean(reviewer))) found.set(clean(reviewer), { reviewer, text: plainList ? null : reviewText(lines.slice(start + 1, starts[n + 1] ?? lines.length)) });
+  });
+  return [...found.values()];
+}
+
+function reviewText(block: string[]): string | null {
+  const age = block.findIndex((line) => REVIEW_AGE.test(line));
+  if (age < 0) return null;
+  const words: string[] = [];
+  for (const line of block.slice(age + 1)) {
+    if (REVIEW_END.test(line)) break;
+    // The length of a video, or a review of nothing but dots.
+    if (!/^\d+:\d\d$/.test(line) && line !== "More") words.push(line);
+  }
+  const text = words
+    .join(" ")
+    .replace(/\s+More$/, "")
+    .replace(/[\s.]*(\u2026|\.\.\.)$/, "...")
+    .trim();
+  return text || null;
 }
 
 // Same name is a match. "Kaleen C." or a different first name in the same
@@ -78,4 +108,17 @@ export function matchReviewer(reviewer: string, customers: NamedCustomer[]): Rev
     return theirLast === last;
   });
   return { reviewer, customers: maybe.length <= 4 ? maybe : [], exact: false };
+}
+
+// --- Reviews on a city's page ---
+
+const LONG_ENOUGH = 60;
+
+// The fullest ones first, with those under our old name after the rest.
+export function pickCityReviews<R extends { text: string }>(reviews: R[], count: number): R[] {
+  const oldName = (review: R) => (/golden\s+turf/i.test(review.text) ? 1 : 0);
+  return reviews
+    .filter((review) => review.text.length >= LONG_ENOUGH)
+    .sort((a, b) => oldName(a) - oldName(b) || b.text.length - a.text.length)
+    .slice(0, count);
 }

@@ -52,7 +52,17 @@ export async function chargeInvoiceAndSendReceipt(
     );
 
     const lineItems = await getInvoiceLineItems(invoice.id);
-    const tipUrl = tipUrlFor(await getBaseUrl(), invoice.publicToken);
+    const baseUrl = await getBaseUrl();
+    const tipUrl = tipUrlFor(baseUrl, invoice.publicToken);
+    // Paid ahead with no visit lately: there's nothing to rate yet.
+    const { data: recentVisits } = await supabaseServer
+      .from("jobber_visits")
+      .select("jobber_visit_id")
+      .eq("jobber_client_id", invoice.jobberClientId)
+      .ilike("visit_status", "completed")
+      .gte("start_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
+      .limit(1);
+    const rateUrl = invoice.publicToken && recentVisits?.length ? `${baseUrl}/rate/${invoice.publicToken}` : null;
     const pdfBuffer =
       recipients.emails.length > 0 ? await generateInvoicePdf(invoice, lineItems) : null;
 
@@ -68,6 +78,7 @@ export async function chargeInvoiceAndSendReceipt(
           pdfBuffer,
           jobberClientId: invoice.jobberClientId,
           tipUrl,
+          rateUrl,
         });
       }
     }

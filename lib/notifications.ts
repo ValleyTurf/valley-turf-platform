@@ -1700,29 +1700,7 @@ export async function sendInvoiceEmail(
   // public /rate/[token] page with that score, rather than jumping
   // straight to Google. 5 stars continues on to Google from there; 1-4
   // alerts Ryan and gets a thank-you page with the same Google link.
-  const reviewBlock = request.rateUrl
-    ? `
-      <div style="background: #f7f6f1; border-radius: 12px; padding: 16px 18px; text-align: center; margin-top: 20px;">
-        <p style="margin: 0 0 4px; font-weight: bold;">How did we do?</p>
-        <p style="margin: 0 0 14px;">Tap the row below that matches how your last visit went.</p>
-        <div>
-          ${[1, 2, 3, 4, 5]
-            .map((n) => {
-              const stars = "&#9733;".repeat(n) + "&#9734;".repeat(5 - n);
-              return `
-              <div style="margin-bottom: 3px;">
-                <a
-                  href="${request.rateUrl}?score=${n}"
-                  style="text-decoration: none; color: #e8a721; font-size: 19px; letter-spacing: 3px;"
-                >${stars}</a>
-              </div>
-            `;
-            })
-            .join("")}
-        </div>
-      </div>
-    `
-    : "";
+  const reviewBlock = request.rateUrl ? starRows(request.rateUrl) : "";
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
@@ -1821,6 +1799,27 @@ export async function sendInvoiceEmail(
   }
 }
 
+// "How did we do?" with a row to tap for each number of stars. `via` goes on
+// the link when the rating is only for us (autopay receipts).
+function starRows(rateUrl: string, via = ""): string {
+  return `
+      <div style="background: #f7f6f1; border-radius: 12px; padding: 16px 18px; text-align: center; margin-top: 20px;">
+        <p style="margin: 0 0 4px; font-weight: bold;">How did we do?</p>
+        <p style="margin: 0 0 14px;">Tap the row below that matches how your last visit went.</p>
+        ${[1, 2, 3, 4, 5]
+          .map(
+            (n) => `
+              <div style="margin-bottom: 3px;">
+                <a
+                  href="${rateUrl}?score=${n}${via}"
+                  style="text-decoration: none; color: #e8a721; font-size: 19px; letter-spacing: 3px;"
+                >${"&#9733;".repeat(n) + "&#9734;".repeat(5 - n)}</a>
+              </div>`
+          )
+          .join("")}
+      </div>`;
+}
+
 export type AutopayReceiptEmail = {
   toEmail: string;
   customerName: string | null;
@@ -1835,6 +1834,8 @@ export type AutopayReceiptEmail = {
   // Optional "leave a tip for your crew" link (app/tip/[token]). Autopay
   // customers never see the Pay Now page, which is where tipping happens.
   tipUrl?: string | null;
+  // /rate/[publicToken]: stars that come to us, not Google.
+  rateUrl?: string | null;
 };
 
 // Sent instead of sendInvoiceEmail when lib/autopay.ts's
@@ -1862,6 +1863,7 @@ export async function sendAutopayReceiptEmail(
     ? `<p style="margin-top: 18px;">Want to thank your crew?</p>
       <p><a href="${escapeHtml(request.tipUrl)}" style="display: inline-block; background: #174734; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold;">Leave a tip</a></p>`
     : "";
+  const ratingBlock = request.rateUrl ? starRows(request.rateUrl, "&via=receipt") : "";
   const receiptLine = escapeHtml(
     autopayReceiptLine({ total: request.total, invoiceNumber: request.invoiceNumber, last4: request.cardLast4, bank })
   );
@@ -1872,6 +1874,7 @@ export async function sendAutopayReceiptEmail(
       <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Thank you! ${receiptLine}</p>
       <p>We'll only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
+      ${ratingBlock}
       ${tipBlock}
       ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
@@ -1882,6 +1885,7 @@ export async function sendAutopayReceiptEmail(
       <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Thank you! ${receiptLine}</p>
       <p>Your receipt is attached.</p>
+      ${ratingBlock}
       ${tipBlock}
       ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this charge? Just reply to this email.</p>
@@ -2386,6 +2390,7 @@ export type LowRatingAlert = {
   invoiceNumber: string;
   customerName: string | null;
   score: number;
+  comment?: string | null;
   jobberClientId: string | null;
 };
 
@@ -2421,7 +2426,7 @@ async function sendLowRatingEmailAlert(alert: LowRatingAlert): Promise<void> {
       <p style="font-size: 20px; color: #e8a721; letter-spacing: 3px; margin: 8px 0;">${stars}</p>
       <p><strong>Customer:</strong> ${escapeHtml(alert.customerName)}</p>
       <p><strong>Invoice:</strong> ${escapeHtml(alert.invoiceNumber)}</p>
-      <p style="color: #6b705c; font-size: 12px; margin-top: 16px;">This rating stayed internal -- it was not sent on to Google.</p>
+      ${alert.comment ? `<p><strong>They said:</strong> ${escapeHtml(alert.comment)}</p>` : ""}
     </div>
   `;
 
@@ -2465,6 +2470,7 @@ async function sendLowRatingSmsAlert(alert: LowRatingAlert): Promise<void> {
     `Low rating: ${alert.score}/5 stars`,
     alert.customerName || "Unknown customer",
     `Invoice ${alert.invoiceNumber}`,
+    alert.comment ? `"${alert.comment.slice(0, 200)}"` : null,
   ]
     .filter(Boolean)
     .join(" · ");

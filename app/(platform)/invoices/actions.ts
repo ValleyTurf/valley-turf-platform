@@ -329,6 +329,7 @@ async function createNativeInvoiceForVisit(
                 pdfBuffer,
                 jobberClientId: clientId,
                 tipUrl: tipUrlFor(baseUrl, invoice.publicToken),
+                rateUrl,
               })) || delivered;
           }
         }

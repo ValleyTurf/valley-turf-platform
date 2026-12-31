@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAsk, matchReviewer, reviewerNames, reviewStanding, type ReviewStatus } from "@/lib/reviewAsksLogic";
+import { canAsk, matchReviewer, pastedReviews, pickCityReviews, reviewStanding, type ReviewStatus } from "@/lib/reviewAsksLogic";
 
 const now = new Date("2026-12-31T18:00:00Z");
 const status = (changes: Partial<ReviewStatus>): ReviewStatus => ({
@@ -28,7 +28,7 @@ describe("who can be asked", () => {
   });
 });
 
-describe("reviewerNames", () => {
+describe("pastedReviews", () => {
   it("picks the people out of a copied reviews page", () => {
     const page = `Reviews
 Sort
@@ -49,10 +49,22 @@ Loved it
 Lee Tester
 2 days ago
 Good`;
-    expect(reviewerNames(page)).toEqual(["Pat Sample", "Robin T.", "Lee Tester"]);
+    expect(pastedReviews(page)).toEqual([
+      { reviewer: "Pat Sample", text: "Great service. Brittany was fantastic and brought our old turf back to life!" },
+      { reviewer: "Robin T.", text: "Loved it" },
+      { reviewer: "Lee Tester", text: "Good" },
+    ]);
+  });
+  it("keeps what Google cut short, and one with no words", () => {
+    const page = "Lee 6425.\nLocal Guide · 14 reviews\n\na year ago\nWe had results after the first visit and … More\n\nLike\nJo\n4 reviews\n3 years ago\nWill be using them again More\nReply\nSam Quiet\n3 reviews\na year ago\nResponse from the owner a year ago\nThank you!";
+    expect(pastedReviews(page)).toEqual([
+      { reviewer: "Lee 6425", text: "We had results after the first visit and..." },
+      { reviewer: "Jo", text: "Will be using them again" },
+      { reviewer: "Sam Quiet", text: null },
+    ]);
   });
   it("takes a plain list too", () => {
-    expect(reviewerNames("Pat Sample\n\nRobin Tester\npat sample")).toEqual(["pat sample", "Robin Tester"]);
+    expect(pastedReviews("Pat Sample\n\nRobin Tester\npat sample").map((review) => review.reviewer)).toEqual(["Pat Sample", "Robin Tester"]);
   });
 });
 
@@ -71,5 +83,13 @@ describe("matchReviewer", () => {
   });
   it("says so when there's nobody", () => {
     expect(matchReviewer("CSH", customers).customers).toEqual([]);
+  });
+});
+
+describe("pickCityReviews", () => {
+  it("puts the fullest first, our old name last, and leaves out a couple of words", () => {
+    const long = "x".repeat(80);
+    const reviews = [{ text: "Great!" }, { text: `Golden Turf Care ${long}${long}` }, { text: long }, { text: `${long} more` }];
+    expect(pickCityReviews(reviews, 3)).toEqual([reviews[3], reviews[2], reviews[1]]);
   });
 });

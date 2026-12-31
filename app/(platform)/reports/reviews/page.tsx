@@ -18,7 +18,7 @@ import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
 import AddReviewers from "./AddReviewers";
 
-type Rating = { id: string; jobber_client_id: string | null; customer_name: string | null; invoice_number: string | null; score: number; created_at: string };
+type Rating = { id: string; jobber_client_id: string | null; customer_name: string | null; invoice_number: string | null; score: number; comment?: string | null; created_at: string };
 
 const FIRST_SHOWN = 12;
 
@@ -51,7 +51,7 @@ export default async function ReviewsPage() {
   const [{ rows: statuses, ready }, ratings] = await Promise.all([
     loadReviewStatuses(),
     fetchAllRows<Rating>((from, to) =>
-      supabaseServer.from("invoice_ratings").select("id, jobber_client_id, customer_name, invoice_number, score, created_at").order("created_at", { ascending: false }).order("id").range(from, to)
+      supabaseServer.from("invoice_ratings").select("*").order("created_at", { ascending: false }).order("id").range(from, to)
     ),
   ]);
 
@@ -135,7 +135,7 @@ export default async function ReviewsPage() {
         </div>
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
-          <Fold title="Star Ratings From Invoices" status={average === null ? "None yet" : `${average.toFixed(1)} of 5, ${ratings.data.length} total`}>
+          <Fold title="Star Ratings From Customers" status={average === null ? "None yet" : `${average.toFixed(1)} of 5, ${ratings.data.length} total`}>
             <div className="mt-3 space-y-2">
               <Column
                 empty={ratings.error ? "Couldn't load ratings." : "None yet."}
@@ -151,6 +151,7 @@ export default async function ReviewsPage() {
                         </span>
                       }
                     />
+                    {rating.comment && <p className="border-t border-[#e7e2d5] px-3 py-2 text-sm">{rating.comment}</p>}
                   </div>
                 ))}
               />

@@ -33,13 +33,14 @@ export async function loadReviewStatus(clientId: string): Promise<ReviewStatus |
 
 export async function saveReviewStatus(
   clientId: string,
-  changes: Partial<Omit<ReviewStatus, "jobber_client_id">> & { last_asked_by?: string },
+  changes: Partial<Omit<ReviewStatus, "jobber_client_id">> & { last_asked_by?: string; review_text?: string },
   actorName: string
 ): Promise<string | null> {
   const { error } = await supabaseServer
     .from("customer_reviews")
     .upsert({ jobber_client_id: clientId, ...changes, updated_by_name: actorName, updated_at: new Date().toISOString() }, { onConflict: "jobber_client_id" });
   if (!error) return null;
+  if (/review_text/.test(error.message)) return "Run migration 177 in Supabase first.";
   return /customer_reviews/.test(error.message) ? "Run migration 175 in Supabase first." : error.message;
 }
 

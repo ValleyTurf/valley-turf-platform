@@ -10,7 +10,7 @@
 // surface.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
+import { addressPattern, escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ type CustomerRow = {
   phone: string | null;
   city: string | null;
   state: string | null;
+  address_line_1: string | null;
 };
 
 export type CustomerSearchResult = {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabaseServer
     .from("customers")
-    .select("jobber_client_id, full_name, company_name, email, phone, city, state")
+    .select("jobber_client_id, full_name, company_name, email, phone, city, state, address_line_1")
     .not("jobber_client_id", "is", null)
     .or(
       [
@@ -70,7 +71,23 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [] }, { status: 500 });
   }
 
-  const results: CustomerSearchResult[] = ((data ?? []) as CustomerRow[])
+  // Names come first; whatever room is left goes to matching addresses.
+  const named = (data ?? []) as CustomerRow[];
+  const pattern = named.length < RESULT_LIMIT ? addressPattern(query) : null;
+  const { data: atAddress } = pattern
+    ? await supabaseServer
+        .from("customers")
+        .select("jobber_client_id, full_name, company_name, email, phone, city, state, address_line_1")
+        .not("jobber_client_id", "is", null)
+        .ilike("address_line_1", pattern)
+        .order("address_line_1", { ascending: true })
+        .limit(RESULT_LIMIT)
+    : { data: [] };
+  const already = new Set(named.map((row) => row.jobber_client_id));
+  const byAddress = ((atAddress ?? []) as CustomerRow[]).filter((row) => !already.has(row.jobber_client_id));
+
+  const results: CustomerSearchResult[] = [...named, ...byAddress]
+    .slice(0, RESULT_LIMIT)
     .filter((row): row is CustomerRow & { jobber_client_id: string } =>
       Boolean(row.jobber_client_id)
     )
@@ -78,6 +95,7 @@ export async function GET(request: NextRequest) {
       jobberClientId: row.jobber_client_id,
       name: row.full_name || row.company_name || "Unnamed Customer",
       detail:
+        (byAddress.includes(row) && [row.address_line_1, row.city].filter(Boolean).join(", ")) ||
         [row.email, row.phone].filter(Boolean).join(" · ") ||
         [row.city, row.state].filter(Boolean).join(", "),
     }));

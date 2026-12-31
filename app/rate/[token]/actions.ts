@@ -9,12 +9,16 @@ import { submitInvoiceRating } from "@/lib/invoiceRatings";
 
 export async function submitRating(
   token: string,
-  score: number
+  score: number,
+  internal: boolean,
+  formData: FormData
 ): Promise<void> {
-  const result = await submitInvoiceRating(token, score);
+  const comment = String(formData.get("comment") ?? "");
+  const result = await submitInvoiceRating(token, score, { internal, comment });
+  const via = internal ? "&via=receipt" : "";
 
   if (!result.ok) {
-    redirect(`/rate/${token}?error=${encodeURIComponent(result.error)}`);
+    redirect(`/rate/${token}?error=${encodeURIComponent(result.error)}${via}`);
   }
 
   // A genuine 5-star continues straight on to the real Google review
@@ -25,5 +29,5 @@ export async function submitRating(
     redirect(result.routeToGoogleUrl);
   }
 
-  redirect(`/rate/${token}?done=1`);
+  redirect(`/rate/${token}?done=1${via}`);
 }

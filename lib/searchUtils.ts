@@ -39,3 +39,17 @@ export function phonePatterns(search: string): string[] {
   }
   return patterns;
 }
+
+const DIRECTIONS: Record<string, string> = { n: "n", north: "n", s: "s", south: "s", e: "e", east: "e", w: "w", west: "w" };
+const STREET_WORDS = new Set("st street dr drive ln lane ave avenue rd road ct court cir circle way blvd boulevard pl place ter terrace trl trail pkwy parkway loop".split(" "));
+
+// Search pattern for a street address however it was saved: "1234 e main st"
+// and "1234 main" both find "1234 East Main Street". Anything after a comma
+// (the city) is ignored. Null for a search too short to be a street.
+export function addressPattern(search: string): string | null {
+  const words = search.split(",")[0].toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const street = words.filter((word) => !STREET_WORDS.has(word));
+  const parts = (street.some((word) => !(word in DIRECTIONS)) ? street : words).map((word) => DIRECTIONS[word] ?? word);
+  if (parts.join("").length < 4) return null;
+  return `${/^\d/.test(parts[0]) ? "" : "%"}${parts.join("%")}%`;
+}

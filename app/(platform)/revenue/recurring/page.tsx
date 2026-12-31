@@ -3,9 +3,11 @@ export const revalidate = 0;
 
 // Recurring-revenue (MRR) dashboard -- ROADMAP.md Fresh Ideas #4. All the
 // actual math lives in lib/recurringRevenue.ts; this page is display only.
+import { OpenCard, Panel } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDateOnly } from "@/lib/format";
 import { getRecurringRevenueSummary } from "@/lib/recurringRevenue";
+import type { Mover } from "@/lib/recurringRevenueLogic";
 
 function formatMonthLabel(monthKey: string): string {
   const [year, month] = monthKey.split("-").map(Number);
@@ -14,8 +16,40 @@ function formatMonthLabel(monthKey: string): string {
   );
 }
 
+const signed = (amount: number) => `${amount > 0 ? "+" : amount < 0 ? "-" : ""}${formatCurrency(Math.abs(amount))}`;
+
+function Movers({ title, movers }: { title: string; movers: Mover[] }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-bold text-[#9c7a20]">{title}</p>
+      {movers.length === 0 && <p className="mt-1 text-[#6b705c]">Nobody</p>}
+      {movers.map((mover) => (
+        <div key={mover.jobId} className="flex items-baseline justify-between gap-3 border-b border-[#eee9dc] py-1.5 last:border-0">
+          <div className="min-w-0">
+            {mover.clientId ? (
+              <Link href={`/customers/${encodeURIComponent(mover.clientId)}`} className="font-bold hover:underline">
+                {mover.name}
+              </Link>
+            ) : (
+              <span className="font-bold">{mover.name}</span>
+            )}
+            <p className="text-xs text-[#6b705c]">
+              {formatDateOnly(mover.on)}
+              {mover.note ? ` · ${mover.note}` : ""}
+            </p>
+          </div>
+          <span className="shrink-0 font-bold">{formatCurrency(mover.value)}/mo</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default async function RecurringRevenuePage() {
   const summary = await getRecurringRevenueSummary(12);
+
+  // Leaving wasn't tracked before September 2026, so skip quiet months then.
+  const shown = summary.months.filter((row) => row.lostTracked || row.joined.length > 0);
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -38,71 +72,43 @@ export default async function RecurringRevenuePage() {
           </Link>
         </header>
 
-        <section className="mt-5 rounded-2xl bg-white p-4 shadow">
+        <section className="mt-5 rounded-2xl bg-white p-4 text-center shadow">
           <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-            Current MRR
+            Recurring Revenue a Month
           </p>
           <p className="mt-2 text-4xl font-bold">
             {formatCurrency(summary.currentMrr)}
           </p>
           <p className="mt-1 text-sm text-[#6b705c]">
-            Across {summary.activeRecurringJobs} active recurring job
+            Across {summary.activeRecurringJobs} active recurring plan
             {summary.activeRecurringJobs === 1 ? "" : "s"}.
           </p>
         </section>
 
-        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
-          <h2 className="text-lg font-bold">New &amp; Lost MRR by Month</h2>
-          <p className="mt-1 text-xs text-[#6b705c]">
-            New is derived from when each recurring job actually started
-            (accurate for all history). Lost churn tracking started{" "}
-            {formatMonthLabel("2026-09")} — earlier months show Lost as not
-            tracked rather than a false zero.
-          </p>
-
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
-              <thead>
-                <tr className="border-b border-[#eee9dc] text-left text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
-                  <th className="py-2">Month</th>
-                  <th className="py-2 text-right">New</th>
-                  <th className="py-2 text-right">Lost</th>
-                  <th className="py-2 text-right">Net</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#eee9dc]">
-                {summary.months.map((row) => (
-                  <tr key={row.month}>
-                    <td className="py-2 font-semibold">
-                      {formatMonthLabel(row.month)}
-                    </td>
-                    <td className="py-2 text-right text-[#226246]">
-                      {row.newMrr > 0 ? `+${formatCurrency(row.newMrr)}` : formatCurrency(0)}
-                    </td>
-                    <td className="py-2 text-right">
-                      {row.lostTracked ? (
-                        row.lostMrr > 0 ? (
-                          <span className="text-red-700">
-                            -{formatCurrency(row.lostMrr)}
-                          </span>
-                        ) : (
-                          formatCurrency(0)
-                        )
-                      ) : (
-                        <span className="text-[#b3ab98]">Not tracked</span>
-                      )}
-                    </td>
-                    <td className="py-2 text-right font-semibold">
-                      {row.lostTracked
-                        ? formatCurrency(row.netMrr)
-                        : `+${formatCurrency(row.newMrr)}`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <div className="mt-4">
+          <Panel title="Joined and Left">
+            {shown.map((row) => (
+              <OpenCard
+                key={row.month}
+                title={formatMonthLabel(row.month)}
+                sub={
+                  row.lostTracked
+                    ? `${row.joined.length} joined, ${row.left.length} left`
+                    : `${row.joined.length} joined`
+                }
+                value={
+                  <span className={row.netMrr < 0 ? "text-red-700" : row.netMrr > 0 ? "text-[#226246]" : ""}>{signed(row.netMrr)}</span>
+                }
+                note={`${signed(row.newMrr)} new${row.lostTracked ? `, ${signed(-row.lostMrr)} lost` : ""}`}
+              >
+                <div className="grid gap-x-8 gap-y-4 py-2 lg:grid-cols-2">
+                  <Movers title="Joined" movers={row.joined} />
+                  {row.lostTracked && <Movers title="Left" movers={row.left} />}
+                </div>
+              </OpenCard>
+            ))}
+          </Panel>
+        </div>
       </div>
     </main>
   );

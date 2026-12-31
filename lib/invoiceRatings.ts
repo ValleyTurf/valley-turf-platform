@@ -7,6 +7,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { sendLowRatingAlert } from "@/lib/notifications";
 import { sendPush } from "@/lib/webPush";
+import { loadReviewStatus, reviewLink } from "@/lib/reviewAsks";
 import { getUnreadMessageCount } from "@/lib/contactHistory";
 
 export type RatableInvoice = {
@@ -46,6 +47,11 @@ export async function getInvoiceForRating(
   };
 }
 
+// No point sending someone back to Google who has already left a review.
+export async function alreadyReviewed(clientId: string | null): Promise<boolean> {
+  return clientId ? Boolean((await loadReviewStatus(clientId))?.left_review) : false;
+}
+
 export type SubmitRatingResult =
   | { ok: true; routeToGoogleUrl: string | null }
   | { ok: false; error: string };
@@ -60,7 +66,9 @@ export type SubmitRatingResult =
 // low one that pages Ryan for nothing).
 export async function submitInvoiceRating(
   token: string,
-  score: number
+  score: number,
+  // From an autopay receipt: for us only, never on to Google.
+  { internal = false, comment = null }: { internal?: boolean; comment?: string | null } = {}
 ): Promise<SubmitRatingResult> {
   if (!Number.isInteger(score) || score < 1 || score > 5) {
     return { ok: false, error: "invalid_score" };
@@ -79,13 +87,8 @@ export async function submitInvoiceRating(
   // applies to every previously-sent invoice email too.
   let routeToGoogleUrl: string | null = null;
 
-  if (score === 5) {
-    const { data: settingsRow } = await supabaseServer
-      .from("review_request_settings")
-      .select("google_review_url")
-      .eq("id", 1)
-      .maybeSingle();
-    routeToGoogleUrl = settingsRow?.google_review_url ?? null;
+  if (score === 5 && !internal && !(await alreadyReviewed(invoice.jobberClientId))) {
+    routeToGoogleUrl = await reviewLink();
   }
 
   const { data: upserted, error: upsertError } = await supabaseServer
@@ -109,6 +112,13 @@ export async function submitInvoiceRating(
     return { ok: false, error: upsertError.message };
   }
 
+  // Saved on its own, so the rating counts even before migration 177.
+  const said = comment?.trim().slice(0, 1000) || null;
+  if (said) {
+    const { error: commentError } = await supabaseServer.from("invoice_ratings").update({ comment: said }).eq("invoice_id", invoice.id);
+    if (commentError) console.error("Rating comment not saved:", commentError.message);
+  }
+
   // Only alert once per invoice -- a re-submit (corrected on the confirm
   // page, or a double-tapped Confirm button) shouldn't page Ryan twice
   // for the same visit.
@@ -117,6 +127,7 @@ export async function submitInvoiceRating(
       invoiceNumber: invoice.invoiceNumber,
       customerName: invoice.customerName,
       score,
+      comment: said,
       jobberClientId: invoice.jobberClientId,
     });
 
@@ -124,7 +135,7 @@ export async function submitInvoiceRating(
     // able to turn it off (lib/pushKinds.ts). sendPush never throws.
     await sendPush("low_rating", {
       title: `${score}-star rating: ${invoice.customerName ?? "Customer"}`,
-      body: `Invoice ${invoice.invoiceNumber} was rated ${score} out of 5.`,
+      body: said ? said.slice(0, 160) : `Invoice ${invoice.invoiceNumber} was rated ${score} out of 5.`,
       url: invoice.jobberClientId
         ? `/customers/${encodeURIComponent(invoice.jobberClientId)}`
         : "/invoices",

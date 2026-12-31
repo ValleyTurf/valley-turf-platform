@@ -10,7 +10,7 @@ import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { formatPhone } from "@/lib/phoneFormat";
-import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
+import { escapeSearchValue, phonePatterns, addressPattern } from "@/lib/searchUtils";
 import { startEarly } from "@/lib/startEarly";
 import { Badge, EmptyState, PageHeader, buttonClass } from "@/app/components/ui";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
@@ -223,6 +223,9 @@ export default async function CustomersPage({
   if (search) {
     const safeSearch = escapeSearchValue(search);
 
+    // Only once it has a number or a second word, so a plain name doesn't
+    // bring up everyone on a street called that.
+    const street = /[\d ]/.test(search.trim()) ? addressPattern(search) : null;
     query = query.or(
       [
         `full_name.ilike.%${safeSearch}%`,
@@ -233,6 +236,7 @@ export default async function CustomersPage({
         `phone.ilike.%${safeSearch}%`,
         ...phonePatterns(search).map((pattern) => `phone.ilike.${pattern}`),
         `city.ilike.%${safeSearch}%`,
+        ...(street ? [`address_line_1.ilike.${street}`] : []),
         `state.ilike.%${safeSearch}%`,
       ].join(",")
     );

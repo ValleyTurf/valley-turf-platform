@@ -589,6 +589,29 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 9. Gmail messages in Needs reply.
 10. Clean up city names and spam sign-ups.
 
+## Twentieth list (December 31, 2026)
+
+From what Jobber, Housecall Pro, Skimmer (pool routes) and Hercules customers
+shipped in 2026, checked against every list above and the code. Ryan picked 1, 2, 3, 8 (built) and
+9 (waiting on Google). No answer on 4, 5, 6, 7 and 10.
+
+1. ~~Stars on autopay receipts.~~ **Done.** For us only (his call): never sent on
+   to Google. Anyone rating can add a comment (migration 177).
+2. ~~Names behind each month's new and lost recurring revenue.~~ **Done.** A
+   changed schedule no longer counts as a new customer.
+3. ~~Google reviews on city pages from customers in that city.~~ **Done.** The
+   words come from Paste From Google on Marketing > Reviews.
+4. Turn a Google review into a post picture.
+5. Short video on a quote.
+6. Tell the crew when today's or tomorrow's schedule changes.
+7. One list of alerts, each marked handled for everyone.
+8. ~~Search by address in the top search bar.~~ **Done.**
+9. Google profile calls, directions and clicks on How We're Showing Up. Google
+   only allows it once the profile has been verified 60 days: apply about
+   March 2, 2027.
+10. Read-only connection so Claude can answer questions from the CRM (his
+    Claude account, no API key).
+
 ## Already settled - read this before suggesting anything
 
 - Links & QR Codes (2026-12-31): each has a Retire link that moves it to a

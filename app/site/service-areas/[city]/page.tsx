@@ -10,6 +10,7 @@ import { SITE_URL } from "../../config";
 import { fetchLatestGoogleReviews } from "@/lib/googleReviews";
 import { getFeaturedGalleryPhotosForCity, typicalTurfInCity } from "@/lib/featuredGalleryPhotos";
 import { getSitePairs } from "@/lib/beforeAfter";
+import { getCityReviews } from "@/lib/cityReviews";
 import { BeforeAfterCard } from "../../BeforeAfterCard";
 import { Breadcrumbs, type BreadcrumbItem } from "../../Breadcrumbs";
 import { buildBreadcrumbSchema } from "../../breadcrumbSchema";
@@ -128,10 +129,11 @@ export default async function ServiceAreaCityPage({
 
   // Real local proof: photos picked for the website from this city. No
   // count of homes serviced (Ryan, 2026-12-24).
-  const [cityPhotos, typicalTurf, pairs] = await Promise.all([
+  const [cityPhotos, typicalTurf, pairs, cityReviews] = await Promise.all([
     getFeaturedGalleryPhotosForCity(area.name),
     typicalTurfInCity(area.name),
     getSitePairs(4, area.name),
+    getCityReviews(area.name),
   ]);
   const content = CITY_CONTENT[area.slug];
   const workImages =
@@ -508,6 +510,33 @@ export default async function ServiceAreaCityPage({
           </p>
         </div>
       </section>
+
+      {/* Google reviews from customers in this city */}
+      {cityReviews.length > 0 && (
+        <section className="mx-auto max-w-3xl px-4 pt-14 sm:px-6">
+          <h2 className="text-center text-3xl font-bold" style={{ color: BRAND_GREEN }}>
+            What {area.name} customers say
+          </h2>
+          <div className="mt-8 space-y-5">
+            {cityReviews.map((review) => (
+              <div key={review.name} className="rounded-3xl bg-white p-6 shadow-sm">
+                <p className="text-sm font-bold" style={{ color: BRAND_GREEN }}>
+                  {review.name}
+                </p>
+                <p className="mt-3 text-sm leading-6" style={{ color: MUTED_GRAY }}>
+                  &ldquo;{review.text}&rdquo;
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm" style={{ color: MUTED_GRAY }}>
+            {cityReviews.some((review) => /golden\s+turf/i.test(review.text)) && "Golden Turf Care was our name before Valley Turf Revival. "}
+            <Link href="/reviews" className="font-bold underline" style={{ color: BRAND_GREEN }}>
+              More reviews
+            </Link>
+          </p>
+        </section>
+      )}
 
       {nearby.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">

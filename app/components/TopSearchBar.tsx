@@ -20,7 +20,7 @@ export default function TopSearchBar() {
           className="pointer-events-none absolute left-3 top-[11px] z-10 text-[#8b8d82]"
         />
         <CustomerTypeahead
-          placeholder="Search customers..."
+          placeholder="Search name, phone or address..."
           navigateOnSelect
           inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white py-2 pl-9 pr-4 text-sm text-[#174734] outline-none transition placeholder:text-[#8b8d82] focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
         />

@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
-import { findReviewers, markReview, saveReviewers } from "@/lib/reviewActions";
-import type { ReviewMatch } from "@/lib/reviewAsksLogic";
+import { findReviewers, markReview, saveReviewers, type FoundReview } from "@/lib/reviewActions";
 
 // Tag customers who have already left a review: one at a time by name, or all
 // at once by pasting the reviews from Google.
@@ -13,7 +12,7 @@ export default function AddReviewers() {
   const [key, setKey] = useState(0);
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
-  const [found, setFound] = useState<{ matches: ReviewMatch[]; alreadyMarked: number } | null>(null);
+  const [found, setFound] = useState<FoundReview[] | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
@@ -24,8 +23,10 @@ export default function AddReviewers() {
     setFound(null);
     setPicked({});
   };
-  const withNobody = found?.matches.filter((match) => match.customers.length === 0) ?? [];
-  const choices = Object.entries(picked).filter(([, clientId]) => clientId);
+  const known = found?.filter((review) => review.known) ?? [];
+  const toMatch = found?.filter((review) => !review.known && review.customers.length > 0) ?? [];
+  const withNobody = found?.filter((review) => !review.known && review.customers.length === 0) ?? [];
+  const choices = (found ?? []).flatMap(({ reviewer, text }) => (picked[reviewer] ? [{ reviewer, text, clientId: picked[reviewer] }] : []));
 
   return (
     <div className="space-y-2">
@@ -68,8 +69,8 @@ export default function AddReviewers() {
                 const result = await findReviewers(text);
                 setError(result.error);
                 if (result.error) return;
-                setFound(result);
-                setPicked(Object.fromEntries(result.matches.map((match) => [match.reviewer, match.exact ? match.customers[0].id : ""])));
+                setFound(result.found);
+                setPicked(Object.fromEntries(result.found.map((review) => [review.reviewer, review.known ?? (review.exact ? review.customers[0].id : "")])));
               })
             }
             className="rounded-lg bg-[#174734] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#226246] disabled:opacity-60"
@@ -81,10 +82,8 @@ export default function AddReviewers() {
 
       {found && (
         <div className="space-y-2 rounded-xl bg-[#f7f6f1] p-3 text-sm">
-          {found.alreadyMarked > 0 && <p className="text-xs text-[#6b705c]">{found.alreadyMarked} already added.</p>}
-          {found.matches
-            .filter((match) => match.customers.length > 0)
-            .map((match) => (
+          {known.length > 0 && <p className="text-xs text-[#6b705c]">{known.length} already added. Saving keeps what they wrote.</p>}
+          {toMatch.map((match) => (
               <label key={match.reviewer} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate font-bold">{match.reviewer}</span>
                 <select
@@ -108,7 +107,7 @@ export default function AddReviewers() {
             disabled={busy || choices.length === 0}
             onClick={() =>
               start(async () => {
-                const result = await saveReviewers(choices.map(([reviewer, clientId]) => ({ reviewer, clientId })));
+                const result = await saveReviewers(choices);
                 setError(result.error);
                 if (result.error) return;
                 reset();

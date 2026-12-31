@@ -15,7 +15,7 @@ export const revalidate = 0;
 // lib/invoiceRatings.ts's comment on submitInvoiceRating for why.
 import { firstNameToUse } from "@/lib/greeting";
 import type { ReactNode } from "react";
-import { getInvoiceForRating } from "@/lib/invoiceRatings";
+import { alreadyReviewed, getInvoiceForRating } from "@/lib/invoiceRatings";
 import { reviewLink } from "@/lib/reviewAsks";
 import { submitRating } from "./actions";
 
@@ -45,13 +45,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_score: "That rating wasn't valid -- please pick a star rating below.",
 };
 
-function StarLinks({ token, selected }: { token: string; selected?: number }) {
+function StarLinks({ token, selected, via }: { token: string; selected?: number; via: string }) {
   return (
     <div className="mt-6 flex justify-center gap-2">
       {[1, 2, 3, 4, 5].map((n) => (
         <a
           key={n}
-          href={`/rate/${token}?score=${n}`}
+          href={`/rate/${token}?score=${n}${via}`}
           className={`rounded-lg px-4 py-3 text-lg font-semibold shadow transition ${
             n === selected
               ? "bg-[#174734] text-white"
@@ -70,10 +70,13 @@ export default async function RateInvoicePage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ score?: string; done?: string; error?: string }>;
+  searchParams: Promise<{ score?: string; done?: string; error?: string; via?: string }>;
 }) {
   const { token } = await params;
-  const { score: scoreParam, done, error: errorCode } = await searchParams;
+  const { score: scoreParam, done, error: errorCode, via: from } = await searchParams;
+  // Stars tapped on an autopay receipt are for us only: no Google link.
+  const internal = from === "receipt";
+  const via = internal ? "&via=receipt" : "";
 
   const invoice = await getInvoiceForRating(token);
 
@@ -92,6 +95,7 @@ export default async function RateInvoicePage({
   const name = firstNameToUse(invoice.customerName);
 
   if (done === "1") {
+    const offerGoogle = !internal && !(await alreadyReviewed(invoice.jobberClientId));
     return (
       <Shell>
         <h1 className="mt-4 text-2xl font-bold">Thanks{name && `, ${name}`}!</h1>
@@ -99,12 +103,14 @@ export default async function RateInvoicePage({
           We appreciate you letting us know. If anything about your last
           visit wasn&apos;t right, we&apos;ll be in touch.
         </p>
-        <a
-          href={await reviewLink()}
-          className="mt-6 inline-block rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold text-[#174734] transition hover:bg-white"
-        >
-          Leave a Google review
-        </a>
+        {offerGoogle && (
+          <a
+            href={await reviewLink()}
+            className="mt-6 inline-block rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold text-[#174734] transition hover:bg-white"
+          >
+            Leave a Google review
+          </a>
+        )}
       </Shell>
     );
   }
@@ -128,7 +134,15 @@ export default async function RateInvoicePage({
           for invoice {invoice.invoiceNumber}.
         </p>
         {errorBanner}
-        <form action={submitRating.bind(null, token, selectedScore)} className="mt-6">
+        <form action={submitRating.bind(null, token, selectedScore, internal)} className="mt-6">
+          <textarea
+            name="comment"
+            rows={3}
+            maxLength={1000}
+            aria-label="Anything we should know?"
+            placeholder="Anything we should know? (optional)"
+            className="mb-3 w-full rounded-xl border border-[#d9d4c6] bg-white p-3 text-base outline-none focus:border-[#d4af37]"
+          />
           <button
             type="submit"
             className="w-full rounded-xl bg-[#174734] px-5 py-4 text-base font-bold text-white transition hover:bg-[#226246]"
@@ -136,7 +150,7 @@ export default async function RateInvoicePage({
             Confirm {selectedScore}-star rating
           </button>
         </form>
-        <StarLinks token={token} selected={selectedScore} />
+        <StarLinks token={token} via={via} selected={selectedScore} />
         <p className="mt-3 text-xs text-[#6b705c]">
           Picked the wrong one? Tap a different number above, then Confirm.
         </p>
@@ -153,7 +167,7 @@ export default async function RateInvoicePage({
           {invoice.existingScore} of 5 stars.
         </p>
         {errorBanner}
-        <StarLinks token={token} />
+        <StarLinks token={token} via={via} />
         <p className="mt-3 text-xs text-[#6b705c]">
           Want to change it? Tap a different number above.
         </p>
@@ -168,7 +182,7 @@ export default async function RateInvoicePage({
         Tap a star to rate your last visit (invoice {invoice.invoiceNumber}).
       </p>
       {errorBanner}
-      <StarLinks token={token} />
+      <StarLinks token={token} via={via} />
     </Shell>
   );
 }

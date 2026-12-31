@@ -10,6 +10,10 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { RecurrenceFrequency } from "@/lib/nativeRecurrence";
 import { toNumber } from "@/lib/format";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { phoenixToday } from "@/lib/phoenixDate";
+import { movesByMonth, realStart, type Mover, type RecurringJob } from "@/lib/recurringRevenueLogic";
+import { selectByIds } from "@/lib/selectByIds";
 
 // Average occurrences per calendar month for each cadence -- the
 // standard way a subscription-style business normalizes different
@@ -54,6 +58,9 @@ function isRecurrenceFrequency(value: string | null): value is RecurrenceFrequen
 
 type RecurringJobRow = {
   jobber_job_id: string;
+  jobber_client_id: string | null;
+  customer_name: string | null;
+  title: string | null;
   total: number | string | null;
   recurrence_frequency: string | null;
   recurrence_anchor_date: string | null;
@@ -67,6 +74,8 @@ export type MonthlyRecurringRevenue = {
   lostMrr: number;
   netMrr: number;
   lostTracked: boolean;
+  joined: Mover[];
+  left: Mover[];
 };
 
 export type RecurringRevenueSummary = {
@@ -75,78 +84,78 @@ export type RecurringRevenueSummary = {
   months: MonthlyRecurringRevenue[]; // newest first
 };
 
-function monthKeyOf(dateStr: string): string {
-  return dateStr.slice(0, 7);
-}
-
-function lastNMonthKeys(n: number, endingAt: Date = new Date()): string[] {
-  const keys: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const d = new Date(Date.UTC(endingAt.getUTCFullYear(), endingAt.getUTCMonth() - i, 1));
-    keys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
-  }
-  return keys; // newest first
+function lastNMonthKeys(n: number): string[] {
+  const [year, month] = phoenixToday().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(year, month - 1 - i, 1)).toISOString().slice(0, 7));
 }
 
 export async function getRecurringRevenueSummary(
   monthsBack = 12
 ): Promise<RecurringRevenueSummary> {
-  const { data, error } = await supabaseServer
-    .from("jobber_jobs")
-    .select(
-      "jobber_job_id, total, recurrence_frequency, recurrence_anchor_date, recurrence_cancelled_at, job_status"
-    )
-    .not("recurrence_frequency", "is", null);
+  const { data, error } = await fetchAllRows<RecurringJobRow>((from, to) =>
+    supabaseServer
+      .from("jobber_jobs")
+      .select(
+        "jobber_job_id, jobber_client_id, customer_name, title, total, recurrence_frequency, recurrence_anchor_date, recurrence_cancelled_at, job_status"
+      )
+      .not("recurrence_frequency", "is", null)
+      .order("jobber_job_id")
+      .range(from, to)
+  );
 
   if (error) {
     throw new Error(`Couldn't load recurring jobs: ${error.message}`);
   }
 
-  const jobs = ((data ?? []) as RecurringJobRow[]).filter((job) =>
-    isRecurrenceFrequency(job.recurrence_frequency)
-  );
+  const rows = data.filter((job) => isRecurrenceFrequency(job.recurrence_frequency));
+  const monthKeys = lastNMonthKeys(monthsBack);
+  const windowStart = `${monthKeys[monthKeys.length - 1]}-01`;
 
-  let currentMrr = 0;
-  let activeRecurringJobs = 0;
+  // Only plans that look new need their first visit checked.
+  const lookNew = rows.filter((job) => (job.recurrence_anchor_date ?? "") >= windowStart).map((job) => job.jobber_job_id);
+  const canceled = rows.flatMap((job) => (job.recurrence_cancelled_at && job.jobber_client_id ? [job.jobber_client_id] : []));
+  const [visits, reasons] = await Promise.all([
+    selectByIds<{ jobber_job_id: string; start_at: string | null }>("jobber_visits", "jobber_job_id, start_at", "jobber_job_id", lookNew, (query) =>
+      query.ilike("visit_status", "completed")
+    ),
+    selectByIds<{ jobber_client_id: string; permanently_canceled_reason: string | null }>("customers", "jobber_client_id, permanently_canceled_reason", "jobber_client_id", canceled),
+  ]);
+  if (visits.error) throw new Error(`Couldn't load visits: ${visits.error}`);
 
-  const newByMonth = new Map<string, number>();
-  const lostByMonth = new Map<string, number>();
-
-  for (const job of jobs) {
-    const frequency = job.recurrence_frequency as RecurrenceFrequency;
-    const total = toNumber(job.total);
-    const value = monthlyEquivalentValue(total, frequency);
-
-    const isActive = job.job_status !== "archived" && job.job_status !== "completed";
-    if (isActive) {
-      currentMrr += value;
-      activeRecurringJobs += 1;
-    }
-
-    if (job.recurrence_anchor_date) {
-      const month = monthKeyOf(job.recurrence_anchor_date);
-      newByMonth.set(month, (newByMonth.get(month) ?? 0) + value);
-    }
-
-    if (job.recurrence_cancelled_at) {
-      const month = monthKeyOf(job.recurrence_cancelled_at);
-      lostByMonth.set(month, (lostByMonth.get(month) ?? 0) + value);
-    }
+  const firstVisit = new Map<string, string>();
+  for (const visit of visits.rows) {
+    if (!visit.start_at) continue;
+    const day = phoenixToday(new Date(visit.start_at));
+    const known = firstVisit.get(visit.jobber_job_id);
+    if (!known || day < known) firstVisit.set(visit.jobber_job_id, day);
   }
+  const reasonById = new Map(reasons.rows.map((customer) => [customer.jobber_client_id, customer.permanently_canceled_reason]));
 
-  const months: MonthlyRecurringRevenue[] = lastNMonthKeys(monthsBack).map((month) => {
-    const newMrr = newByMonth.get(month) ?? 0;
+  const jobs: RecurringJob[] = rows.map((job) => ({
+    jobId: job.jobber_job_id,
+    clientId: job.jobber_client_id,
+    name: job.customer_name ?? "Unnamed Customer",
+    title: job.title,
+    value: monthlyEquivalentValue(toNumber(job.total), job.recurrence_frequency as RecurrenceFrequency),
+    startedOn: realStart(job.recurrence_anchor_date?.slice(0, 10) ?? null, firstVisit.get(job.jobber_job_id) ?? null),
+    canceledOn: job.recurrence_cancelled_at ? phoenixToday(new Date(job.recurrence_cancelled_at)) : null,
+    active: job.job_status !== "archived" && job.job_status !== "completed",
+    cancelReason: (job.jobber_client_id && reasonById.get(job.jobber_client_id)) || null,
+  }));
+
+  const moves = movesByMonth(jobs);
+  const sum = (movers: Mover[]) => movers.reduce((total, mover) => total + mover.value, 0);
+
+  const months: MonthlyRecurringRevenue[] = monthKeys.map((month) => {
     const lostTracked = month >= LOST_MRR_TRACKING_STARTS;
-    const lostMrr = lostTracked ? lostByMonth.get(month) ?? 0 : 0;
+    const joined = moves.get(month)?.joined ?? [];
+    const left = lostTracked ? (moves.get(month)?.left ?? []) : [];
+    const newMrr = sum(joined);
+    const lostMrr = sum(left);
 
-    return {
-      month,
-      newMrr,
-      lostMrr,
-      netMrr: newMrr - lostMrr,
-      lostTracked,
-    };
+    return { month, newMrr, lostMrr, netMrr: newMrr - lostMrr, lostTracked, joined, left };
   });
 
-  return { currentMrr, activeRecurringJobs, months };
+  const active = jobs.filter((job) => job.active);
+  return { currentMrr: active.reduce((total, job) => total + job.value, 0), activeRecurringJobs: active.length, months };
 }
