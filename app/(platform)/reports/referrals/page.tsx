@@ -14,6 +14,7 @@ export const revalidate = 0;
 // disappear from this report. Gated via the marketing_analytics section
 // (lib/permissionRules.ts) since it's the same shape of report as
 // /analytics -- attribution counts, no dollar figures.
+import SourceList, { type Source, type SourceCustomer } from "./SourceList";
 import Link from "@/app/components/Link";
 import { fetchAllCustomers } from "@/lib/allCustomers";
 import { listAllReferralSources } from "@/lib/referralSource";
@@ -60,19 +61,23 @@ export default async function ReferralSourcesReportPage() {
   const customers = data;
   const byId = new Map(customers.map((c) => [c.jobber_client_id, c]));
 
-  const sourceCounts = new Map<string, number>();
-  let unsetCount = 0;
+  const customersFrom = (source: string | null): SourceCustomer[] =>
+    customers
+      .filter((customer) => (customer.referral_source || null) === source)
+      .map((customer) => {
+        const referrer = customer.referred_by_customer_id ? byId.get(customer.referred_by_customer_id) : undefined;
+        return {
+          id: customer.jobber_client_id,
+          name: displayName(customer),
+          referredBy: source === "referral" && referrer ? displayName(referrer) : null,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
 
-  for (const customer of customers) {
-    if (!customer.referral_source) {
-      unsetCount += 1;
-      continue;
-    }
-    sourceCounts.set(
-      customer.referral_source,
-      (sourceCounts.get(customer.referral_source) ?? 0) + 1
-    );
-  }
+  const sources: Source[] = [
+    ...referralSourceOptions.map((option) => ({ value: option.value, label: option.label, customers: customersFrom(option.value) })),
+    { value: "not-set", label: "Not set", customers: customersFrom(null) },
+  ];
 
   const referrerMap = new Map<string, Referrer>();
 
@@ -138,39 +143,18 @@ export default async function ReferralSourcesReportPage() {
         <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">By Source</h2>
 
-          <div className="mt-3 grid gap-x-8 sm:grid-cols-2 [&>div]:border-b [&>div]:border-[#eee9dc]">
-            {referralSourceOptions.map((option) => (
-              <div
-                key={option.value}
-                className="flex items-center justify-between py-1.5 text-sm"
-              >
-                <span>{option.label}</span>
-                <span className="font-bold">
-                  {sourceCounts.get(option.value) ?? 0}
-                </span>
-              </div>
-            ))}
-
-            <div className="flex items-center justify-between py-1.5 text-sm text-[#6b705c]">
-              <span>Not set</span>
-              <span className="font-bold">{unsetCount}</span>
-            </div>
-          </div>
+          <SourceList sources={sources} />
         </section>
 
         <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">Top Referrers</h2>
-          <p className="mt-1 text-xs text-[#6b705c]">
-            Customers whose referrals converted into other customers.
-          </p>
-
           {topReferrers.length === 0 ? (
             <p className="mt-4 text-sm text-[#6b705c]">
               No referrals logged yet — set &ldquo;Referred by&rdquo; on a
               customer whose source is Referral to see them here.
             </p>
           ) : (
-            <div className="mt-4 divide-y divide-[#eee9dc]">
+            <div className="mt-1 divide-y divide-[#eee9dc]">
               {topReferrers.map((referrer) => (
                 <div key={referrer.id} className="py-3">
                   <div className="flex items-center justify-between text-sm">
