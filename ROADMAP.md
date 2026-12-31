@@ -591,6 +591,10 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
+- Links & QR Codes (2026-12-31): each has a Retire link that moves it to a
+  closed "Retired" list at the bottom, with Bring Back. The code keeps working
+  and still counts in Marketing Analytics. Materials & Costs: the add form
+  starts closed.
 - Google reviews (2026-12-31): Marketing > Reviews lists customers after a
   finished visit; nothing goes out unless he presses Send (his call, "at
   first"). Each can be Send, Not This Time, Never Ask or Already Left One, and

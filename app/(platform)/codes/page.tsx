@@ -7,7 +7,9 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { getAllCampaignRoi } from "@/lib/campaignRoi";
+import { CARD, CardRow, Fold } from "@/app/components/Cards";
 import CopyLinkButton from "@/app/components/CopyLinkButton";
+import RetireButton from "./RetireButton";
 import { formatCurrency } from "@/lib/format";
 
 type Channel = "qr" | "social";
@@ -99,8 +101,11 @@ export default async function CodesPage() {
       };
     });
 
-  const qrCampaigns = campaignsWithStats.filter((c) => c.channel === "qr");
-  const socialCampaigns = campaignsWithStats.filter(
+  // Undefined until migration 176 is run, so nothing counts as retired.
+  const retired = campaignsWithStats.filter((c) => c.retired_at);
+  const current = campaignsWithStats.filter((c) => !c.retired_at);
+  const qrCampaigns = current.filter((c) => c.channel === "qr");
+  const socialCampaigns = current.filter(
     (c) => c.channel === "social"
   );
 
@@ -294,6 +299,7 @@ export default async function CodesPage() {
                         >
                           Details
                         </Link>
+                        <RetireButton id={code.id} retired={false} />
                       </div>
 
                       <span
@@ -368,15 +374,13 @@ export default async function CodesPage() {
 
                       <CopyLinkButton url={code.trackingUrl} />
 
-                      {code.qrDataUrl && (
-                        <a
-                          href={code.qrDataUrl}
-                          download={`${code.slug}-qr.png`}
-                          className="inline-flex w-full justify-center rounded-xl bg-[#174734] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#226246]"
-                        >
-                          Download PNG
-                        </a>
-                      )}
+                      <a
+                        href={`/codes/${encodeURIComponent(code.slug)}/qr`}
+                        download={`${code.slug}-qr.png`}
+                        className="inline-flex w-full justify-center rounded-xl bg-[#174734] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#226246]"
+                      >
+                        Download PNG
+                      </a>
                     </div>
                   </div>
                 </details>
@@ -461,6 +465,7 @@ export default async function CodesPage() {
                       >
                         Details
                       </Link>
+                      <RetireButton id={code.id} retired={false} />
                     </div>
                   </div>
                 </div>
@@ -468,6 +473,28 @@ export default async function CodesPage() {
             </div>
           )}
         </section>
+
+        {retired.length > 0 && (
+          <div className="mt-5">
+            <Fold title="Retired" status={retired.length}>
+              <div className="mt-4 grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
+                {retired.map((code) => (
+                  <div key={code.id} className={CARD}>
+                    <CardRow
+                      title={
+                        <Link href={`/campaigns/${code.slug}`} className="hover:underline">
+                          {code.displayName}
+                        </Link>
+                      }
+                      sub={`${code.channel === "qr" ? "QR code" : "Link"} · ${code.totalScans} ${code.channel === "qr" ? "scan" : "click"}${code.totalScans === 1 ? "" : "s"} · ${formatCurrency(code.revenue)}`}
+                      value={<RetireButton id={code.id} retired />}
+                    />
+                  </div>
+                ))}
+              </div>
+            </Fold>
+          </div>
+        )}
       </div>
     </main>
   );
