@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { declineReason } from "@/lib/declineReasons";
 import { planLabel } from "@/lib/quotePlansLogic";
 import { listUnsentDraftQuotes } from "@/lib/draftQuotes";
 import Link from "@/app/components/Link";
@@ -62,6 +63,13 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
     // Separate so the list still loads before migration 157 is run.
     supabaseServer.from("quotes").select("id").not("renewal_requested_at", "is", null).limit(200),
   ]);
+  const { data: declined } = await supabaseServer
+    .from("quotes")
+    .select("id, response_note")
+    .eq("status", "declined")
+    .not("response_note", "is", null)
+    .limit(500);
+  const whyDeclined = new Map((declined ?? []).map((row) => [row.id as string, declineReason(row.response_note as string)]));
   // Separate for the same reason: migration 173.
   const { data: planRows } = await supabaseServer.from("quotes").select("id, plan_choice").not("plan_choice", "is", null).limit(500);
   const planChosen = new Map((planRows ?? []).map((row) => [row.id as string, planLabel(row.plan_choice as string)]));
@@ -232,6 +240,9 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                     >
                       {quoteStatusLabel(displayStatus)}
                     </span>
+                    {displayStatus === "declined" && whyDeclined.get(quote.id) && (
+                      <p className="text-xs text-[#6b705c]">{whyDeclined.get(quote.id)}</p>
+                    )}
                     {quote.price_total !== null ? (
                       <p className="text-sm font-bold">
                         {formatCurrency(quote.price_total)}

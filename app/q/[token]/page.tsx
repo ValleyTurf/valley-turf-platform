@@ -18,6 +18,7 @@ import { loadQuoteTrust } from "@/lib/quoteTrust";
 import { loadQuotePlans } from "@/lib/quotePlans";
 import { hasPlans, planLabel } from "@/lib/quotePlansLogic";
 import { getBusiness } from "@/lib/business";
+import { DECLINE_REASONS } from "@/lib/declineReasons";
 import AskQuestion from "./AskQuestion";
 import PlanChoices from "./PlanChoices";
 import { acceptQuote, acceptQuoteTier, choosePlan, declineQuote, markQuoteViewed, requestQuoteRenewal } from "./actions";
@@ -370,23 +371,15 @@ export default async function PublicQuotePage({
 
       {displayStatus === "declined" && (
         <div className="mt-6 rounded-xl bg-[#f0eee6] p-4 text-center text-sm font-semibold text-[#6b705c]">
-          <p>You declined this quote.</p>
-          {quote.response_note && (
-            <p className="mt-2 font-normal italic">
-              &ldquo;{quote.response_note}&rdquo;
-            </p>
-          )}
+          <p>You declined this quote. Thanks for letting us know.</p>
+          <p className="mt-1 font-normal">If anything changes, we&apos;d love to help.</p>
         </div>
       )}
 
       {displayStatus === "sent" && (
-        <div
-          className={`mt-6 grid gap-4 ${
-            quote.pricing_mode === "flat" ? "sm:grid-cols-2" : ""
-          }`}
-        >
+        <div className="mt-6 space-y-4">
           {quote.pricing_mode === "flat" && (
-            <form action={acceptQuote.bind(null, token)} className="sm:col-span-2">
+            <form action={acceptQuote.bind(null, token)}>
               {offersPlans && (
                 <fieldset className="mb-4 rounded-2xl bg-white p-5 shadow">
                   <legend className="sr-only">After your first visit</legend>
@@ -406,22 +399,34 @@ export default async function PublicQuotePage({
 
           {askQuestion}
 
-          <details className="h-fit rounded-xl border border-[#d8d3c6] bg-white p-4">
+          <details className="rounded-xl border border-[#d8d3c6] bg-white p-4">
             <summary className="cursor-pointer text-center text-base font-bold text-[#6b705c]">
               Decline
             </summary>
 
             <form action={declineQuote.bind(null, token)} className="mt-3 space-y-2">
-              <label
-                htmlFor="note"
-                className="text-xs font-semibold text-[#6b705c]"
-              >
-                Anything you&apos;d like us to know? (optional)
+              <fieldset>
+                <legend className="text-sm font-semibold">Mind telling us why? (optional)</legend>
+                <div className="mt-2 space-y-1.5">
+                  {DECLINE_REASONS.map((reason) => (
+                    <label
+                      key={reason}
+                      className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e7e2d5] px-3 py-2.5 text-sm has-[:checked]:border-[#174734] has-[:checked]:bg-[#eef4ee]"
+                    >
+                      <input type="radio" name="reason" value={reason} className="h-4 w-4 accent-[#174734]" />
+                      {reason}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label htmlFor="note" className="sr-only">
+                Anything else
               </label>
               <textarea
                 id="note"
                 name="note"
-                rows={3}
+                rows={2}
+                placeholder="Anything else you'd like us to know?"
                 className="w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
               />
               <button
@@ -434,7 +439,7 @@ export default async function PublicQuotePage({
           </details>
         </div>
       )}
-      {(displayStatus === "accepted" || displayStatus === "expired") && <div className="mt-4">{askQuestion}</div>}
+      {(displayStatus === "accepted" || displayStatus === "expired" || displayStatus === "declined") && <div className="mt-4">{askQuestion}</div>}
       {trust && <TrustSection trust={trust} />}
     </Shell>
   );

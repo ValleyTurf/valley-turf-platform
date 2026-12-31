@@ -17,7 +17,7 @@ export default function AskQuestion({
       {asked ? (
         <p className="text-center text-sm font-semibold text-green-800">Thanks! We got your question and will get back to you soon.</p>
       ) : (
-        <details>
+        <details open>
           <summary className="cursor-pointer text-center text-base font-bold">Ask a Question</summary>
           <form action={askQuoteQuestion.bind(null, token)} className="mt-3 space-y-2">
             <label htmlFor="question-text" className="sr-only">
@@ -34,7 +34,7 @@ export default function AskQuestion({
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#174734] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
+              className="w-full rounded-xl border border-[#174734] px-4 py-3 text-sm font-bold transition hover:bg-[#174734] hover:text-white"
             >
               Send Question
             </button>

@@ -595,7 +595,8 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
   "Send Booking Confirmation" is a button on visits more than 4 days out, never
   automatic, because Ryan moves visits around first; if the date changes after
   it's sent, the button becomes "Send the New Date". Wording is in
-  `lib/customerConfirmationsLogic.ts`.
+  `lib/customerConfirmationsLogic.ts`. Declining asks for an optional reason
+  (`lib/declineReasons.ts`), shown on the Quotes list and in the alert.
 - Plans on quotes (2026-12-30): next to Accept, monthly maintenance and regular
   full cleaning. Ryan types both prices on each quote (they vary by location),
   never filled in from Service Pricing; blank means not offered. Full cleaning

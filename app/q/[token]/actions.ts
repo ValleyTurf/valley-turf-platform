@@ -16,6 +16,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
 import { logContactHistory } from "@/lib/contactHistory";
+import { declineNote } from "@/lib/declineReasons";
 import { computeDisplayStatus, isQuoteStatus } from "@/lib/quotes";
 import { attemptQuoteJobConversion } from "@/lib/quoteJobConversion";
 import { sendQuoteConfirmation } from "@/lib/quoteConfirmation";
@@ -224,10 +225,7 @@ export async function declineQuote(
   token: string,
   formData: FormData
 ): Promise<void> {
-  const rawNote = formData.get("note");
-  const note = typeof rawNote === "string" ? rawNote.trim() || null : null;
-
-  await respond(token, "declined", note);
+  await respond(token, "declined", declineNote(formData.get("reason"), formData.get("note")));
 }
 
 // A question from the quote page. Lands on their Messages thread, unread
