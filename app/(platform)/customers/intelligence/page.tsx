@@ -423,7 +423,7 @@ function CustomerLine({ summary, sub }: { summary: CustomerSummary; sub: string 
         </Link>
         <span className="shrink-0 font-bold">{formatCurrency(summary.lifetimeRevenue)}</span>
       </div>
-      <p className="mt-1 text-sm text-[#6b705c]">{sub}</p>
+      <p className="mt-1 text-xs text-[#6b705c]">{sub}</p>
     </>
   );
 }
@@ -717,7 +717,7 @@ export default async function CustomerIntelligencePage({
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <header>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
               Customers
@@ -727,13 +727,6 @@ export default async function CustomerIntelligencePage({
               Customer Intelligence
             </h1>
           </div>
-
-          <Link
-            href="/customers"
-            className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-          >
-            Customer Directory
-          </Link>
         </header>
 
         <section className="mt-5 grid gap-4 xl:grid-cols-3">
@@ -960,7 +953,7 @@ export default async function CustomerIntelligencePage({
           <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-bold">
-                {marketMode === "city" ? "Top Cities" : "Top ZIP Codes"}
+                {marketMode === "city" ? "Top Cities" : "Top Zip Codes"}
               </h2>
 
               <div className="-my-1 flex shrink-0 gap-2">
@@ -979,7 +972,7 @@ export default async function CustomerIntelligencePage({
                       : "bg-[#f7f6f1] text-[#6b705c]"
                   }`}
                 >
-                  ZIP Codes
+                  Zip Codes
                 </Link>
 
                 <Link

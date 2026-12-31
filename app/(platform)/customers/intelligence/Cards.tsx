@@ -6,18 +6,18 @@ export const CARD = "min-w-0 rounded-xl border border-[#e7e2d5] transition hover
 
 export function CardRow({ rank, title, sub, value, chevron }: { rank?: number; title: ReactNode; sub: ReactNode; value: ReactNode; chevron?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-4">
-      <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+    <div className="flex items-center justify-between gap-2 px-3 py-2">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
         {rank !== undefined && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">{rank}</div>
+          <div className="flex h-7 w-7 shrink-0 items-center sm:h-8 sm:w-8 justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">{rank}</div>
         )}
         <div className="min-w-0">
           <div className="truncate font-bold">{title}</div>
-          <div className="mt-1 text-sm text-[#6b705c]">{sub}</div>
+          <div className="mt-1 truncate text-xs text-[#6b705c]">{sub}</div>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1">
         <p className="font-bold">{value}</p>
         {chevron && (
           <svg

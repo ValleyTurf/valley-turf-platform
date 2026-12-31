@@ -1303,7 +1303,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                     : "border border-[#d8d3c6] bg-[#f7f6f1] text-[#174734]"
                 }`}
               >
-                ZIP Codes
+                Zip Codes
               </Link>
               <Link
                 href={makeMarketHref(
