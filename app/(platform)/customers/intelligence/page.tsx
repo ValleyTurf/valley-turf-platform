@@ -1,9 +1,9 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { CARD, CardRow, OpenCard } from "./Cards";
+import { cityName, summarizeCustomers, summarizeMarkets } from "@/lib/marketSummary";
 import Link from "@/app/components/Link";
-import { StatTile } from "@/app/components/ui";
-import type { IconName } from "@/app/components/icons";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -11,7 +11,6 @@ import {
   formatCurrency,
   formatDateOnly,
   formatNumber,
-  formatPercent,
 } from "@/lib/format";
 import {
   REACTIVATION_TIME_BUCKETS,
@@ -36,6 +35,7 @@ import { LoggedReason } from "./LoggedReason";
 import { ComposeEmailForm } from "@/app/components/ComposeEmailForm";
 
 type Timeframe =
+  | "all-time"
   | "last-7-days"
   | "last-month"
   | "this-month"
@@ -78,15 +78,6 @@ type CustomerSummary = {
   latestInvoiceDate: string | null;
   averageIntervalDays: number | null;
   daysSinceLastInvoice: number | null;
-};
-
-type MarketSummary = {
-  market: string;
-  customers: number;
-  repeatCustomers: number;
-  revenue: number;
-  averageCustomerValue: number;
-  repeatRate: number;
 };
 
 type RecurringServiceRow = {
@@ -155,6 +146,7 @@ function getPhoenixToday(): Date {
 
 function isTimeframe(value: string | undefined): value is Timeframe {
   return [
+    "all-time",
     "last-7-days",
     "last-month",
     "this-month",
@@ -168,7 +160,7 @@ function getDateRange(
   timeframe: Timeframe,
   customStart?: string,
   customEnd?: string,
-): { startDate: string; endDate: string; label: string } {
+): { startDate: string; endDate: string } {
   const today = getPhoenixToday();
   let start = new Date(today);
   let end = new Date(today);
@@ -200,14 +192,7 @@ function getDateRange(
     }
   }
 
-  const startDate = formatDateInput(start);
-  const endDate = formatDateInput(end);
-
-  return {
-    startDate,
-    endDate,
-    label: `${formatDate(startDate)} – ${formatDate(endDate)}`,
-  };
+  return { startDate: formatDateInput(start), endDate: formatDateInput(end) };
 }
 
 function makeHref(
@@ -425,6 +410,24 @@ function buildCustomerSummaries(
   });
 }
 
+function customerHref(customer: Customer): string {
+  return `/customers/${encodeURIComponent(customer.jobber_client_id)}`;
+}
+
+function CustomerLine({ summary, sub }: { summary: CustomerSummary; sub: string }) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <Link href={customerHref(summary.customer)} className="min-w-0 truncate font-bold hover:underline">
+          {customerName(summary.customer)}
+        </Link>
+        <span className="shrink-0 font-bold">{formatCurrency(summary.lifetimeRevenue)}</span>
+      </div>
+      <p className="mt-1 text-sm text-[#6b705c]">{sub}</p>
+    </>
+  );
+}
+
 export default async function CustomerIntelligencePage({
   searchParams,
 }: PageProps) {
@@ -432,12 +435,12 @@ export default async function CustomerIntelligencePage({
 
   const timeframe: Timeframe = isTimeframe(params.timeframe)
     ? params.timeframe
-    : "last-month";
+    : "all-time";
 
   const marketMode: "city" | "zip" =
     params.market === "city" ? "city" : "zip";
 
-  const { startDate, endDate, label } = getDateRange(
+  const { startDate, endDate } = getDateRange(
     timeframe,
     params.start,
     params.end,
@@ -480,36 +483,9 @@ export default async function CustomerIntelligencePage({
   const periodInvoices = invoices.filter(
     (invoice) =>
       invoice.issue_date &&
-      invoice.issue_date >= startDate &&
-      invoice.issue_date <= endDate,
+      (timeframe === "all-time" ||
+        (invoice.issue_date >= startDate && invoice.issue_date <= endDate)),
   );
-
-  const activeCustomerIds = new Set(
-    periodInvoices
-      .map((invoice) => invoice.jobber_client_id)
-      .filter((value): value is string => Boolean(value)),
-  );
-
-  const customersWithInvoices = summaries.filter(
-    (summary) => summary.invoiceCount > 0,
-  );
-
-  const repeatCustomers = customersWithInvoices.filter(
-    (summary) => summary.invoiceCount >= 2,
-  );
-
-  const repeatRate =
-    customersWithInvoices.length > 0
-      ? repeatCustomers.length / customersWithInvoices.length
-      : 0;
-
-  const averageCustomerValue =
-    customersWithInvoices.length > 0
-      ? customersWithInvoices.reduce(
-          (sum, summary) => sum + summary.lifetimeRevenue,
-          0,
-        ) / customersWithInvoices.length
-      : 0;
 
   const recurringClientIds = new Set(
     recurringServiceRows
@@ -692,9 +668,10 @@ export default async function CustomerIntelligencePage({
   // customer list behind that count (via summaryMap), so the pill can
   // expand to show exactly who's in it, same collapsible pattern as
   // the Reactivation Pipeline buckets elsewhere on this page.
-  // "not_a_cancel" isn't a cancellation, so it goes last, and only so a
-  // wrong pick can be fixed.
-  const deactivationReasonTally = CHURN_REASONS.map((reason) => {
+  // "Not a cancel" customers are still active, so they aren't shown here
+  // (Ryan, 2026-12-31). If their plan really ends later they come back to
+  // To Review by themselves.
+  const deactivationReasonTally = CHURN_REASONS.filter((reason) => reason.value !== "not_a_cancel").map((reason) => {
     const customersForReason = deactivationExclusionRows
       .filter((row) => row.reason === reason.value)
       .map((row) => summaryMap.get(row.jobber_client_id))
@@ -708,118 +685,33 @@ export default async function CustomerIntelligencePage({
     };
   })
     .filter((entry) => entry.count > 0)
-    .sort(
-      (a, b) =>
-        Number(a.value === "not_a_cancel") - Number(b.value === "not_a_cancel") ||
-        b.count - a.count,
-    );
+    .sort((a, b) => b.count - a.count);
 
-  const topCustomers = [...customersWithInvoices]
-    .sort((a, b) => b.lifetimeRevenue - a.lifetimeRevenue)
-    .slice(0, 10);
-
-  const marketMap = new Map<
-    string,
-    {
-      customerIds: Set<string>;
-      repeatCustomerIds: Set<string>;
-      revenue: number;
-    }
-  >();
-
-  for (const invoice of periodInvoices) {
-    if (!invoice.jobber_client_id) continue;
-
-    const customer = customerMap.get(invoice.jobber_client_id);
-    const rawMarket =
-      marketMode === "city" ? customer?.city : customer?.postal_code;
-    const market = rawMarket?.trim();
-
-    if (!market) continue;
-
-    const key = marketMode === "city" ? market.toUpperCase() : market;
-
-    const existing = marketMap.get(key) ?? {
-      customerIds: new Set<string>(),
-      repeatCustomerIds: new Set<string>(),
-      revenue: 0,
-    };
-
-    existing.customerIds.add(invoice.jobber_client_id);
-    existing.revenue += toNumber(invoice.invoice_total);
-
-    const summary = summaryMap.get(invoice.jobber_client_id);
-
-    if (summary && summary.invoiceCount >= 2) {
-      existing.repeatCustomerIds.add(invoice.jobber_client_id);
-    }
-
-    marketMap.set(key, existing);
-  }
-
-  const marketSummaries: MarketSummary[] = Array.from(
-    marketMap.entries(),
-  )
-    .map(([key, value]) => ({
-      market:
-        marketMode === "city"
-          ? key.replace(/\b\w/g, (character) => character.toUpperCase())
-          : key,
-      customers: value.customerIds.size,
-      repeatCustomers: value.repeatCustomerIds.size,
-      revenue: value.revenue,
-      averageCustomerValue:
-        value.customerIds.size > 0
-          ? value.revenue / value.customerIds.size
-          : 0,
-      repeatRate:
-        value.customerIds.size > 0
-          ? value.repeatCustomerIds.size / value.customerIds.size
-          : 0,
-    }))
-    .sort((a, b) => b.customers - a.customers)
-    .slice(0, 10);
+  const periodRows = periodInvoices.flatMap((invoice) => {
+    const customer = invoice.jobber_client_id ? customerMap.get(invoice.jobber_client_id) : null;
+    if (!customer) return [];
+    return [
+      {
+        customer: {
+          id: customer.jobber_client_id,
+          name: customerName(customer),
+          market: marketMode === "city" ? customer.city : customer.postal_code,
+        },
+        total: toNumber(invoice.invoice_total),
+      },
+    ];
+  });
+  const topCustomers = summarizeCustomers(periodRows).slice(0, 10);
+  const marketSummaries = summarizeMarkets(periodRows, marketMode).slice(0, 10);
 
   const timeframeOptions: Array<{ value: Timeframe; label: string }> = [
+    { value: "all-time", label: "All Time" },
     { value: "last-7-days", label: "Last 7 Days" },
     { value: "last-month", label: "Last Month" },
     { value: "this-month", label: "This Month" },
     { value: "last-90-days", label: "Last 90 Days" },
     { value: "ytd", label: "YTD" },
     { value: "custom", label: "Custom" },
-  ];
-
-  const cards = [
-    {
-      title: "Active Customers",
-      value: formatNumber(activeCustomerIds.size),
-      subtitle: `Customers invoiced · ${label}`,
-      icon: "users" as IconName,
-    },
-    {
-      title: "Repeat Customer Rate",
-      value: formatPercent(repeatRate),
-      subtitle: `${formatNumber(repeatCustomers.length)} repeat customers`,
-      icon: "repeat" as IconName,
-    },
-    {
-      title: "Average Customer Value",
-      value: formatCurrency(averageCustomerValue),
-      subtitle: "Lifetime invoiced value",
-      icon: "gem" as IconName,
-    },
-    {
-      title: "Reactivation Opportunities",
-      value: formatNumber(reactivationCandidates.length),
-      subtitle: "3–18 months since last activity",
-      icon: "trending-up" as IconName,
-    },
-    {
-      title: "Deactivations To Review",
-      value: formatNumber(deactivationCandidates.length),
-      subtitle: "Plans ended or gone quiet",
-      icon: "ban" as IconName,
-    },
   ];
 
   return (
@@ -844,19 +736,144 @@ export default async function CustomerIntelligencePage({
           </Link>
         </header>
 
-        <section
-          id="customer-intelligence-filters"
-          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                Customer Snapshot
-              </p>
+        <section className="mt-5 grid gap-4 xl:grid-cols-3">
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+            <h2 className="text-lg font-bold">Recurring Opportunities</h2>
 
-              <h2 className="mt-1 text-lg font-bold">{label}</h2>
+            <div className="mt-3 space-y-2">
+              {recurringOpportunities.length === 0 ? (
+                <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No recurring opportunities found.</p>
+              ) : (
+                recurringOpportunities.map((summary) => (
+                  <Link
+                    key={summary.customer.jobber_client_id}
+                    href={customerHref(summary.customer)}
+                    className={`block ${CARD}`}
+                  >
+                    <CardRow
+                      title={customerName(summary.customer)}
+                      sub={
+                        <>
+                          {formatNumber(summary.invoiceCount)} invoices · {formatCurrency(summary.averageTicket)} avg ticket
+                          <br />
+                          {summary.customer.city && `${cityName(summary.customer.city)} · `}
+                          last {formatDate(summary.latestInvoiceDate)}
+                        </>
+                      }
+                      value={formatCurrency(summary.lifetimeRevenue)}
+                    />
+                  </Link>
+                ))
+              )}
+            </div>
+          </article>
+
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Reactivation Pipeline</h2>
+
+              <Link
+                href="/reactivation"
+                className="-my-1 shrink-0 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
+              >
+                <span className="xl:hidden 2xl:inline">Manage </span>Outreach
+              </Link>
             </div>
 
+            <div className="mt-3 space-y-2">
+              {reactivationBuckets.map((bucket) => (
+                <OpenCard key={bucket.title} title={bucket.title} sub={bucket.subtitle} value={formatNumber(bucket.customers.length)}>
+                  {bucket.customers.length === 0 ? (
+                    <p className="py-1 text-[#6b705c]">Nobody in this group.</p>
+                  ) : (
+                    <div className="divide-y divide-[#eee9dc]">
+                      {bucket.customers.map((summary) => (
+                        <div key={summary.customer.jobber_client_id} className="py-2">
+                          <CustomerLine
+                            summary={summary}
+                            sub={`${formatNumber(summary.daysSinceLastInvoice ?? 0)} days since last invoice · ${formatNumber(summary.invoiceCount)} ${summary.invoiceCount === 1 ? "invoice" : "invoices"}`}
+                          />
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <ComposeEmailForm jobberClientId={summary.customer.jobber_client_id} />
+                            <ExclusionSaveForm
+                              jobberClientId={summary.customer.jobber_client_id}
+                              exclusionType="reactivation"
+                              defaultReason="moved"
+                              reasons={CHURN_REASONS}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </OpenCard>
+              ))}
+            </div>
+          </article>
+
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+            <h2 className="text-lg font-bold">Deactivations</h2>
+
+            <div className="mt-3 space-y-2">
+              {deactivationCandidates.length > 0 && (
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
+                  {formatNumber(deactivationCandidates.length)} To Review
+                </p>
+              )}
+
+              {deactivationCandidates.map((summary) => (
+                <div key={summary.customer.jobber_client_id} className={`px-3 py-2 ${CARD}`}>
+                  <CustomerLine
+                    summary={summary}
+                    sub={`${planEnding(plansEnded.get(summary.customer.jobber_client_id))} · ${
+                      summary.latestInvoiceDate ? `last invoice ${formatDateOnly(summary.latestInvoiceDate)}` : "never invoiced"
+                    }`}
+                  />
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <ExclusionSaveForm
+                      jobberClientId={summary.customer.jobber_client_id}
+                      exclusionType="deactivation"
+                      defaultReason=""
+                      reasons={CHURN_REASONS}
+                    />
+                    <RemindMe clientId={summary.customer.jobber_client_id} text="Check back" />
+                    <ComposeEmailForm jobberClientId={summary.customer.jobber_client_id} />
+                  </div>
+                </div>
+              ))}
+
+              {deactivationCandidates.length > 0 && deactivationReasonTally.length > 0 && (
+                <p className="pt-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">Reasons Logged</p>
+              )}
+
+              {deactivationReasonTally.map((entry) => (
+                <OpenCard
+                  key={entry.value}
+                  title={entry.label}
+                  sub={`${formatCurrency(entry.customers.reduce((sum, summary) => sum + summary.lifetimeRevenue, 0))} lifetime`}
+                  value={formatNumber(entry.count)}
+                >
+                  {entry.customers.map((summary) => (
+                    <div key={summary.customer.jobber_client_id} className="flex items-center justify-between gap-3 py-1">
+                      <Link href={customerHref(summary.customer)} className="min-w-0 hover:underline">
+                        <span className="block truncate font-semibold">{customerName(summary.customer)}</span>
+                        <span className="text-xs text-[#6b705c]">{formatCurrency(summary.lifetimeRevenue)}</span>
+                      </Link>
+                      <LoggedReason
+                        clientId={summary.customer.jobber_client_id}
+                        name={customerName(summary.customer)}
+                        reason={entry.value}
+                        canClear={!summary.customer.permanently_canceled_at}
+                      />
+                    </div>
+                  ))}
+                </OpenCard>
+              ))}
+            </div>
+          </article>
+        </section>
+
+        <section id="top-customers" className="mt-5 scroll-mt-24">
             <div className="flex flex-wrap gap-2">
               {timeframeOptions.map((option) => (
                 <Link
@@ -869,9 +886,9 @@ export default async function CustomerIntelligencePage({
                     params.end,
                   )}
                   scroll={false}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                  className={`rounded-xl px-3 py-1.5 text-sm font-bold transition ${
                     timeframe === option.value
-                      ? "bg-[#d4af37] text-[#174734]"
+                      ? "border border-[#d4af37] bg-[#d4af37] text-[#174734]"
                       : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"
                   }`}
                 >
@@ -879,13 +896,11 @@ export default async function CustomerIntelligencePage({
                 </Link>
               ))}
             </div>
-          </div>
-
           {timeframe === "custom" ? (
             <form
               method="GET"
-              action="/customers/intelligence#customer-intelligence-filters"
-              className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-[#f7f6f1] p-4"
+              action="/customers/intelligence#top-customers"
+              className="mt-3 flex flex-wrap items-end gap-3"
             >
               <input type="hidden" name="timeframe" value="custom" />
               <input type="hidden" name="market" value={marketMode} />
@@ -920,329 +935,35 @@ export default async function CustomerIntelligencePage({
           ) : null}
         </section>
 
-        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {cards.map((card) => (
-            <StatTile key={card.title} center label={card.title} value={card.value} hint={card.subtitle} icon={card.icon} />
-          ))}
-        </section>
+        <section className="mt-3 grid gap-4 min-[112rem]:grid-cols-2">
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+            <h2 className="text-lg font-bold">Top Customers</h2>
 
-        <section className="mt-5 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <h2 className="text-lg font-bold">
-              Recurring Opportunities
-            </h2>
-
-            <p className="mt-1 text-[#6b705c]">
-              Customers with 3+ invoices and no recurring-service history
-              on file.
-            </p>
-
-            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
-              {recurringOpportunities.length === 0 ? (
-                <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                  No recurring opportunities found.
-                </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {topCustomers.length === 0 ? (
+                <p className="col-span-full rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No invoices in this timeframe.</p>
               ) : (
-                recurringOpportunities.map((summary) => (
-                  <Link
-                    key={summary.customer.jobber_client_id}
-                    href={`/customers/${encodeURIComponent(
-                      summary.customer.jobber_client_id,
-                    )}`}
-                    className="block rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="font-bold">
-                          {summary.customer.full_name ||
-                            summary.customer.company_name ||
-                            "Unnamed Customer"}
-                        </p>
-
-                        <p className="mt-1 text-sm text-[#6b705c]">
-                          {summary.customer.city || "Unknown city"}
-                          {summary.customer.postal_code
-                            ? ` · ${summary.customer.postal_code}`
-                            : ""}
-                        </p>
-                      </div>
-
-                      <p className="text-xl font-bold text-[#9c7a20]">
-                        {formatCurrency(summary.lifetimeRevenue)}
-                      </p>
-                    </div>
-
-                    <div className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-[#6b705c]">
-                      <span>{formatNumber(summary.invoiceCount)} invoices</span>
-                      <span>
-                        {formatCurrency(summary.averageTicket)} avg ticket
-                      </span>
-                      <span>
-                        Last invoice {formatDate(summary.latestInvoiceDate)}
-                      </span>
-                    </div>
+                topCustomers.map((customer, index) => (
+                  <Link key={customer.id} href={`/customers/${encodeURIComponent(customer.id)}`} className={`block ${CARD}`}>
+                    <CardRow
+                      rank={index + 1}
+                      title={customer.name}
+                      sub={`${formatNumber(customer.invoices)} ${customer.invoices === 1 ? "invoice" : "invoices"} · ${formatCurrency(customer.revenue / customer.invoices)} avg ticket`}
+                      value={formatCurrency(customer.revenue)}
+                    />
                   </Link>
                 ))
               )}
             </div>
           </article>
 
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="text-lg font-bold">Reactivation Pipeline</h2>
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">
+                {marketMode === "city" ? "Top Cities" : "Top ZIP Codes"}
+              </h2>
 
-              <Link
-                href="/reactivation"
-                className="rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
-              >
-                Manage Outreach →
-              </Link>
-            </div>
-
-            <div className="mt-3 space-y-2">
-              {reactivationBuckets.map((bucket) => (
-                <details
-                  key={bucket.title}
-                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                >
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-sm font-bold">{bucket.title}</h3>
-                      <p className="mt-1 text-sm text-[#6b705c]">
-                        {bucket.subtitle}
-                      </p>
-                    </div>
-
-                    <span className="rounded-full bg-[#f7f6f1] px-3 py-1 text-sm font-bold">
-                      {formatNumber(bucket.customers.length)}
-                    </span>
-                  </summary>
-
-                  <div className="mt-4 space-y-3">
-                    {bucket.customers.length === 0 ? (
-                      <p className="rounded-xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
-                        No customers in this reactivation group.
-                      </p>
-                    ) : (
-                      bucket.customers.map((summary) => (
-                        <div
-                          key={summary.customer.jobber_client_id}
-                          className="rounded-xl bg-[#f7f6f1] p-4"
-                        >
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                              <Link
-                                href={`/customers/${encodeURIComponent(
-                                  summary.customer.jobber_client_id,
-                                )}`}
-                                className="font-bold hover:text-[#9c7a20]"
-                              >
-                                {summary.customer.full_name ||
-                                  summary.customer.company_name ||
-                                  "Unnamed Customer"}
-                              </Link>
-
-                              <p className="mt-1 text-sm text-[#6b705c]">
-                                {formatNumber(
-                                  summary.daysSinceLastInvoice ?? 0,
-                                )}{" "}
-                                days since last invoice ·{" "}
-                                {formatNumber(summary.invoiceCount)} invoices ·{" "}
-                                {formatCurrency(summary.lifetimeRevenue)} lifetime
-                              </p>
-                            </div>
-
-                            <div className="flex flex-col items-end gap-2">
-                              <ComposeEmailForm
-                                jobberClientId={summary.customer.jobber_client_id}
-                              />
-                              <ExclusionSaveForm
-                                jobberClientId={summary.customer.jobber_client_id}
-                                exclusionType="reactivation"
-                                defaultReason="moved"
-                                reasons={CHURN_REASONS}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </details>
-              ))}
-            </div>
-          </article>
-        </section>
-
-        <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
-          <h2 className="text-lg font-bold">Deactivation</h2>
-
-          {deactivationReasonTally.length > 0 && (
-            <div className="mt-4">
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                Reasons Logged So Far
-              </p>
-
-              <div className="mt-3 grid items-start gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                {deactivationReasonTally.map((entry) => (
-                  <details
-                    key={entry.value}
-                    className="rounded-xl bg-[#f7f6f1] p-4"
-                  >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-[#6b705c]">
-                        {entry.label}
-                      </span>
-                      <span className="text-lg font-bold">{entry.count}</span>
-                    </summary>
-
-                    <div className="mt-3 space-y-2 border-t border-[#e7e2d5] pt-3">
-                      {entry.customers.map((summary) => (
-                        <div
-                          key={summary.customer.jobber_client_id}
-                          className="flex items-center justify-between gap-3 text-sm"
-                        >
-                          <Link
-                            href={`/customers/${encodeURIComponent(
-                              summary.customer.jobber_client_id,
-                            )}`}
-                            className="min-w-0 text-[#174734] hover:underline"
-                          >
-                            <span className="block truncate font-semibold">
-                              {customerName(summary.customer)}
-                            </span>
-                            <span className="text-xs text-[#6b705c]">
-                              {formatCurrency(summary.lifetimeRevenue)}
-                            </span>
-                          </Link>
-                          <LoggedReason
-                            clientId={summary.customer.jobber_client_id}
-                            name={customerName(summary.customer)}
-                            reason={entry.value}
-                            canClear={!summary.customer.permanently_canceled_at}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-4 grid gap-2 min-[106rem]:grid-cols-2">
-            <p className="col-span-full text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              {formatNumber(deactivationCandidates.length)} To Review
-            </p>
-
-            {deactivationCandidates.length === 0 ? (
-              <p className="col-span-full rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                Every canceled plan has a reason logged.
-              </p>
-            ) : (
-              deactivationCandidates.map((summary) => (
-                <div
-                  key={summary.customer.jobber_client_id}
-                  className="rounded-xl bg-[#f7f6f1] px-4 py-2.5"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <Link
-                        href={`/customers/${encodeURIComponent(
-                          summary.customer.jobber_client_id,
-                        )}`}
-                        className="font-bold hover:text-[#9c7a20]"
-                      >
-                        {summary.customer.full_name ||
-                          summary.customer.company_name ||
-                          "Unnamed Customer"}
-                      </Link>
-
-                      <p className="mt-1 text-sm text-[#6b705c]">
-                        {planEnding(plansEnded.get(summary.customer.jobber_client_id))} ·{" "}
-                        {summary.latestInvoiceDate
-                          ? `last invoice ${formatDateOnly(summary.latestInvoiceDate)}`
-                          : "never invoiced"}{" "}
-                        ·{" "}
-                        {formatNumber(summary.invoiceCount)} invoices ·{" "}
-                        {formatCurrency(summary.lifetimeRevenue)} lifetime
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-end gap-2">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <RemindMe clientId={summary.customer.jobber_client_id} text="Check back" />
-                        <ComposeEmailForm
-                          jobberClientId={summary.customer.jobber_client_id}
-                        />
-                      </div>
-                      <ExclusionSaveForm
-                        jobberClientId={summary.customer.jobber_client_id}
-                        exclusionType="deactivation"
-                        defaultReason=""
-                        reasons={CHURN_REASONS}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-
-        <section className="mt-5 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <h2 className="text-lg font-bold">Top Customers, all time</h2>
-
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {topCustomers.map((summary, index) => (
-                <Link
-                  key={summary.customer.jobber_client_id}
-                  href={`/customers/${encodeURIComponent(
-                    summary.customer.jobber_client_id,
-                  )}`}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
-                >
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
-                      {index + 1}
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate font-bold">
-                        {summary.customer.full_name ||
-                          summary.customer.company_name ||
-                          "Unnamed Customer"}
-                      </p>
-
-                      <p className="mt-1 text-sm text-[#6b705c]">
-                        {formatNumber(summary.invoiceCount)} invoices ·{" "}
-                        {formatCurrency(summary.averageTicket)} avg ticket
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="font-bold">
-                    {formatCurrency(summary.lifetimeRevenue)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </article>
-
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="text-lg font-bold">
-                  Customer Growth by Market
-                </h2>
-
-                <p className="mt-1 text-[#6b705c]">
-                  Customer activity during {label}.
-                </p>
-              </div>
-
-              <div className="flex gap-2">
+              <div className="-my-1 flex shrink-0 gap-2">
                 <Link
                   href={makeHref(
                     timeframe,
@@ -1252,7 +973,7 @@ export default async function CustomerIntelligencePage({
                     params.end,
                   )}
                   scroll={false}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                     marketMode === "zip"
                       ? "bg-[#174734] text-white"
                       : "bg-[#f7f6f1] text-[#6b705c]"
@@ -1270,7 +991,7 @@ export default async function CustomerIntelligencePage({
                     params.end,
                   )}
                   scroll={false}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                     marketMode === "city"
                       ? "bg-[#174734] text-white"
                       : "bg-[#f7f6f1] text-[#6b705c]"
@@ -1281,54 +1002,36 @@ export default async function CustomerIntelligencePage({
               </div>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-3 grid items-start gap-2 sm:grid-cols-2">
               {marketSummaries.length === 0 ? (
-                <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                  No customer market data found for this timeframe.
+                <p className="col-span-full rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">
+                  No invoices in this timeframe.
                 </p>
               ) : (
                 marketSummaries.map((market, index) => (
-                  <div
+                  <OpenCard
                     key={market.market}
-                    className="rounded-xl border border-[#e7e2d5] px-3 py-2"
+                    rank={index + 1}
+                    title={market.market}
+                    sub={`${formatNumber(market.invoices)} ${market.invoices === 1 ? "invoice" : "invoices"} · ${formatCurrency(market.averageTicket)} avg ticket`}
+                    value={formatCurrency(market.revenue)}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
-                          {index + 1}
-                        </div>
-
-                        <div>
-                          <p className="font-bold">{market.market}</p>
-                          <p className="mt-1 text-sm text-[#6b705c]">
-                            {formatNumber(market.customers)} active customers
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="font-bold">
-                        {formatCurrency(market.revenue)}
-                      </p>
+                    <div className="max-h-72 overflow-y-auto">
+                      {market.customers.map((customer) => (
+                        <Link
+                          key={customer.id}
+                          href={`/customers/${encodeURIComponent(customer.id)}`}
+                          className="flex items-center justify-between gap-3 py-1 hover:underline"
+                        >
+                          <span className="min-w-0 truncate font-semibold">{customer.name}</span>
+                          <span className="shrink-0 text-[#6b705c]">
+                            {customer.invoices > 1 && `${formatNumber(customer.invoices)} invoices · `}
+                            {formatCurrency(customer.revenue)}
+                          </span>
+                        </Link>
+                      ))}
                     </div>
-
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl bg-[#f7f6f1] p-3">
-                        <p className="text-xs text-[#6b705c]">Repeat Rate</p>
-                        <p className="mt-1 font-bold">
-                          {formatPercent(market.repeatRate)}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-[#f7f6f1] p-3">
-                        <p className="text-xs text-[#6b705c]">
-                          Avg Customer Value
-                        </p>
-                        <p className="mt-1 font-bold">
-                          {formatCurrency(market.averageCustomerValue)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  </OpenCard>
                 ))
               )}
             </div>

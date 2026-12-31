@@ -10,7 +10,6 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import { getBusiness } from "@/lib/business";
 import { getOrCreateEnrollmentToken, getPaymentMethodByClientId } from "@/lib/autopay";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
-import { firstNameFor } from "@/lib/nativeMigrationLogic";
 import { methodLabel } from "@/lib/paymentMethodLabel";
 import { failedPaymentMessage, isTextingHour } from "@/lib/updateCardLinkLogic";
 

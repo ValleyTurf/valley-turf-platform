@@ -1963,7 +1963,6 @@ export async function sendAutopayReceiptSms(
   methodType?: string | null,
   tipUrl?: string | null
 ): Promise<boolean> {
-  const biz = await getBusiness();
   if (await isOptedOutOfNotifications(jobberClientId)) {
     return false;
   }
