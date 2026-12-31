@@ -1698,15 +1698,12 @@ export async function sendInvoiceEmail(
   // real links, one per row, each showing how many stars that row
   // represents (row 5 = all five filled) -- tapping a row hits the
   // public /rate/[token] page with that score, rather than jumping
-  // straight to Google. Only a genuine 5-star continues on to the real
-  // Google review link from there; 1-4 stays internal and alerts Ryan
-  // instead. This is what makes a separate private-feedback funnel
-  // (ROADMAP.md's former #9) unnecessary -- the star click itself is the
-  // gate.
+  // straight to Google. 5 stars continues on to Google from there; 1-4
+  // alerts Ryan and gets a thank-you page with the same Google link.
   const reviewBlock = request.rateUrl
     ? `
       <div style="background: #f7f6f1; border-radius: 12px; padding: 16px 18px; text-align: center; margin-top: 20px;">
-        <p style="margin: 0 0 4px; font-weight: bold;">Did we do a great job?</p>
+        <p style="margin: 0 0 4px; font-weight: bold;">How did we do?</p>
         <p style="margin: 0 0 14px;">Tap the row below that matches how your last visit went.</p>
         <div>
           ${[1, 2, 3, 4, 5]
@@ -2333,142 +2330,6 @@ export async function sendVisitReminderEmail(
     return true;
   } catch (error) {
     console.error("Visit reminder email error:", error);
-    return false;
-  }
-}
-
-// Review-request text (Tier 3) -- built and wired per Ryan's request, but
-// review_request_settings.enabled defaults false (migration 055), so
-// lib/reviewRequests.ts never actually calls this in production until
-// Ryan turns it on from Settings. Kept here rather than inline in
-// lib/reviewRequests.ts to match every other outbound message in this
-// file living in one place.
-export async function sendReviewRequestSms(
-  toPhone: string,
-  customerName: string | null,
-  reviewUrl: string,
-  jobberClientId: string | null
-): Promise<boolean> {
-  const biz = await getBusiness();
-  if (await isOptedOutOfNotifications(jobberClientId)) {
-    return false;
-  }
-
-  const accountSid = process.env.TWILIO_ACCOUNT_SID;
-  const authToken = process.env.TWILIO_AUTH_TOKEN;
-  const fromNumber = process.env.TWILIO_FROM_NUMBER;
-
-  if (!accountSid || !authToken || !fromNumber) {
-    console.error("Cannot send review request text: Twilio env vars are not set.");
-    return false;
-  }
-
-  const greeting = greetingFor(customerName);
-  const body = `${greeting} thanks for choosing ${biz.name}! If you have a minute, we'd really appreciate a quick review: ${reviewUrl}`;
-
-  try {
-    const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
-
-    if (!response.ok) {
-      console.error(
-        "Review request SMS failed:",
-        response.status,
-        await response.text()
-      );
-      return false;
-    }
-
-    await logContactHistory({
-      twilioSid: await twilioSidOf(response),
-      jobberClientId,
-      channel: "sms",
-      subject: "Review Request",
-      summary: body,
-    });
-
-    return true;
-  } catch (error) {
-    console.error("Review request SMS error:", error);
-    return false;
-  }
-}
-
-// Email counterpart to sendReviewRequestSms -- same "built, not active"
-// status (see header comment above).
-export async function sendReviewRequestEmail(
-  toEmail: string,
-  customerName: string | null,
-  reviewUrl: string,
-  jobberClientId: string | null
-): Promise<boolean> {
-  const biz = await getBusiness();
-  if (await isOptedOutOfNotifications(jobberClientId)) {
-    return false;
-  }
-
-  const apiKey = process.env.RESEND_API_KEY;
-
-  if (!apiKey) {
-    console.error("Cannot send review request email: RESEND_API_KEY is not set.");
-    return false;
-  }
-
-  const greeting = greetingFor(customerName);
-
-  const html = `
-    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
-      <p>Thanks for choosing ${biz.name}! If you have a minute, we'd really appreciate a quick review.</p>
-      <p style="margin: 24px 0;">
-        <a
-          href="${reviewUrl}"
-          style="background-color: #174734; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold;"
-        >
-          Leave a Review
-        </a>
-      </p>
-      <p style="color: #6b705c; font-size: 12px;">Thanks for your support -- it means a lot to a local business.</p>
-    </div>
-  `;
-
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromHeader(biz.name),
-        to: toEmail,
-        reply_to: replyToAddressFor(jobberClientId, biz.name),
-        subject: "How did we do?",
-        html,
-      }),
-    });
-
-    if (!response.ok) {
-      console.error(
-        "Review request email failed:",
-        response.status,
-        await response.text()
-      );
-      return false;
-    }
-
-    const data = (await response.json()) as { id?: string };
-
-    await logContactHistory({
-      jobberClientId,
-      channel: "email",
-      subject: "Review Request",
-      summary: "Asked for a Google review.",
-      resendEmailId: data.id ?? null,
-    });
-
-    return true;
-  } catch (error) {
-    console.error("Review request email error:", error);
     return false;
   }
 }

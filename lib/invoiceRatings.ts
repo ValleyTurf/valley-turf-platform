@@ -72,8 +72,9 @@ export async function submitInvoiceRating(
     return { ok: false, error: "not_found" };
   }
 
-  // 5 stars only (Ryan's call) routes on to the real Google review link;
-  // 1-4 stays internal. Read fresh at click time, not baked into the
+  // 5 stars goes straight on to Google. Everyone else gets our thank-you
+  // page with the same link on it: Google doesn't allow offering it only to
+  // happy customers (Ryan, 2026-12-31). Read fresh at click time, not baked into the
   // email at send time, so a change to the Google review URL later
   // applies to every previously-sent invoice email too.
   let routeToGoogleUrl: string | null = null;

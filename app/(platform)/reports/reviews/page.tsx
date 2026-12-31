@@ -1,494 +1,168 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Customer Reviews report -- the staff-facing view of the post-visit
-// star ratings customers leave from the /rate/[token] link at the
-// bottom of invoice emails (see lib/invoiceRatings.ts and migration
-// 074_add_invoice_ratings.sql). Until this page, invoice_ratings had no
-// UI at all -- a 1-4 star rating fired an instant alert
-// (sendLowRatingAlert) and showed up in the daily digest's "Low invoice
-// ratings (last 24h)" backstop, but nothing showed the full history,
-// and 5-star ratings weren't visible anywhere in the app at all (they
-// route the customer on to leave a real Google review, but the rating
-// itself still gets saved here too -- see submitInvoiceRating).
-//
-// Timeframe control copied from job-costing-analytics/page.tsx
-// (isTimeframe/getDateRange/getPhoenixToday) for the exact same
-// Phoenix-anchored day-boundary behavior and UI, applied here to
-// invoice_ratings.created_at instead of an invoice's issue_date.
+// Google reviews (Ryan, 2026-12-31): who to ask after a visit, who has been
+// asked, and who has left one. Nothing is sent without pressing Send. Below
+// that, the star ratings customers leave from the invoice email
+// (lib/invoiceRatings.ts).
+import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
-import { supabaseServer } from "@/lib/supabase-server";
+import { CARD, CardRow, Fold, OpenCard, Panel } from "@/app/components/Cards";
+import { ReviewAsk, UndoReview } from "@/app/components/ReviewAsk";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { formatDateOnly as formatDateLabel, formatNumber } from "@/lib/format";
+import { formatDateOnly } from "@/lib/format";
+import { phoenixToday } from "@/lib/phoenixDate";
+import { loadReadyToAsk, loadReviewStatuses, type ReadyToAsk } from "@/lib/reviewAsks";
+import { reviewStanding, type ReviewStatus } from "@/lib/reviewAsksLogic";
+import { selectByIds } from "@/lib/selectByIds";
+import { supabaseServer } from "@/lib/supabase-server";
+import AddReviewers from "./AddReviewers";
 
-type JobCostingAnalyticsProps = {
-  searchParams: Promise<{
-    timeframe?: string;
-    start?: string;
-    end?: string;
-  }>;
-};
+type Rating = { id: string; jobber_client_id: string | null; customer_name: string | null; invoice_number: string | null; score: number; created_at: string };
 
-type Timeframe =
-  | "last-7-days"
-  | "last-month"
-  | "this-month"
-  | "last-90-days"
-  | "ytd"
-  | "all-time"
-  | "custom";
+const FIRST_SHOWN = 12;
 
-type RatingRow = {
-  id: string;
-  invoice_id: string;
-  jobber_client_id: string | null;
-  customer_name: string | null;
-  invoice_number: string | null;
-  score: number;
-  routed_to_google: boolean;
-  created_at: string;
-};
-
-function formatDateInput(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function getPhoenixToday(): Date {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-
-  const year = Number(parts.find((part) => part.type === "year")?.value ?? 0);
-  const month = Number(
-    parts.find((part) => part.type === "month")?.value ?? 1
-  );
-  const day = Number(parts.find((part) => part.type === "day")?.value ?? 1);
-
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-// Same Phoenix-anchored conversion as getPhoenixToday, applied to an
-// arbitrary created_at timestamp instead of "now" -- keeps a rating
-// logged at, say, 11pm Phoenix time / 6am UTC on the correct calendar
-// day rather than rolling into the next one.
-function toPhoenixDateString(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(iso));
-
-  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
-  const month = parts.find((part) => part.type === "month")?.value ?? "01";
-  const day = parts.find((part) => part.type === "day")?.value ?? "01";
-
-  return `${year}-${month}-${day}`;
-}
-
-function isTimeframe(value: string | undefined): value is Timeframe {
-  return [
-    "last-7-days",
-    "last-month",
-    "this-month",
-    "last-90-days",
-    "ytd",
-    "all-time",
-    "custom",
-  ].includes(value ?? "");
-}
-
-function getDateRange(
-  timeframe: Timeframe,
-  customStart?: string,
-  customEnd?: string
-): { startDate: string | null; endDate: string; label: string } {
-  const today = getPhoenixToday();
-  let start: Date | null = new Date(today);
-  let end = new Date(today);
-
-  if (timeframe === "last-7-days") {
-    start!.setUTCDate(start!.getUTCDate() - 6);
-  } else if (timeframe === "last-month") {
-    start = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)
-    );
-    end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0));
-  } else if (timeframe === "this-month") {
-    start = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)
-    );
-  } else if (timeframe === "last-90-days") {
-    start!.setUTCDate(start!.getUTCDate() - 89);
-  } else if (timeframe === "ytd") {
-    start = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
-  } else if (timeframe === "all-time") {
-    start = null;
-  } else if (timeframe === "custom") {
-    const parsedStart = customStart
-      ? new Date(`${customStart}T00:00:00Z`)
-      : null;
-    const parsedEnd = customEnd ? new Date(`${customEnd}T00:00:00Z`) : null;
-
-    if (parsedStart && !Number.isNaN(parsedStart.getTime())) {
-      start = parsedStart;
-    }
-
-    if (parsedEnd && !Number.isNaN(parsedEnd.getTime())) {
-      end = parsedEnd;
-    }
-
-    if (start && start > end) {
-      [start, end] = [end, start];
-    }
-  }
-
-  const startDate = start ? formatDateInput(start) : null;
-  const endDate = formatDateInput(end);
-
-  const label = startDate
-    ? `${formatDateLabel(startDate)} – ${formatDateLabel(endDate)}`
-    : `All time through ${formatDateLabel(endDate)}`;
-
-  return { startDate, endDate, label };
-}
-
-function StarDisplay({ score }: { score: number }) {
+function customerLink(clientId: string, name: string) {
   return (
-    <span className="tracking-wide" aria-label={`${score} out of 5 stars`}>
-      {"★".repeat(score)}
-      <span className="text-[#d8d3c6]">{"★".repeat(5 - score)}</span>
-    </span>
+    <Link href={`/customers/${encodeURIComponent(clientId)}`} className="hover:underline">
+      {name}
+    </Link>
   );
 }
 
-export default async function CustomerReviewsPage({
-  searchParams,
-}: JobCostingAnalyticsProps) {
-  const params = await searchParams;
-  const timeframe: Timeframe = isTimeframe(params.timeframe)
-    ? params.timeframe
-    : "all-time";
+// The first dozen, and the rest behind a click.
+function Column({ items, empty }: { items: ReactNode[]; empty: string }) {
+  if (items.length === 0) return <p className="text-sm text-[#6b705c]">{empty}</p>;
+  return (
+    <>
+      {items.slice(0, FIRST_SHOWN)}
+      {items.length > FIRST_SHOWN && (
+        <details>
+          <summary className="cursor-pointer text-sm font-bold text-[#9c7a20]">{items.length - FIRST_SHOWN} more</summary>
+          <div className="mt-2 space-y-2">{items.slice(FIRST_SHOWN)}</div>
+        </details>
+      )}
+    </>
+  );
+}
 
-  const { startDate, endDate, label } = getDateRange(
-    timeframe,
-    params.start,
-    params.end
+export default async function ReviewsPage() {
+  const now = new Date();
+  const [{ rows: statuses, ready }, ratings] = await Promise.all([
+    loadReviewStatuses(),
+    fetchAllRows<Rating>((from, to) =>
+      supabaseServer.from("invoice_ratings").select("id, jobber_client_id, customer_name, invoice_number, score, created_at").order("created_at", { ascending: false }).order("id").range(from, to)
+    ),
+  ]);
+
+  let toAsk: ReadyToAsk[] = [];
+  let problem: string | null = ready ? null : "Run migration 175 in Supabase to turn this on.";
+  try {
+    toAsk = await loadReadyToAsk(statuses);
+  } catch (error) {
+    problem = error instanceof Error ? error.message : "Couldn't load finished visits.";
+  }
+
+  const names = await selectByIds<{ jobber_client_id: string; full_name: string | null; company_name: string | null }>(
+    "customers",
+    "jobber_client_id, full_name, company_name",
+    "jobber_client_id",
+    statuses.map((status) => status.jobber_client_id)
+  );
+  const nameById = new Map(names.rows.map((customer) => [customer.jobber_client_id, customer.full_name || customer.company_name || "Unnamed Customer"]));
+  const nameOf = (status: ReviewStatus) => nameById.get(status.jobber_client_id) ?? "Unnamed Customer";
+  const byName = (a: ReviewStatus, b: ReviewStatus) => nameOf(a).localeCompare(nameOf(b));
+
+  const left = statuses.filter((status) => status.left_review).sort(byName);
+  const never = statuses.filter((status) => status.never_ask && !status.left_review).sort(byName);
+  const asked = statuses
+    .filter((status) => reviewStanding(status, now) === "asked")
+    .sort((a, b) => (b.last_asked_at ?? "").localeCompare(a.last_asked_at ?? ""));
+
+  const statusCard = (status: ReviewStatus, sub: string, undo = "Undo") => (
+    <div key={status.jobber_client_id} className={CARD}>
+      <CardRow title={customerLink(status.jobber_client_id, nameOf(status))} sub={sub} value={<UndoReview clientId={status.jobber_client_id} label={undo} />} />
+    </div>
   );
 
-  const timeframeOptions: Array<{ value: Timeframe; label: string }> = [
-    { value: "last-7-days", label: "Last 7 Days" },
-    { value: "last-month", label: "Last Month" },
-    { value: "this-month", label: "This Month" },
-    { value: "last-90-days", label: "Last 90 Days" },
-    { value: "ytd", label: "YTD" },
-    { value: "all-time", label: "All Time" },
-    { value: "custom", label: "Custom" },
-  ];
-
-  let allRows: RatingRow[] = [];
-  let fetchError: string | null = null;
-
-  try {
-    const { data, error } = await fetchAllRows<RatingRow>((from, to) =>
-      supabaseServer
-        .from("invoice_ratings")
-        .select(
-          "id, invoice_id, jobber_client_id, customer_name, invoice_number, score, routed_to_google, created_at"
-        )
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(from, to)
-    );
-
-    if (error) throw new Error(error.message);
-    allRows = data;
-  } catch (err) {
-    fetchError = err instanceof Error ? err.message : "Unknown error";
-  }
-
-  const rows = allRows.filter((row) => {
-    const day = toPhoenixDateString(row.created_at);
-    if (startDate && day < startDate) return false;
-    if (day > endDate) return false;
-    return true;
-  });
-
-  const totalCount = rows.length;
-  const averageScore =
-    totalCount > 0
-      ? rows.reduce((sum, row) => sum + row.score, 0) / totalCount
-      : null;
-  const lowCount = rows.filter((row) => row.score <= 4).length;
-  const fiveStarCount = rows.filter((row) => row.score === 5).length;
-  const scoreCounts = [5, 4, 3, 2, 1].map((score) => ({
-    score,
-    count: rows.filter((row) => row.score === score).length,
-  }));
-  const maxScoreCount = Math.max(1, ...scoreCounts.map((s) => s.count));
-
-  function buildUrl(overrides: Partial<{ timeframe: Timeframe }>): string {
-    const p = new URLSearchParams();
-    const nextTimeframe = overrides.timeframe ?? timeframe;
-    p.set("timeframe", nextTimeframe);
-
-    if (nextTimeframe === "custom") {
-      if (params.start) p.set("start", params.start);
-      if (params.end) p.set("end", params.end);
-    }
-
-    return `/reports/reviews?${p.toString()}`;
-  }
+  const average = ratings.data.length > 0 ? ratings.data.reduce((sum, rating) => sum + rating.score, 0) / ratings.data.length : null;
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Reports
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Customer Reviews
-            </h1>
-          </div>
-
-          <Link
-            href="/reports"
-            className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-          >
-            Back to Reports
-          </Link>
+        <header>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Marketing</p>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Reviews</h1>
         </header>
 
-        <section
-          id="timeframe"
-          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                Timeframe
-              </p>
-              <h2 className="mt-1 text-lg font-bold">{label}</h2>
-            </div>
+        {problem && <p className="mt-5 rounded-2xl bg-white p-4 text-sm font-bold text-red-700 shadow">{problem}</p>}
 
-            <div className="flex flex-wrap gap-2">
-              {timeframeOptions.map((option) => (
-                <Link
-                  key={option.value}
-                  href={buildUrl({ timeframe: option.value })}
-                  scroll={false}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
-                    timeframe === option.value
-                      ? "bg-[#d4af37] text-[#174734]"
-                      : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {timeframe === "custom" && (
-            <form
-              method="GET"
-              action="/reports/reviews#timeframe"
-              className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-[#f7f6f1] p-4"
-            >
-              <input type="hidden" name="timeframe" value="custom" />
-
-              <label className="text-sm font-semibold text-[#6b705c]">
-                Start date
-                <input
-                  type="date"
-                  name="start"
-                  defaultValue={startDate ?? ""}
-                  className="mt-1 block rounded-xl border border-[#d8d3c6] bg-white px-3 py-2 text-[#174734]"
-                />
-              </label>
-
-              <label className="text-sm font-semibold text-[#6b705c]">
-                End date
-                <input
-                  type="date"
-                  name="end"
-                  defaultValue={endDate}
-                  className="mt-1 block rounded-xl border border-[#d8d3c6] bg-white px-3 py-2 text-[#174734]"
-                />
-              </label>
-
-              <button
-                type="submit"
-                className="rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white"
-              >
-                Apply Dates
-              </button>
-            </form>
-          )}
-        </section>
-
-        {fetchError ? (
-          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
-            <p className="font-bold text-red-700">Reviews could not be loaded</p>
-            <p className="mt-1 text-sm text-red-600">{fetchError}</p>
-          </section>
-        ) : totalCount === 0 ? (
-          <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-            <p className="text-sm text-[#6b705c]">
-              No ratings found for {label}.
-            </p>
-          </section>
-        ) : (
-          <>
-            <section className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-2xl bg-white p-3 text-center shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Total Ratings
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {formatNumber(totalCount)}
-                </p>
-              </article>
-
-              <article className="rounded-2xl bg-white p-3 text-center shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  Average Score
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {averageScore !== null ? averageScore.toFixed(1) : "—"}
-                  <span className="text-lg text-[#6b705c]"> / 5</span>
-                </p>
-              </article>
-
-              <article className="rounded-2xl bg-white p-3 text-center shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  5-Star Ratings
-                </p>
-                <p className="mt-3 text-3xl font-bold text-green-700">
-                  {formatNumber(fiveStarCount)}
-                </p>
-                <p className="mt-2 text-sm text-[#6b705c]">
-                  {totalCount > 0
-                    ? `${((fiveStarCount / totalCount) * 100).toFixed(0)}% of ratings`
-                    : "—"}
-                </p>
-              </article>
-
-              <article className="rounded-2xl bg-white p-3 text-center shadow">
-                <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                  4 &amp; Below
-                </p>
-                <p
-                  className={`mt-3 text-3xl font-bold ${
-                    lowCount > 0 ? "text-red-600" : "text-[#174734]"
-                  }`}
-                >
-                  {formatNumber(lowCount)}
-                </p>
-                <p className="mt-2 text-sm text-[#6b705c]">
-                  Each one already paged you when it came in
-                </p>
-              </article>
-            </section>
-
-            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
-              <h2 className="text-lg font-bold">Score Breakdown</h2>
-
-              <div className="mt-4 space-y-3">
-                {scoreCounts.map(({ score, count }) => (
-                  <div key={score} className="flex items-center gap-3">
-                    <span className="w-16 shrink-0 text-sm font-semibold text-[#9c7a20]">
-                      <StarDisplay score={score} />
-                    </span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#eeeae0]">
-                      <div
-                        className={`h-full rounded-full ${
-                          score >= 5 ? "bg-[#174734]" : "bg-red-500"
-                        }`}
-                        style={{ width: `${(count / maxScoreCount) * 100}%` }}
-                      />
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-3">
+          <Panel title={`Ready to Ask (${toAsk.length})`}>
+            <Column
+              empty="Nobody to ask right now."
+              items={toAsk.map((customer) => {
+                const flags = [customer.lowRating && `Rated ${customer.lowRating} of 5`, customer.overdue && "Invoice overdue", customer.wroteSince && "Wrote since"].filter(Boolean);
+                return (
+                  <OpenCard
+                    key={customer.clientId}
+                    title={customer.name}
+                    sub={`${formatDateOnly(customer.visitDay)} · ${customer.service}`}
+                    value=""
+                    note={flags.length > 0 ? <span className="font-bold text-[#b45309]">{flags[0]}</span> : undefined}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 pt-1 text-xs">
+                      <Link href={`/customers/${encodeURIComponent(customer.clientId)}`} className="font-bold text-[#9c7a20] hover:underline">
+                        Open Customer
+                      </Link>
+                      {flags.length > 0 && <span className="font-bold text-[#b45309]">{flags.join(" · ")}</span>}
                     </div>
-                    <span className="w-10 shrink-0 text-right text-sm font-semibold">
-                      {count}
-                    </span>
+                    <ReviewAsk clientId={customer.clientId} visitId={customer.visitId} message={customer.message} />
+                  </OpenCard>
+                );
+              })}
+            />
+          </Panel>
+
+          <Panel title={`Asked (${asked.length})`}>
+            <Column empty="Nobody asked yet." items={asked.map((status) => statusCard(status, `Asked ${formatDateOnly(phoenixToday(new Date(status.last_asked_at!)))}`, "Ask Again"))} />
+          </Panel>
+
+          <Panel title={`Left a Review (${left.length})`}>
+            <AddReviewers />
+            <Column empty="Nobody added yet." items={left.map((status) => statusCard(status, status.reviewer_name ? `On Google as ${status.reviewer_name}` : "Google review"))} />
+          </Panel>
+        </div>
+
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
+          <Fold title="Star Ratings From Invoices" status={average === null ? "None yet" : `${average.toFixed(1)} of 5, ${ratings.data.length} total`}>
+            <div className="mt-3 space-y-2">
+              <Column
+                empty={ratings.error ? "Couldn't load ratings." : "None yet."}
+                items={ratings.data.map((rating) => (
+                  <div key={rating.id} className={CARD}>
+                    <CardRow
+                      title={rating.jobber_client_id ? customerLink(rating.jobber_client_id, rating.customer_name ?? "Customer") : (rating.customer_name ?? "Customer")}
+                      sub={`${formatDateOnly(phoenixToday(new Date(rating.created_at)))}${rating.invoice_number ? ` · ${rating.invoice_number}` : ""}`}
+                      value={
+                        <span className="text-[#d4af37]" aria-label={`${rating.score} out of 5 stars`}>
+                          {"★".repeat(rating.score)}
+                          <span className="text-[#d8d3c6]">{"★".repeat(5 - rating.score)}</span>
+                        </span>
+                      }
+                    />
                   </div>
                 ))}
-              </div>
-            </section>
+              />
+            </div>
+          </Fold>
 
-            <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
-              <h2 className="text-lg font-bold">All Ratings</h2>
-              <p className="mt-1 text-[#6b705c]">
-                Newest first, for {label}.
-              </p>
-
-              <div className="mt-5 overflow-x-auto rounded-xl border border-[#e7e2d5]">
-                <table className="w-full min-w-[720px] text-left text-sm">
-                  <thead className="bg-[#f7f6f1] text-xs font-semibold uppercase tracking-wide text-[#6b705c]">
-                    <tr>
-                      <th className="px-4 py-2">Customer</th>
-                      <th className="px-4 py-2">Invoice</th>
-                      <th className="px-4 py-2">Date</th>
-                      <th className="px-4 py-2">Score</th>
-                      <th className="px-4 py-2">Outcome</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#eeeae0]">
-                    {rows.map((row) => (
-                      <tr key={row.id}>
-                        <td className="px-4 py-2 font-medium">
-                          {row.jobber_client_id ? (
-                            <Link
-                              href={`/customers/${encodeURIComponent(row.jobber_client_id)}`}
-                              className="text-[#174734] underline hover:text-[#9c7a20]"
-                            >
-                              {row.customer_name ?? "Unknown Customer"}
-                            </Link>
-                          ) : (
-                            row.customer_name ?? "Unknown Customer"
-                          )}
-                        </td>
-                        <td className="px-4 py-2">
-                          <a
-                            href={`/api/invoices/${row.invoice_id}/pdf`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#9c7a20] underline"
-                          >
-                            {row.invoice_number ?? row.invoice_id}
-                          </a>
-                        </td>
-                        <td className="px-4 py-2 text-[#6b705c]">
-                          {formatDateLabel(row.created_at)}
-                        </td>
-                        <td className="px-4 py-2 text-[#9c7a20]">
-                          <StarDisplay score={row.score} />
-                        </td>
-                        <td className="px-4 py-2 text-[#6b705c]">
-                          {row.routed_to_google ? (
-                            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">
-                              Sent to Google
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-[#f0eee6] px-2 py-0.5 text-xs font-bold text-[#6b705c]">
-                              Stayed internal
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
+          <Fold title="Never Ask" status={never.length}>
+            <div className="mt-3 space-y-2">
+              <Column empty="Nobody." items={never.map((status) => statusCard(status, "Won't come up to ask"))} />
+            </div>
+          </Fold>
+        </div>
       </div>
     </main>
   );

@@ -132,3 +132,8 @@ export function quoteReminderWording(input: {
     closing: "If now isn't the right time, you can tell us there too.",
   };
 }
+
+// Asking for a Google review (lib/reviewAsks.ts).
+export function reviewAskMessage(input: { name: string | null; business: string; owner: string; url: string }): string {
+  return `${greetingFor(input.name)} it's ${input.owner} with ${input.business}. Thank you for having us out! Would you mind leaving us a quick Google review? It really helps a small business like ours: ${input.url}`;
+}

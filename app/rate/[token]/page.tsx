@@ -16,6 +16,7 @@ export const revalidate = 0;
 import { firstNameToUse } from "@/lib/greeting";
 import type { ReactNode } from "react";
 import { getInvoiceForRating } from "@/lib/invoiceRatings";
+import { reviewLink } from "@/lib/reviewAsks";
 import { submitRating } from "./actions";
 
 function Shell({ children }: { children: ReactNode }) {
@@ -98,6 +99,12 @@ export default async function RateInvoicePage({
           We appreciate you letting us know. If anything about your last
           visit wasn&apos;t right, we&apos;ll be in touch.
         </p>
+        <a
+          href={await reviewLink()}
+          className="mt-6 inline-block rounded-xl border border-[#174734] px-5 py-3 text-sm font-bold text-[#174734] transition hover:bg-white"
+        >
+          Leave a Google review
+        </a>
       </Shell>
     );
   }

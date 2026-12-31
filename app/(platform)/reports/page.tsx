@@ -95,9 +95,9 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "gift",
   },
   {
-    title: "Customer Reviews",
+    title: "Reviews",
     description:
-      "Every star rating customers have left after a visit.",
+      "Ask for Google reviews, and see who has left one.",
     href: "/reports/reviews",
     icon: "star",
   },

@@ -139,6 +139,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "message_threads_handled" },
   { table: "saved_replies" },
   { table: "review_requests_sent" },
+  { table: "customer_reviews" },
   // Settings
   { table: "service_pricing" },
   { table: "skipped_search_cities" },

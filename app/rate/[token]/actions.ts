@@ -19,8 +19,8 @@ export async function submitRating(
 
   // A genuine 5-star continues straight on to the real Google review
   // page -- the same place the old static "Leave a review" button in
-  // the invoice email used to go. Anything else lands on the internal
-  // thank-you page instead.
+  // the invoice email used to go. Anything else lands on our thank-you
+  // page, which has the same link.
   if (result.routeToGoogleUrl) {
     redirect(result.routeToGoogleUrl);
   }

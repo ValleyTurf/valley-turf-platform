@@ -591,6 +591,13 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
+- Google reviews (2026-12-31): Marketing > Reviews lists customers after a
+  finished visit; nothing goes out unless he presses Send (his call, "at
+  first"). Each can be Send, Not This Time, Never Ask or Already Left One, and
+  the customer page has the same as a tag under the name. Never asked again
+  within a year. Automatic sending exists in Settings > Notifications and is
+  off; don't push him to turn it on. The rating page's Google link is now
+  offered at every star count.
 - Expenses (2026-12-31): one card per category, biggest first, opening to its
   charges; a vendor with three or more is one line that opens again. Add
   Expense and Recurring Charges Check start closed, side by side. The bank

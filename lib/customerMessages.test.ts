@@ -4,6 +4,7 @@ import {
   invoiceText,
   overdueWording,
   quoteReminderWording,
+  reviewAskMessage,
   visitReminderText,
 } from "@/lib/customerMessages";
 import { greetingFor } from "@/lib/greeting";
@@ -112,6 +113,15 @@ describe("invoiceText", () => {
   it("says how much", () => {
     expect(invoiceText({ name: "Jamie Sample", business, total: 135, payUrl: "https://x/pay", autopayUrl: "https://x/auto" })).toBe(
       "Hi Jamie, this is Valley Turf Revival. Your invoice for $135.00 is ready: https://x/pay Thank you! Want future ones paid automatically? Set up autopay: https://x/auto"
+    );
+  });
+});
+
+describe("reviewAskMessage", () => {
+  it("asks for a review, not a good one", () => {
+    const text = reviewAskMessage({ name: "Jamie Sample", business, owner: "Ryan", url: "https://x/r/review" });
+    expect(text).toBe(
+      "Hi Jamie, it's Ryan with Valley Turf Revival. Thank you for having us out! Would you mind leaving us a quick Google review? It really helps a small business like ours: https://x/r/review"
     );
   });
 });

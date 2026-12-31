@@ -105,6 +105,11 @@ import {
 import { getCustomerJobCostingSummary } from "@/lib/jobCostingSummary";
 import { loadNotificationPrefs, prefsFor } from "@/lib/notificationPrefs";
 import { describePrefs } from "@/lib/notificationPrefsLogic";
+import { getBusiness } from "@/lib/business";
+import { reviewAskMessage } from "@/lib/customerMessages";
+import { loadReviewStatus, reviewLink } from "@/lib/reviewAsks";
+import { reviewStanding } from "@/lib/reviewAsksLogic";
+import ReviewChip from "./ReviewChip";
 import { isQuoteStatus, computeDisplayStatus } from "@/lib/quotes";
 import {
   type MaterialOption,
@@ -1832,6 +1837,7 @@ export default async function CustomerDetailPage({
       .maybeSingle()
   );
   const notificationPrefsEarly = startEarly(loadNotificationPrefs([decodedId]));
+  const reviewEarly = startEarly(Promise.all([loadReviewStatus(decodedId), reviewLink(), getBusiness()]));
 
   const [
     { client, error },
@@ -2408,6 +2414,8 @@ export default async function CustomerDetailPage({
     });
   }
 
+  const [review, reviewUrl, business] = await reviewEarly;
+
   // Color coding (Ryan, 2026-11-19): red for money overdue, orange for low
   // margin, blue for visit housekeeping (photos, costs, invoice link), green
   // for a good margin. Nothing before Aug 2026 shows up here.
@@ -2604,6 +2612,13 @@ export default async function CustomerDetailPage({
                   {chip.label}
                 </span>
               ))}
+              <ReviewChip
+                clientId={decodedId}
+                standing={reviewStanding(review, new Date())}
+                askedOn={review?.last_asked_at ? formatDate(review.last_asked_at) : null}
+                reviewerName={review?.reviewer_name ?? null}
+                message={reviewAskMessage({ name: client.name, business: business.name, owner: business.ownerFirstName, url: reviewUrl })}
+              />
               <span className="text-xs text-[#6b705c]">
                 Customer since {formatDate(client.createdAt)}
               </span>

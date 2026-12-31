@@ -320,10 +320,9 @@ export default async function NotificationsSettingsPage() {
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Review Requests</h2>
           <p className="mt-1 text-sm text-[#6b705c]">
-            Sends a request for a Google review a set number of days after
-            a visit is marked completed. Off by default — add your Google
-            review link and check &ldquo;On&rdquo; when you&apos;re ready
-            to start sending these.
+            You send these yourself from Marketing, Reviews. Turned on, up to 5
+            go out each morning to customers on that list, skipping anyone with
+            an overdue invoice, a low rating or a message since the visit.
           </p>
 
           <form
@@ -337,7 +336,7 @@ export default async function NotificationsSettingsPage() {
                 defaultChecked={reviewSettings?.enabled ?? false}
                 className="h-4 w-4 rounded border-[#d9d4c6] text-[#174734] focus:ring-[#d4af37]"
               />
-              On
+              Send automatically
             </label>
 
             <div>

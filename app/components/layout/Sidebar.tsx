@@ -117,6 +117,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     icon: "megaphone",
     items: [
       { name: "Links & QR", href: "/codes", icon: "qr-code" },
+      { name: "Reviews", href: "/reports/reviews", icon: "star" },
       { name: "Photo Gallery", href: "/gallery", icon: "image" },
       { name: "Marketing Analytics", href: "/revenue/marketing-return", icon: "trending-up" },
     ],
@@ -176,6 +177,7 @@ function isItemActive(pathname: string, href: string): boolean {
   }
 
   // The bank account pages open from Expenses.
+  if (href === "/reports" && pathname.startsWith("/reports/reviews")) return false;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
 
   return pathname === href || pathname.startsWith(href + "/");
