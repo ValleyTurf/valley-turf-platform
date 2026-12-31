@@ -153,7 +153,7 @@ export function buildChannelRows(input: {
 export function newCustomersFromInvoices(
   invoices: Array<{ clientId: string; issueDate: string; amount: number }>,
   startDate: string
-): Array<{ clientId: string; revenue: number }> {
+): Array<{ clientId: string; since: string; revenue: number }> {
   const firstDate = new Map<string, string>();
   for (const inv of invoices) {
     const current = firstDate.get(inv.clientId);
@@ -167,5 +167,36 @@ export function newCustomersFromInvoices(
     revenue.set(inv.clientId, (revenue.get(inv.clientId) ?? 0) + inv.amount);
   }
 
-  return Array.from(revenue.entries()).map(([clientId, amount]) => ({ clientId, revenue: amount }));
+  return Array.from(revenue.entries()).map(([clientId, amount]) => ({
+    clientId,
+    since: firstDate.get(clientId) as string,
+    revenue: amount,
+  }));
+}
+
+export type NewCustomerMonth = { month: string; customers: number; revenue: number };
+
+// The last `count` months, oldest first: how many customers started in each
+// and what they've been invoiced since.
+export function newCustomersByMonth(
+  invoices: Array<{ clientId: string; issueDate: string; amount: number }>,
+  today: string,
+  count: number
+): NewCustomerMonth[] {
+  const [year, month] = today.split("-").map(Number);
+  const months = Array.from({ length: count }, (_, i) =>
+    new Date(Date.UTC(year, month - count + i, 1)).toISOString().slice(0, 7)
+  );
+  const started = newCustomersFromInvoices(invoices, `${months[0]}-01`);
+  return months.map((key) => {
+    const these = started.filter((c) => c.since.startsWith(key));
+    return { month: key, customers: these.length, revenue: these.reduce((sum, c) => sum + c.revenue, 0) };
+  });
+}
+
+// QR codes and links are opened on phones. Clicks from a computer are nearly
+// all scanners in data centers (Singapore, Tokyo, Council Bluffs) pretending
+// to be a browser, so they're counted apart.
+export function isPhone(userAgent: string | null): boolean {
+  return /iPhone|iPad|Android|Mobile/i.test(userAgent ?? "");
 }

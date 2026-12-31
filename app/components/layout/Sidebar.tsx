@@ -119,7 +119,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     items: [
       { name: "Links & QR", href: "/codes", icon: "qr-code" },
       { name: "Photo Gallery", href: "/gallery", icon: "image" },
-      { name: "Marketing Return", href: "/revenue/marketing-return", icon: "trending-up" },
+      { name: "Marketing Analytics", href: "/revenue/marketing-return", icon: "trending-up" },
     ],
   },
   {
@@ -165,7 +165,7 @@ function isItemActive(pathname: string, href: string): boolean {
     );
   }
 
-  // Marketing Return lives under /revenue but has its own link, so
+  // Marketing Analytics lives under /revenue but has its own link, so
   // Revenue should not light up there.
   if (href === "/revenue") {
     return (

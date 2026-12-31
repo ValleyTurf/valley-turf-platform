@@ -45,8 +45,8 @@ export const SECTIONS: { id: PermissionSection; label: string; description: stri
   },
   {
     id: "marketing_analytics",
-    label: "Marketing Analytics",
-    description: "Campaign scan/engagement analytics (no dollar figures).",
+    label: "Marketing Reports",
+    description: "Referral sources, website and Google Maps reports, and the photo gallery (no dollar figures).",
   },
   {
     id: "customer_intelligence",
@@ -117,10 +117,9 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
     "/visits",
     "/job-costing-analytics/trends",
   ],
-  // /reports/referrals joins /analytics here rather than getting its own
-  // section -- both are lead-source/attribution reporting with no dollar
-  // figures, and it reuses the same campaigns/QR data /analytics already
-  // covers. Without an entry here, sectionForPath() would return null and
+  // Marketing Analytics itself shows spend and revenue, so it's under
+  // financials (/revenue/marketing-return). These have no dollar figures.
+  // Without an entry here, sectionForPath() would return null and
   // isPathAllowedForRole would treat it as universally visible (see that
   // function's fallback) -- not what "Internal only" reporting (Ryan's
   // call) should mean.
@@ -128,7 +127,7 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
   // shown on the marketing site has no customer-facing send risk (unlike
   // /campaigns below), so it stays a delegable staff permission rather
   // than manager+.
-  marketing_analytics: ["/analytics", "/reports/referrals", "/reports/website", "/reports/map-rankings", "/reports/showing-up", "/gallery"],
+  marketing_analytics: ["/reports/referrals", "/reports/website", "/reports/map-rankings", "/reports/showing-up", "/gallery"],
   // /reports/reviews joins here -- same "how are we actually doing
   // with customers" shape of data as churn-risk/value scoring, and it's
   // the same customer_name/jobber_client_id-level detail (not aggregate

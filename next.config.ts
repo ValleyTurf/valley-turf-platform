@@ -36,7 +36,11 @@ const nextConfig: NextConfig = {
       "request-service": "messages",
       notifications: "account",
     }).map(([from, to]) => ({ source: `/portal/${from}`, destination: `/portal/${to}`, permanent: false }));
-    return [...portal, { source: "/reactivation", destination: "/customers/intelligence", permanent: false }];
+    return [
+      ...portal,
+      { source: "/reactivation", destination: "/customers/intelligence", permanent: false },
+      { source: "/analytics", destination: "/revenue/marketing-return", permanent: false },
+    ];
   },
   async rewrites() {
     return [

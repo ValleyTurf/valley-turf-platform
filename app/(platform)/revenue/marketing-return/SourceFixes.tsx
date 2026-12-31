@@ -3,7 +3,8 @@
 import Link from "@/app/components/Link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Card, buttonClass } from "@/app/components/ui";
+import { CARD, CardRow, Panel } from "@/app/components/Cards";
+import { buttonClass } from "@/app/components/ui";
 import { formatCurrency } from "@/lib/format";
 import type { NeedsSource, SpendRuleRow } from "@/lib/marketingReturn";
 import { addSpendRule, removeSpendRule, setMissingReferralSource } from "@/lib/referralSourceActions";
@@ -11,14 +12,14 @@ import { addSpendRule, removeSpendRule, setMissingReferralSource } from "@/lib/r
 type Option = { value: string; label: string };
 
 const SELECT =
-  "w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm outline-none focus:border-[#d4af37] sm:w-56";
-const FIRST = 10;
+  "w-full rounded-lg border border-[#d9d4c6] bg-white px-2 py-1.5 text-xs font-semibold outline-none focus:border-[#d4af37]";
+const FIRST = 6;
 
-function SourcePicker({ label, options, onPick }: { label: string; options: Option[]; onPick: (value: string) => void }) {
+function SourcePicker({ label, prompt, options, onPick }: { label: string; prompt: string; options: Option[]; onPick: (value: string) => void }) {
   return (
     <select aria-label={label} value="" onChange={(e) => onPick(e.target.value)} className={SELECT}>
       <option value="" disabled>
-        Pick one
+        {prompt}
       </option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -29,7 +30,7 @@ function SourcePicker({ label, options, onPick }: { label: string; options: Opti
   );
 }
 
-// New customers nobody recorded a source for. Each row leaves as soon as
+// New customers nobody recorded a source for. Each card leaves as soon as
 // one is picked; the totals above catch up on "Update totals".
 export function NeedsSourceList({ customers, options }: { customers: NeedsSource[]; options: Option[] }) {
   const router = useRouter();
@@ -56,12 +57,9 @@ export function NeedsSourceList({ customers, options }: { customers: NeedsSource
     }
   }
 
-  if (customers.length === 0) return null;
-
   return (
-    <Card
-      title={`New customers with no source (${left.length})`}
-      padded={false}
+    <Panel
+      title={`No Source Yet (${left.length})`}
       actions={
         saved > 0 ? (
           <button
@@ -75,38 +73,37 @@ export function NeedsSourceList({ customers, options }: { customers: NeedsSource
         ) : undefined
       }
     >
-      {left.length === 0 ? (
-        <p className="p-5 text-sm text-[#6b705c]">All done.</p>
-      ) : (
-        <ul className="divide-y divide-[#f0ece2]">
-          {(showAll ? left : left.slice(0, FIRST)).map((c) => (
-            <li key={c.clientId} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <Link href={`/customers/${encodeURIComponent(c.clientId)}`} className="font-semibold hover:underline">
-                  {c.name}
-                </Link>
-                <p className="text-xs text-[#6b705c]">
-                  {[c.city, `${formatCurrency(c.revenue)} so far`].filter(Boolean).join(", ")}
-                </p>
-                {errors[c.clientId] && <p className="text-xs font-semibold text-red-700">{errors[c.clientId]}</p>}
-              </div>
-              <SourcePicker
-                label={`How ${c.name} heard about us`}
-                options={options}
-                onPick={(value) => pick(c.clientId, value)}
-              />
-            </li>
-          ))}
-        </ul>
+      {left.length === 0 && (
+        <p className="rounded-xl bg-green-50 px-3 py-4 text-sm text-green-800">Every new customer has a source.</p>
       )}
-      {!showAll && left.length > FIRST && (
-        <div className="border-t border-[#f0ece2] p-3 text-center">
-          <button type="button" onClick={() => setShowAll(true)} className={buttonClass("ghost", "sm")}>
-            Show all {left.length}
-          </button>
+      {(showAll ? left : left.slice(0, FIRST)).map((c) => (
+        <div key={c.clientId} className={CARD}>
+          <CardRow
+            title={
+              <Link href={`/customers/${encodeURIComponent(c.clientId)}`} className="hover:underline">
+                {c.name}
+              </Link>
+            }
+            sub={c.city ?? "No city on file"}
+            value={formatCurrency(c.revenue)}
+          />
+          <div className="px-3 pb-2.5">
+            <SourcePicker
+              label={`How ${c.name} heard about us`}
+              prompt="How did they hear about us?"
+              options={options}
+              onPick={(value) => pick(c.clientId, value)}
+            />
+            {errors[c.clientId] && <p className="mt-1 text-xs font-semibold text-red-700">{errors[c.clientId]}</p>}
+          </div>
         </div>
+      ))}
+      {!showAll && left.length > FIRST && (
+        <button type="button" onClick={() => setShowAll(true)} className={`w-full ${buttonClass("ghost", "sm")}`}>
+          Show all {left.length}
+        </button>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -143,44 +140,43 @@ export function SpendMatching({
       }
     });
 
-  if (unmatched.length === 0 && rules.length === 0) return null;
-
   return (
-    <Card title="Where marketing spend goes" padded={false} className={isPending ? "opacity-60" : ""}>
-      {error && <p className="px-5 pt-3 text-sm font-semibold text-red-700">{error}</p>}
-      <ul className="divide-y divide-[#f0ece2]">
-        {unmatched.map((v) => (
-          <li key={v.vendor} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm">
-              <span className="font-semibold">{v.vendor}</span>{" "}
-              <span className="text-[#6b705c]">{formatCurrency(v.amount)}, not matched</span>
-            </p>
+    <Panel title="Where Spend Goes" className={isPending ? "opacity-60" : ""}>
+      {error && <p className="text-sm font-semibold text-red-700">{error}</p>}
+      {unmatched.length === 0 && rules.length === 0 && (
+        <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No marketing spend in this timeframe.</p>
+      )}
+      {unmatched.map((v) => (
+        <div key={v.vendor} className={CARD}>
+          <CardRow title={v.vendor} sub="Not matched to a channel" value={formatCurrency(v.amount)} />
+          <div className="px-3 pb-2.5">
             <SourcePicker
               label={`Channel for ${v.vendor}`}
+              prompt="Which channel is this for?"
               options={options}
               onPick={(value) => run(() => addSpendRule(v.vendor, value))}
             />
-          </li>
-        ))}
-        {rules.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-            <p>
-              <span className="font-semibold">{r.vendor}</span>{" "}
-              <span className="text-[#6b705c]">
-                {[`${Math.round(r.share * 100)}% to ${labels[r.channel] ?? r.channel}`, ruleDates(r)].filter(Boolean).join(", ")}
-              </span>
-            </p>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => run(() => removeSpendRule(r.id))}
-              className={buttonClass("ghost", "sm")}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
+          </div>
+        </div>
+      ))}
+      {rules.map((r) => (
+        <div key={r.id} className={CARD}>
+          <CardRow
+            title={r.vendor}
+            sub={[`${Math.round(r.share * 100)}% to ${labels[r.channel] ?? r.channel}`, ruleDates(r)].filter(Boolean).join(", ")}
+            value={
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => run(() => removeSpendRule(r.id))}
+                className="text-xs font-bold text-[#6b705c] hover:underline"
+              >
+                Remove
+              </button>
+            }
+          />
+        </div>
+      ))}
+    </Panel>
   );
 }

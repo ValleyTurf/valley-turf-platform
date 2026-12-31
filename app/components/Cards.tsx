@@ -1,7 +1,8 @@
 import type { ReactNode, SyntheticEvent } from "react";
 import Link from "@/app/components/Link";
 
-// The one card used on Revenue and Customer Intelligence: name and a line
+// The one card used on Revenue, Customer Intelligence and Marketing
+// Analytics: name and a line
 // under it on the left, a figure (and a small note under that) on the right.
 export const CARD = "min-w-0 rounded-xl border border-[#e7e2d5] transition hover:border-[#d4af37]";
 
@@ -75,5 +76,28 @@ export function SectionTabs({ options }: { options: { label: string; href: strin
         </Link>
       ))}
     </div>
+  );
+}
+
+// A white box with a heading and a column of cards.
+export function Panel({
+  title,
+  actions,
+  children,
+  className = "",
+}: {
+  title: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <article className={`min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-lg font-bold">{title}</h2>
+        {actions}
+      </div>
+      <div className="mt-3 space-y-2">{children}</div>
+    </article>
   );
 }

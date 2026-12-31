@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
-import { CARD, CardRow, OpenCard, SectionTabs } from "@/app/components/Cards";
+import { CARD, CardRow, OpenCard, Panel, SectionTabs } from "@/app/components/Cards";
 import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -1057,18 +1057,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         </section>
       </div>
     </main>
-  );
-}
-
-function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-lg font-bold">{title}</h2>
-        {actions}
-      </div>
-      <div className="mt-3 space-y-2">{children}</div>
-    </article>
   );
 }
 

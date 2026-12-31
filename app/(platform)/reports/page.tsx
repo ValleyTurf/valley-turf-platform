@@ -88,12 +88,6 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "clock",
   },
   {
-    title: "Marketing Analytics",
-    description: "Campaign scan and engagement performance.",
-    href: "/analytics",
-    icon: "megaphone",
-  },
-  {
     title: "Referral Sources",
     description:
       "Where customers say they heard about us, plus who's referring the most.",

@@ -1,4 +1,4 @@
-// Gathers the real numbers for the marketing return dashboard. Math lives
+// Gathers the real numbers for Marketing Analytics. Math lives
 // in lib/marketingReturnLogic.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -9,14 +9,17 @@ import {
   NOT_RECORDED,
   buildChannelRows,
   channelForLead,
+  newCustomersByMonth,
   newCustomersFromInvoices,
   splitSpend,
   UNASSIGNED,
   type ChannelRow,
+  type NewCustomerMonth,
   type SpendRule,
 } from "@/lib/marketingReturnLogic";
 
 export type NeedsSource = { clientId: string; name: string; city: string | null; revenue: number };
+export type NewCustomer = { clientId: string; name: string; revenue: number };
 export type SpendRuleRow = SpendRule & { id: string };
 
 export type MarketingReturnData = {
@@ -29,6 +32,8 @@ export type MarketingReturnData = {
   hasHowHeard: boolean;
   needsSource: NeedsSource[];
   spendRules: SpendRuleRow[];
+  customersByChannel: Record<string, NewCustomer[]>;
+  months: NewCustomerMonth[];
 };
 
 async function pageAll<T>(
@@ -130,18 +135,16 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
     }
   }
 
-  // Invoices from both systems, to find each customer's first invoice and
-  // what they have paid for since.
-  const jobberInvoices = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
+  // Every invoice, to find each customer's first one and what they've been
+  // invoiced since. CRM invoices are in here too, through their mirror row
+  // (lib/payments.ts). Adding the `invoices` table on top counted them
+  // twice, which doubled every channel's revenue until 2026-12-31.
+  const invoiceRows = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
     (from, to) =>
-      supabaseServer.from("jobber_invoices").select("jobber_client_id, issue_date, total, status").range(from, to)
-  );
-  const nativeInvoices = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
-    (from, to) =>
-      supabaseServer.from("invoices").select("jobber_client_id, issue_date, total, status").range(from, to)
+      supabaseServer.from("jobber_invoices").select("jobber_client_id, issue_date, total, status").order("jobber_invoice_id").range(from, to)
   );
 
-  const invoices = [...jobberInvoices, ...nativeInvoices]
+  const invoices = invoiceRows
     .filter((i) => i.jobber_client_id && i.issue_date && !["void", "draft"].includes(String(i.status ?? "").toLowerCase()))
     .map((i) => ({
       clientId: i.jobber_client_id as string,
@@ -177,6 +180,13 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
     }))
     .sort((a, b) => b.revenue - a.revenue);
 
+  const nameById = new Map(sources.map((c) => [c.jobber_client_id, c.full_name || c.company_name || "Unnamed customer"]));
+  const customersByChannel: Record<string, NewCustomer[]> = {};
+  for (const c of [...newCustomers].sort((a, b) => b.revenue - a.revenue)) {
+    const channel = sourceById.get(c.clientId) || NOT_RECORDED;
+    (customersByChannel[channel] ??= []).push({ clientId: c.clientId, name: nameById.get(c.clientId) ?? "Unnamed customer", revenue: c.revenue });
+  }
+
   const { rows, total } = buildChannelRows({
     spend: spend.map((s) => ({ channel: s.channel, amount: s.amount })),
     leads: leads.map((l) => ({ channel: channelForLead(l.how_heard ?? null, l.source, l.auto_channel ?? null) })),
@@ -205,5 +215,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
     hasHowHeard,
     needsSource,
     spendRules,
+    customersByChannel,
+    months: newCustomersByMonth(invoices, today, 12),
   };
 }

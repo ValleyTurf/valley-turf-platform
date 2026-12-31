@@ -591,6 +591,12 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
+- Marketing Analytics (2026-12-31): Marketing Return and the old scan Analytics
+  page are one page in the Marketing menu (/revenue/marketing-return; /analytics
+  redirects). It counted CRM invoices twice before, so older revenue and return
+  figures were about double. Link and QR taps count phones only; clicks from
+  computers are nearly all bots and are shown apart. Referral Sources opens each
+  source to its customers.
 - Revenue and Customer Intelligence (2026-12-31): Revenue opens on This Month.
   Top Customers (with an All Time tab), Top Zip Codes/Cities and Revenue by
   Service sit side by side, one card per line, and follow the date filter; a

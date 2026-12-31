@@ -5,6 +5,8 @@ import {
   buildChannelRows,
   channelForLead,
   channelForSpend,
+  isPhone,
+  newCustomersByMonth,
   newCustomersFromInvoices,
   splitSpend,
 } from "./marketingReturnLogic";
@@ -82,7 +84,15 @@ describe("newCustomersFromInvoices", () => {
 
   it("counts only customers whose first invoice is in the window, with their revenue since", () => {
     const result = newCustomersFromInvoices(invoices, "2026-10-01");
-    expect(result).toEqual([{ clientId: "a", revenue: 300 }]);
+    expect(result).toEqual([{ clientId: "a", since: "2026-10-05", revenue: 300 }]);
+  });
+  it("groups them by the month they started", () => {
+    expect(newCustomersByMonth(invoices, "2026-11-30", 3)).toEqual([
+      { month: "2026-09", customers: 1, revenue: 90 },
+      { month: "2026-10", customers: 1, revenue: 300 },
+      { month: "2026-11", customers: 0, revenue: 0 },
+    ]);
+    expect(newCustomersByMonth(invoices, "2027-01-05", 12)[0].month).toBe("2026-02");
   });
 });
 
@@ -121,5 +131,14 @@ describe("buildChannelRows", () => {
     expect(result.total.leads).toBe(5);
     expect(result.total.customers).toBe(3);
     expect(result.total.revenue).toBe(1150);
+  });
+});
+
+describe("isPhone", () => {
+  it("tells a phone from a computer", () => {
+    expect(isPhone("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)")).toBe(true);
+    expect(isPhone("Mozilla/5.0 (Linux; Android 15; Pixel 9)")).toBe(true);
+    expect(isPhone("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe(false);
+    expect(isPhone(null)).toBe(false);
   });
 });
