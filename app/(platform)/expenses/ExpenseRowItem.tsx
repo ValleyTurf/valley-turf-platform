@@ -50,6 +50,7 @@ export type ExpenseRow = {
 export default function ExpenseRowItem({
   expense,
   runningBalance,
+  under,
 }: {
   expense: ExpenseRow;
   // Reconciliation register (app/(platform)/reconciliation/[accountId])
@@ -58,6 +59,9 @@ export default function ExpenseRowItem({
   // everywhere else (the plain Expenses/Journal lists aren't scoped to
   // one account, so a running balance wouldn't mean anything there).
   runningBalance?: number;
+  // Already listed under its category, or under its category and vendor, so
+  // the row doesn't repeat it.
+  under?: "category" | "vendor";
 }) {
   const [open, setOpen] = useState(false);
 
@@ -68,8 +72,13 @@ export default function ExpenseRowItem({
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 truncate text-sm font-bold">
-            {expense.vendor || expense.description || "Expense"}
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <span className="min-w-0 truncate">
+              {under === "vendor" ? formatDate(expense.expense_date) : expense.vendor || expense.description || "Expense"}
+              {under === "vendor" && expense.vendor && expense.description && expense.description !== expense.vendor && (
+                <span className="ml-2 text-xs font-normal text-[#6b705c]">{expense.description}</span>
+              )}
+            </span>
             {expense.status === "needs_review" && (
               <span className="shrink-0 rounded-full bg-[#9c7a20]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9c7a20]">
                 Needs Review
@@ -96,11 +105,13 @@ export default function ExpenseRowItem({
               </span>
             )}
           </p>
-          <p className="text-xs text-[#6b705c]">
-            {expenseCategoryLabel(expense.category)} ·{" "}
-            {formatDate(expense.expense_date)}
-            {expense.created_by_name ? ` · ${expense.created_by_name}` : ""}
-          </p>
+          {under !== "vendor" && (
+            <p className="text-xs text-[#6b705c]">
+              {!under && `${expenseCategoryLabel(expense.category)} · `}
+              {formatDate(expense.expense_date)}
+              {expense.created_by_name ? ` · ${expense.created_by_name}` : ""}
+            </p>
+          )}
         </div>
 
         <div className="shrink-0 text-right">

@@ -4,8 +4,10 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
-import { inputClasses, EXPENSE_CATEGORIES } from "./constants";
+import { Fold } from "@/app/components/Cards";
 import AddExpenseForm from "./AddExpenseForm";
+import ExpenseList from "./ExpenseList";
+import MonthPicker from "./MonthPicker";
 import ExpenseRowItem, { type ExpenseRow } from "./ExpenseRowItem";
 import RecurringChargesSection from "./RecurringChargesSection";
 import { fetchRecurringCharges, checkRecurringCharges } from "@/lib/recurringCharges";
@@ -31,6 +33,11 @@ function monthBounds(month: string): { start: string; end: string } {
   const end = nextMonth.toISOString().slice(0, 10);
 
   return { start, end };
+}
+
+function shiftMonth(month: string, by: number): string {
+  const [year, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, m - 1 + by, 1)).toISOString().slice(0, 7);
 }
 
 export default async function ExpensesPage({ searchParams }: ExpensesPageProps) {
@@ -95,17 +102,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
     { month: "long", year: "numeric" }
   );
 
-  const totalsByCategory = new Map<string, number>();
-  let monthTotal = 0;
-
-  for (const expense of expenses) {
-    const amount = toNumber(expense.amount);
-    monthTotal += amount;
-    totalsByCategory.set(
-      expense.category,
-      (totalsByCategory.get(expense.category) ?? 0) + amount
-    );
-  }
+  const total = expenses.reduce((sum, expense) => sum + toNumber(expense.amount), 0);
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
@@ -116,36 +113,36 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[#174734] sm:text-4xl">Expenses</h1>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {(needsReviewCount ?? 0) > 0 && (
               <Link
                 href="/expenses?status=needs_review"
-                className="rounded-xl bg-[#9c7a20] px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#86680f]"
+                className="rounded-xl border border-[#9c7a20] bg-[#9c7a20] px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-[#86680f]"
               >
                 Needs Review ({needsReviewCount})
               </Link>
             )}
             <Link
               href="/expenses/totals"
-              className="rounded-xl border border-[#174734] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
-              Totals by Vendor/Category
+              Totals
             </Link>
             <Link
               href="/expenses/journal"
-              className="rounded-xl border border-[#174734] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
               Journal
             </Link>
             <Link
               href="/expenses/job-costing"
-              className="rounded-xl border border-[#174734] px-4 py-2.5 text-center text-sm font-bold text-[#174734] transition hover:bg-[#174734]/5"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
               Job Costing Pool
             </Link>
             <Link
               href="/materials"
-              className="rounded-xl bg-[#174734] px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
               Overhead Costs
             </Link>
@@ -160,98 +157,49 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
           </section>
         )}
 
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-bold">Add Expense</h2>
-          <AddExpenseForm />
-        </section>
+        <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
+          <Fold title="Add Expense">
+            <AddExpenseForm />
+          </Fold>
+          <RecurringChargesSection statuses={recurringChargeStatuses} charges={recurringCharges} monthLabel={monthLabel} />
+        </div>
 
-        <RecurringChargesSection
-          statuses={recurringChargeStatuses}
-          charges={recurringCharges}
-          monthLabel={monthLabel}
-        />
-
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">
-              {showingNeedsReview ? (
-                <>Needs Review <span className="font-normal text-[#6b705c]">(every month)</span></>
-              ) : (
-                monthLabel
-              )}
-            </h2>
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">
+                {showingNeedsReview ? "Needs Review, Every Month" : monthLabel}
+              </h2>
+              <p className="text-sm text-[#6b705c]">
+                <b className="text-[#174734]">{formatCurrency(total)}</b> · {expenses.length} {expenses.length === 1 ? "expense" : "expenses"}
+              </p>
+            </div>
 
             {showingNeedsReview ? (
               <Link
                 href="/expenses"
                 className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm font-semibold text-[#174734] hover:bg-[#f7f6f1]"
               >
-                ← Back to current month
+                Back to current month
               </Link>
             ) : (
-              <form className="flex items-center gap-2" method="get">
-                <label htmlFor="month" className="text-xs font-bold text-[#9c7a20]">
-                  Month
-                </label>
-                <input
-                  id="month"
-                  name="month"
-                  type="month"
-                  defaultValue={month}
-                  className={`${inputClasses} mt-0 w-auto`}
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm font-semibold text-[#174734] hover:bg-[#f7f6f1]"
-                >
-                  Go
-                </button>
-              </form>
+              <MonthPicker month={month} previous={shiftMonth(month, -1)} next={shiftMonth(month, 1)} />
             )}
           </div>
 
-          {showingNeedsReview ? (
-            <p className="mt-2 text-sm text-[#6b705c]">
-              Mostly from the QuickBooks import -- QuickBooks didn&apos;t
-              break these down far enough to map with confidence. Open a
-              row, fix the category if needed, and hit Save -- that clears
-              its review flag and it drops off this list.
+          {expenses.length === 0 ? (
+            <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">
+              {showingNeedsReview ? "Nothing left to review." : "No expenses logged for this month yet."}
             </p>
-          ) : (
-            <div className="mt-4 flex flex-wrap gap-3">
-              <div className="rounded-xl bg-[#f7f6f1] px-4 py-3">
-                <p className="text-xs text-[#6b705c]">Total This Month</p>
-                <p className="text-xl font-bold text-[#174734]">
-                  {formatCurrency(monthTotal)}
-                </p>
-              </div>
-
-              {EXPENSE_CATEGORIES.filter((c) => totalsByCategory.has(c.value)).map(
-                (c) => (
-                  <div key={c.value} className="rounded-xl bg-[#f7f6f1] px-4 py-3">
-                    <p className="text-xs text-[#6b705c]">{c.label}</p>
-                    <p className="text-sm font-bold">
-                      {formatCurrency(totalsByCategory.get(c.value) ?? 0)}
-                    </p>
-                  </div>
-                )
-              )}
-            </div>
-          )}
-
-          <div className="mt-4 grid items-start gap-2 lg:grid-cols-2 min-[106rem]:grid-cols-3">
-            {expenses.length === 0 ? (
-              <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                {showingNeedsReview
-                  ? "Nothing left to review."
-                  : "No expenses logged for this month yet."}
-              </p>
-            ) : (
-              expenses.map((expense) => (
+          ) : showingNeedsReview ? (
+            <div className="grid items-start gap-2 lg:grid-cols-2">
+              {expenses.map((expense) => (
                 <ExpenseRowItem key={expense.id} expense={expense} />
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <ExpenseList key={month} expenses={expenses} />
+          )}
         </section>
       </div>
     </main>

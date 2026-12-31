@@ -1,12 +1,29 @@
 import type { ReactNode, SyntheticEvent } from "react";
 import Link from "@/app/components/Link";
 
-// The one card used on Revenue, Customer Intelligence and Marketing
-// Analytics: name and a line
-// under it on the left, a figure (and a small note under that) on the right.
+// The one card used on Revenue, Customer Intelligence, Marketing Analytics
+// and Expenses: name and a line under it on the left, a figure (and a small
+// note under that) on the right.
 export const CARD = "min-w-0 rounded-xl border border-[#e7e2d5] transition hover:border-[#d4af37]";
 
 type Row = { rank?: number; title: ReactNode; sub: ReactNode; value: ReactNode; note?: ReactNode };
+
+export function Chevron({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden
+      className={`h-4 w-4 shrink-0 text-[#6b705c] transition ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m5 7.5 5 5 5-5" />
+    </svg>
+  );
+}
 
 export function CardRow({ rank, title, sub, value, note, chevron }: Row & { chevron?: boolean }) {
   return (
@@ -26,20 +43,7 @@ export function CardRow({ rank, title, sub, value, note, chevron }: Row & { chev
           <p className="font-bold">{value}</p>
           {note && <div className="mt-1 text-xs">{note}</div>}
         </div>
-        {chevron && (
-          <svg
-            viewBox="0 0 20 20"
-            aria-hidden
-            className="h-4 w-4 text-[#6b705c] transition group-open:rotate-180"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m5 7.5 5 5 5-5" />
-          </svg>
-        )}
+        {chevron && <Chevron className="group-open:rotate-180" />}
       </div>
     </div>
   );
@@ -99,5 +103,21 @@ export function Panel({
       </div>
       <div className="mt-3 space-y-2">{children}</div>
     </article>
+  );
+}
+
+// A white box that starts closed, for things used now and then.
+export function Fold({ title, status, children }: { title: string; status?: ReactNode; children: ReactNode }) {
+  return (
+    <details className="group min-w-0 rounded-2xl bg-white shadow">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-lg font-bold">{title}</h2>
+        <span className="flex shrink-0 items-center gap-2 text-sm">
+          {status}
+          <Chevron className="group-open:rotate-180" />
+        </span>
+      </summary>
+      <div className="border-t border-[#e7e2d5] px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
+    </details>
   );
 }

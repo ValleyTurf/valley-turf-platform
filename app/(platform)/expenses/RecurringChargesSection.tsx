@@ -14,6 +14,7 @@ import {
   expenseCategoryLabel,
   type ExpenseCategory,
 } from "./constants";
+import { Fold } from "@/app/components/Cards";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
 import { inputClasses } from "./constants";
 import type { RecurringChargeRow, RecurringChargeStatus } from "@/lib/recurringCharges";
@@ -37,15 +38,24 @@ export default function RecurringChargesSection({
   charges: RecurringChargeRow[];
   monthLabel: string;
 }) {
-  return (
-    <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-      <h2 className="text-lg font-bold">Recurring Charges Check</h2>
+  const missing = statuses.filter((status) => !status.matched).length;
 
+  return (
+    <Fold
+      title="Recurring Charges Check"
+      status={
+        statuses.length === 0 ? (
+          <span className="text-[#6b705c]">Nothing set up</span>
+        ) : missing > 0 ? (
+          <span className="font-bold text-red-700">{missing} not logged yet</span>
+        ) : (
+          <span className="font-bold text-green-700">All logged</span>
+        )
+      }
+    >
       {statuses.length === 0 ? (
         <p className="mt-4 rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-          Nothing set up yet. Add your known recurring costs below (software,
-          insurance, etc.) and this will flag any that haven&apos;t shown up
-          in {monthLabel} yet.
+          Add your regular bills and this flags any that haven&apos;t shown up in {monthLabel} yet.
         </p>
       ) : (
         <div className="mt-4 flex flex-wrap gap-3">
@@ -80,7 +90,7 @@ export default function RecurringChargesSection({
         <div className="mt-4 space-y-4 border-t border-[#e7e2d5] pt-4">
           <form
             action={addRecurringCharge}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-3 sm:grid-cols-2"
           >
             <div>
               <label className={labelClasses}>Name</label>
@@ -132,7 +142,7 @@ export default function RecurringChargesSection({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3">
+            <div className="sm:col-span-2">
               <label className={labelClasses}>Notes</label>
               <input name="notes" type="text" className={inputClasses} />
             </div>
@@ -156,7 +166,7 @@ export default function RecurringChargesSection({
           )}
         </div>
       </details>
-    </section>
+    </Fold>
   );
 }
 

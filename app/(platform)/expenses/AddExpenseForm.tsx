@@ -16,7 +16,7 @@ export default function AddExpenseForm() {
   return (
     <form
       action={addExpense}
-      className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      className="mt-4 grid gap-3 sm:grid-cols-2 min-[112rem]:grid-cols-3"
     >
       <div>
         <label htmlFor="vendor" className={labelClasses}>
@@ -66,7 +66,7 @@ export default function AddExpenseForm() {
         />
       </div>
 
-      <div className="sm:col-span-2 lg:col-span-2">
+      <div className="sm:col-span-2">
         <label htmlFor="description" className={labelClasses}>
           Description
         </label>
@@ -91,7 +91,7 @@ export default function AddExpenseForm() {
         />
       </div>
 
-      <div className="sm:col-span-2 lg:col-span-3">
+      <div className="sm:col-span-full">
         <button
           type="submit"
           className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
