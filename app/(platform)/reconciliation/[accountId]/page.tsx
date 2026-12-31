@@ -134,7 +134,7 @@ export default async function ReconciliationAccountPage({
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <Link
-          href="/reconciliation"
+          href="/expenses"
           style={{
             color: "#6b705c",
             textDecoration: "none",
@@ -142,7 +142,7 @@ export default async function ReconciliationAccountPage({
             fontWeight: 600,
           }}
         >
-          ← Reconciliation
+          ← Expenses
         </Link>
 
         <h1 style={{ margin: "12px 0 6px", fontSize: "28px", color: "#174734" }}>

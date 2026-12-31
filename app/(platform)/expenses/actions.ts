@@ -277,7 +277,6 @@ export async function updateExpense(
 
   revalidatePath("/expenses");
   revalidatePath("/expenses/journal");
-  revalidatePath("/reconciliation");
   revalidatePath("/settings/bank-feed");
 }
 

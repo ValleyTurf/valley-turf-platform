@@ -378,13 +378,12 @@ export default async function BankFeedSettingsPage() {
               Looking for account balances?
             </h2>
             <p style={{ margin: 0, color: "#6b705c", fontSize: "13px" }}>
-              Bank Balance vs. In-App Balance, starting balances, and the
-              per-account review queue moved to their own report.
+              They&apos;re at the top of Expenses.
             </p>
           </div>
 
           <Link
-            href="/reconciliation"
+            href="/expenses"
             style={{
               border: "1px solid #174734",
               background: "#174734",
@@ -397,7 +396,7 @@ export default async function BankFeedSettingsPage() {
               whiteSpace: "nowrap",
             }}
           >
-            Go to Reconciliation →
+            Go to Expenses →
           </Link>
         </section>
 

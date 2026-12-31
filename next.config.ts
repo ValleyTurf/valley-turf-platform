@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
     return [
       ...portal,
       { source: "/reactivation", destination: "/customers/intelligence", permanent: false },
+      { source: "/reconciliation", destination: "/expenses", permanent: false },
       { source: "/analytics", destination: "/revenue/marketing-return", permanent: false },
     ];
   },

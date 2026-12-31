@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { Suspense } from "react";
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { Fold } from "@/app/components/Cards";
+import BankAccounts, { BankAccountsLoading } from "./BankAccounts";
 import AddExpenseForm from "./AddExpenseForm";
 import ExpenseList from "./ExpenseList";
 import MonthPicker from "./MonthPicker";
@@ -123,6 +125,18 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
               </Link>
             )}
             <Link
+              href="/reconciliation/deposits"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
+            >
+              Match Deposits
+            </Link>
+            <Link
+              href="/reconciliation/month-end"
+              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
+            >
+              Month-End Close
+            </Link>
+            <Link
               href="/expenses/totals"
               className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
             >
@@ -157,7 +171,11 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
           </section>
         )}
 
-        <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
+        <Suspense fallback={<BankAccountsLoading />}>
+          <BankAccounts />
+        </Suspense>
+
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <Fold title="Add Expense">
             <AddExpenseForm />
           </Fold>

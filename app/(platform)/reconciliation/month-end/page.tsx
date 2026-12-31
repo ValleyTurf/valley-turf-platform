@@ -95,10 +95,10 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
     <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-3xl">
         <Link
-          href="/reconciliation"
+          href="/expenses"
           className="text-sm font-semibold text-[#9c7a20] hover:underline"
         >
-          ← Reconciliation
+          ← Expenses
         </Link>
 
         <h1 className="mt-2 text-2xl font-bold text-[#174734]">Month-end close</h1>

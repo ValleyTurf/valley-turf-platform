@@ -75,7 +75,7 @@ export async function updateStartingBalance(
     after: { starting_balance: storedBalance, starting_balance_date: date },
   });
 
-  revalidatePath("/reconciliation");
+  revalidatePath("/expenses");
   revalidatePath(`/reconciliation/${accountId}`);
 }
 
@@ -95,7 +95,7 @@ export async function recordLoanInterest(accountId: string): Promise<void> {
     note: `Recorded ${result.created} interest expense row(s).`,
   });
 
-  revalidatePath("/reconciliation");
+  revalidatePath("/expenses");
   revalidatePath(`/reconciliation/${accountId}`);
   revalidatePath("/expenses");
 }

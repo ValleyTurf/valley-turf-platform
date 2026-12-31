@@ -137,7 +137,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
       title: "Bank balances match",
       status: "info",
       detail: "Set a starting balance on each account to compare it to the bank.",
-      href: "/reconciliation",
+      href: "/expenses",
     });
   } else if (off.length === 0) {
     items.push({
@@ -145,7 +145,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
       title: "Bank balances match",
       status: "ok",
       detail: `Bank and app balances agree (checked against today's balances).`,
-      href: "/reconciliation",
+      href: "/expenses",
     });
   } else {
     items.push({
@@ -158,7 +158,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
             `${a.name}: off by ${money(Math.abs(a.difference as number))}`
         )
         .join("; "),
-      href: "/reconciliation",
+      href: "/expenses",
     });
   }
 

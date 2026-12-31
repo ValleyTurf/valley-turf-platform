@@ -593,7 +593,10 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 - Expenses (2026-12-31): one card per category, biggest first, opening to its
   charges; a vendor with three or more is one line that opens again. Add
-  Expense and Recurring Charges Check start closed, side by side.
+  Expense and Recurring Charges Check start closed, side by side. The bank
+  accounts sit at the top (`BankAccounts.tsx`); the Reconciliation page is gone
+  and redirects here. Each account, Match Deposits and Month-End Close still
+  live under /reconciliation/.
 - Marketing Analytics (2026-12-31): Marketing Return and the old scan Analytics
   page are one page in the Marketing menu (/revenue/marketing-return; /analytics
   redirects). It counted CRM invoices twice before, so older revenue and return

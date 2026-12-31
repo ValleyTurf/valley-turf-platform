@@ -37,7 +37,7 @@ export async function matchDeposit(formData: FormData): Promise<void> {
     after: { invoices: result.invoiceNumbers.join(", "), method },
   });
 
-  revalidatePath("/reconciliation");
+  revalidatePath("/expenses");
   revalidatePath("/expenses/journal");
   revalidatePath("/invoices");
 
@@ -71,7 +71,7 @@ export async function matchPayout(formData: FormData): Promise<void> {
     after: { source, payout_id: payoutId },
   });
 
-  revalidatePath("/reconciliation");
+  revalidatePath("/expenses");
   revalidatePath("/expenses/journal");
 
   redirect(`/reconciliation/deposits?matched=${encodeURIComponent(result.label)}`);

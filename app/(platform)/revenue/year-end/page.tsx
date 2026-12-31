@@ -183,7 +183,7 @@ function SheetTab({ books, editStart }: { books: YearEndBooks; editStart: boolea
   const todo: ReactNode[] = [];
   if (books.unreviewedBankRows > 0) {
     todo.push(
-      <Link href="/reconciliation" className={linkStyle}>
+      <Link href="/expenses" className={linkStyle}>
         {plural(books.unreviewedBankRows, "bank transaction")} to review
       </Link>
     );
@@ -197,7 +197,7 @@ function SheetTab({ books, editStart }: { books: YearEndBooks; editStart: boolea
   }
   for (const name of books.accountsWithNoBalance) {
     todo.push(
-      <Link href="/reconciliation" className={linkStyle}>
+      <Link href="/expenses" className={linkStyle}>
         {name} has no starting balance, so it&apos;s left out
       </Link>
     );
