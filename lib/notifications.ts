@@ -1700,7 +1700,7 @@ export async function sendInvoiceEmail(
   // public /rate/[token] page with that score, rather than jumping
   // straight to Google. 5 stars continues on to Google from there; 1-4
   // alerts Ryan and gets a thank-you page with the same Google link.
-  const reviewBlock = request.rateUrl ? starRows(request.rateUrl) : "";
+  const reviewBlock = request.rateUrl ? starRow(request.rateUrl) : "";
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
@@ -1799,24 +1799,27 @@ export async function sendInvoiceEmail(
   }
 }
 
-// "How did we do?" with a row to tap for each number of stars. `via` goes on
-// the link when the rating is only for us (autopay receipts).
-function starRows(rateUrl: string, via = ""): string {
+// "How did we do?" with five blank stars; tapping one opens the rating page
+// with that many filled in. `via` goes on the link when the rating is only
+// for us (autopay receipts). A table, because Outlook ignores most layout.
+function starRow(rateUrl: string, via = ""): string {
+  const words: Record<number, string> = { 1: "Poor", 5: "Great" };
   return `
-      <div style="background: #f7f6f1; border-radius: 12px; padding: 16px 18px; text-align: center; margin-top: 20px;">
+      <div style="background: #f7f6f1; border-radius: 12px; padding: 16px 12px; text-align: center; margin-top: 20px;">
         <p style="margin: 0 0 4px; font-weight: bold;">How did we do?</p>
-        <p style="margin: 0 0 14px;">Tap the row below that matches how your last visit went.</p>
-        ${[1, 2, 3, 4, 5]
-          .map(
-            (n) => `
-              <div style="margin-bottom: 3px;">
-                <a
-                  href="${rateUrl}?score=${n}${via}"
-                  style="text-decoration: none; color: #e8a721; font-size: 19px; letter-spacing: 3px;"
-                >${"&#9733;".repeat(n) + "&#9734;".repeat(5 - n)}</a>
-              </div>`
-          )
-          .join("")}
+        <p style="margin: 0 0 8px;">Tap a star to rate your last visit.</p>
+        <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+          <tr>
+            ${[1, 2, 3, 4, 5]
+              .map(
+                (n) => `<td align="center" valign="top" width="52" style="width: 52px;">
+              <a href="${rateUrl}?score=${n}${via}" title="${n} ${n === 1 ? "star" : "stars"}" style="display: block; text-decoration: none; color: #e8a721; font-size: 38px; line-height: 44px;">&#9734;</a>
+              <span style="font-size: 12px; color: #6b705c;">${words[n] ?? "&nbsp;"}</span>
+            </td>`
+              )
+              .join("")}
+          </tr>
+        </table>
       </div>`;
 }
 
@@ -1863,7 +1866,7 @@ export async function sendAutopayReceiptEmail(
     ? `<p style="margin-top: 18px;">Want to thank your crew?</p>
       <p><a href="${escapeHtml(request.tipUrl)}" style="display: inline-block; background: #174734; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold;">Leave a tip</a></p>`
     : "";
-  const ratingBlock = request.rateUrl ? starRows(request.rateUrl, "&via=receipt") : "";
+  const ratingBlock = request.rateUrl ? starRow(request.rateUrl, "&via=receipt") : "";
   const receiptLine = escapeHtml(
     autopayReceiptLine({ total: request.total, invoiceNumber: request.invoiceNumber, last4: request.cardLast4, bank })
   );

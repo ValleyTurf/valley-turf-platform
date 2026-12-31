@@ -45,20 +45,22 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_score: "That rating wasn't valid -- please pick a star rating below.",
 };
 
-function StarLinks({ token, selected, via }: { token: string; selected?: number; via: string }) {
+// One row of stars, filled up to the one picked.
+function StarLinks({ token, selected = 0, via }: { token: string; selected?: number; via: string }) {
   return (
-    <div className="mt-6 flex justify-center gap-2">
+    <div className="mt-6 flex justify-center">
       {[1, 2, 3, 4, 5].map((n) => (
         <a
           key={n}
           href={`/rate/${token}?score=${n}${via}`}
-          className={`rounded-lg px-4 py-3 text-lg font-semibold shadow transition ${
-            n === selected
-              ? "bg-[#174734] text-white"
-              : "bg-white text-[#174734] hover:bg-[#174734] hover:text-white"
-          }`}
+          aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+          aria-current={n === selected ? "true" : undefined}
+          className="flex w-[60px] flex-col items-center"
         >
-          {n}&#9733;
+          <span aria-hidden className="text-[46px] leading-[56px] text-[#e8a721]">
+            {n <= selected ? "\u2605" : "\u2606"}
+          </span>
+          <span className="text-xs text-[#6b705c]">{n === 1 ? "Poor" : n === 5 ? "Great" : ""}</span>
         </a>
       ))}
     </div>
@@ -134,6 +136,7 @@ export default async function RateInvoicePage({
           for invoice {invoice.invoiceNumber}.
         </p>
         {errorBanner}
+        <StarLinks token={token} via={via} selected={selectedScore} />
         <form action={submitRating.bind(null, token, selectedScore, internal)} className="mt-6">
           <textarea
             name="comment"
@@ -150,9 +153,8 @@ export default async function RateInvoicePage({
             Confirm {selectedScore}-star rating
           </button>
         </form>
-        <StarLinks token={token} via={via} selected={selectedScore} />
         <p className="mt-3 text-xs text-[#6b705c]">
-          Picked the wrong one? Tap a different number above, then Confirm.
+          Picked the wrong one? Tap a different star above, then Confirm.
         </p>
       </Shell>
     );
@@ -167,9 +169,9 @@ export default async function RateInvoicePage({
           {invoice.existingScore} of 5 stars.
         </p>
         {errorBanner}
-        <StarLinks token={token} via={via} />
+        <StarLinks token={token} via={via} selected={invoice.existingScore} />
         <p className="mt-3 text-xs text-[#6b705c]">
-          Want to change it? Tap a different number above.
+          Want to change it? Tap a different star above.
         </p>
       </Shell>
     );
