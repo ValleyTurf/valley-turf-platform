@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
+import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import PhotoGrid from "@/app/components/PhotoGrid";
 import { getContactHistoryForCustomer } from "@/lib/contactHistory";
 import {
@@ -358,6 +359,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
             {customerName}
             {visitRow.job_number ? ` | Job #${visitRow.job_number}` : ""} | {formatWhen(visitRow.start_at)}
           </p>
+          <BookingConfirmationButton visitId={visitRow.jobber_visit_id} className="mt-4" />
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
               {statusLabel(visitRow.visit_status)}

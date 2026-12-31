@@ -11,11 +11,15 @@
 // Post/Redirect/Get: the action does the work and redirects to a GET
 // URL carrying the outcome, the page reads that on its next render.
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
+import { logContactHistory } from "@/lib/contactHistory";
 import { computeDisplayStatus, isQuoteStatus } from "@/lib/quotes";
 import { attemptQuoteJobConversion } from "@/lib/quoteJobConversion";
+import { sendQuoteConfirmation } from "@/lib/quoteConfirmation";
+import { ensureCustomerForQuote } from "@/lib/quoteCustomer";
 import { loadQuotePlans, saveQuotePlan } from "@/lib/quotePlans";
 import { pickPlan } from "@/lib/quotePlansLogic";
 import {
@@ -23,6 +27,7 @@ import {
   sendQuoteAcceptedAlert,
   sendQuoteDeclinedAlert,
   sendQuoteInterestAlert,
+  sendQuoteQuestionAlert,
 } from "@/lib/notifications";
 
 // Staff-facing "here's what's live" link -- same hardcoded production
@@ -101,6 +106,7 @@ async function respond(
     if (picked) {
       await savePickedPlan(quote.id, picked).catch((cause) => console.error("Plan choice failed:", cause));
     }
+    after(() => sendQuoteConfirmation(quote.id, "accepted"));
   } else {
     await sendQuoteDeclinedAlert({
       quoteNumber: quote.quote_number,
@@ -126,6 +132,7 @@ export async function choosePlan(token: string, formData: FormData): Promise<voi
   if (!quote || quote.status !== "accepted") redirect(`/q/${token}?result=error`);
 
   const ok = await savePickedPlan(quote.id, formData);
+  if (ok) after(() => sendQuoteConfirmation(quote.id, "plan"));
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${quote.id}`);
   redirect(`/q/${token}?result=${ok ? "plan" : "error"}`);
@@ -205,6 +212,7 @@ export async function acceptQuoteTier(
     recipientName: quote.recipient_name,
     quoteUrl: quoteUrlFor(token),
   });
+  after(() => sendQuoteConfirmation(quote.id, "accepted"));
 
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${quote.id}`);
@@ -220,6 +228,41 @@ export async function declineQuote(
   const note = typeof rawNote === "string" ? rawNote.trim() || null : null;
 
   await respond(token, "declined", note);
+}
+
+// A question from the quote page. Lands on their Messages thread, unread
+// and waiting for a reply.
+export async function askQuoteQuestion(token: string, formData: FormData): Promise<void> {
+  const question = String(formData.get("question") ?? "").trim().slice(0, 1000);
+  if (!question) redirect(`/q/${token}`);
+
+  const { data: quote } = await supabaseServer
+    .from("quotes")
+    .select("id, quote_number, status, customer_id, lead_id, recipient_name, recipient_email, recipient_phone, recipient_address")
+    .eq("public_token", token)
+    .maybeSingle();
+  if (!quote || quote.status === "draft") redirect(`/q/${token}?result=error`);
+
+  // Nearly every quote has a customer already.
+  const customer = await ensureCustomerForQuote(quote);
+  const clientId = customer.ok ? customer.value : null;
+  await logContactHistory({
+    jobberClientId: clientId,
+    channel: quote.recipient_phone ? "sms" : "email",
+    direction: "inbound",
+    subject: `Question about quote #${quote.quote_number}`,
+    summary: question,
+    relatedType: "quote",
+    relatedId: quote.id,
+  });
+  await sendQuoteQuestionAlert({
+    quoteNumber: quote.quote_number,
+    recipientName: quote.recipient_name,
+    quoteUrl: `https://go.valleyturfrevival.com/${clientId ? `messages/${encodeURIComponent(clientId)}` : `quotes/${quote.id}`}`,
+    question,
+  });
+
+  redirect(`/q/${token}?result=asked#question`);
 }
 
 // "I'm still interested" on an expired quote. Tells staff once; the price

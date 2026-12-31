@@ -17,6 +17,8 @@ import { findIncludedItems } from "@/lib/serviceIncludedItems";
 import { loadQuoteTrust } from "@/lib/quoteTrust";
 import { loadQuotePlans } from "@/lib/quotePlans";
 import { hasPlans, planLabel } from "@/lib/quotePlansLogic";
+import { getBusiness } from "@/lib/business";
+import AskQuestion from "./AskQuestion";
 import PlanChoices from "./PlanChoices";
 import { acceptQuote, acceptQuoteTier, choosePlan, declineQuote, markQuoteViewed, requestQuoteRenewal } from "./actions";
 import TrustSection from "./TrustSection";
@@ -142,7 +144,10 @@ export default async function PublicQuotePage({
       ? await loadQuoteTrust({ customerId: quote.customer_id, address: quote.recipient_address })
       : null;
 
-  const plans = await loadQuotePlans(quote.id);
+  const [plans, business] = await Promise.all([loadQuotePlans(quote.id), getBusiness()]);
+  const askQuestion = (
+    <AskQuestion token={token} asked={result === "asked"} phone={business.phoneDisplay} phoneLink={`+1${business.phoneDigits}`} />
+  );
   const offersPlans = hasPlans(plans.prices) && !plans.chosen;
   // So nobody expects the plan price on the first cleaning.
   const firstVisitNote = (
@@ -381,7 +386,7 @@ export default async function PublicQuotePage({
           }`}
         >
           {quote.pricing_mode === "flat" && (
-            <form action={acceptQuote.bind(null, token)} className={offersPlans ? "sm:col-span-2" : ""}>
+            <form action={acceptQuote.bind(null, token)} className="sm:col-span-2">
               {offersPlans && (
                 <fieldset className="mb-4 rounded-2xl bg-white p-5 shadow">
                   <legend className="sr-only">After your first visit</legend>
@@ -399,9 +404,9 @@ export default async function PublicQuotePage({
             </form>
           )}
 
-          <details
-            className={`rounded-xl border border-[#d8d3c6] bg-white p-4 ${offersPlans ? "sm:col-span-2" : ""}`}
-          >
+          {askQuestion}
+
+          <details className="h-fit rounded-xl border border-[#d8d3c6] bg-white p-4">
             <summary className="cursor-pointer text-center text-base font-bold text-[#6b705c]">
               Decline
             </summary>
@@ -429,6 +434,7 @@ export default async function PublicQuotePage({
           </details>
         </div>
       )}
+      {(displayStatus === "accepted" || displayStatus === "expired") && <div className="mt-4">{askQuestion}</div>}
       {trust && <TrustSection trust={trust} />}
     </Shell>
   );

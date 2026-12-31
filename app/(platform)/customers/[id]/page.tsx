@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import EarlierRecords from "./EarlierRecords";
 import RemindMe from "@/app/components/RemindMe";
@@ -2870,6 +2871,7 @@ export default async function CustomerDetailPage({
                         No upcoming visit scheduled.
                       </p>
                     )}
+                    {nextVisit && <BookingConfirmationButton visitId={nextVisit.jobber_visit_id} className="mt-4" />}
                     {nextVisit && (
                       <p className="mt-3 text-xs text-[#6b705c]">
                         Expected price is the price per visit on the open job, or the last invoice if there is none. Expected profit uses the average cost of

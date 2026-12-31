@@ -1,6 +1,7 @@
 "use client";
 
 import { tagClass } from "@/lib/customerTagsLogic";
+import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
 import Link from "@/app/components/Link";
 import { useState, useTransition } from "react";
@@ -324,6 +325,7 @@ export default function VisitDetailModal({
         </dl>
 
         <div className="mt-5 border-t border-[#eee9dc] pt-4">
+          {mode === "view" && <BookingConfirmationButton visitId={visit.id} className="mb-3" />}
           {mode === "view" ? (
             <div className="flex flex-wrap gap-2">
               <button

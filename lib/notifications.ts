@@ -67,7 +67,7 @@ function firstNameOf(name: string | null): string {
 // could have opted out. A lookup error also fails open (sends) rather
 // than silently swallowing real notifications over a transient DB
 // hiccup; it's logged so a persistent failure is still visible.
-async function isOptedOutOfNotifications(
+export async function isOptedOutOfNotifications(
   jobberClientId: string | null
 ): Promise<boolean> {
   if (!jobberClientId) return false;
@@ -684,6 +684,9 @@ export type ManualEmail = {
   jobberClientId: string | null;
   createdByUserId?: string | null;
   createdByName?: string | null;
+  // What it was about, so it can be found again.
+  relatedType?: string;
+  relatedId?: string;
   // Campaigns only: the signed token for this person's unsubscribe link.
   unsubscribeToken?: string;
 };
@@ -782,6 +785,8 @@ export async function sendManualEmail(request: ManualEmail): Promise<boolean> {
       resendEmailId: data.id ?? null,
       createdByUserId: request.createdByUserId ?? null,
       createdByName: request.createdByName ?? null,
+      relatedType: request.relatedType,
+      relatedId: request.relatedId,
     });
 
     return true;
@@ -797,6 +802,8 @@ export type ManualSms = {
   jobberClientId: string | null;
   createdByUserId?: string | null;
   createdByName?: string | null;
+  relatedType?: string;
+  relatedId?: string;
 };
 
 // Staff-composed, one-off text -- the SMS counterpart to sendManualEmail
@@ -829,6 +836,8 @@ export async function sendManualSms(request: ManualSms): Promise<boolean> {
       summary: request.body,
       createdByUserId: request.createdByUserId ?? null,
       createdByName: request.createdByName ?? null,
+      relatedType: request.relatedType,
+      relatedId: request.relatedId,
     });
 
     return true;
@@ -1552,6 +1561,20 @@ export async function sendQuoteInterestAlert(alert: QuoteStatusAlert): Promise<v
     </div>
   `;
   const sms = `${name} is still interested in expired quote #${alert.quoteNumber}. Renew it: ${alert.quoteUrl}`;
+  await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
+}
+
+export async function sendQuoteQuestionAlert(alert: QuoteStatusAlert & { question: string }): Promise<void> {
+  const name = alert.recipientName || "A customer";
+  const subject = `Question about quote #${alert.quoteNumber} from ${name}`;
+  const html = `
+    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
+      <p style="font-size: 16px; font-weight: bold;">${escapeHtml(subject)}</p>
+      <p>${escapeHtml(alert.question)}</p>
+      <p><a href="${alert.quoteUrl}">Reply in Messages</a></p>
+    </div>
+  `;
+  const sms = `${subject}: ${alert.question.slice(0, 300)} Reply: ${alert.quoteUrl}`;
   await Promise.allSettled([sendStaffAlertEmail(subject, html), sendStaffAlertSms(sms)]);
 }
 

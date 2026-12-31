@@ -55,6 +55,7 @@ type OutboundEmail = {
 // needs its own query the way outboundEmailsResult already exists below.
 type OutboundSms = {
   id: string;
+  created_by_name: string | null;
   subject: string | null;
   summary: string | null;
   delivery_status: string | null;
@@ -208,7 +209,7 @@ export default async function CustomerMessageThreadPage({
       // invoice sends/reminders, quote follow-ups, receipts, etc.
       supabaseServer
         .from("contact_history")
-        .select("id, subject, summary, delivery_status, delivery_error_code, created_at")
+        .select("id, subject, summary, created_by_name, delivery_status, delivery_error_code, created_at")
         .eq("jobber_client_id", jobberClientId)
         .eq("channel", "sms")
         .eq("direction", "outbound")
@@ -296,7 +297,7 @@ export default async function CustomerMessageThreadPage({
         id: `outbound-sms-${sms.id}`,
         kind: "sms",
         sender: "staff",
-        senderLabel: "Staff",
+        senderLabel: sms.created_by_name || "Staff",
         subject: sms.subject,
         body: sms.summary || "(No message body.)",
         created_at: sms.created_at,
