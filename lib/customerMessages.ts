@@ -133,7 +133,7 @@ export function quoteReminderWording(input: {
   };
 }
 
-// Asking for a Google review (lib/reviewAsks.ts).
+// Asking for a Google review (lib/reviewAsks.ts). Ryan's own words.
 export function reviewAskMessage(input: { name: string | null; business: string; owner: string; url: string }): string {
-  return `${greetingFor(input.name)} it's ${input.owner} with ${input.business}. Thank you for having us out! Would you mind leaving us a quick Google review? It really helps a small business like ours: ${input.url}`;
+  return `${greetingFor(input.name)} this is ${input.owner} with ${input.business}. Thanks again for your business! If you have a minute, we'd love a Google review: ${input.url}`;
 }

@@ -121,7 +121,7 @@ describe("reviewAskMessage", () => {
   it("asks for a review, not a good one", () => {
     const text = reviewAskMessage({ name: "Jamie Sample", business, owner: "Ryan", url: "https://x/r/review" });
     expect(text).toBe(
-      "Hi Jamie, it's Ryan with Valley Turf Revival. Thank you for having us out! Would you mind leaving us a quick Google review? It really helps a small business like ours: https://x/r/review"
+      "Hi Jamie, this is Ryan with Valley Turf Revival. Thanks again for your business! If you have a minute, we'd love a Google review: https://x/r/review"
     );
   });
 });
