@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Card, buttonClass } from "@/app/components/ui";
-import { CAPTION_COUNT, LINK_IN_BIO, POST_PLACES, postCaption, postLink, type PostPlace } from "@/lib/postCaption";
+import { CAPTION_COUNT, LINK_IN_BIO, POST_PLACES, postCaption, postLink, postTagline, type PostPlace } from "@/lib/postCaption";
 import { SHAPES, drawPost, loadImage, type PostShape } from "./drawPost";
 
 const BEST_SHAPE: Record<PostPlace, PostShape> = {
@@ -44,6 +44,7 @@ export default function PostMaker({
           logo,
           photos: photos.map((image, i) => ({ image, label: images[i].label })),
           city: showCity ? city : null,
+          tagline: postTagline(place),
           font: getComputedStyle(document.body).fontFamily || "Arial, sans-serif",
         });
         setReady(true);
@@ -54,7 +55,7 @@ export default function PostMaker({
     return () => {
       current = false;
     };
-  }, [images, shape, city, showCity]);
+  }, [images, shape, city, showCity, place]);
 
   function choosePlace(next: PostPlace) {
     setPlace(next);

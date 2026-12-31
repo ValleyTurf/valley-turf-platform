@@ -50,6 +50,9 @@ export function drawPost(
     photos: { image: HTMLImageElement; label: string | null }[];
     logo: HTMLImageElement;
     city: string | null;
+    // The line under our name: how to reach us, or what we do on Google, which
+    // can turn down a post with a phone number in it.
+    tagline: string;
     font: string;
   }
 ) {
@@ -112,5 +115,5 @@ export function drawPost(
   ctx.fillText("Valley Turf Revival", 200, center - 28);
   ctx.fillStyle = GOLD;
   ctx.font = `600 34px ${input.font}`;
-  ctx.fillText("valleyturfrevival.com   (480) 331-4596", 200, center + 34);
+  ctx.fillText(input.tagline, 200, center + 34);
 }

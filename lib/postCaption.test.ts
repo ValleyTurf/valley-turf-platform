@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { channelFromAttribution, parseAttribution } from "./leadAttributionLogic";
-import { CAPTION_COUNT, POST_PLACES, postCaption, postLink } from "./postCaption";
+import { CAPTION_COUNT, POST_PLACES, postCaption, postLink, postTagline } from "./postCaption";
 
 describe("postCaption", () => {
   it("puts a link where links work, and points to the bio where they don't", () => {
@@ -28,5 +28,12 @@ describe("postCaption", () => {
       const seen = parseAttribution(postLink(place.value), "", ["valleyturfrevival.com"], new Date("2026-12-24"));
       expect(channelFromAttribution(seen)).toBe(place.value);
     }
+  });
+});
+
+describe("postTagline", () => {
+  it("leaves the phone number and website off for Google only", () => {
+    expect(postTagline("google")).not.toMatch(/\d|\.com/);
+    expect(postTagline("facebook")).toContain("(480) 331-4596");
   });
 });

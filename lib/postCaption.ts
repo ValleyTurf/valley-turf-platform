@@ -22,6 +22,12 @@ export function postLink(place: PostPlace): string {
   return `${SITE_URL}/our-work?utm_source=${place}&utm_medium=social`;
 }
 
+// The small line on the picture, under our name. Google can reject a post
+// with a phone number, and shows our contact buttons itself.
+export function postTagline(place: PostPlace): string {
+  return place === "google" ? "Artificial turf cleaning" : "valleyturfrevival.com   (480) 331-4596";
+}
+
 const PAIR = [
   (where: string) => `Before and after${where}. Same turf, just cleaned.`,
   (where: string) => `Think your turf is worn out? It may just need a good cleaning. Here's a yard${where}, before and after.`,
