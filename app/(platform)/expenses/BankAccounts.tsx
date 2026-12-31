@@ -4,7 +4,7 @@
 import Link from "@/app/components/Link";
 import { CARD } from "@/app/components/Cards";
 import { getTrackedAccountsWithBalances, type TrackedAccountBalance } from "@/lib/bankReconciliation";
-import { accountTitle, bankCheck } from "@/lib/bankAccountCard";
+import { accountOrder, accountTitle, bankCheck } from "@/lib/bankAccountCard";
 import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
 
 const GRID = "mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4";
@@ -25,7 +25,7 @@ export function BankAccountsLoading() {
 }
 
 export default async function BankAccounts() {
-  const accounts = await getTrackedAccountsWithBalances();
+  const accounts = (await getTrackedAccountsWithBalances()).sort((a, b) => accountOrder(a) - accountOrder(b));
 
   if (accounts.length === 0) {
     return (

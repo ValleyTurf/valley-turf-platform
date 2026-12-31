@@ -12,6 +12,14 @@ export function accountTitle(name: string | null): string {
     .join(" ");
 }
 
+// Checking, then savings and money market, then cards, then loans (Ryan's
+// order, 2026-12-31). Accounts of the same kind stay in name order.
+export function accountOrder(account: { name: string | null; isCreditCard: boolean; isLoan: boolean }): number {
+  if (account.isLoan) return 3;
+  if (account.isCreditCard) return 2;
+  return /checking/i.test(account.name ?? "") ? 0 : 1;
+}
+
 export type BankCheck = { label: string; tone: "good" | "off" | "none" };
 
 export function bankCheck(account: { startingBalance: number | null; difference: number | null }): BankCheck {
