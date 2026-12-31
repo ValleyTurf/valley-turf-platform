@@ -206,7 +206,7 @@ Proposed 2026-11-24. Ryan picked 7 and 8; the rest are parked.
    and downloads a PDF receipt. Receipts are looked up by the signed-in
    customer's own id, so another customer's id returns 404
    (`lib/portalPaymentsLogic.ts`, `lib/portalPayments.ts`,
-   `lib/paymentReceiptPdf.ts`, `app/portal/payments`,
+   `lib/paymentReceiptPdf.ts`, `app/portal/billing`,
    `app/portal/receipts/[paymentId]`). The card brand and last 4 are not
    shown: the payment rows do not record which card was used.
 8. ~~**Alert if a scheduled job does not run.**~~ **Done.** A watchdog
@@ -598,6 +598,10 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
   `lib/customerConfirmationsLogic.ts`. Declining asks for an optional reason
   (`lib/declineReasons.ts`), shown on the Quotes list and in the alert. "I'm not
   ready yet" adds a task to check back in 3 months; we don't ask them.
+- Customer portal (2026-12-31): five pages, Home, Visits, Billing, Messages and
+  My Info. Requesting service is just a message now (the old form never alerted
+  anyone). An upcoming date shows once its booking confirmation is sent or it's
+  4 days out. Linked from the website, invoice emails and receipts.
 - Plans on quotes (2026-12-30): next to Accept, monthly maintenance and regular
   full cleaning. Ryan types both prices on each quote (they vary by location),
   never filled in from Service Pricing; blank means not offered. Full cleaning

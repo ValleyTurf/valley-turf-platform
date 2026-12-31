@@ -4,165 +4,103 @@ export const revalidate = 0;
 import { redirect } from "next/navigation";
 import Link from "@/app/components/Link";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
-import { supabaseServer } from "@/lib/supabase-server";
 import { loadPortalInvoices } from "@/lib/portalInvoices";
-import { describeVisit } from "@/lib/portalLogic";
-import { formatCurrencyPrecise } from "@/lib/format";
+import { listUpcomingVisits, loadPortalPlans } from "@/lib/portalVisits";
+import { formatCurrency, formatCurrencyPrecise } from "@/lib/format";
 import { PortalShell } from "./PortalShell";
 
-type UpcomingVisit = {
-  jobber_visit_id: string;
-  title: string | null;
-  visit_status: string | null;
-  start_at: string | null;
-  end_at: string | null;
-};
+const CARD = "rounded-3xl bg-white p-6 shadow";
+const EYEBROW = "text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]";
 
-type RecentJob = {
-  jobber_job_id: string;
-  job_number: string | null;
-  job_status: string | null;
-  total: number | null;
-};
-
-export default async function PortalDashboardPage() {
+export default async function PortalHomePage() {
   const customer = await getCurrentPortalUser();
 
   if (!customer) {
     redirect("/portal/login");
   }
 
-  const now = new Date();
-  const nowIso = now.toISOString();
-
-  const [visitsResult, jobsResult, invoices] = await Promise.all([
-    supabaseServer
-      .from("jobber_visits")
-      .select("jobber_visit_id, title, visit_status, start_at, end_at")
-      .eq("jobber_client_id", customer.jobberClientId)
-      .gte("start_at", nowIso)
-      // Visits on archived (closed-out) jobs are not real upcoming service.
-      .or("job_status.is.null,job_status.neq.archived")
-      .order("start_at", { ascending: true })
-      .limit(5),
-
-    supabaseServer
-      .from("jobber_jobs")
-      .select("jobber_job_id, job_number, job_status, total")
-      .eq("jobber_client_id", customer.jobberClientId)
-      .order("jobber_job_id", { ascending: false })
-      .limit(5),
-
+  const [plans, visits, invoices] = await Promise.all([
+    loadPortalPlans(customer.jobberClientId),
+    listUpcomingVisits(customer.jobberClientId, 3),
     loadPortalInvoices(customer.jobberClientId),
   ]);
 
-  const upcomingVisits = (visitsResult.data ?? []) as UpcomingVisit[];
-  const recentJobs = (jobsResult.data ?? []) as RecentJob[];
-  // Same list the Invoices page shows, so the two always agree.
-  const outstandingBalance = invoices.reduce((sum, invoice) => sum + invoice.balance, 0);
+  // Same list the Billing page shows, so the two always agree.
+  const balance = invoices.reduce((sum, invoice) => sum + invoice.balance, 0);
 
   return (
     <PortalShell activeHref="/portal" customerName={customer.name}>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
-            Account Balance
-          </p>
-          <p className="mt-3 text-3xl font-bold">
-            {formatCurrencyPrecise(outstandingBalance)}
-          </p>
-          <p className="mt-2 text-sm text-[#6b705c]">
-            {outstandingBalance > 0
-              ? "Outstanding across all invoices"
-              : "You're all caught up"}
-          </p>
-          <Link
-            href="/portal/invoices"
-            className="mt-4 inline-block text-sm font-semibold text-[#9c7a20] hover:underline"
-          >
-            View invoices →
-          </Link>
-        </section>
+      <div className="space-y-4">
+        {plans.map((plan) => (
+          <section key={`${plan.name}${plan.howOften}${plan.price}`} className={CARD}>
+            <p className={EYEBROW}>Your plan</p>
+            <p className="mt-2 text-2xl font-bold">{plan.name}</p>
+            <p className="mt-1 text-[#6b705c]">
+              {plan.price !== null
+                ? `${formatCurrency(plan.price)} a visit, ${plan.howOften}`
+                : plan.howOften.charAt(0).toUpperCase() + plan.howOften.slice(1)}
+            </p>
+            {plan.included.length > 0 && (
+              <ul className="mt-4 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                {plan.included.map((item) => (
+                  <li key={item}>✓ {item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
 
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#9c7a20]">
-            Need something else?
-          </p>
-          <p className="mt-3 text-[#174734]">
-            Request additional service or send us a message any time.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/portal/request-service"
-              className="rounded-xl bg-[#174734] px-4 py-2 text-sm font-bold text-white"
-            >
-              Request Service
-            </Link>
-            <Link
-              href="/portal/messages"
-              className="rounded-xl border border-[#d8d3c6] px-4 py-2 text-sm font-bold text-[#174734]"
-            >
-              Message Us
+        <section className={CARD}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={EYEBROW}>Coming up</p>
+            <Link href="/portal/visits" className="text-sm font-semibold text-[#9c7a20] hover:underline">
+              Past visits and photos
             </Link>
           </div>
+          {visits.length === 0 ? (
+            <p className="mt-3 text-[#6b705c]">Nothing scheduled right now.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-[#eee9dc]">
+              {visits.map((visit) => (
+                <li key={visit.visitId} className="py-3 last:pb-0">
+                  <p className="font-bold">{visit.when}</p>
+                  <p className="text-sm text-[#6b705c]">{visit.service}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={CARD}>
+          <p className={EYEBROW}>Balance</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-2xl font-bold">
+              {balance > 0 ? formatCurrencyPrecise(balance) : "You're all caught up"}
+            </p>
+            <Link
+              href="/portal/billing"
+              className={
+                balance > 0
+                  ? "rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#226246]"
+                  : "text-sm font-semibold text-[#9c7a20] hover:underline"
+              }
+            >
+              {balance > 0 ? "Pay Now" : "Billing"}
+            </Link>
+          </div>
+        </section>
+
+        <section className={CARD}>
+          <p className={EYEBROW}>Need something?</p>
+          <p className="mt-2">Ask a question, make a change or request an extra cleaning.</p>
+          <Link
+            href="/portal/messages"
+            className="mt-4 inline-block rounded-xl border border-[#174734] px-5 py-2.5 text-sm font-bold transition hover:bg-[#174734] hover:text-white"
+          >
+            Message Us
+          </Link>
         </section>
       </div>
-
-      <section className="mt-6 rounded-3xl bg-white p-6 shadow">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Upcoming Visits</h2>
-          <Link href="/portal/visits" className="text-sm font-semibold text-[#9c7a20] hover:underline">
-            Past visits &amp; photos &rarr;
-          </Link>
-        </div>
-
-        {upcomingVisits.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
-            No upcoming visits scheduled right now.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {upcomingVisits.map((visit) => (
-              <div
-                key={visit.jobber_visit_id}
-                className="rounded-2xl border border-[#e7e2d5] p-4"
-              >
-                <p className="font-bold">{visit.title || "Scheduled Visit"}</p>
-                <p className="mt-1 text-sm text-[#6b705c]">
-                  {describeVisit(visit.start_at, now)?.label ?? "Date to be confirmed"}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="mt-6 rounded-3xl bg-white p-6 shadow">
-        <h2 className="text-lg font-bold">Recent Jobs</h2>
-
-        {recentJobs.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
-            No job history yet.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {recentJobs.map((job) => (
-              <div
-                key={job.jobber_job_id}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-[#e7e2d5] p-4"
-              >
-                <div>
-                  <p className="font-bold">Job #{job.job_number || "—"}</p>
-                  <p className="mt-1 text-sm text-[#6b705c]">
-                    {job.job_status || "—"}
-                  </p>
-                </div>
-                <p className="font-bold">{formatCurrencyPrecise(job.total)}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     </PortalShell>
   );
 }

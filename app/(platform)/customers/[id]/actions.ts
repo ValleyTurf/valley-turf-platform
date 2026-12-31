@@ -464,7 +464,7 @@ export async function setCurrentProperty(
 }
 
 // Staff-facing counterpart to the portal's self-serve autopay flow
-// (app/portal/autopay/actions.ts) -- for customers who won't log into
+// (app/portal/billing/actions.ts) -- for customers who won't log into
 // the portal. Creates (or reuses) an unguessable enrollment_token so
 // staff can copy /autopay/[token] and send it however they normally
 // reach this customer (text, email, read it over the phone). Doesn't

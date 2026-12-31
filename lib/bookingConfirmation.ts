@@ -77,6 +77,25 @@ export async function loadBooking(visitId: string): Promise<Booking | null> {
   };
 }
 
+// Which of these visits had their current date confirmed to the customer.
+export async function bookedVisitIds(
+  visits: { jobber_visit_id: string; start_at: string | null }[]
+): Promise<Set<string>> {
+  if (visits.length === 0) return new Set();
+  const { data } = await supabaseServer
+    .from("contact_history")
+    .select("related_id, summary, created_at")
+    .eq("related_type", RELATED)
+    .in("related_id", visits.map((visit) => visit.jobber_visit_id))
+    .order("created_at", { ascending: true });
+  const last = new Map((data ?? []).map((row) => [row.related_id as string, row.summary as string | null]));
+  return new Set(
+    visits
+      .filter((visit) => visit.start_at && last.get(visit.jobber_visit_id)?.includes(`${bookingDateLabel(visit.start_at)}.`))
+      .map((visit) => visit.jobber_visit_id)
+  );
+}
+
 export async function sendBooking(visitId: string, sentBy: string): Promise<{ error: string | null }> {
   const booking = await loadBooking(visitId);
   if (!booking?.canSend) return { error: "This visit can't be confirmed right now. Refresh and check the date." };

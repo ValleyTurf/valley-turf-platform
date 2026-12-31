@@ -113,6 +113,9 @@ const NAV_LINKS = [
   { href: "/about", label: "About" },
 ];
 
+// The CRM's own address, where the emailed sign-in links work.
+const PORTAL_URL = "https://go.valleyturfrevival.com/portal";
+
 const BRAND_GREEN = "#174734";
 const MUTED_GRAY = "#6b705c";
 const GOLD = "#9c7a20";
@@ -164,6 +167,13 @@ function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <a
+            href={PORTAL_URL}
+            className="hidden whitespace-nowrap text-sm font-semibold hover:opacity-70 xl:inline"
+            style={{ color: BRAND_GREEN }}
+          >
+            Customer Login
+          </a>
+          <a
             href="tel:4803314596"
             className="hidden whitespace-nowrap text-sm font-semibold sm:inline md:hidden lg:inline"
             style={{ color: MUTED_GRAY }}
@@ -193,6 +203,9 @@ function SiteHeader() {
             {link.label}
           </Link>
         ))}
+        <a href={PORTAL_URL} className="whitespace-nowrap text-sm font-semibold" style={{ color: BRAND_GREEN }}>
+          Customer Login
+        </a>
       </nav>
     </header>
   );
@@ -273,6 +286,11 @@ function SiteFooter() {
               <Link href="/request-quote" className="hover:underline" style={{ color: MUTED_GRAY }}>
                 Free quote
               </Link>
+            </li>
+            <li>
+              <a href={PORTAL_URL} className="hover:underline" style={{ color: MUTED_GRAY }}>
+                Customer login
+              </a>
             </li>
           </ul>
         </div>

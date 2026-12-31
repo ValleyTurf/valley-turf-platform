@@ -7,11 +7,13 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPastVisits } from "@/lib/customerVisitData";
 import { getVisitNotesForClient } from "@/lib/visitNotes";
-import { isCompletedVisit } from "@/lib/portalLogic";
+import { bookedVisitIds } from "@/lib/bookingConfirmation";
+import { describeVisit, isCompletedVisit, portalPlans, portalServiceName, type PortalPlan } from "@/lib/portalLogic";
+import { findIncludedItems } from "@/lib/serviceIncludedItems";
 
 export type PortalVisit = {
   visitId: string;
-  title: string | null;
+  service: string;
   startAt: string | null;
   photoUrls: string[];
 };
@@ -34,7 +36,7 @@ export async function listPortalVisits(jobberClientId: string): Promise<PortalVi
     .filter((visit) => isCompletedVisit(visit.visit_status, visit.completed_at))
     .map((visit) => ({
       visitId: visit.jobber_visit_id,
-      title: visit.title,
+      service: portalServiceName(visit.title),
       startAt: visit.start_at,
       photoUrls: photosByVisit.get(visit.jobber_visit_id) ?? [],
     }));
@@ -63,8 +65,51 @@ export async function getPortalVisit(
 
   return {
     visitId,
-    title: data.title as string | null,
+    service: portalServiceName(data.title as string | null),
     startAt: data.start_at as string | null,
     photoUrls,
   };
+}
+
+export type UpcomingVisit = { visitId: string; service: string; when: string };
+
+export async function listUpcomingVisits(jobberClientId: string, limit = 5): Promise<UpcomingVisit[]> {
+  const now = new Date();
+  const { data } = await supabaseServer
+    .from("jobber_visits")
+    .select("jobber_visit_id, title, start_at")
+    .eq("jobber_client_id", jobberClientId)
+    .gte("start_at", now.toISOString())
+    // Visits on archived (closed-out) jobs are not real upcoming service.
+    .or("job_status.is.null,job_status.neq.archived")
+    .order("start_at", { ascending: true })
+    .limit(limit);
+
+  const visits = data ?? [];
+  const booked = await bookedVisitIds(visits);
+  return visits.map((visit) => ({
+    visitId: visit.jobber_visit_id as string,
+    service: portalServiceName(visit.title as string | null),
+    when: describeVisit(visit.start_at as string | null, now, booked.has(visit.jobber_visit_id as string))?.label ?? "Date to be confirmed",
+  }));
+}
+
+// Their recurring plan (or plans) and what's included, same lists as quotes.
+export async function loadPortalPlans(jobberClientId: string): Promise<(PortalPlan & { included: string[] })[]> {
+  const [{ data: jobs }, { data: items }] = await Promise.all([
+    supabaseServer
+      .from("jobber_jobs")
+      .select("title, total, recurrence_frequency")
+      .eq("jobber_client_id", jobberClientId)
+      .not("recurrence_frequency", "is", null)
+      .is("recurrence_cancelled_at", null)
+      .or("job_status.is.null,job_status.not.in.(archived,completed)"),
+    supabaseServer.from("service_included_items").select("service_name, item, sort_order"),
+  ]);
+  const rows = (items ?? []).map((row) => ({
+    serviceName: row.service_name as string,
+    item: row.item as string,
+    sortOrder: row.sort_order as number,
+  }));
+  return portalPlans(jobs ?? []).map((plan) => ({ ...plan, included: findIncludedItems(rows, plan.includedFrom) }));
 }

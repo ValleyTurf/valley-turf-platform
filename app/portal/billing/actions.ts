@@ -1,6 +1,6 @@
 "use server";
 
-// Server actions for the customer portal's self-serve Autopay page.
+// Server actions for the customer portal's Autopay section on Billing.
 // Identifies the customer via the portal session (getCurrentPortalUser),
 // same as every other /portal/* action -- never via a token, that's the
 // staff-shared-link flow's job (app/autopay/[token]/actions.ts).
@@ -26,12 +26,12 @@ export async function startPortalAutopaySetup(): Promise<void> {
   const result = await createAutopaySetupSession({
     jobberClientId: customer.jobberClientId,
     customerEmail: customer.email,
-    successUrl: `${baseUrl}/portal/autopay?setup=1`,
-    cancelUrl: `${baseUrl}/portal/autopay`,
+    successUrl: `${baseUrl}/portal/billing?setup=1`,
+    cancelUrl: `${baseUrl}/portal/billing`,
   });
 
   if (!result.ok) {
-    redirect(`/portal/autopay?error=${encodeURIComponent(result.error)}`);
+    redirect(`/portal/billing?error=${encodeURIComponent(result.error)}`);
   }
 
   redirect(result.url);
@@ -42,11 +42,11 @@ export async function disablePortalAutopay(): Promise<void> {
   const result = await setAutopayEnabled(customer.jobberClientId, false);
 
   if (!result.ok) {
-    redirect(`/portal/autopay?error=${encodeURIComponent(result.error)}`);
+    redirect(`/portal/billing?error=${encodeURIComponent(result.error)}`);
   }
 
-  revalidatePath("/portal/autopay");
-  redirect("/portal/autopay");
+  revalidatePath("/portal/billing");
+  redirect("/portal/billing");
 }
 
 export async function enablePortalAutopay(): Promise<void> {
@@ -54,9 +54,9 @@ export async function enablePortalAutopay(): Promise<void> {
   const result = await setAutopayEnabled(customer.jobberClientId, true);
 
   if (!result.ok) {
-    redirect(`/portal/autopay?error=${encodeURIComponent(result.error)}`);
+    redirect(`/portal/billing?error=${encodeURIComponent(result.error)}`);
   }
 
-  revalidatePath("/portal/autopay");
-  redirect("/portal/autopay");
+  revalidatePath("/portal/billing");
+  redirect("/portal/billing");
 }

@@ -33,12 +33,14 @@ export function phoenixDaysUntil(startAt: Date, now: Date): number {
 export type VisitDisplay = { lockedIn: boolean; label: string };
 
 // "Thursday, Dec 3 at 9:00 AM" once locked in, otherwise just "December 2026".
-export function describeVisit(startAtIso: string | null, now: Date): VisitDisplay | null {
+// dateSent: they already got a booking confirmation for this date, so hiding
+// it here would only confuse.
+export function describeVisit(startAtIso: string | null, now: Date, dateSent = false): VisitDisplay | null {
   if (!startAtIso) return null;
   const start = new Date(startAtIso);
   if (Number.isNaN(start.getTime())) return null;
 
-  if (phoenixDaysUntil(start, now) <= VISIT_LOCKED_IN_DAYS) {
+  if (dateSent || phoenixDaysUntil(start, now) <= VISIT_LOCKED_IN_DAYS) {
     const label = new Intl.DateTimeFormat("en-US", {
       timeZone: PHOENIX_TZ,
       weekday: "long",
@@ -117,4 +119,60 @@ export function formatPastVisitDate(startAtIso: string | null): string {
     day: "numeric",
     year: "numeric",
   }).format(date);
+}
+
+// "Smith - Maintenance - Monthly" is our wording for the schedule. Customers
+// get "Monthly Maintenance"; the months with a full cleaning are titled
+// "Full - Monthly".
+export function portalServiceName(title: string | null): string {
+  const trimmed = (title ?? "").trim();
+  const dash = trimmed.indexOf(" - ");
+  const service = dash === -1 ? trimmed : trimmed.slice(dash + 3).trim();
+  if (/^maintenance - monthly$/i.test(service)) return "Monthly Maintenance";
+  if (/^full - monthly$/i.test(service)) return "Full Cleaning";
+  return service || "Turf cleaning";
+}
+
+const PLAN_FREQUENCY: Record<string, string> = {
+  weekly: "every week",
+  biweekly: "every 2 weeks",
+  monthly: "every month",
+  bimonthly: "every 2 months",
+  quarterly: "every 3 months",
+  triannual: "every 4 months",
+  semiannual: "twice a year",
+  annual: "once a year",
+};
+
+export type PortalPlan = {
+  name: string;
+  howOften: string;
+  // null when it isn't one plain price per visit.
+  price: number | null;
+  // Which What's Included list goes with it (Quotes > Service Pricing).
+  includedFrom: string;
+};
+
+export function portalPlans(
+  jobs: { title: string | null; total: number | string | null; recurrence_frequency: string | null }[]
+): PortalPlan[] {
+  const plans = new Map<string, PortalPlan>();
+  for (const job of jobs) {
+    const frequency = job.recurrence_frequency ?? "";
+    const howOften = PLAN_FREQUENCY[frequency];
+    if (!howOften) continue;
+    const service = portalServiceName(job.title);
+    // Every monthly plan is maintenance with a full cleaning each quarter.
+    const name = frequency === "monthly" ? "Monthly Maintenance" : service;
+    const total = Number(job.total ?? 0);
+    // Weekly and every-2-weeks totals can cover a whole month, so no price.
+    const price = total > 0 && frequency !== "weekly" && frequency !== "biweekly" ? total : null;
+    plans.set(`${name}|${howOften}|${price}`, {
+      name,
+      howOften,
+      price,
+      includedFrom: /cleaning/i.test(name) ? "Full Cleaning" : name,
+    });
+  }
+  return [...plans.values()];
 }

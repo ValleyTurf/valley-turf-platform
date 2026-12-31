@@ -1,16 +1,18 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// "My Info": the customer's own email and phone, extra contacts (a spouse,
+// "My Info": the customer's own email and phone, how we contact them, extra contacts (a spouse,
 // a property manager) and their service address (read-only; changing where
 // we service goes through us).
 import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
 import { getCurrentPortalUser } from "@/lib/currentPortalUser";
+import { loadNotificationPrefs, prefsFor } from "@/lib/notificationPrefs";
+import { REMINDER_CHANNELS } from "@/lib/notificationPrefsLogic";
 import { getPortalAccount, listContactsForCustomer } from "@/lib/portalAccount";
 import { CONTACT_ERROR_TEXT, CONTACT_OK_TEXT } from "@/lib/portalContactLogic";
 import { PortalShell } from "../PortalShell";
-import { addExtraContact, removeExtraContact, savePrimaryContact } from "./actions";
+import { addExtraContact, removeExtraContact, saveNotificationPrefs, savePrimaryContact } from "./actions";
 
 const INPUT =
   "mt-1 block w-full rounded-xl border border-[#d8d3c6] bg-white px-4 py-3 text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
@@ -19,7 +21,7 @@ const LABEL = "text-sm font-semibold text-[#6b705c]";
 export default async function PortalAccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ result?: string }>;
+  searchParams: Promise<{ result?: string; prefs?: string }>;
 }) {
   const customer = await getCurrentPortalUser();
 
@@ -27,11 +29,13 @@ export default async function PortalAccountPage({
     redirect("/portal/login");
   }
 
-  const { result } = await searchParams;
-  const [account, contacts] = await Promise.all([
+  const { result, prefs: prefsResult } = await searchParams;
+  const [account, contacts, prefsById] = await Promise.all([
     getPortalAccount(customer.jobberClientId),
     listContactsForCustomer(customer.jobberClientId),
+    loadNotificationPrefs([customer.jobberClientId]),
   ]);
+  const prefs = prefsFor(prefsById, customer.jobberClientId);
 
   const okText = result ? CONTACT_OK_TEXT[result] : undefined;
   const errorText = result && !okText ? CONTACT_ERROR_TEXT[result] : undefined;
@@ -166,6 +170,85 @@ export default async function PortalAccountPage({
           </Link>{" "}
           and we&apos;ll update it.
         </p>
+      </section>
+
+      <section id="notifications" className="mt-6 rounded-3xl bg-white p-6 shadow">
+        <h2 className="text-lg font-bold">Notifications</h2>
+        <p className="mt-1 text-sm text-[#6b705c]">Choose how and when we contact you.</p>
+
+        {prefsResult === "saved" && (
+          <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">
+            Your preferences are saved.
+          </p>
+        )}
+        {prefsResult === "error" && (
+          <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+            Something went wrong saving that. Please try again.
+          </p>
+        )}
+
+        <form action={saveNotificationPrefs} className="mt-6 space-y-6">
+          <fieldset>
+            <legend className="text-sm font-bold">Visit reminders</legend>
+            <div className="mt-2 space-y-2">
+              {REMINDER_CHANNELS.map((option) => (
+                <label
+                  key={option.value}
+                  className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e7e2d5] p-4 text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="reminder_channel"
+                    value={option.value}
+                    defaultChecked={prefs.reminderChannel === option.value}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    <span className="font-bold">{option.label}</span>
+                    <br />
+                    <span className="text-[#6b705c]">{option.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-bold">Other messages</legend>
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="review_requests"
+                defaultChecked={prefs.reviewRequestsEnabled}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span>
+                Ask me for a review after a visit
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="promotions"
+                defaultChecked={prefs.promotionsEnabled}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span>Send me seasonal offers and promotions</span>
+            </label>
+          </fieldset>
+
+          <p className="rounded-2xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
+            Invoices, payment receipts and autopay notices are always sent so you never miss a bill.
+            If something looks wrong, send us a message and we&apos;ll help.
+          </p>
+
+          <button
+            type="submit"
+            className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
+          >
+            Save preferences
+          </button>
+        </form>
       </section>
     </PortalShell>
   );

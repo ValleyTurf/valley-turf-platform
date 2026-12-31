@@ -6,6 +6,8 @@ import {
   isCustomerVisibleInvoiceStatus,
   loginLinkRateLimited,
   phoenixDaysUntil,
+  portalPlans,
+  portalServiceName,
 } from "./portalLogic";
 
 // Phoenix is UTC-7: 9:00am Phoenix = 16:00 UTC.
@@ -78,5 +80,32 @@ describe("past visits", () => {
     // 11pm Phoenix Nov 12 = 06:00 UTC Nov 13: still Nov 12 for the customer
     expect(formatPastVisitDate("2026-11-13T06:00:00Z").includes("Nov 12")).toBe(true);
     expect(formatPastVisitDate(null)).toBe("Date unknown");
+  });
+});
+
+describe("what customers see on the portal", () => {
+  it("shows the date once a confirmation was sent", () => {
+    const now = new Date("2026-12-31T18:00:00Z");
+    expect(describeVisit("2027-01-20T16:00:00Z", now)?.label).toBe("January 2027");
+    expect(describeVisit("2027-01-20T16:00:00Z", now, true)?.label).toBe("Wednesday, Jan 20 at 9:00 AM");
+  });
+
+  it("uses plain service names", () => {
+    expect(portalServiceName("Jamie Sample - Maintenance - Monthly")).toBe("Monthly Maintenance");
+    expect(portalServiceName("Jamie Sample - Full - Monthly")).toBe("Full Cleaning");
+    expect(portalServiceName("Lehi Cove - Weekly Turf Maintenance - Dog Park")).toBe("Weekly Turf Maintenance - Dog Park");
+    expect(portalServiceName(null)).toBe("Turf cleaning");
+  });
+
+  it("describes their plan", () => {
+    const monthly = { title: "S - Maintenance - Monthly", total: "135.00", recurrence_frequency: "monthly" };
+    expect(portalPlans([monthly, { ...monthly, title: "S - Full - Monthly" }])).toEqual([
+      { name: "Monthly Maintenance", howOften: "every month", price: 135, includedFrom: "Monthly Maintenance" },
+    ]);
+    expect(portalPlans([{ title: "S - Quarterly Turf Cleaning", total: 225, recurrence_frequency: "quarterly" }])).toEqual([
+      { name: "Quarterly Turf Cleaning", howOften: "every 3 months", price: 225, includedFrom: "Full Cleaning" },
+    ]);
+    expect(portalPlans([{ title: "S - Bi-Weekly Maintenance", total: 140, recurrence_frequency: "biweekly" }])[0].price).toBeNull();
+    expect(portalPlans([{ title: "S - Initial Full Cleaning", total: 325, recurrence_frequency: null }])).toEqual([]);
   });
 });

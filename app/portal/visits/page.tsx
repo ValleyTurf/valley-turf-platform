@@ -40,7 +40,7 @@ export default async function PortalVisitsPage() {
               >
                 <div>
                   <p className="font-bold">{formatPastVisitDate(visit.startAt)}</p>
-                  <p className="mt-1 text-sm text-[#6b705c]">{visit.title || "Service visit"}</p>
+                  <p className="mt-1 text-sm text-[#6b705c]">{visit.service}</p>
                 </div>
                 <p className="shrink-0 text-sm font-semibold text-[#9c7a20]">
                   {visit.photoUrls.length > 0

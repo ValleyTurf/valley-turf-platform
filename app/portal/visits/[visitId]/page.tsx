@@ -35,7 +35,7 @@ export default async function PortalVisitPage({
 
       <section className="mt-3 rounded-3xl bg-white p-6 shadow">
         <h2 className="text-lg font-bold">{formatPastVisitDate(visit.startAt)}</h2>
-        <p className="mt-1 text-sm text-[#6b705c]">{visit.title || "Service visit"}</p>
+        <p className="mt-1 text-sm text-[#6b705c]">{visit.service}</p>
 
         <h3 className="mt-6 text-sm font-bold uppercase tracking-[0.18em] text-[#9c7a20]">Photos</h3>
         {visit.photoUrls.length > 0 ? (

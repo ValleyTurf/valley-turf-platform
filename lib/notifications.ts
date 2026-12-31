@@ -55,6 +55,9 @@ function fromHeader(name: string): string {
 // just the first word for a shorter, more personal greeting ("Hi
 // Sarah,"). Only used by sendInvoiceSms today (Ryan's request); every
 // other greeting in this file still uses the full name.
+// On invoices and receipts, the emails people go looking for later.
+const PORTAL_LINK = `<p style="margin: 0 0 14px;">See your visits, photos and receipts any time in your <a href="https://go.valleyturfrevival.com/portal" style="color: #174734; font-weight: bold;">customer portal</a>.</p>`;
+
 function firstNameOf(name: string | null): string {
   const trimmed = name?.trim();
   if (!trimmed) return "there";
@@ -1746,7 +1749,8 @@ export async function sendInvoiceEmail(
           <p style="margin: 0 0 14px;">Thank you for your recent business with ${biz.name}. Your invoice <strong>${escapeHtml(
             request.invoiceNumber
           )}</strong> is attached, for <strong>$${request.total.toFixed(2)}</strong>.</p>
-          <p style="margin: 0 0 20px;">Questions about this invoice? Just reply to this email.</p>
+          <p style="margin: 0 0 14px;">Questions about this invoice? Just reply to this email.</p>
+          ${PORTAL_LINK}
           <p style="margin: 0;">Thank you,<br>${biz.name}</p>
           ${reviewBlock}
         </div>
@@ -1860,6 +1864,7 @@ export async function sendAutopayReceiptEmail(
       )}.</p>
       <p>Bank payments usually take 3 to 5 business days to clear. No action is needed, and we will only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
       ${tipBlock}
+      ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
     </div>
   `
@@ -1875,6 +1880,7 @@ export async function sendAutopayReceiptEmail(
       )}</strong>, for your recent turf cleaning service.</p>
       <p>Your receipt is attached. No action is needed.</p>
       ${tipBlock}
+      ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this charge? Just reply to this email.</p>
     </div>
   `;
@@ -2066,6 +2072,7 @@ export async function sendManualPaymentReceiptEmail(
   )}</strong> from ${biz.name}.</p>
       ${tipLine}
       <p>Your receipt is attached.</p>
+      ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
     </div>
   `;

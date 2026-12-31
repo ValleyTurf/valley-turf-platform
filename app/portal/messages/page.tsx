@@ -43,7 +43,7 @@ export default async function PortalMessagesPage({
       <section className="rounded-3xl bg-white p-6 shadow">
         <h2 className="text-lg font-bold">Messages</h2>
         <p className="mt-1 text-sm text-[#6b705c]">
-          Send us a message any time. We&apos;ll reply by text or email, so keep an eye on your phone.
+          Ask a question, make a change or request an extra cleaning. We&apos;ll reply by text or email.
         </p>
 
         {result === "invalid" && (
@@ -58,13 +58,9 @@ export default async function PortalMessagesPage({
           </p>
         )}
 
-        <div className="mt-6 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
-          {messages.length === 0 ? (
-            <p className="text-sm text-[#6b705c]">
-              No messages yet — send us one below.
-            </p>
-          ) : (
-            messages.map((message) => (
+        {messages.length > 0 && (
+          <div className="mt-5 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
+            {messages.map((message) => (
               <div
                 key={message.id}
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
@@ -87,23 +83,24 @@ export default async function PortalMessagesPage({
                   · {formatPortalTimestamp(message.created_at)}
                 </p>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
 
-        <form action={sendPortalMessage} className="mt-4 flex gap-3">
+        <form action={sendPortalMessage} className="mt-4">
           <textarea
             name="body"
-            rows={2}
+            rows={4}
             required
-            placeholder="Type a message..."
+            aria-label="Your message"
+            placeholder="Could you please come out next week for an extra service?"
             className="block w-full rounded-xl border border-[#d8d3c6] bg-white px-4 py-3 text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
           />
           <button
             type="submit"
-            className="shrink-0 rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
+            className="mt-3 w-full rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
           >
-            Send
+            Send Message
           </button>
         </form>
       </section>
