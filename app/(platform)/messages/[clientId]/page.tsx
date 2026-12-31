@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { firstNameToUse } from "@/lib/greeting";
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
@@ -440,7 +441,7 @@ export default async function CustomerMessageThreadPage({
             onSubmitEmail={replyToCustomerByEmailWithId}
             onSubmitSms={replyToCustomerBySmsWithId}
             savedReplies={savedReplies}
-            firstName={customer?.full_name?.trim().split(/\s+/)[0] ?? null}
+            firstName={firstNameToUse(customer?.full_name)}
             defaultChannel={!customer?.phone && customer?.email ? "email" : "sms"}
           />
           <p className="mt-2 text-xs text-[#9c9887]">

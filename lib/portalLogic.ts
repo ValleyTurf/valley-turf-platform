@@ -3,6 +3,7 @@
 // month of their next service until the appointment is locked in, invoices
 // that are real (no drafts or voids), and times in the business's time zone.
 
+import { customerServiceName } from "@/lib/serviceNames";
 import { timeParts } from "@/lib/visitTime";
 
 export const PHOENIX_TZ = "America/Phoenix";
@@ -121,18 +122,6 @@ export function formatPastVisitDate(startAtIso: string | null): string {
   }).format(date);
 }
 
-// "Smith - Maintenance - Monthly" is our wording for the schedule. Customers
-// get "Monthly Maintenance"; the months with a full cleaning are titled
-// "Full - Monthly".
-export function portalServiceName(title: string | null): string {
-  const trimmed = (title ?? "").trim();
-  const dash = trimmed.indexOf(" - ");
-  const service = dash === -1 ? trimmed : trimmed.slice(dash + 3).trim();
-  if (/^maintenance - monthly$/i.test(service)) return "Monthly Maintenance";
-  if (/^full - monthly$/i.test(service)) return "Full Cleaning";
-  return service || "Turf cleaning";
-}
-
 const PLAN_FREQUENCY: Record<string, string> = {
   weekly: "every week",
   biweekly: "every 2 weeks",
@@ -161,7 +150,7 @@ export function portalPlans(
     const frequency = job.recurrence_frequency ?? "";
     const howOften = PLAN_FREQUENCY[frequency];
     if (!howOften) continue;
-    const service = portalServiceName(job.title);
+    const service = customerServiceName(job.title);
     // Every monthly plan is maintenance with a full cleaning each quarter.
     const name = frequency === "monthly" ? "Monthly Maintenance" : service;
     const total = Number(job.total ?? 0);

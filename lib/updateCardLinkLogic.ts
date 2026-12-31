@@ -4,8 +4,10 @@
 // since the autopay link button only showed for customers with nothing
 // saved). Pure so it can be tested.
 
+import { greetingFor } from "@/lib/greeting";
+
 export function updateCardMessage(params: {
-  firstName: string;
+  name: string | null;
   methodLabel: string | null;
   link: string;
   businessName: string;
@@ -17,7 +19,7 @@ export function updateCardMessage(params: {
   return {
     subject: `Please update your payment method - ${params.businessName}`,
     text:
-      `Hi ${params.firstName}, ${method} for your ${params.businessName} autopay didn't go through. ` +
+      `${greetingFor(params.name)} ${method} for your ${params.businessName} autopay didn't go through. ` +
       `You can update your card or add a bank account here: ${params.link} ` +
       `Any unpaid invoice will be paid once it's saved.${call} Thank you!`,
   };
@@ -27,7 +29,7 @@ export function updateCardMessage(params: {
 // bank debit returned). Names the invoice and amount so the customer
 // knows what it's about.
 export function failedPaymentMessage(params: {
-  firstName: string;
+  name: string | null;
   kind: "card" | "bank";
   methodLabel: string | null;
   invoiceNumber: string;
@@ -47,7 +49,7 @@ export function failedPaymentMessage(params: {
   return {
     subject: `Payment didn't go through - ${params.businessName}`,
     text:
-      `Hi ${params.firstName}, ${what}. ` +
+      `${greetingFor(params.name)} ${what}. ` +
       `You can update your card or add a bank account here: ${params.link} ` +
       `Once it's saved, the invoice will be paid automatically.${call} Thank you!`,
   };

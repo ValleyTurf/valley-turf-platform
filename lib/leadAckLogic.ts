@@ -3,6 +3,8 @@
 // purpose (no curly quotes or dashes) so it renders the same in every
 // email app and on every phone.
 
+import { greetingFor } from "@/lib/greeting";
+
 export type LeadAckInput = {
   firstName: string | null;
   businessName: string;
@@ -12,13 +14,8 @@ export type LeadAckInput = {
   notes: string | null;
 };
 
-function greetingName(firstName: string | null): string {
-  const trimmed = firstName?.trim();
-  return trimmed ? trimmed : "there";
-}
-
 export function leadAckText(input: LeadAckInput): string {
-  return `Hi ${greetingName(input.firstName)}, thanks for requesting a quote from ${input.businessName}! We got your request and will send your quote within one business day. Questions? Just reply to this text.`;
+  return `${greetingFor(input.firstName)} thanks for requesting a quote from ${input.businessName}! We got your request and will send your quote within one business day. Questions? Just reply to this text.`;
 }
 
 export function leadAckEmail(input: LeadAckInput): { subject: string; body: string } {
@@ -32,7 +29,7 @@ export function leadAckEmail(input: LeadAckInput): { subject: string; body: stri
   if (input.notes?.trim()) details.push(`Your notes: ${input.notes.trim()}`);
 
   const sections = [
-    `Hi ${greetingName(input.firstName)},`,
+    `${greetingFor(input.firstName)}`,
     `Thanks for requesting a quote from ${input.businessName}. We received your request and will send your quote within one business day.`,
   ];
 

@@ -63,7 +63,7 @@ export async function notifyCustomerOfFailedAutopay(params: {
     const name = customer.full_name || customer.company_name || null;
 
     const message = failedPaymentMessage({
-      firstName: firstNameFor(customer.first_name || name),
+      name: name || customer.first_name,
       kind: params.kind,
       methodLabel: saved?.stripePaymentMethodId
         ? methodLabel(saved.methodType, saved.cardBrand, saved.cardLast4)

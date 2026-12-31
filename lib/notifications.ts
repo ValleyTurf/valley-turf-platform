@@ -24,6 +24,16 @@
 // a staff member's own one-off decision to reach out, not an automated
 // notification -- and neither are the internal staff alerts at the
 // bottom of this file, which were never customer-facing to begin with.
+import { greetingFor } from "@/lib/greeting";
+import {
+  autopayReceiptLine,
+  autopayReceiptText,
+  BEFORE_WE_ARRIVE,
+  invoiceText,
+  overdueWording,
+  quoteReminderWording,
+  visitReminderText,
+} from "@/lib/customerMessages";
 import type { DriveCopy } from "@/lib/driveBackup";
 import { isBankMethod } from "@/lib/paymentMethodLabel";
 import "server-only";
@@ -51,18 +61,8 @@ function fromHeader(name: string): string {
   return `${name} <${address}>`;
 }
 
-// customers.customer_name is a full name ("Sarah Mendez") -- this pulls
-// just the first word for a shorter, more personal greeting ("Hi
-// Sarah,"). Only used by sendInvoiceSms today (Ryan's request); every
-// other greeting in this file still uses the full name.
 // On invoices and receipts, the emails people go looking for later.
 const PORTAL_LINK = `<p style="margin: 0 0 14px;">See your visits, photos and receipts any time in your <a href="https://go.valleyturfrevival.com/portal" style="color: #174734; font-weight: bold;">customer portal</a>.</p>`;
-
-function firstNameOf(name: string | null): string {
-  const trimmed = name?.trim();
-  if (!trimmed) return "there";
-  return trimmed.split(/\s+/)[0];
-}
 
 // See the file-header comment: every customer-facing send below checks
 // this first. A null jobberClientId (e.g. a lead with no linked
@@ -563,11 +563,11 @@ export async function sendPortalMagicLinkEmail(
     return false;
   }
 
-  const greetingName = request.customerName || "there";
+  const greeting = greetingFor(request.customerName);
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Use the link below to sign in to your ${biz.name} customer portal. This link is valid for 15 minutes and can only be used once.</p>
       <p style="margin: 24px 0;">
         <a
@@ -649,8 +649,8 @@ export async function sendPortalMagicLinkSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const body = `Hi ${greetingName}, this is ${biz.name}. Use this link to sign in to your customer portal (valid 15 min, one-time use): ${loginUrl}`;
+  const greeting = greetingFor(customerName);
+  const body = `${greeting} this is ${biz.name}. Use this link to sign in to your customer portal (valid 15 min, one-time use): ${loginUrl}`;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -880,8 +880,8 @@ export async function sendOnMyWaySms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const body = `Hi ${greetingName}, this is ${biz.name} — we're on our way to your property now for your turf cleaning! We will be there in about ${etaMinutes} minutes.`;
+  const greeting = greetingFor(customerName);
+  const body = `${greeting} this is ${biz.name} — we're on our way to your property now for your turf cleaning! We will be there in about ${etaMinutes} minutes.`;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -921,6 +921,7 @@ export async function sendInvoiceSms(
   toPhone: string,
   customerName: string | null,
   invoiceNumber: string,
+  total: number,
   payUrl: string,
   jobberClientId: string | null,
   // Same reasoning as InvoiceEmail's autopayUrl above -- an optional
@@ -947,13 +948,14 @@ export async function sendInvoiceSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const autopaySuffix = scheduledChargeNote
-    ? ` ${scheduledChargeNote}`
-    : autopayUrl
-      ? ` Want us to pay it automatically next time? Set up Autopay with a card or bank account: ${autopayUrl}`
-      : "";
-  const body = `Hi ${greetingName}, this is ${biz.name}. Your invoice ${invoiceNumber} is ready: ${payUrl} Thank you for your business!${autopaySuffix}`;
+  const body = invoiceText({
+    name: customerName,
+    business: biz.name,
+    total,
+    payUrl,
+    autopayUrl,
+    scheduledChargeNote,
+  });
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -993,6 +995,7 @@ export type OverdueInvoiceEmail = {
   invoiceNumber: string;
   total: number;
   dueDateLabel: string;
+  daysAfter: number;
   payUrl: string;
   jobberClientId: string | null;
 };
@@ -1012,16 +1015,13 @@ export async function sendOverdueInvoiceEmail(
     return false;
   }
 
-  const greetingName = firstNameOf(request.customerName);
+  const greeting = greetingFor(request.customerName);
+  const wording = overdueWording({ ...request, name: request.customerName, business: biz.name });
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
-      <p>This is a friendly reminder that invoice <strong>${escapeHtml(
-        request.invoiceNumber
-      )}</strong> from ${biz.name}, for <strong>$${request.total.toFixed(
-    2
-  )}</strong>, is past due and still awaiting payment.</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
+      <p>${escapeHtml(wording.intro)}</p>
       <p style="margin: 20px 0;">
         <a
           href="${request.payUrl}"
@@ -1030,7 +1030,7 @@ export async function sendOverdueInvoiceEmail(
           Pay Now
         </a>
       </p>
-      <p style="color: #6b705c; font-size: 12px;">Already paid this? Just reply and let us know. Questions about the invoice? Reply here too.</p>
+      <p>${escapeHtml(wording.closing)}</p>
     </div>
   `;
 
@@ -1045,7 +1045,7 @@ export async function sendOverdueInvoiceEmail(
         from: fromHeader(biz.name),
         to: request.toEmail,
         reply_to: replyToAddressFor(request.jobberClientId, biz.name),
-        subject: `Invoice ${request.invoiceNumber} is past due -- ${biz.name}`,
+        subject: wording.subject,
         html,
       }),
     });
@@ -1086,6 +1086,7 @@ export async function sendOverdueInvoiceSms(
   total: number,
   dueDateLabel: string,
   payUrl: string,
+  daysAfter: number,
   jobberClientId: string | null
 ): Promise<boolean> {
   const biz = await getBusiness();
@@ -1102,10 +1103,15 @@ export async function sendOverdueInvoiceSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const body = `Hi ${greetingName}, this is ${biz.name}. Invoice ${invoiceNumber} ($${total.toFixed(
-    2
-  )}) is past due and still awaiting payment. Pay here: ${payUrl}`;
+  const body = overdueWording({
+    name: customerName,
+    business: biz.name,
+    invoiceNumber,
+    total,
+    dueDateLabel,
+    payUrl,
+    daysAfter,
+  }).text;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -1144,6 +1150,9 @@ export type QuoteFollowupEmail = {
   toEmail: string;
   recipientName: string | null;
   quoteUrl: string;
+  daysAfter: number;
+  // "Jan 30", or null when the quote has no end date.
+  goodThrough: string | null;
   jobberClientId: string | null;
 };
 
@@ -1162,12 +1171,13 @@ export async function sendQuoteFollowupEmail(
     return false;
   }
 
-  const greetingName = firstNameOf(request.recipientName);
+  const greeting = greetingFor(request.recipientName);
+  const wording = quoteReminderWording({ ...request, name: request.recipientName, business: biz.name });
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
-      <p>Just checking in on the quote we sent from ${biz.name} -- it's still available whenever you're ready.</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
+      <p>${escapeHtml(wording.intro)}</p>
       <p style="margin: 20px 0;">
         <a
           href="${request.quoteUrl}"
@@ -1176,7 +1186,7 @@ export async function sendQuoteFollowupEmail(
           View Your Quote
         </a>
       </p>
-      <p style="color: #6b705c; font-size: 12px;">Questions, or want to talk through it? Just reply to this email.</p>
+      <p>${escapeHtml(wording.closing)}</p>
     </div>
   `;
 
@@ -1191,7 +1201,7 @@ export async function sendQuoteFollowupEmail(
         from: fromHeader(biz.name),
         to: request.toEmail,
         reply_to: replyToAddressFor(request.jobberClientId, biz.name),
-        subject: `Still interested? Your quote from ${biz.name}`,
+        subject: wording.subject,
         html,
       }),
     });
@@ -1227,6 +1237,8 @@ export async function sendQuoteFollowupSms(
   toPhone: string,
   recipientName: string | null,
   quoteUrl: string,
+  daysAfter: number,
+  goodThrough: string | null,
   jobberClientId: string | null
 ): Promise<boolean> {
   const biz = await getBusiness();
@@ -1243,8 +1255,13 @@ export async function sendQuoteFollowupSms(
     return false;
   }
 
-  const greetingName = firstNameOf(recipientName);
-  const body = `Hi ${greetingName}, this is ${biz.name}. Just checking in on the quote we sent -- still available whenever you're ready: ${quoteUrl}`;
+  const body = quoteReminderWording({
+    name: recipientName,
+    business: biz.name,
+    quoteUrl,
+    daysAfter,
+    goodThrough,
+  }).text;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -1298,11 +1315,11 @@ export async function sendQuoteEmail(request: QuoteSendEmail): Promise<boolean> 
     return false;
   }
 
-  const greetingName = firstNameOf(request.recipientName);
+  const greeting = greetingFor(request.recipientName);
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Thank you for reaching out to ${biz.name} for a turf cleaning quote!</p>
       <p style="margin: 24px 0;">
         <a
@@ -1379,8 +1396,8 @@ export async function sendQuoteSms(
     return false;
   }
 
-  const greetingName = firstNameOf(recipientName);
-  const body = `Hi ${greetingName}, thanks for reaching out to ${biz.name} for a turf cleaning quote! View & accept here: ${quoteUrl} Questions? Call/text ${biz.phoneDashed}. -${biz.ownerFirstName}, ${biz.name}`;
+  const greeting = greetingFor(recipientName);
+  const body = `${greeting} thanks for reaching out to ${biz.name} for a turf cleaning quote! View & accept here: ${quoteUrl} Questions? Call/text ${biz.phoneDashed}. -${biz.ownerFirstName}, ${biz.name}`;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -1669,7 +1686,7 @@ export async function sendInvoiceEmail(
     return false;
   }
 
-  const greetingName = request.customerName || "there";
+  const greeting = greetingFor(request.customerName);
 
   // Ryan's Sept 2026 redesign: logo + "Valley Turf Revival Invoice"
   // header, amount due + Pay Now button up top (before the greeting),
@@ -1737,18 +1754,18 @@ export async function sendInvoiceEmail(
               ? `
           <p style="margin: 12px 0 0; font-size: 12px;">
             <a href="${request.autopayUrl}" style="color: #6b705c; text-decoration: underline;">
-              Set up Autopay
-            </a> so we can pay this automatically next time, from a card or bank account
+              Set up autopay
+            </a> to have future ones paid automatically
           </p>
           `
               : ""
           }
         </div>
         <div style="border-top: 0.5px solid #e7e2d5; margin: 20px 0; padding-top: 20px;">
-          <p style="font-size: 16px; margin: 0 0 14px;">Hi ${escapeHtml(greetingName)},</p>
-          <p style="margin: 0 0 14px;">Thank you for your recent business with ${biz.name}. Your invoice <strong>${escapeHtml(
+          <p style="font-size: 16px; margin: 0 0 14px;">${escapeHtml(greeting)}</p>
+          <p style="margin: 0 0 14px;">This is ${biz.name}. Your invoice for <strong>$${request.total.toFixed(2)}</strong> is ready. Invoice ${escapeHtml(
             request.invoiceNumber
-          )}</strong> is attached, for <strong>$${request.total.toFixed(2)}</strong>.</p>
+          )} is attached.</p>
           <p style="margin: 0 0 14px;">Questions about this invoice? Just reply to this email.</p>
           ${PORTAL_LINK}
           <p style="margin: 0;">Thank you,<br>${biz.name}</p>
@@ -1842,27 +1859,22 @@ export async function sendAutopayReceiptEmail(
     return false;
   }
 
-  const greetingName = firstNameOf(request.customerName);
+  const greeting = greetingFor(request.customerName);
   const bank = isBankMethod(request.methodType);
   const tipBlock = request.tipUrl
-    ? `<p style="margin-top: 18px;">Happy with your service? You can leave a tip for your crew:</p>
+    ? `<p style="margin-top: 18px;">Want to thank your crew?</p>
       <p><a href="${escapeHtml(request.tipUrl)}" style="display: inline-block; background: #174734; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold;">Leave a tip</a></p>`
     : "";
-  const cardSuffix = request.cardLast4 ? ` (card ending in ${request.cardLast4})` : "";
-  const bankSuffix = request.cardLast4 ? ` ending in ${request.cardLast4}` : "";
+  const receiptLine = escapeHtml(
+    autopayReceiptLine({ total: request.total, invoiceNumber: request.invoiceNumber, last4: request.cardLast4, bank })
+  );
 
   const html = bank
     ? `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
-      <p>We have started your automatic payment of <strong>$${request.total.toFixed(
-        2
-      )}</strong> for invoice <strong>${escapeHtml(
-        request.invoiceNumber
-      )}</strong> from ${biz.name}, from your bank account${escapeHtml(
-        bankSuffix
-      )}.</p>
-      <p>Bank payments usually take 3 to 5 business days to clear. No action is needed, and we will only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
+      <p>Thank you! ${receiptLine}</p>
+      <p>We'll only be in touch if your bank returns the payment. Your invoice is attached for your records.</p>
       ${tipBlock}
       ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this payment? Just reply to this email.</p>
@@ -1870,15 +1882,9 @@ export async function sendAutopayReceiptEmail(
   `
     : `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
-      <p>Your invoice <strong>${escapeHtml(
-        request.invoiceNumber
-      )}</strong> from ${biz.name} has been paid automatically${escapeHtml(
-        cardSuffix
-      )} for <strong>$${request.total.toFixed(
-        2
-      )}</strong>, for your recent turf cleaning service.</p>
-      <p>Your receipt is attached. No action is needed.</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
+      <p>Thank you! ${receiptLine}</p>
+      <p>Your receipt is attached.</p>
       ${tipBlock}
       ${PORTAL_LINK}
       <p style="color: #6b705c; font-size: 12px;">Questions about this charge? Just reply to this email.</p>
@@ -1971,21 +1977,17 @@ export async function sendAutopayReceiptSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const cardSuffix = cardLast4 ? ` (card ending in ${cardLast4})` : "";
-  // Same wording as the email receipt, minus "Your receipt is attached" --
-  // Twilio SMS can't carry a PDF, so that line would be false here.
-  const body = isBankMethod(methodType)
-    ? `Hi ${greetingName}, we have started your automatic bank payment${
-        cardLast4 ? ` (bank account ending in ${cardLast4})` : ""
-      } of $${total.toFixed(2)} for invoice ${invoiceNumber} from ${biz.name}. Bank payments usually clear in 3 to 5 business days. No action is needed.`
-    : `Hi ${greetingName}, Your invoice ${invoiceNumber} from ${biz.name} has been paid automatically${cardSuffix} for $${total.toFixed(
-        2
-      )}, for your recent turf cleaning service. No action is needed.`;
-  const fullBody = tipUrl ? `${body} Want to thank your crew? Leave a tip: ${tipUrl}` : body;
+  const body = autopayReceiptText({
+    name: customerName,
+    total,
+    invoiceNumber,
+    last4: cardLast4,
+    bank: isBankMethod(methodType),
+    tipUrl,
+  });
 
   try {
-    const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: fullBody });
+    const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body });
 
     if (!response.ok) {
       console.error(
@@ -2056,7 +2058,7 @@ export async function sendManualPaymentReceiptEmail(
     return false;
   }
 
-  const greetingName = firstNameOf(request.customerName);
+  const greeting = greetingFor(request.customerName);
   const tipLine =
     request.tipAmount && request.tipAmount > 0
       ? `<p>This includes a <strong>$${request.tipAmount.toFixed(2)}</strong> tip -- thank you!</p>`
@@ -2064,7 +2066,7 @@ export async function sendManualPaymentReceiptEmail(
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Thanks -- we've received your payment of <strong>$${request.total.toFixed(
         2
       )}</strong> for invoice <strong>${escapeHtml(
@@ -2153,9 +2155,9 @@ export async function sendManualPaymentReceiptSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
+  const greeting = greetingFor(customerName);
   const tipNote = tipAmount && tipAmount > 0 ? ` (includes a $${tipAmount.toFixed(2)} tip)` : "";
-  const body = `Hi ${greetingName}, this is ${biz.name}. We've received your payment of $${total.toFixed(
+  const body = `${greeting} this is ${biz.name}. We've received your payment of $${total.toFixed(
     2
   )}${tipNote} for invoice ${invoiceNumber}. Thank you!`;
 
@@ -2216,8 +2218,12 @@ export async function sendVisitReminderSms(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
-  const body = `Hi ${greetingName}, we have your next turf cleaning with ${biz.name} scheduled for ${visitDateLabel}. Please confirm here: ${confirmUrl} — or reply to this message if you need to reschedule. Before we arrive, please try to pick up any easily removable dog waste. Thank you!`;
+  const body = visitReminderText({
+    name: customerName,
+    business: biz.name,
+    dateLabel: visitDateLabel,
+    confirmUrl,
+  });
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -2268,12 +2274,12 @@ export async function sendVisitReminderEmail(
     return false;
   }
 
-  const greetingName = firstNameOf(customerName);
+  const greeting = greetingFor(customerName);
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
-      <p>We have your next turf cleaning with ${biz.name} scheduled for <strong>${escapeHtml(
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
+      <p>Your turf cleaning with ${biz.name} is <strong>${escapeHtml(
         visitDateLabel
       )}</strong>.</p>
       <p style="margin: 24px 0;">
@@ -2284,8 +2290,8 @@ export async function sendVisitReminderEmail(
           Confirm My Visit
         </a>
       </p>
-      <p>Need to reschedule? Just reply to this email or give us a call.</p>
-      <p>Before we arrive, please try to pick up any easily removable dog waste. Thank you!</p>
+      <p>Need a different day? Just reply.</p>
+      <p>${BEFORE_WE_ARRIVE}</p>
       <p style="margin-top: 20px;">${biz.name}</p>
     </div>
   `;
@@ -2358,8 +2364,8 @@ export async function sendReviewRequestSms(
     return false;
   }
 
-  const greetingName = customerName?.trim() || "there";
-  const body = `Hi ${greetingName}, thanks for choosing ${biz.name}! If you have a minute, we'd really appreciate a quick review: ${reviewUrl}`;
+  const greeting = greetingFor(customerName);
+  const body = `${greeting} thanks for choosing ${biz.name}! If you have a minute, we'd really appreciate a quick review: ${reviewUrl}`;
 
   try {
     const response = await sendTwilioMessage({ accountSid, authToken, to: toPhone, from: fromNumber, body: body });
@@ -2408,11 +2414,11 @@ export async function sendReviewRequestEmail(
     return false;
   }
 
-  const greetingName = customerName || "there";
+  const greeting = greetingFor(customerName);
 
   const html = `
     <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 16px;">Hi ${escapeHtml(greetingName)},</p>
+      <p style="font-size: 16px;">${escapeHtml(greeting)}</p>
       <p>Thanks for choosing ${biz.name}! If you have a minute, we'd really appreciate a quick review.</p>
       <p style="margin: 24px 0;">
         <a

@@ -9,6 +9,7 @@
 // conservative (text/rect/moveTo-lineTo, no exotic layout features) to
 // minimize surprise, but the first real invoice email should be opened
 // and eyeballed once deployed.
+import { customerLineName } from "@/lib/serviceNames";
 import { getBusiness } from "@/lib/business";
 import "server-only";
 import fs from "fs";
@@ -241,7 +242,7 @@ export async function generateInvoicePdf(
 
     for (const item of lineItems) {
       doc.font("Helvetica").fontSize(10).fillColor(BRAND_GREEN);
-      doc.text(item.description, columns.description, y, { width: 280 });
+      doc.text(customerLineName(item.description), columns.description, y, { width: 280 });
       doc.text(String(item.quantity), columns.qty, y);
       doc.text(formatCurrency(item.unitPrice), columns.price, y);
       doc.text(formatCurrency(item.lineTotal), columns.total, y);
@@ -249,7 +250,7 @@ export async function generateInvoicePdf(
       // Multi-line descriptions push the row taller -- measure the
       // description's actual rendered height rather than assuming one
       // line, so rows never overlap.
-      const rowHeight = doc.heightOfString(item.description, { width: 280 });
+      const rowHeight = doc.heightOfString(customerLineName(item.description), { width: 280 });
       y += Math.max(rowHeight, 14) + 4;
 
       // Included-services sub-list (e.g. a "Quarterly Cleaning

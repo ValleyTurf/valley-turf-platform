@@ -45,7 +45,7 @@ export async function sendUpdateCardLink(params: {
   const name = customer.full_name || customer.company_name || null;
 
   const message = updateCardMessage({
-    firstName: firstNameFor(customer.first_name || name),
+    name: name || customer.first_name,
     methodLabel: saved?.stripePaymentMethodId
       ? methodLabel(saved.methodType, saved.cardBrand, saved.cardLast4)
       : null,

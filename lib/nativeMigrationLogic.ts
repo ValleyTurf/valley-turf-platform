@@ -1,6 +1,8 @@
 // Pure helpers for moving customers from Jobber payments to native ones
 // (no server imports, so they are unit-testable).
 
+import { firstNameToUse, isBusinessName } from "@/lib/greeting";
+
 export const MAX_INVITES_PER_BATCH = 25;
 export const REINVITE_AFTER_DAYS = 3;
 // Invites only go out during the day, Phoenix time (start inclusive, end exclusive).
@@ -96,21 +98,21 @@ export const SKIP_REASON_TEXT: Record<InviteSkipReason, string> = {
   no_contact: "No phone or email on file",
 };
 
+// Empty for a business: renderInviteMessage greets those with "Hello,".
 export function firstNameFor(fullName: string | null): string {
-  const trimmed = fullName?.trim();
-  if (!trimmed) return "there";
-  return trimmed.split(/\s+/)[0];
+  if (isBusinessName(fullName)) return "";
+  return firstNameToUse(fullName) ?? "there";
 }
 
 // The invite text is written by a person, with two placeholders that are
 // filled in per customer: {first_name} and {link}.
 export const MAX_TEMPLATE_LENGTH = 600;
 
-export function defaultInviteTemplate(businessName: string, phoneDisplay: string): string {
+export function defaultInviteTemplate(businessName: string): string {
   return (
-    `Hi {first_name}, this is ${businessName}. We're moving our billing to a new system. ` +
-    `Please save a card or bank account here so your invoices are paid automatically (takes about a minute): {link} ` +
-    `You are only charged when an invoice is ready. Questions? Call or text ${phoneDisplay}.`
+    `Hi {first_name}, this is ${businessName}. Want your invoices paid automatically? ` +
+    `Save a card or bank account here, it takes about a minute: {link} ` +
+    `You're only charged when an invoice is ready, and you can turn it off any time. Questions? Just reply to this text.`
   );
 }
 
@@ -125,12 +127,17 @@ export function validateInviteTemplate(template: string): string | null {
 }
 
 export function renderInviteMessage(template: string, values: { firstName: string; link: string }): string {
-  return template
+  return (values.firstName ? template : template.replace(/\b(hi|hey|hello) \{first_name\}/gi, "Hello"))
     .trim()
     .split("{first_name}")
-    .join(values.firstName)
+    .join(values.firstName || "there")
     .split("{link}")
     .join(values.link);
+}
+
+// The same message sent as an email instead.
+export function asEmail(message: string): string {
+  return message.replace(/\breply to this text\b/gi, "reply to this email");
 }
 
 // A text over 160 characters is sent (and billed) as several segments.

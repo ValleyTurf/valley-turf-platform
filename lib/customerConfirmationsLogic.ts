@@ -1,14 +1,13 @@
 // Wording for the messages a customer gets after accepting a quote and once
 // their visit is booked (Ryan, 2026-12-31). Pure, so it's all in one place.
 import { formatCurrency } from "@/lib/format";
+import { greetingFor } from "@/lib/greeting";
 import { hasSetTime } from "@/lib/visitTime";
 
 export type Message = { text: string; subject: string; email: string };
 
 type Business = { name: string; ownerFirstName: string };
 type Plan = { label: string; price: number };
-
-const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || "there";
 
 export function quoteAcceptedMessage(input: {
   name: string | null;
@@ -19,15 +18,15 @@ export function quoteAcceptedMessage(input: {
   quoteUrl: string;
 }): Message {
   const { business, plan } = input;
-  const hi = firstName(input.name);
+  const hi = greetingFor(input.name);
   const job = input.price === null ? input.service : `${input.service}, ${formatCurrency(input.price)}`;
   const after = plan ? `${plan.label}, ${formatCurrency(plan.price)} a visit` : null;
   const next = `We'll reach out to schedule your ${plan ? "first " : ""}visit.`;
   return {
-    text: `Hi ${hi}, thank you for choosing ${business.name}! Here's what you accepted: ${job}.${after ? ` After that: ${after}.` : ""} ${next} Questions? Just reply to this text.`,
+    text: `${hi} thank you for choosing ${business.name}! Here's what you accepted: ${job}.${after ? ` After that: ${after}.` : ""} ${next} Questions? Just reply to this text.`,
     subject: "Your quote is accepted",
     email: [
-      `Hi ${hi},`,
+      `${hi}`,
       `Thank you for choosing ${business.name}! Here's what you accepted:`,
       after ? `First visit: ${job}\nAfter that: ${after}` : job,
       `${next} If you have any questions, just reply to this email.`,
@@ -40,13 +39,13 @@ export function quoteAcceptedMessage(input: {
 // Picked after the quote was already accepted.
 export function planAddedMessage(input: { name: string | null; business: Business; plan: Plan }): Message {
   const { business, plan } = input;
-  const hi = firstName(input.name);
+  const hi = greetingFor(input.name);
   const what = `${plan.label}, ${formatCurrency(plan.price)} a visit, starting after your first visit`;
   return {
-    text: `Hi ${hi}, your plan with ${business.name} is added: ${what}. We'll set the dates with you. Questions? Just reply to this text.`,
+    text: `${hi} your plan with ${business.name} is added: ${what}. We'll set the dates with you. Questions? Just reply to this text.`,
     subject: "Your plan is added",
     email: [
-      `Hi ${hi},`,
+      `${hi}`,
       `Your plan with ${business.name} is added: ${what}.`,
       "We'll set the dates with you. If you have any questions, just reply to this email.",
       `Thank you,\n${business.ownerFirstName}\n${business.name}`,
@@ -78,16 +77,16 @@ export function bookingMessage(input: {
   moved: boolean;
 }): Message {
   const { business, dateLabel, moved } = input;
-  const hi = firstName(input.name);
+  const hi = greetingFor(input.name);
   const booked = moved
     ? `your turf cleaning with ${business.name} has moved to ${dateLabel}`
     : `you're booked! ${business.name} will be out to clean your turf on ${dateLabel}`;
   const reminder = "We'll send you a reminder a few days before.";
   return {
-    text: `Hi ${hi}, ${booked}. ${reminder} Need a different day? Just reply to this text.`,
+    text: `${hi} ${booked}. ${reminder} Need a different day? Just reply to this text.`,
     subject: moved ? "Your turf cleaning has moved" : "Your turf cleaning is booked",
     email: [
-      `Hi ${hi},`,
+      `${hi}`,
       `${booked.charAt(0).toUpperCase()}${booked.slice(1)}.`,
       `${reminder} Need a different day? Just reply to this email.`,
       `Thank you,\n${business.ownerFirstName}\n${business.name}`,

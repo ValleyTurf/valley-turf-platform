@@ -392,6 +392,7 @@ async function processReminderBatch(
         invoiceNumber,
         total,
         dueDateLabel,
+        daysAfter,
         payUrl,
         jobberClientId: invoice.jobber_client_id,
       });
@@ -406,6 +407,7 @@ async function processReminderBatch(
         total,
         dueDateLabel,
         payUrl,
+        daysAfter,
         invoice.jobber_client_id
       );
       delivered = delivered || sent;

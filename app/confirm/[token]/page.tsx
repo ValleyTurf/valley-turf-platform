@@ -4,10 +4,11 @@ export const revalidate = 0;
 // Public, unauthenticated visit-confirmation page -- the link sent in
 // the 4-day/2-day reminder text and email (lib/notifications.ts). Same
 // unguessable-token trust model and Shell as /q/[token] and /pay/[token].
+import { bookingDateLabel } from "@/lib/customerConfirmationsLogic";
+import { customerServiceName } from "@/lib/serviceNames";
 import type { ReactNode } from "react";
 import { getVisitByConfirmationToken } from "@/lib/visitConfirmation";
 import { confirmVisit } from "./actions";
-import { timeParts } from "@/lib/visitTime";
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -20,39 +21,6 @@ function Shell({ children }: { children: ReactNode }) {
       </div>
     </main>
   );
-}
-
-// Visit titles follow the "{Customer} - {Service}" convention used
-// throughout this app -- strip the customer name back off for a cleaner
-// "Turf Cleaning visit" line, same approach as lib/visitReminders.ts's
-// (now-removed) visitLabel(), kept small and local here rather than
-// shared since this is the only remaining place that needs it.
-function serviceLabel(title: string | null, customerName: string | null): string {
-  if (!title) return "visit";
-
-  if (customerName) {
-    const prefix = `${customerName} - `;
-    if (title.startsWith(prefix)) {
-      return title.slice(prefix.length);
-    }
-  }
-
-  return title;
-}
-
-function formatVisitDateTime(startAt: string | null): string {
-  if (!startAt) return "your scheduled date";
-
-  const date = new Date(startAt);
-  if (Number.isNaN(date.getTime())) return "your scheduled date";
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    ...timeParts(startAt),
-  }).format(date);
 }
 
 export default async function ConfirmVisitPage({
@@ -79,8 +47,8 @@ export default async function ConfirmVisitPage({
     );
   }
 
-  const label = serviceLabel(visit.title, visit.customer_name);
-  const dateLabel = formatVisitDateTime(visit.start_at);
+  const label = customerServiceName(visit.title);
+  const dateLabel = visit.start_at ? bookingDateLabel(visit.start_at) : "your scheduled date";
 
   return (
     <Shell>
@@ -117,8 +85,7 @@ export default async function ConfirmVisitPage({
         )}
 
         <p className="mt-4 text-xs text-[#6b705c]">
-          Need to reschedule instead? Reply to the text or email you got, or
-          give us a call.
+          Need a different day? Just reply to the text or email you got.
         </p>
       </section>
     </Shell>

@@ -4,6 +4,7 @@ export const revalidate = 0;
 // Public "leave a tip for your crew" page, linked from the autopay receipt
 // text and email. Autopay customers are charged automatically and never see
 // the Pay Now page, which is where tipping normally happens.
+import { firstNameToUse } from "@/lib/greeting";
 import type { ReactNode } from "react";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getBusiness } from "@/lib/business";
@@ -62,7 +63,7 @@ export default async function TipPage({
     );
   }
 
-  const firstName = (invoice.customer_name as string | null)?.trim().split(/\s+/)[0] ?? null;
+  const firstName = firstNameToUse(invoice.customer_name as string | null);
   const action = startTip.bind(null, token);
 
   return (

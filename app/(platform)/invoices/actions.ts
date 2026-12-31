@@ -383,6 +383,7 @@ async function createNativeInvoiceForVisit(
               toPhone,
               customerName,
               invoice.invoiceNumber,
+              invoice.total,
               payUrl,
               clientId,
               autopayUrl,

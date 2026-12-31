@@ -8,6 +8,7 @@
 // cron run that overlaps a prior one, or a rule matching the same visit
 // twice, can't double-text a customer).
 import "server-only";
+import { bookingDateLabel } from "@/lib/customerConfirmationsLogic";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { sendVisitReminderSms, sendVisitReminderEmail } from "@/lib/notifications";
@@ -16,7 +17,6 @@ import { recipientsForChannel } from "@/lib/notificationPrefsLogic";
 import { getNotificationRecipients } from "@/lib/customerContacts";
 import { getOrCreateConfirmationToken } from "@/lib/visitConfirmation";
 import { getBaseUrl } from "@/lib/baseUrl";
-import { timeParts } from "@/lib/visitTime";
 
 // Same fixed-offset assumption made throughout this app (lib/nativeJobs.ts's
 // BUSINESS_UTC_OFFSET, lib/payPeriods.ts) -- Phoenix doesn't observe DST,
@@ -58,18 +58,8 @@ function addDaysToPhoenixDate(date: string, days: number): string {
 }
 
 function formatVisitDateLabel(startAt: string | null): string {
-  if (!startAt) return "your scheduled date";
-
-  const date = new Date(startAt);
-  if (Number.isNaN(date.getTime())) return "your scheduled date";
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    ...timeParts(startAt),
-  }).format(date);
+  if (!startAt || Number.isNaN(Date.parse(startAt))) return "on your scheduled date";
+  return bookingDateLabel(startAt);
 }
 
 export async function sendDueVisitReminders(): Promise<SendRemindersResult> {

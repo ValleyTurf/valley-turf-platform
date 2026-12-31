@@ -4,7 +4,7 @@ import { updateCardMessage, failedPaymentMessage, isTextingHour } from "./update
 describe("updateCardMessage", () => {
   it("names the card and includes the link", () => {
     const m = updateCardMessage({
-      firstName: "Darcy",
+      name: "Darcy",
       methodLabel: "Visa ending in 1234",
       link: "https://go.example.com/autopay/abc",
       businessName: "Valley Turf Revival",
@@ -18,7 +18,7 @@ describe("updateCardMessage", () => {
 
   it("works without a card label or phone", () => {
     const m = updateCardMessage({
-      firstName: "there",
+      name: null,
       methodLabel: null,
       link: "L",
       businessName: "Biz",
@@ -33,7 +33,7 @@ describe("updateCardMessage", () => {
 describe("failedPaymentMessage", () => {
   it("describes a declined card with invoice and amount", () => {
     const m = failedPaymentMessage({
-      firstName: "Darcy",
+      name: "Darcy",
       kind: "card",
       methodLabel: "Visa ending in 1234",
       invoiceNumber: "INV-2026-0101",
@@ -48,7 +48,7 @@ describe("failedPaymentMessage", () => {
 
   it("describes a returned bank payment", () => {
     const m = failedPaymentMessage({
-      firstName: "Sam",
+      name: "Sam",
       kind: "bank",
       methodLabel: null,
       invoiceNumber: "9",

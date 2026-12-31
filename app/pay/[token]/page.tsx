@@ -6,6 +6,7 @@ export const revalidate = 0;
 // publicToken), instead of a raw Stripe Checkout Session URL that
 // expires ~24h after creation. Mirrors app/q/[token]/page.tsx's shape
 // and trust model (unguessable token, no session/cookie check).
+import { customerLineName } from "@/lib/serviceNames";
 import type { ReactNode } from "react";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatCurrencyPrecise, formatDateOnly } from "@/lib/format";
@@ -138,7 +139,7 @@ export default async function PublicInvoicePage({
             {lineItems.map((item) => (
               <div key={item.id} className="flex items-start justify-between gap-4 text-sm">
                 <div>
-                  <p className="font-semibold">{item.description}</p>
+                  <p className="font-semibold">{customerLineName(item.description)}</p>
                   <p className="text-[#6b705c]">
                     {item.quantity} &times; {formatCurrencyPrecise(item.unit_price)}
                   </p>

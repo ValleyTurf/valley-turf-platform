@@ -15,6 +15,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { sendQuoteFollowupSms, sendQuoteFollowupEmail } from "@/lib/notifications";
 import { getBaseUrl } from "@/lib/baseUrl";
+import { computeDisplayStatus } from "@/lib/quotes";
+import { formatDateOnly } from "@/lib/format";
 
 type FollowupRule = {
   id: string;
@@ -29,6 +31,7 @@ type FollowupQuote = {
   customer_id: string | null;
   public_token: string;
   sent_at: string | null;
+  expires_at: string | null;
 };
 
 export type SendQuoteFollowupsResult = {
@@ -82,7 +85,7 @@ export async function sendDueQuoteFollowups(): Promise<SendQuoteFollowupsResult>
     const { data: quotesData, error: quotesError } = await supabaseServer
       .from("quotes")
       .select(
-        "id, recipient_name, recipient_email, recipient_phone, customer_id, public_token, sent_at"
+        "id, recipient_name, recipient_email, recipient_phone, customer_id, public_token, sent_at, expires_at"
       )
       .eq("status", "sent")
       .gte("sent_at", `${targetDate}T00:00:00-07:00`)
@@ -95,7 +98,10 @@ export async function sendDueQuoteFollowups(): Promise<SendQuoteFollowupsResult>
       continue;
     }
 
-    const quotes = (quotesData ?? []) as FollowupQuote[];
+    // Past its end date there's nothing left to remind them about.
+    const quotes = ((quotesData ?? []) as FollowupQuote[]).filter(
+      (quote) => computeDisplayStatus("sent", quote.expires_at) !== "expired"
+    );
     result.quotesConsidered += quotes.length;
 
     if (quotes.length === 0) continue;
@@ -126,6 +132,7 @@ export async function sendDueQuoteFollowups(): Promise<SendQuoteFollowupsResult>
       if (!email && !phone) continue;
 
       const quoteUrl = `${baseUrl}/q/${quote.public_token}`;
+      const goodThrough = quote.expires_at ? formatDateOnly(quote.expires_at).replace(/, \d{4}$/, "") : null;
       let delivered = false;
 
       if (email) {
@@ -133,6 +140,8 @@ export async function sendDueQuoteFollowups(): Promise<SendQuoteFollowupsResult>
           toEmail: email,
           recipientName: quote.recipient_name,
           quoteUrl,
+          daysAfter: rule.days_after,
+          goodThrough,
           jobberClientId: quote.customer_id,
         });
         delivered = delivered || sent;
@@ -143,6 +152,8 @@ export async function sendDueQuoteFollowups(): Promise<SendQuoteFollowupsResult>
           phone,
           quote.recipient_name,
           quoteUrl,
+          rule.days_after,
+          goodThrough,
           quote.customer_id
         );
         delivered = delivered || sent;

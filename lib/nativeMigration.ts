@@ -6,6 +6,7 @@ import { getBusiness } from "@/lib/business";
 import { getOrCreateEnrollmentToken } from "@/lib/autopay";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
 import {
+  asEmail,
   defaultInviteTemplate,
   firstNameFor,
   inviteEmailSubject,
@@ -190,7 +191,7 @@ export async function sendMigrationInvites(params: {
         toEmail: row.email,
         customerName: row.name,
         subject: inviteEmailSubject(biz.name),
-        body: messageText,
+        body: asEmail(messageText),
         jobberClientId: id,
         createdByName: params.actorName,
       });
@@ -247,8 +248,8 @@ export async function emailAutopayLink(params: {
   const biz = await getBusiness();
   const baseUrl = await getBaseUrl();
   const name = customer.full_name || customer.company_name || null;
-  const body = renderInviteMessage(defaultInviteTemplate(biz.name, biz.phoneDisplay), {
-    firstName: firstNameFor(customer.first_name || name),
+  const body = renderInviteMessage(defaultInviteTemplate(biz.name), {
+    firstName: firstNameFor(name || customer.first_name),
     link: `${baseUrl}/autopay/${token.token}`,
   });
 
@@ -256,7 +257,7 @@ export async function emailAutopayLink(params: {
     toEmail: customer.email,
     customerName: name,
     subject: inviteEmailSubject(biz.name),
-    body,
+    body: asEmail(body),
     jobberClientId: params.jobberClientId,
     createdByName: params.actorName,
   });

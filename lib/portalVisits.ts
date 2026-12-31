@@ -4,11 +4,12 @@
 // codes, complaints), so it is never sent to the portal. Everything is
 // scoped to the signed-in customer's jobber_client_id.
 import "server-only";
+import { customerServiceName } from "@/lib/serviceNames";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPastVisits } from "@/lib/customerVisitData";
 import { getVisitNotesForClient } from "@/lib/visitNotes";
 import { bookedVisitIds } from "@/lib/bookingConfirmation";
-import { describeVisit, isCompletedVisit, portalPlans, portalServiceName, type PortalPlan } from "@/lib/portalLogic";
+import { describeVisit, isCompletedVisit, portalPlans, type PortalPlan } from "@/lib/portalLogic";
 import { findIncludedItems } from "@/lib/serviceIncludedItems";
 
 export type PortalVisit = {
@@ -36,7 +37,7 @@ export async function listPortalVisits(jobberClientId: string): Promise<PortalVi
     .filter((visit) => isCompletedVisit(visit.visit_status, visit.completed_at))
     .map((visit) => ({
       visitId: visit.jobber_visit_id,
-      service: portalServiceName(visit.title),
+      service: customerServiceName(visit.title),
       startAt: visit.start_at,
       photoUrls: photosByVisit.get(visit.jobber_visit_id) ?? [],
     }));
@@ -65,7 +66,7 @@ export async function getPortalVisit(
 
   return {
     visitId,
-    service: portalServiceName(data.title as string | null),
+    service: customerServiceName(data.title as string | null),
     startAt: data.start_at as string | null,
     photoUrls,
   };
@@ -89,7 +90,7 @@ export async function listUpcomingVisits(jobberClientId: string, limit = 5): Pro
   const booked = await bookedVisitIds(visits);
   return visits.map((visit) => ({
     visitId: visit.jobber_visit_id as string,
-    service: portalServiceName(visit.title as string | null),
+    service: customerServiceName(visit.title as string | null),
     when: describeVisit(visit.start_at as string | null, now, booked.has(visit.jobber_visit_id as string))?.label ?? "Date to be confirmed",
   }));
 }

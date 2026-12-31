@@ -590,6 +590,17 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
+- Customer messages (2026-12-31): Ryan went through every text and email. The
+  everyday wording is in `lib/customerMessages.ts`, greetings in
+  `lib/greeting.ts` (first name for people, "Hello," for businesses and HOAs),
+  service names in `lib/serviceNames.ts`. The visit reminder asks for dog waste
+  and the gate, NOT keeping pets inside. The autopay receipt doesn't say there's
+  nothing to do. Overdue: friendly before day 5, plainer after; daily after day
+  7 until paid is his own rule (2026-09-20, kept 2026-11-15). An expired quote
+  gets no reminder. Review requests stay off until he turns them on.
+- The stars on invoice emails sent customers to the staff login until
+  2026-12-31 because `/rate` wasn't public. Pages opened by a token link must be
+  in `lib/customerLinks.ts`; a test checks.
 - Quote messages (2026-12-31): accepting on the quote page texts and emails the
   customer what they agreed to. "Ask a Question" on the quote goes to Messages.
   "Send Booking Confirmation" is a button on visits more than 4 days out, never

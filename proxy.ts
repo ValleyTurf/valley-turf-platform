@@ -1,3 +1,4 @@
+import { isCustomerLink } from "@/lib/customerLinks";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import {
@@ -275,28 +276,6 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublicPath = matchesPrefix(pathname, PUBLIC_PATHS);
-  const isPublicRedirect = pathname.startsWith("/r/");
-  // Public quote view/accept/decline — same unguessable-token trust
-  // model as /r/ above. Covers both the page and its Server Actions,
-  // since those POST back to this same /q/[token] path.
-  const isPublicQuote = pathname.startsWith("/q/");
-  // Public invoice view/pay — same unguessable-token trust model as
-  // /q/ above (public_token, migration 046). Covers both the page and
-  // its Server Action (payInvoice posts back to this same /pay/[token]
-  // path).
-  const isPublicInvoicePay = pathname.startsWith("/pay/");
-  // Staff-shared autopay enrollment link -- same unguessable-token trust
-  // model as /pay/ and /q/ above (customer_payment_methods.enrollment_token,
-  // migration 047). Covers both the page and its Server Action.
-  const isPublicAutopay = pathname.startsWith("/autopay/");
-  // "Leave a tip for your crew" link on autopay receipts -- same
-  // invoice public_token trust model as /pay/. Page and its Server Action.
-  const isPublicTip = pathname.startsWith("/tip/");
-  // Public visit-confirmation link sent in the 4-day/2-day reminder
-  // text/email -- same unguessable-token trust model as /pay/ and /q/
-  // above (jobber_visits.confirmation_token, migration 061). Covers both
-  // the page and its Server Action.
-  const isPublicConfirm = pathname.startsWith("/confirm/");
   // Public quote-request intake form (app/request-quote) — no token at
   // all, since this is where NEW leads originate rather than looking up
   // an existing record. Replaces the Jobber-embedded quote form as the
@@ -305,13 +284,8 @@ export async function proxy(request: NextRequest) {
 
   if (
     isPublicPath ||
-    isPublicRedirect ||
-    isPublicQuote ||
-    isPublicInvoicePay ||
-    isPublicAutopay ||
-    isPublicTip ||
     isPublicRequestQuote ||
-    isPublicConfirm
+    isCustomerLink(pathname)
   ) {
     return NextResponse.next();
   }

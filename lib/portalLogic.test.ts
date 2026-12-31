@@ -1,3 +1,4 @@
+import { customerServiceName } from "@/lib/serviceNames";
 import { describe, it, expect } from "vitest";
 import {
   describeVisit,
@@ -7,7 +8,6 @@ import {
   loginLinkRateLimited,
   phoenixDaysUntil,
   portalPlans,
-  portalServiceName,
 } from "./portalLogic";
 
 // Phoenix is UTC-7: 9:00am Phoenix = 16:00 UTC.
@@ -91,10 +91,10 @@ describe("what customers see on the portal", () => {
   });
 
   it("uses plain service names", () => {
-    expect(portalServiceName("Jamie Sample - Maintenance - Monthly")).toBe("Monthly Maintenance");
-    expect(portalServiceName("Jamie Sample - Full - Monthly")).toBe("Full Cleaning");
-    expect(portalServiceName("Lehi Cove - Weekly Turf Maintenance - Dog Park")).toBe("Weekly Turf Maintenance - Dog Park");
-    expect(portalServiceName(null)).toBe("Turf cleaning");
+    expect(customerServiceName("Jamie Sample - Maintenance - Monthly")).toBe("Monthly Maintenance");
+    expect(customerServiceName("Jamie Sample - Full - Monthly")).toBe("Full Cleaning");
+    expect(customerServiceName("Lehi Cove - Weekly Turf Maintenance - Dog Park")).toBe("Weekly Turf Maintenance - Dog Park");
+    expect(customerServiceName(null)).toBe("Turf cleaning");
   });
 
   it("describes their plan", () => {

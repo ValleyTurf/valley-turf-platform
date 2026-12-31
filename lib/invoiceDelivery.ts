@@ -141,6 +141,7 @@ export async function sendInvoiceCopy(
           toPhone,
           invoice.customerName,
           invoice.invoiceNumber,
+          invoice.total,
           payUrl,
           invoice.jobberClientId,
           autopayUrl,

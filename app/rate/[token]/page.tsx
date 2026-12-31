@@ -13,6 +13,7 @@ export const revalidate = 0;
 // shows a Confirm button, and only THAT submit (app/rate/[token]/
 // actions.ts's submitRating) actually records anything. See
 // lib/invoiceRatings.ts's comment on submitInvoiceRating for why.
+import { firstNameToUse } from "@/lib/greeting";
 import type { ReactNode } from "react";
 import { getInvoiceForRating } from "@/lib/invoiceRatings";
 import { submitRating } from "./actions";
@@ -87,12 +88,12 @@ export default async function RateInvoicePage({
     );
   }
 
-  const greetingName = invoice.customerName || "there";
+  const name = firstNameToUse(invoice.customerName);
 
   if (done === "1") {
     return (
       <Shell>
-        <h1 className="mt-4 text-2xl font-bold">Thanks, {greetingName}!</h1>
+        <h1 className="mt-4 text-2xl font-bold">Thanks{name && `, ${name}`}!</h1>
         <p className="mt-3 text-[#6b705c]">
           We appreciate you letting us know. If anything about your last
           visit wasn&apos;t right, we&apos;ll be in touch.
@@ -139,7 +140,7 @@ export default async function RateInvoicePage({
   if (invoice.existingScore) {
     return (
       <Shell>
-        <h1 className="mt-4 text-2xl font-bold">Thanks, {greetingName}!</h1>
+        <h1 className="mt-4 text-2xl font-bold">Thanks{name && `, ${name}`}!</h1>
         <p className="mt-3 text-[#6b705c]">
           You already rated invoice {invoice.invoiceNumber}{" "}
           {invoice.existingScore} of 5 stars.
@@ -155,7 +156,7 @@ export default async function RateInvoicePage({
 
   return (
     <Shell>
-      <h1 className="mt-4 text-2xl font-bold">How did we do, {greetingName}?</h1>
+      <h1 className="mt-4 text-2xl font-bold">How did we do{name && `, ${name}`}?</h1>
       <p className="mt-3 text-[#6b705c]">
         Tap a star to rate your last visit (invoice {invoice.invoiceNumber}).
       </p>

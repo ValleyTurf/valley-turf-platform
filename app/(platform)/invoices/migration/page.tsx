@@ -92,7 +92,7 @@ export default async function NativeMigrationPage({
   const windowOpen = inviteWindowOpen(now);
   const nextOpeningLabel = describeOpening(nextInviteOpening(now), now);
   const biz = await getBusiness();
-  const defaultTemplate = defaultInviteTemplate(biz.name, biz.phoneDisplay);
+  const defaultTemplate = defaultInviteTemplate(biz.name);
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">

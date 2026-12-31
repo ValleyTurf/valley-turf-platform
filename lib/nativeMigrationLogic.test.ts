@@ -59,7 +59,7 @@ describe("inviteSkipReason", () => {
 });
 
 describe("invite message template", () => {
-  const template = defaultInviteTemplate("Valley Turf Revival", "(480) 331-4596");
+  const template = defaultInviteTemplate("Valley Turf Revival");
   it("fills in the name and link", () => {
     const text = renderInviteMessage(template, { firstName: "Chris", link: "https://go.example.com/autopay/abc" });
     expect(text.includes("Hi Chris")).toBe(true);
