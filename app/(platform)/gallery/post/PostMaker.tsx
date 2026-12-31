@@ -21,6 +21,8 @@ export default function PostMaker({
   city: string | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // What the preview was drawn from, so the plain copy can be too.
+  const drawn = useRef<Parameters<typeof drawPost>[1] | null>(null);
   const [place, setPlace] = useState<PostPlace>("facebook");
   const [shape, setShape] = useState<PostShape>("tall");
   const [showCity, setShowCity] = useState(true);
@@ -39,14 +41,15 @@ export default function PostMaker({
       .then(async ([logo, ...photos]) => {
         await document.fonts.ready;
         if (!current || !canvas.current) return;
-        drawPost(canvas.current, {
+        drawn.current = {
           shape,
           logo,
           photos: photos.map((image, i) => ({ image, label: images[i].label })),
           city: showCity ? city : null,
           tagline: postTagline(place),
           font: getComputedStyle(document.body).fontFamily || "Arial, sans-serif",
-        });
+        };
+        drawPost(canvas.current, drawn.current);
         setReady(true);
       })
       .catch((error: unknown) => {
@@ -64,12 +67,18 @@ export default function PostMaker({
     setMessage(null);
   }
 
-  async function makeFile(): Promise<File> {
+  async function makeFile(plain = false): Promise<File> {
+    let source = canvas.current;
+    if (plain && drawn.current) {
+      source = document.createElement("canvas");
+      drawPost(source, { ...drawn.current, plain: true });
+    }
     const blob = await new Promise<Blob | null>((resolve) => {
-      if (canvas.current) canvas.current.toBlob(resolve, "image/jpeg", 0.92);
+      if (source) source.toBlob(resolve, "image/jpeg", 0.92);
       else resolve(null);
     });
     if (!blob) throw new Error("Couldn't make the picture.");
+    if (plain) return new File([blob], images.length > 1 ? "before-and-after.jpg" : "turf.jpg", { type: "image/jpeg" });
     const where = city ? `-${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
     return new File([blob], `valley-turf-revival${where}-${place}.jpg`, { type: "image/jpeg" });
   }
@@ -83,9 +92,9 @@ export default function PostMaker({
     }
   }
 
-  async function download() {
+  async function download(plain = false) {
     try {
-      const file = await makeFile();
+      const file = await makeFile(plain);
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
@@ -159,8 +168,11 @@ export default function PostMaker({
             )}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" disabled={!ready} onClick={download} className={buttonClass("primary")}>
+            <button type="button" disabled={!ready} onClick={() => download()} className={buttonClass("primary")}>
               Download picture
+            </button>
+            <button type="button" disabled={!ready} onClick={() => download(true)} className={buttonClass("secondary")}>
+              Download without our info
             </button>
             <button type="button" disabled={!ready} onClick={share} className={`${buttonClass("secondary")} lg:hidden`}>
               Share

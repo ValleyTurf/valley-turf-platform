@@ -54,6 +54,8 @@ export function drawPost(
     // can turn down a post with a phone number in it.
     tagline: string;
     font: string;
+    // Just the photos, with Before and After on a pair: no name bar or city.
+    plain?: boolean;
   }
 ) {
   const { width, height } = SHAPES[input.shape];
@@ -66,7 +68,7 @@ export function drawPost(
   // Phone apps cover the top and bottom of a story with buttons, so the
   // name bar sits higher there and labels stay clear of the edge.
   const story = input.shape === "story";
-  const bar = story ? 420 : 190;
+  const bar = input.plain ? 0 : story ? 420 : 190;
   const photoHeight = height - bar;
   const top = story ? 220 : 32;
 
@@ -95,6 +97,8 @@ export function drawPost(
       );
     }
   });
+
+  if (input.plain) return;
 
   if (input.city) pill(ctx, `${input.city}, AZ`, 32, photoHeight - 100, "rgba(23,71,52,0.92)", "#ffffff", input.font);
 
