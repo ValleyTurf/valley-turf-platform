@@ -38,6 +38,7 @@ function money(value: number | null | undefined): string {
 export default async function CfoMemoPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
   if (!user || user.role === "staff") redirect("/revenue");
+  if (!process.env.ANTHROPIC_API_KEY) redirect("/reports");
 
   const params = await searchParams;
   const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);

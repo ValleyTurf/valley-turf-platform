@@ -169,7 +169,10 @@ export default async function ReportsPage() {
 
   const role = user?.role ?? "staff";
 
-  const visibleCards = REPORT_CARDS.filter((card) =>
+  // Needs the Anthropic key to write anything; hidden until it's set
+  // (Ryan, 2026-12-31).
+  const cards = REPORT_CARDS.filter((card) => card.href !== "/revenue/cfo-memo" || process.env.ANTHROPIC_API_KEY);
+  const visibleCards = cards.filter((card) =>
     isPathAllowedForRole(card.href, role, permissions)
   );
 

@@ -472,7 +472,8 @@ Proposed 2026-12-20.
 3. **AI phone receptionist.** Answers missed and after-hours calls,
    answers common questions, takes quote requests into Leads.
 4. ~~**AI CFO monthly memo.**~~ **Built** (Reports > CFO Memo, migration
-   145). Waiting on ANTHROPIC_API_KEY in Vercel before it can write.
+   145). Hidden (2026-12-31) until ANTHROPIC_API_KEY is set in Vercel, then
+   it shows on Reports by itself. Don't raise the key; he'll say when.
 5. ~~**What-if planner.**~~ **Done.** Reports > What-If Planner.
 6. **AI quote drafts from customer photos.** Website photos read for
    size, condition and pet odor; a draft quote from the pricing grid.
