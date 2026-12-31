@@ -16,8 +16,11 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
 import { logContactHistory } from "@/lib/contactHistory";
-import { declineNote } from "@/lib/declineReasons";
+import { declineNote, declineReason, NOT_READY } from "@/lib/declineReasons";
+import { formatCurrency } from "@/lib/format";
 import { computeDisplayStatus, isQuoteStatus } from "@/lib/quotes";
+import { nextOccurrenceDate } from "@/lib/nativeRecurrence";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { attemptQuoteJobConversion } from "@/lib/quoteJobConversion";
 import { sendQuoteConfirmation } from "@/lib/quoteConfirmation";
 import { ensureCustomerForQuote } from "@/lib/quoteCustomer";
@@ -43,6 +46,25 @@ async function savePickedPlan(quoteId: string, formData: FormData): Promise<bool
   const plan = pickPlan(prices, formData.get("plan"), formData.get("often"));
   if (plan) await saveQuotePlan(quoteId, plan);
   return plan !== null;
+}
+
+// "I'm not ready yet": a task to check back in 3 months (Ryan, 2026-12-31).
+async function addCheckBackTask(quoteId: string): Promise<void> {
+  const { data: quote } = await supabaseServer
+    .from("quotes")
+    .select("quote_number, recipient_name, customer_id, price_total, response_note")
+    .eq("id", quoteId)
+    .maybeSingle();
+  if (!quote) return;
+
+  const price = quote.price_total === null ? "" : `, ${formatCurrency(quote.price_total)}`;
+  const { error } = await supabaseServer.from("tasks").insert({
+    description: `Check back with ${quote.recipient_name} about quote #${quote.quote_number}${price}. They said: ${quote.response_note}`,
+    created_by_name: "Quote page",
+    due_on: nextOccurrenceDate(phoenixToday(), "quarterly"),
+    ...(quote.customer_id ? { jobber_client_id: quote.customer_id } : {}),
+  });
+  if (error) console.error("Couldn't add the check-back task:", error.message);
 }
 
 async function respond(
@@ -109,6 +131,7 @@ async function respond(
     }
     after(() => sendQuoteConfirmation(quote.id, "accepted"));
   } else {
+    if (declineReason(note) === NOT_READY) await addCheckBackTask(quote.id);
     await sendQuoteDeclinedAlert({
       quoteNumber: quote.quote_number,
       recipientName: quote.recipient_name,

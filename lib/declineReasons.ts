@@ -1,9 +1,11 @@
 // Why someone said no, picked on the quote page. Optional: a required
 // question would get people to just close the page. Kept at the front of
 // quotes.response_note, so it needs no column of its own.
+export const NOT_READY = "I'm not ready yet";
+
 export const DECLINE_REASONS = [
   "The price is too high",
-  "I'm not ready yet",
+  NOT_READY,
   "I went with someone else",
   "I'll clean it myself",
   "Something else",
