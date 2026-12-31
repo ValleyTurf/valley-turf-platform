@@ -129,18 +129,12 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
   // /campaigns below), so it stays a delegable staff permission rather
   // than manager+.
   marketing_analytics: ["/analytics", "/reports/referrals", "/reports/website", "/reports/map-rankings", "/reports/showing-up", "/gallery"],
-  // /reactivation is grouped here rather than given its own section — it's
-  // the outreach-workflow half of the same "who's at risk / who's worth
-  // winning back" feature Customer Intelligence's Reactivation Pipeline
-  // card summarizes; an admin toggling this on/off for a role should get
-  // both together, not one without the other.
-  // /reports/reviews joins here too -- same "how are we actually doing
+  // /reports/reviews joins here -- same "how are we actually doing
   // with customers" shape of data as churn-risk/value scoring, and it's
   // the same customer_name/jobber_client_id-level detail (not aggregate
   // dollar figures) that this section already gates.
   customer_intelligence: [
     "/customers/intelligence",
-    "/reactivation",
     "/reports/reviews",
   ],
   settings_audit: ["/settings", "/audit"],

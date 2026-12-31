@@ -5,10 +5,10 @@ import { recordAuditLog } from "@/lib/auditLog";
 import { requireManager } from "@/lib/currentUser";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isChurnReason } from "@/lib/deactivation";
+import { isReactivationStatus, nextReactivationState, type ReactivationStatus } from "@/lib/reactivation";
 
-// Shared by the Reactivation Pipeline's "Save" form and the
-// Deactivation section's "Save" form (both rendered via
-// ExclusionSaveForm.tsx) — both just log a reason against a customer
+// Shared by the Reactivation Pipeline (ReactivationColumn.tsx) and the
+// Deactivation section's "Save" form (ExclusionSaveForm.tsx) — both just log a reason against a customer
 // under a different exclusion_type, so one action and one shared
 // CHURN_REASONS list (see lib/deactivation.ts) keeps them from
 // drifting into two different reason vocabularies again.
@@ -57,7 +57,45 @@ export async function saveExclusionReason(formData: FormData) {
   }
 
   revalidatePath("/customers/intelligence");
-  revalidatePath("/reactivation");
+}
+
+// Where outreach to one customer stands: emailed, texted, reach out again in
+// 3 or 6 months, scheduled, not interested or removed. Also called after an
+// email or text sent from the pipeline goes out.
+export async function setOutreachStatus(customerId: string, status: ReactivationStatus): Promise<void> {
+  if (!customerId || !isReactivationStatus(status)) throw new Error("Pick a status.");
+
+  const { data: customer, error: readError } = await supabaseServer
+    .from("customers")
+    .select("reactivation_contact_attempts, reactivation_last_contacted_at, reactivation_recontact_interval")
+    .eq("id", customerId)
+    .single();
+  if (readError) throw new Error(readError.message);
+
+  const interval = customer.reactivation_recontact_interval;
+  const next = nextReactivationState(
+    {
+      lastContactedAt: customer.reactivation_last_contacted_at,
+      contactAttempts: customer.reactivation_contact_attempts ?? 0,
+      recontactInterval: interval === "3mo" || interval === "6mo" ? interval : null,
+    },
+    status,
+    new Date(),
+  );
+
+  const { error } = await supabaseServer
+    .from("customers")
+    .update({
+      reactivation_status: next.status,
+      reactivation_last_contacted_at: next.lastContactedAt,
+      reactivation_next_follow_up_at: next.nextFollowUpAt,
+      reactivation_contact_attempts: next.contactAttempts,
+      reactivation_recontact_interval: next.recontactInterval,
+    })
+    .eq("id", customerId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/customers/intelligence");
 }
 
 // Changes a cancellation reason already logged, or with null removes it so

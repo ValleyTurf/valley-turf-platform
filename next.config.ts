@@ -27,15 +27,16 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "15mb",
     },
   },
-  // Portal pages folded into others (2026-12-31); old links and bookmarks.
+  // Pages folded into others (2026-12-31); old links and bookmarks.
   async redirects() {
-    return Object.entries({
+    const portal = Object.entries({
       invoices: "billing",
       payments: "billing",
       autopay: "billing",
       "request-service": "messages",
       notifications: "account",
     }).map(([from, to]) => ({ source: `/portal/${from}`, destination: `/portal/${to}`, permanent: false }));
+    return [...portal, { source: "/reactivation", destination: "/customers/intelligence", permanent: false }];
   },
   async rewrites() {
     return [

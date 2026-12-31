@@ -590,12 +590,15 @@ Checked against every list above, the code and the live numbers. Ryan picked 10,
 
 ## Already settled - read this before suggesting anything
 
-- Customer Intelligence (2026-12-31): no stat tiles or date range at the top.
-  Recurring Opportunities, Reactivation Pipeline and Deactivations side by
-  side, one card per line; then a date filter (All Time to start) for Top
-  Customers and Top ZIP Codes/Cities, two across, biggest first. A ZIP or city
-  opens to its customers. "Not a cancel" isn't shown under Deactivations. Every
-  section uses the same card (`customers/intelligence/Cards.tsx`).
+- Revenue and Customer Intelligence (2026-12-31): Revenue opens on This Month.
+  Top Customers (with an All Time tab), Top Zip Codes/Cities and Revenue by
+  Service sit side by side, one card per line, and follow the date filter; a
+  zip, city or service opens to its customers. The "ranked by" choices are gone.
+  Customer Intelligence is Recurring Opportunities, Reactivation Pipeline and
+  Deactivations, no stat tiles and no date range. The Reactivation page was
+  folded into it (`ReactivationColumn.tsx`); /reactivation redirects. "Not a
+  cancel" isn't shown under Deactivations. Both pages use the same card
+  (`app/components/Cards.tsx`).
 - Customer messages (2026-12-31): Ryan went through every text and email. The
   everyday wording is in `lib/customerMessages.ts`, greetings in
   `lib/greeting.ts` (first name for people, "Hello," for businesses and HOAs),

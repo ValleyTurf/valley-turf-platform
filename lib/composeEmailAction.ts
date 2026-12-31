@@ -86,7 +86,6 @@ export async function sendManualEmailToCustomer(
   // called this -- cheap no-ops for whichever of these the customer
   // isn't currently being viewed from.
   revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
-  revalidatePath("/reactivation");
   revalidatePath("/customers/intelligence");
 
   return { error: null };

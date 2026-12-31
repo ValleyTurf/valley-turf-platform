@@ -102,7 +102,6 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
         href: "/customers/intelligence",
         icon: "brain",
       },
-      { name: "Reactivation", href: "/reactivation", icon: "phone-call" },
       { name: "Customer Map", href: "/map", icon: "map" },
     ],
   },

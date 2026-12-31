@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
+import Link from "@/app/components/Link";
 
-// The one card used by every section on this page: name and a line under it
-// on the left, a figure on the right.
+// The one card used on Revenue and Customer Intelligence: name and a line
+// under it on the left, a figure (and a small note under that) on the right.
 export const CARD = "min-w-0 rounded-xl border border-[#e7e2d5] transition hover:border-[#d4af37]";
 
-export function CardRow({ rank, title, sub, value, chevron }: { rank?: number; title: ReactNode; sub: ReactNode; value: ReactNode; chevron?: boolean }) {
+type Row = { rank?: number; title: ReactNode; sub: ReactNode; value: ReactNode; note?: ReactNode };
+
+export function CardRow({ rank, title, sub, value, note, chevron }: Row & { chevron?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-2 px-3 py-2">
       <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
@@ -18,7 +21,10 @@ export function CardRow({ rank, title, sub, value, chevron }: { rank?: number; t
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
-        <p className="font-bold">{value}</p>
+        <div className="text-right">
+          <p className="font-bold">{value}</p>
+          {note && <div className="mt-1 text-xs">{note}</div>}
+        </div>
         {chevron && (
           <svg
             viewBox="0 0 20 20"
@@ -39,13 +45,35 @@ export function CardRow({ rank, title, sub, value, chevron }: { rank?: number; t
 }
 
 // Opens to show what's behind the figure.
-export function OpenCard({ children, ...row }: { rank?: number; title: ReactNode; sub: ReactNode; value: ReactNode; children: ReactNode }) {
+export function OpenCard({
+  children,
+  onToggle,
+  ...row
+}: Row & { children: ReactNode; onToggle?: (event: SyntheticEvent<HTMLDetailsElement>) => void }) {
   return (
-    <details className={`group ${CARD}`}>
+    <details className={`group ${CARD}`} onToggle={onToggle}>
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <CardRow {...row} chevron />
       </summary>
       <div className="border-t border-[#e7e2d5] px-3 py-1.5 text-sm">{children}</div>
     </details>
+  );
+}
+
+// Two or more choices at the top of a section, one of them on.
+export function SectionTabs({ options }: { options: { label: string; href: string; on: boolean }[] }) {
+  return (
+    <div className="-my-1 flex shrink-0 gap-1.5">
+      {options.map((option) => (
+        <Link
+          key={option.label}
+          href={option.href}
+          scroll={false}
+          className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold ${option.on ? "bg-[#174734] text-white" : "bg-[#f7f6f1] text-[#6b705c]"}`}
+        >
+          {option.label}
+        </Link>
+      ))}
+    </div>
   );
 }

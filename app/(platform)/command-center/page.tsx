@@ -128,7 +128,7 @@ export default async function CommandCenterPage() {
               Job Costing Analytics
             </Link>
             <Link
-              href="/reactivation"
+              href="/customers/intelligence"
               className="rounded-xl bg-[#174734] px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
             >
               Reactivation

@@ -1,10 +1,24 @@
-﻿export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
+import { CARD, CardRow, OpenCard, SectionTabs } from "@/app/components/Cards";
 import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
+import { selectByIds } from "@/lib/selectByIds";
+import { phoenixToday } from "@/lib/phoenixDate";
+import {
+  cityName,
+  summarizeCustomers,
+  summarizeGroups,
+  zipCode,
+  type GroupCustomer,
+  type GroupSummary,
+  type InvoiceRow,
+} from "@/lib/marketSummary";
 import {
   formatCurrency,
   formatNumber,
@@ -47,9 +61,12 @@ type NativeProcessingFee = {
 type MarketCustomer = {
   jobber_client_id: string;
   full_name: string | null;
+  company_name: string | null;
   city: string | null;
   postal_code: string | null;
 };
+
+const TOP = 10;
 
 type Timeframe =
   | "last-7-days"
@@ -60,58 +77,23 @@ type Timeframe =
   | "custom";
 
 type MarketMode = "zip" | "city";
-type RankMetric =
-  | "revenue"
-  | "invoices"
-  | "average-ticket"
-  | "customers";
-
-type MarketSummary = {
-  market: string;
-  revenue: number;
-  invoiceCount: number;
-  customerIds: Set<string>;
-  averageTicket: number;
-  revenuePerCustomer: number;
-};
 
 type RevenuePageProps = {
   searchParams: Promise<{
     timeframe?: string;
     market?: string;
-    rank?: string;
+    // "all" ranks customers by everything they were ever invoiced.
+    top?: string;
     start?: string;
     end?: string;
   }>;
 };
-
 
 type CustomerFinancial = {
   jobber_client_id: string;
   customer_name: string | null;
   invoice_count: number | string;
   lifetime_invoiced: number | string;
-  lifetime_collected: number | string;
-  outstanding_balance: number | string;
-  average_invoice: number | string;
-  first_invoice_date: string | null;
-  latest_invoice_date: string | null;
-};
-
-type OutstandingInvoice = {
-  id: string;
-  jobber_invoice_id: string;
-  jobber_client_id: string | null;
-  invoice_number: string | null;
-  customer_name: string | null;
-  status: string | null;
-  issue_date: string | null;
-  due_date: string | null;
-  invoice_total: number | string;
-  amount_paid: number | string;
-  outstanding_balance: number | string;
-  payment_status: string | null;
-  days_past_due: number | string | null;
 };
 
 type ForecastMonth = {
@@ -153,15 +135,6 @@ function isTimeframe(value: string | undefined): value is Timeframe {
 
 function isMarketMode(value: string | undefined): value is MarketMode {
   return value === "zip" || value === "city";
-}
-
-function isRankMetric(value: string | undefined): value is RankMetric {
-  return [
-    "revenue",
-    "invoices",
-    "average-ticket",
-    "customers",
-  ].includes(value ?? "");
 }
 
 function getDateRange(
@@ -284,56 +257,6 @@ function getPreviousDateRange(
   };
 }
 
-function buildMarketSummaries(
-  invoices: MarketInvoice[],
-  customerLocationMap: Map<string, MarketCustomer>,
-  marketMode: MarketMode,
-): MarketSummary[] {
-  const summaryMap = new Map<string, MarketSummary>();
-
-  for (const invoice of invoices) {
-    if (!invoice.jobber_client_id) continue;
-
-    const customer = customerLocationMap.get(invoice.jobber_client_id);
-    const rawMarket =
-      marketMode === "zip" ? customer?.postal_code : customer?.city;
-    const market = rawMarket?.trim();
-
-    if (!market) continue;
-
-    const normalizedMarket =
-      marketMode === "city" ? market.toUpperCase() : market;
-
-    const existing = summaryMap.get(normalizedMarket) ?? {
-      market:
-        marketMode === "city"
-          ? market.replace(/\b\w/g, (character) => character.toUpperCase())
-          : market,
-      revenue: 0,
-      invoiceCount: 0,
-      customerIds: new Set<string>(),
-      averageTicket: 0,
-      revenuePerCustomer: 0,
-    };
-
-    existing.revenue += toNumber(invoice.invoice_total);
-    existing.invoiceCount += 1;
-    existing.customerIds.add(invoice.jobber_client_id);
-
-    summaryMap.set(normalizedMarket, existing);
-  }
-
-  return Array.from(summaryMap.values()).map((market) => ({
-    ...market,
-    averageTicket:
-      market.invoiceCount > 0 ? market.revenue / market.invoiceCount : 0,
-    revenuePerCustomer:
-      market.customerIds.size > 0
-        ? market.revenue / market.customerIds.size
-        : 0,
-  }));
-}
-
 function calculatePercentChange(
   currentValue: number,
   previousValue: number,
@@ -345,12 +268,11 @@ function calculatePercentChange(
   return (currentValue - previousValue) / previousValue;
 }
 
-function comparisonClasses(change: number | null): string {
-  if (change === null) return "bg-blue-50 text-blue-800";
-  if (change > 0) return "bg-green-50 text-green-800";
-  if (change < 0) return "bg-red-50 text-red-800";
-
-  return "bg-[#f7f6f1] text-[#6b705c]";
+function changeColor(change: number | null): string {
+  if (change === null) return "text-blue-800";
+  if (change > 0) return "text-green-700";
+  if (change < 0) return "text-red-700";
+  return "text-[#6b705c]";
 }
 
 function formatComparison(change: number | null): string {
@@ -361,47 +283,16 @@ function formatComparison(change: number | null): string {
   return "No change";
 }
 
-function marketMetricValue(market: MarketSummary, metric: RankMetric): number {
-  if (metric === "invoices") return market.invoiceCount;
-  if (metric === "average-ticket") return market.averageTicket;
-  if (metric === "customers") return market.customerIds.size;
+type View = { timeframe: Timeframe; market: MarketMode; topAllTime: boolean; start?: string; end?: string };
 
-  return market.revenue;
-}
-
-function formatMarketMetric(value: number, metric: RankMetric): string {
-  if (metric === "invoices" || metric === "customers") {
-    return formatNumber(value);
+function viewHref(view: View, changes: Partial<View>): string {
+  const next = { ...view, ...changes };
+  const params = new URLSearchParams({ timeframe: next.timeframe, market: next.market });
+  if (next.topAllTime) params.set("top", "all");
+  if (next.timeframe === "custom") {
+    if (next.start) params.set("start", next.start);
+    if (next.end) params.set("end", next.end);
   }
-
-  return formatCurrency(value);
-}
-
-function makeMarketHref(
-  timeframe: Timeframe,
-  marketMode: MarketMode,
-  rankMetric: RankMetric,
-  overrides: Partial<{
-    timeframe: Timeframe;
-    market: MarketMode;
-    rank: RankMetric;
-  }>,
-  customStart?: string,
-  customEnd?: string,
-): string {
-  const params = new URLSearchParams({
-    timeframe: overrides.timeframe ?? timeframe,
-    market: overrides.market ?? marketMode,
-    rank: overrides.rank ?? rankMetric,
-  });
-
-  const nextTimeframe = overrides.timeframe ?? timeframe;
-
-  if (nextTimeframe === "custom") {
-    if (customStart) params.set("start", customStart);
-    if (customEnd) params.set("end", customEnd);
-  }
-
   return `/revenue?${params.toString()}`;
 }
 
@@ -427,35 +318,15 @@ function makeMarketHref(
 async function fetchVoidJobberInvoiceIds(
   invoiceIds: string[],
 ): Promise<Set<string>> {
-  if (invoiceIds.length === 0) {
-    return new Set();
-  }
+  const { rows, error } = await selectByIds<{ jobber_invoice_id: string; status: string | null }>(
+    "jobber_invoices",
+    "jobber_invoice_id, status",
+    "jobber_invoice_id",
+    invoiceIds,
+  );
+  if (error) throw new Error(error);
 
-  const uniqueIds = Array.from(new Set(invoiceIds));
-  const idBatchSize = 500;
-  const voidIds = new Set<string>();
-
-  for (let i = 0; i < uniqueIds.length; i += idBatchSize) {
-    const idBatch = uniqueIds.slice(i, i + idBatchSize);
-
-    const { data, error } = await supabaseServer
-      .from("jobber_invoices")
-      .select("jobber_invoice_id, status")
-      .in("jobber_invoice_id", idBatch);
-
-    if (error) throw error;
-
-    for (const row of (data ?? []) as {
-      jobber_invoice_id: string;
-      status: string | null;
-    }[]) {
-      if (row.status === "void") {
-        voidIds.add(row.jobber_invoice_id);
-      }
-    }
-  }
-
-  return voidIds;
+  return new Set(rows.filter((row) => row.status === "void").map((row) => row.jobber_invoice_id));
 }
 
 async function fetchMarketInvoices(
@@ -508,124 +379,18 @@ async function countCompletedVisits(startDate: string, endDate: string): Promise
   return count ?? 0;
 }
 
-type ServiceCategoryRevenue = {
-  category: string;
-  revenue: number;
-  invoiceCount: number;
-  customerIds: Set<string>;
-};
-
-async function fetchServiceCategoryRevenue(
-  startDate: string,
-  endDate: string,
-): Promise<ServiceCategoryRevenue[]> {
-  const pageSize = 1000;
-  const invoiceRows: {
-    jobber_invoice_id: string;
-    jobber_client_id: string | null;
-    invoice_total: number | string;
-  }[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
-      .from("invoice_financials")
-      .select("jobber_invoice_id, jobber_client_id, invoice_total")
-      .gte("issue_date", startDate)
-      .lte("issue_date", endDate)
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as {
-      jobber_invoice_id: string;
-      jobber_client_id: string | null;
-      invoice_total: number | string;
-    }[];
-
-    invoiceRows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
-
-  if (invoiceRows.length === 0) {
-    return [];
-  }
-
-  // See fetchVoidJobberInvoiceIds' comment above fetchMarketInvoices --
-  // same gap, same view, same fix: invoice_financials doesn't carry a
-  // status this page can filter on directly, so a voided invoice's
-  // total landed in a service category's revenue same as any real one.
-  const voidIds = await fetchVoidJobberInvoiceIds(
-    invoiceRows.map((row) => row.jobber_invoice_id),
+async function fetchServiceCategories(invoices: MarketInvoice[]): Promise<Map<string, string>> {
+  const { rows, error } = await selectByIds<{ jobber_invoice_id: string; service_category: string | null }>(
+    "invoice_service_category",
+    "jobber_invoice_id, service_category",
+    "jobber_invoice_id",
+    invoices.map((invoice) => invoice.jobber_invoice_id),
   );
-  const liveInvoiceRows = invoiceRows.filter(
-    (row) => !voidIds.has(row.jobber_invoice_id),
-  );
+  if (error) throw new Error(error);
 
-  const invoiceIds = liveInvoiceRows.map((row) => row.jobber_invoice_id);
-  const categoryRows: {
-    jobber_invoice_id: string;
-    service_category: string | null;
-  }[] = [];
-  const idBatchSize = 500;
-
-  for (let i = 0; i < invoiceIds.length; i += idBatchSize) {
-    const idBatch = invoiceIds.slice(i, i + idBatchSize);
-
-    const { data, error } = await supabaseServer
-      .from("invoice_service_category")
-      .select("jobber_invoice_id, service_category")
-      .in("jobber_invoice_id", idBatch);
-
-    if (error) throw error;
-
-    categoryRows.push(
-      ...((data ?? []) as {
-        jobber_invoice_id: string;
-        service_category: string | null;
-      }[]),
-    );
-  }
-
-  const categoryMap = new Map<string, string>();
-
-  for (const row of categoryRows) {
-    if (row.service_category) {
-      categoryMap.set(row.jobber_invoice_id, row.service_category);
-    }
-  }
-
-  const totals = new Map<
-    string,
-    { revenue: number; invoiceCount: number; customerIds: Set<string> }
-  >();
-
-  for (const row of liveInvoiceRows) {
-    const category =
-      categoryMap.get(row.jobber_invoice_id) ?? "Uncategorized";
-    const existing = totals.get(category) ?? {
-      revenue: 0,
-      invoiceCount: 0,
-      customerIds: new Set<string>(),
-    };
-
-    existing.revenue += Number(row.invoice_total ?? 0);
-    existing.invoiceCount += 1;
-    if (row.jobber_client_id) {
-      existing.customerIds.add(row.jobber_client_id);
-    }
-    totals.set(category, existing);
-  }
-
-  return Array.from(totals.entries())
-    .map(([category, values]) => ({
-      category,
-      revenue: values.revenue,
-      invoiceCount: values.invoiceCount,
-      customerIds: values.customerIds,
-    }))
-    .sort((a, b) => b.revenue - a.revenue);
+  return new Map(rows.flatMap((row) => (row.service_category ? [[row.jobber_invoice_id, row.service_category] as const] : [])));
 }
+
 async function fetchDashboardPayments(
   startDate: string,
   endDate: string,
@@ -760,7 +525,7 @@ async function fetchMarketCustomers(): Promise<MarketCustomer[]> {
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabaseServer
       .from("customers")
-      .select("jobber_client_id, full_name, city, postal_code")
+      .select("jobber_client_id, full_name, company_name, city, postal_code")
       .not("jobber_client_id", "is", null)
       .range(from, from + pageSize - 1);
 
@@ -814,13 +579,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
   const params = await searchParams;
   const timeframe: Timeframe = isTimeframe(params.timeframe)
     ? params.timeframe
-    : "last-month";
+    : "this-month";
   const marketMode: MarketMode = isMarketMode(params.market)
     ? params.market
     : "zip";
-  const rankMetric: RankMetric = isRankMetric(params.rank)
-    ? params.rank
-    : "revenue";
+  const topAllTime = params.top === "all";
+  const view: View = { timeframe, market: marketMode, topAllTime, start: params.start, end: params.end };
 
   const {
     startDate,
@@ -835,59 +599,25 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
   } = getPreviousDateRange(timeframe, startDate, endDate);
   const [
     topCustomersResult,
-    outstandingResult,
+    outstanding,
     forecastResult,
     overheadCosts,
     marketInvoices,
-    serviceCategoryRevenue,
     previousMarketInvoices,
     marketCustomers,
     dashboardPayments,
     dashboardPaymentFees,
-    previousServiceCategoryRevenue,
     nativeProcessingFees,
     totalLoggedExpenses,
     visitsCompleted,
   ] = await Promise.all([
     supabaseServer
       .from("customer_financials")
-      .select(
-        `
-          jobber_client_id,
-          customer_name,
-          invoice_count,
-          lifetime_invoiced,
-          lifetime_collected,
-          outstanding_balance,
-          average_invoice,
-          first_invoice_date,
-          latest_invoice_date
-        `,
-      )
-      .order("lifetime_collected", { ascending: false })
-      .limit(10),
+      .select("jobber_client_id, customer_name, invoice_count, lifetime_invoiced")
+      .order("lifetime_invoiced", { ascending: false })
+      .limit(TOP),
 
-    supabaseServer
-      .from("outstanding_invoices")
-      .select(
-        `
-          id,
-          jobber_invoice_id,
-          jobber_client_id,
-          invoice_number,
-          customer_name,
-          status,
-          issue_date,
-          due_date,
-          invoice_total,
-          amount_paid,
-          outstanding_balance,
-          payment_status,
-          days_past_due
-        `,
-      )
-      .order("outstanding_balance", { ascending: false })
-      .limit(15),
+    fetchOutstandingInvoices(),
 
     supabaseServer
       .from("forecast_next_12_months_final")
@@ -899,12 +629,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     fetchOverheadCosts(),
 
     fetchMarketInvoices(startDate, endDate),
-    fetchServiceCategoryRevenue(startDate, endDate),
     fetchMarketInvoices(previousStartDate, previousEndDate),
     fetchMarketCustomers(),
     fetchDashboardPayments(startDate, endDate),
     fetchDashboardPaymentFees(startDate, endDate),
-    fetchServiceCategoryRevenue(previousStartDate, previousEndDate),
     fetchNativeProcessingFees(startDate, endDate),
     fetchExpenseTotal(startDate, endDate),
     countCompletedVisits(startDate, endDate),
@@ -912,7 +640,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
   const queryErrors = [
     topCustomersResult.error,
-    outstandingResult.error,
     forecastResult.error,
   ].filter(Boolean);
 
@@ -925,31 +652,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     );
   }
 
-  const topCustomers = (topCustomersResult.data ?? []) as CustomerFinancial[];
-  // Ryan Sawyer (Ryan, 2026-09-26): the outstanding_invoices view's own
-  // balance math ignores its own status column (see dashboard/page.tsx's
-  // fetchOutstandingInvoices for the full history -- Tyson Lane's "paid"
-  // invoice with no synced payment rows, then Sawyer's "draft" invoice he
-  // deleted in Jobber after collecting via a separate native invoice for
-  // the same visit). This page pulled straight from the view with no
-  // filter at all, so it had both gaps. Same exclusion as the dashboard:
-  // a paid invoice isn't outstanding, and a draft was never sent, so it
-  // was never actually owed either.
-  //
-  // Gabrielle Tobeck (Ryan, 2026-10-24): "void" was missing from this
-  // list too -- dashboard/page.tsx's fetchOutstandingInvoices picked up
-  // the exact same exclusion back on 2026-10-05 for her, but this page
-  // has its own separate filter that never got the matching fix, so her
-  // voided duplicate invoice kept showing up here even after the
-  // dashboard stopped showing it.
-  const outstandingInvoices = (
-    (outstandingResult.data ?? []) as OutstandingInvoice[]
-  ).filter(
-    (invoice) =>
-      invoice.status !== "paid" &&
-      invoice.status !== "draft" &&
-      invoice.status !== "void",
-  );
   const forecastMonths = (forecastResult.data ?? []) as ForecastMonth[];
 
   const totalOverheadForRange = calculateOverheadForRange(
@@ -1031,73 +733,54 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
   const totalChargedPayments =
     dashboardPaymentFees.length + nativeProcessingFees.length;
 
-  const customerLocationMap = new Map(
-    marketCustomers.map((customer) => [customer.jobber_client_id, customer]),
+  const [serviceByInvoice, previousServiceByInvoice] = await Promise.all([
+    fetchServiceCategories(marketInvoices),
+    fetchServiceCategories(previousMarketInvoices),
+  ]);
+
+  const customerById = new Map(marketCustomers.map((customer) => [customer.jobber_client_id, customer]));
+  const placeOf = (clientId: string) => {
+    const customer = customerById.get(clientId);
+    return marketMode === "city" ? cityName(customer?.city ?? null) : zipCode(customer?.postal_code ?? null);
+  };
+  const invoiceRows = (invoices: MarketInvoice[], group: (invoice: MarketInvoice, clientId: string) => string | null): InvoiceRow[] =>
+    invoices.flatMap((invoice) => {
+      const id = invoice.jobber_client_id;
+      if (!id) return [];
+      const customer = customerById.get(id);
+      return [
+        {
+          customer: { id, name: customer?.full_name || customer?.company_name || "Unnamed Customer" },
+          total: toNumber(invoice.invoice_total),
+          group: group(invoice, id),
+        },
+      ];
+    });
+
+  const placeRows = invoiceRows(marketInvoices, (_, id) => placeOf(id));
+  const places = summarizeGroups(placeRows).slice(0, TOP);
+  const previousPlaces = summarizeGroups(invoiceRows(previousMarketInvoices, (_, id) => placeOf(id)));
+  const services = summarizeGroups(
+    invoiceRows(marketInvoices, (invoice) => serviceByInvoice.get(invoice.jobber_invoice_id) ?? "Uncategorized"),
+  );
+  const previousServices = summarizeGroups(
+    invoiceRows(previousMarketInvoices, (invoice) => previousServiceByInvoice.get(invoice.jobber_invoice_id) ?? "Uncategorized"),
   );
 
-  // Shared by the Revenue by Market and Revenue by Service drill-downs
-  // below — both only have client IDs from their revenue aggregation,
-  // so this is what turns those IDs back into clickable names.
-  const customerNameMap = new Map(
-    marketCustomers.map((customer) => [
-      customer.jobber_client_id,
-      customer.full_name || "Unnamed Customer",
-    ]),
-  );
-
-  function namesForCustomerIds(
-    customerIds: Set<string>,
-  ): { id: string; name: string }[] {
-    return Array.from(customerIds)
-      .map((id) => ({
-        id,
-        name: customerNameMap.get(id) ?? "Unnamed Customer",
+  const topCustomers: GroupCustomer[] = topAllTime
+    ? ((topCustomersResult.data ?? []) as CustomerFinancial[]).map((row) => ({
+        id: row.jobber_client_id,
+        name: row.customer_name || "Unnamed Customer",
+        invoices: toNumber(row.invoice_count),
+        revenue: toNumber(row.lifetime_invoiced),
       }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
+    : summarizeCustomers(placeRows).slice(0, TOP);
 
-  const marketSummaries = buildMarketSummaries(
-    marketInvoices,
-    customerLocationMap,
-    marketMode,
-  );
-
-  const previousMarketSummaries = buildMarketSummaries(
-    previousMarketInvoices,
-    customerLocationMap,
-    marketMode,
-  );
-
-  const previousMarketMap = new Map(
-    previousMarketSummaries.map((market) => [
-      marketMode === "city" ? market.market.toUpperCase() : market.market,
-      market,
-    ]),
-  );
-
-  const totalMarketRevenue = marketSummaries.reduce(
-    (sum, market) => sum + market.revenue,
-    0,
-  );
-
-  const previousServiceCategoryMap = new Map(
-    previousServiceCategoryRevenue.map((service) => [
-      service.category,
-      service,
-    ]),
-  );
-
-  const totalServiceRevenue = serviceCategoryRevenue.reduce(
-    (sum, service) => sum + service.revenue,
-    0,
-  );
-
-  const topMarkets = marketSummaries
-    .sort(
-      (a, b) =>
-        marketMetricValue(b, rankMetric) - marketMetricValue(a, rankMetric),
-    )
-    .slice(0, 10);
+  const today = phoenixToday();
+  const largestOutstanding = outstanding.slice(0, TOP).map((invoice) => ({
+    ...invoice,
+    daysPastDue: invoice.due_date ? Math.round((Date.parse(today) - Date.parse(invoice.due_date.slice(0, 10))) / 86_400_000) : 0,
+  }));
 
   const timeframeOptions: Array<{ value: Timeframe; label: string }> = [
     { value: "last-7-days", label: "Last 7 Days" },
@@ -1106,12 +789,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     { value: "last-90-days", label: "Last 90 Days" },
     { value: "ytd", label: "YTD" },
     { value: "custom", label: "Custom" },
-  ];
-
-  const rankOptions: Array<{ value: RankMetric; label: string }> = [
-    { value: "revenue", label: "Revenue" },
-    { value: "average-ticket", label: "Average Ticket" },
-    { value: "customers", label: "Customers" },
   ];
 
   const primaryCards = [
@@ -1170,641 +847,288 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     },
   ];
 
+  const periodName = timeframeOptions.find((option) => option.value === timeframe)?.label.replace(/^Last (?=\d)/, "") ?? "";
+  const placeTotal = placeRows.reduce((sum, row) => sum + (row.group ? row.total : 0), 0);
+
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Financial
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Financial Dashboard</h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">Financial</p>
+            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Revenue</h1>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="mr-2 text-sm font-semibold text-[#6b705c]">{marketDateLabel}</p>
+            {timeframeOptions.map((option) => (
+              <Link
+                key={option.value}
+                href={viewHref(view, { timeframe: option.value })}
+                scroll={false}
+                className={`rounded-xl border px-3 py-1.5 text-sm font-bold transition ${
+                  timeframe === option.value
+                    ? "border-[#d4af37] bg-[#d4af37] text-[#174734]"
+                    : "border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"
+                }`}
+              >
+                {option.label}
+              </Link>
+            ))}
+          </div>
         </header>
 
-        <section
-          id="financial-snapshot"
-          className="mt-5 scroll-mt-6 rounded-2xl bg-white p-4 shadow"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                Financial Snapshot
-              </p>
-              <h2 className="mt-1 text-lg font-bold">{marketDateLabel}</h2>
-            </div>
+        {timeframe === "custom" && (
+          <form method="GET" action="/revenue" className="mt-4 flex flex-wrap items-end gap-3 xl:justify-end">
+            <input type="hidden" name="timeframe" value="custom" />
+            <input type="hidden" name="market" value={marketMode} />
+            {topAllTime && <input type="hidden" name="top" value="all" />}
 
-            <div className="flex flex-wrap gap-2">
-              {timeframeOptions.map((option) => (
-                <Link
-                  key={option.value}
-                  href={makeMarketHref(
-                    timeframe,
-                    marketMode,
-                    rankMetric,
-                    { timeframe: option.value },
-                    params.start,
-                    params.end,
-                  )}
-                  scroll={false}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
-                    timeframe === option.value
-                      ? "bg-[#d4af37] text-[#174734]"
-                      : "border border-[#d8d3c6] bg-white text-[#6b705c] hover:border-[#d4af37]"
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {timeframe === "custom" ? (
-            <form
-              method="GET"
-              action="/revenue#financial-snapshot"
-              className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-[#f7f6f1] p-4"
-            >
-              <input type="hidden" name="timeframe" value="custom" />
-              <input type="hidden" name="market" value={marketMode} />
-              <input type="hidden" name="rank" value={rankMetric} />
-
-              <label className="text-sm font-semibold text-[#6b705c]">
-                Start date
+            {[
+              { label: "Start date", name: "start", value: startDate },
+              { label: "End date", name: "end", value: endDate },
+            ].map((field) => (
+              <label key={field.name} className="text-sm font-semibold text-[#6b705c]">
+                {field.label}
                 <input
                   type="date"
-                  name="start"
-                  defaultValue={startDate}
+                  name={field.name}
+                  defaultValue={field.value}
                   className="mt-1 block rounded-xl border border-[#d8d3c6] bg-white px-3 py-2 text-[#174734]"
                 />
               </label>
+            ))}
 
-              <label className="text-sm font-semibold text-[#6b705c]">
-                End date
-                <input
-                  type="date"
-                  name="end"
-                  defaultValue={endDate}
-                  className="mt-1 block rounded-xl border border-[#d8d3c6] bg-white px-3 py-2 text-[#174734]"
-                />
-              </label>
+            <button type="submit" className="rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white">
+              Apply Dates
+            </button>
+          </form>
+        )}
 
-              <button
-                type="submit"
-                className="rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white"
-              >
-                Apply Dates
-              </button>
-            </form>
-          ) : null}
-        </section>
-
-        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {primaryCards.map((card) => (
             <StatTile key={card.title} center label={card.title} value={card.value} hint={card.subtitle} icon={card.icon} />
           ))}
         </section>
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-2">
-        <section
-          id="revenue-by-market"
-          className="scroll-mt-6 rounded-2xl bg-white p-4 shadow sm:p-5"
-        >
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-                Market Intelligence
-              </p>
-              <h2 className="mt-2 text-lg font-bold">Revenue by Market</h2>
-              <p className="mt-2 text-sm font-semibold text-[#174734]">
-                {marketDateLabel}
-              </p>
-              <p className="mt-1 text-xs text-[#6b705c]">
-                Compared with {previousMarketDateLabel}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={makeMarketHref(
-                  timeframe,
-                  marketMode,
-                  rankMetric,
-                  { market: "zip" },
-                  params.start,
-                  params.end,
-                )}
-                scroll={false}
-                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
-                  marketMode === "zip"
-                    ? "bg-[#174734] text-white"
-                    : "border border-[#d8d3c6] bg-[#f7f6f1] text-[#174734]"
-                }`}
-              >
-                Zip Codes
+        <section className="mt-4 grid gap-4 xl:grid-cols-3">
+          <Panel
+            title="Top Customers"
+            actions={
+              <SectionTabs
+                options={[
+                  { label: periodName, href: viewHref(view, { topAllTime: false }), on: !topAllTime },
+                  { label: "All Time", href: viewHref(view, { topAllTime: true }), on: topAllTime },
+                ]}
+              />
+            }
+          >
+            {topCustomers.map((customer, index) => (
+              <Link key={customer.id} href={`/customers/${encodeURIComponent(customer.id)}`} className={`block ${CARD}`}>
+                <CardRow
+                  rank={index + 1}
+                  title={customer.name}
+                  sub={invoicesAndTicket(customer.invoices, customer.revenue)}
+                  value={formatCurrency(customer.revenue)}
+                />
               </Link>
-              <Link
-                href={makeMarketHref(
-                  timeframe,
-                  marketMode,
-                  rankMetric,
-                  { market: "city" },
-                  params.start,
-                  params.end,
-                )}
-                scroll={false}
-                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
-                  marketMode === "city"
-                    ? "bg-[#174734] text-white"
-                    : "border border-[#d8d3c6] bg-[#f7f6f1] text-[#174734]"
-                }`}
-              >
-                Cities
-              </Link>
-            </div>
-          </div>
+            ))}
+            {topCustomers.length === 0 && <NothingYet />}
+          </Panel>
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-[#6b705c]">
-              Ranked by{" "}
-              <span className="font-bold text-[#174734]">
-                {
-                  rankOptions.find((option) => option.value === rankMetric)
-                    ?.label
-                }
-              </span>
-            </p>
+          <Panel
+            title={marketMode === "city" ? "Top Cities" : "Top Zip Codes"}
+            actions={
+              <SectionTabs
+                options={[
+                  { label: "Zip Codes", href: viewHref(view, { market: "zip" }), on: marketMode === "zip" },
+                  { label: "Cities", href: viewHref(view, { market: "city" }), on: marketMode === "city" },
+                ]}
+              />
+            }
+          >
+            {places.map((place, index) => (
+              <GroupCard
+                key={place.name}
+                rank={index + 1}
+                group={place}
+                total={placeTotal}
+                previous={previousPlaces.find((other) => other.name === place.name)}
+                previousLabel={previousMarketDateLabel}
+              />
+            ))}
+            {places.length === 0 && <NothingYet />}
+          </Panel>
 
-            <div className="flex flex-wrap gap-2">
-              {rankOptions.map((option) => (
-                <Link
-                  key={option.value}
-                  href={makeMarketHref(
-                    timeframe,
-                    marketMode,
-                    rankMetric,
-                    { rank: option.value },
-                    params.start,
-                    params.end,
-                  )}
-                  scroll={false}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold transition ${
-                    rankMetric === option.value
-                      ? "bg-[#174734] text-white"
-                      : "bg-[#f7f6f1] text-[#6b705c] hover:text-[#174734]"
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {topMarkets.length === 0 ? (
-            <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-              No invoice revenue with customer location data was found for
-              this timeframe.
-            </p>
-          ) : (
-            <>
-              <div className="mt-3 grid items-start gap-2 min-[106rem]:grid-cols-2">
-                {topMarkets.map((market, index) => {
-                  const metricValue = marketMetricValue(market, rankMetric);
-                  const revenueShare =
-                    totalMarketRevenue > 0
-                      ? market.revenue / totalMarketRevenue
-                      : 0;
-                  const marketKey =
-                    marketMode === "city"
-                      ? market.market.toUpperCase()
-                      : market.market;
-                  const previousMarket = previousMarketMap.get(marketKey);
-                  const previousMetricValue = previousMarket
-                    ? marketMetricValue(previousMarket, rankMetric)
-                    : 0;
-                  const metricChange = calculatePercentChange(
-                    metricValue,
-                    previousMetricValue,
-                  );
-
-                  return (
-                    <details
-                      key={market.market}
-                      className="group rounded-xl border border-[#e7e2d5] px-3 py-2"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center gap-4">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">
-                          {index + 1}
-                        </div>
-
-                        <p className="min-w-0 flex-1 truncate font-bold">
-                          {market.market}
-                        </p>
-
-                        <p className="shrink-0 text-sm font-bold text-[#9c7a20]">
-                          {formatMarketMetric(metricValue, rankMetric)}
-                        </p>
-
-                        <span className="shrink-0 text-[#9c9887] transition group-open:rotate-90">
-                          ›
-                        </span>
-                      </summary>
-
-                      <div className="mt-4 border-t border-[#eee9dc] pt-4">
-                        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#6b705c]">
-                          <span>
-                            {formatNumber(market.customerIds.size)} customer
-                            {market.customerIds.size === 1 ? "" : "s"}
-                          </span>
-                          <span>
-                            {formatCurrency(market.averageTicket)} avg
-                            ticket
-                          </span>
-                          <span>
-                            {formatPercent(revenueShare)} of located revenue
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className={`rounded-full px-2 py-0.5 font-bold ${comparisonClasses(
-                                metricChange,
-                              )}`}
-                            >
-                              {formatComparison(metricChange)}
-                            </span>
-                            vs previous period
-                          </span>
-                        </div>
-
-                        {market.customerIds.size > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#eee9dc] pt-3">
-                            {namesForCustomerIds(market.customerIds).map(
-                              (customer) => (
-                                <Link
-                                  key={customer.id}
-                                  href={`/customers/${encodeURIComponent(
-                                    customer.id,
-                                  )}`}
-                                  className="text-xs font-semibold text-[#9c7a20] hover:underline"
-                                >
-                                  {customer.name}
-                                </Link>
-                              ),
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
-            </>
-          )}
+          <Panel title="Revenue by Service">
+            {services.map((service, index) => (
+              <GroupCard
+                key={service.name}
+                rank={index + 1}
+                group={service}
+                total={dashboardRevenue}
+                previous={previousServices.find((other) => other.name === service.name)}
+                previousLabel={previousMarketDateLabel}
+              />
+            ))}
+            {services.length === 0 && <NothingYet />}
+          </Panel>
         </section>
 
-        <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Market Intelligence
-            </p>
-            <h2 className="mt-2 text-lg font-bold">Revenue by Service</h2>
-            <p className="mt-2 text-sm font-semibold text-[#174734]">
-              {marketDateLabel}
-            </p>
-            <p className="mt-1 text-xs text-[#6b705c]">
-              Compared with {previousMarketDateLabel}
-            </p>
-          </div>
-
-          {serviceCategoryRevenue.length === 0 ? (
-            <p className="mt-4 rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-              No invoice revenue was found for this timeframe.
-            </p>
-          ) : (
-            <div className="mt-3 grid items-start gap-2 min-[106rem]:grid-cols-2">
-              {serviceCategoryRevenue.map((service, index) => {
-                const averageTicket =
-                  service.invoiceCount > 0
-                    ? service.revenue / service.invoiceCount
-                    : 0;
-                const revenueShare =
-                  totalServiceRevenue > 0
-                    ? service.revenue / totalServiceRevenue
-                    : 0;
-                const previousService = previousServiceCategoryMap.get(
-                  service.category,
-                );
-                const revenueChange = calculatePercentChange(
-                  service.revenue,
-                  previousService?.revenue ?? 0,
-                );
-
-                return (
-                <div
-                  key={service.category}
-                  className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] text-sm font-bold">
-                        {index + 1}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate font-bold">
-                          {service.category}
-                        </p>
-                        <p className="text-xs text-[#6b705c]">
-                          {formatNumber(service.invoiceCount)} invoice
-                          {service.invoiceCount === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="shrink-0 text-sm font-bold text-[#9c7a20]">
-                      {formatCurrency(service.revenue)}
-                    </p>
-                  </div>
-
-                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6b705c]">
-                    <span>{formatCurrency(averageTicket)} avg ticket</span>
-                    <span>{formatPercent(revenueShare)} of revenue</span>
-                    <span className="flex items-center gap-1.5">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-bold ${comparisonClasses(
-                          revenueChange,
-                        )}`}
-                      >
-                        {formatComparison(revenueChange)}
-                      </span>
-                      vs previous period
-                    </span>
-                  </div>
-
-                  {service.customerIds.size > 0 && (
-                    <details className="mt-1.5">
-                      <summary className="cursor-pointer text-xs font-semibold text-[#9c7a20] hover:underline">
-                        Show {service.customerIds.size} customer
-                        {service.customerIds.size === 1 ? "" : "s"}
-                      </summary>
-
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#eee9dc] pt-2">
-                        {namesForCustomerIds(service.customerIds).map(
-                          (customer) => (
-                            <Link
-                              key={customer.id}
-                              href={`/customers/${encodeURIComponent(
-                                customer.id,
-                              )}`}
-                              className="text-xs font-semibold text-[#9c7a20] hover:underline"
-                            >
-                              {customer.name}
-                            </Link>
-                          ),
-                        )}
-                      </div>
-                    </details>
-                  )}
-                </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-        </div>
-
-        <section className="mt-5 rounded-2xl bg-white p-4 shadow sm:p-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold">
-                Revenue Forecast — Next 12 Months
-              </h2>
-
-              <p className="mt-1 text-[#6b705c]">
-                Recurring revenue projected from active customer schedules,
-                plus seasonal one-off work estimated from last year&apos;s pattern.
-              </p>
-
+        <section className="mt-4 grid gap-4 xl:grid-cols-3">
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5 xl:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Revenue Forecast, Next 12 Months</h2>
               <Link
                 href="/recurring-services"
-                className="mt-2 inline-block text-sm font-semibold text-[#9c7a20] hover:underline"
+                className="-my-1 shrink-0 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
               >
-                See who&apos;s actually scheduled for recurring service in the
-                next 30 days →
+                Recurring Schedule
               </Link>
             </div>
 
-            <div className="text-right">
-              <p className="text-sm text-[#6b705c]">Projected 12-mo total</p>
-              <p className="text-3xl font-bold text-[#9c7a20]">
-                {formatCurrency(totalForecastRevenue)}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-[#eef4ee] p-3 text-center">
-              <p className="text-sm text-[#174734]">
-                Locked-in recurring (12mo)
-              </p>
-              <p className="mt-1 text-xl font-bold text-[#174734]">
-                {formatCurrency(totalForecastRecurring)}
-              </p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: "Total", value: totalForecastRevenue, dot: null },
+                { label: "Recurring", value: totalForecastRecurring, dot: "bg-[#174734]" },
+                { label: "One-off estimate", value: totalForecastRevenue - totalForecastRecurring, dot: "bg-[#d4af37]" },
+              ].map((figure) => (
+                <div key={figure.label} className="rounded-xl bg-[#f7f6f1] px-2 py-2">
+                  <p className="flex items-center justify-center gap-1.5 text-xs text-[#6b705c]">
+                    {figure.dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${figure.dot}`} />}
+                    {figure.label}
+                  </p>
+                  <p className="mt-0.5 font-bold sm:text-lg">{formatCurrency(figure.value)}</p>
+                </div>
+              ))}
             </div>
 
-            <div className="rounded-xl bg-[#faf4e3] p-3 text-center">
-              <p className="text-sm text-[#9c7a20]">
-                Seasonal / one-off estimate (12mo)
-              </p>
-              <p className="mt-1 text-xl font-bold text-[#9c7a20]">
-                {formatCurrency(
-                  totalForecastRevenue - totalForecastRecurring,
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-x-10 gap-y-3 xl:grid-cols-2">
-            {forecastMonths.length === 0 ? (
-              <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                No forecast data available yet.
-              </p>
-            ) : (
-              forecastMonths.map((month) => {
-                const recurring = toNumber(month.recurring_revenue_projected);
-                const oneOff = toNumber(month.seasonal_one_off_estimate);
-                const total = recurring + oneOff;
-
-                const recurringWidth = Math.max(
-                  1,
-                  (recurring / maxForecastValue) * 100,
-                );
-                const oneOffWidth = Math.max(
-                  oneOff > 0 ? 1 : 0,
-                  (oneOff / maxForecastValue) * 100,
-                );
-
-                return (
-                  <div
-                    key={month.month}
-                    className="grid items-center gap-3 md:grid-cols-[80px_1fr_220px]"
-                  >
-                    <p className="font-bold">{formatMonth(month.month)}</p>
-
-                    <div className="space-y-2">
-                      <div className="h-4 overflow-hidden rounded-full bg-[#eeeae0]">
-                        <div className="flex h-full">
-                          <div
-                            className="h-full rounded-l-full bg-[#174734]"
-                            style={{ width: `${recurringWidth}%` }}
-                          />
-                          <div
-                            className="h-full rounded-r-full bg-[#d4af37]"
-                            style={{ width: `${oneOffWidth}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="text-sm">
-                      <b>{formatCurrency(total)}</b>{" "}
-                      <span className="text-[#6b705c]">{formatCurrency(recurring)} recurring</span>
-                    </p>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-6 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-[#174734]" />
-              <span>Recurring (locked-in)</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-[#d4af37]" />
-              <span>Seasonal / one-off (estimated)</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-5 grid gap-6 xl:grid-cols-2">
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold">Top Customers, all time</h2>
-              </div>
-            </div>
-
-            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
-              {topCustomers.length === 0 ? (
-                <p className="rounded-2xl bg-[#f7f6f1] p-5 text-[#6b705c]">
-                  No customer financial data found.
-                </p>
+            <div className="mt-4 space-y-3">
+              {forecastMonths.length === 0 ? (
+                <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No forecast yet.</p>
               ) : (
-                topCustomers.map((customer, index) => (
-                  <Link
-                    key={customer.jobber_client_id}
-                    href={`/customers/${encodeURIComponent(
-                      customer.jobber_client_id,
-                    )}`}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
-                  >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-8 w-8 text-sm shrink-0 items-center justify-center rounded-full bg-[#f7f6f1] font-bold">
-                        {index + 1}
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="truncate font-bold">
-                          {customer.customer_name || "Unnamed Customer"}
-                        </p>
-
-                        <p className="text-xs text-[#6b705c]">
-                          {formatNumber(toNumber(customer.invoice_count))}{" "}
-                          invoices
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="font-bold">
-                        {formatCurrency(
-                          toNumber(customer.lifetime_collected),
-                        )}
-                      </p>
-
-                      <p className="text-xs text-[#6b705c]">collected</p>
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
-          </article>
-
-          <article className="rounded-2xl bg-white p-4 shadow sm:p-5">
-            <div>
-              <h2 className="text-lg font-bold">
-                Largest Outstanding Invoices
-              </h2>
-            </div>
-
-            <div className="mt-3 grid gap-2 min-[106rem]:grid-cols-2">
-              {outstandingInvoices.length === 0 ? (
-                <p className="rounded-2xl bg-green-50 p-5 text-green-800">
-                  No outstanding invoices found.
-                </p>
-              ) : (
-                outstandingInvoices.map((invoice) => {
-                  const daysPastDue = toNumber(invoice.days_past_due);
+                forecastMonths.map((month) => {
+                  const recurring = toNumber(month.recurring_revenue_projected);
+                  const oneOff = toNumber(month.seasonal_one_off_estimate);
 
                   return (
-                    <div
-                      key={invoice.jobber_invoice_id}
-                      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                    >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <p className="font-bold">
-                            {invoice.customer_name || "Unnamed Customer"}
-                          </p>
-
-                          <p className="text-xs text-[#6b705c]">
-                            Invoice #{invoice.invoice_number || "—"}
-                          </p>
-                        </div>
-
-                        <p className="text-sm font-bold">
-                          {formatCurrency(
-                            toNumber(invoice.outstanding_balance),
-                          )}
-                        </p>
+                    <div key={month.month} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
+                      <p className="font-bold">{formatMonth(month.month)}</p>
+                      <div className="flex h-4 overflow-hidden rounded-full bg-[#eeeae0]">
+                        <div className="h-full bg-[#174734]" style={{ width: `${(recurring / maxForecastValue) * 100}%` }} />
+                        <div className="h-full bg-[#d4af37]" style={{ width: `${(oneOff / maxForecastValue) * 100}%` }} />
                       </div>
-
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-[#6b705c]">
-                          Due {formatDate(invoice.due_date)}
-                        </p>
-
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-bold ${statusClasses(
-                            daysPastDue,
-                          )}`}
-                        >
-                          {daysPastDue > 0
-                            ? `${formatNumber(daysPastDue)} days past due`
-                            : "Not past due"}
-                        </span>
-                      </div>
+                      <p className="flex items-baseline text-right tabular-nums">
+                        <b className="w-16">{formatCurrency(recurring + oneOff)}</b>
+                        <span className="hidden w-32 text-xs text-[#6b705c] sm:inline">{formatCurrency(recurring)} recurring</span>
+                      </p>
                     </div>
                   );
                 })
               )}
             </div>
           </article>
+
+          <Panel title="Largest Outstanding Invoices">
+            {largestOutstanding.map((invoice) => (
+              <Link
+                key={invoice.jobber_invoice_id}
+                href={invoice.jobber_client_id ? `/customers/${encodeURIComponent(invoice.jobber_client_id)}` : "/invoices"}
+                className={`block ${CARD}`}
+              >
+                <CardRow
+                  title={invoice.customer_name || "Unnamed Customer"}
+                  sub={`${invoice.invoice_number ? `${invoice.invoice_number} · ` : ""}due ${formatDate(invoice.due_date).replace(/, \d{4}$/, "")}`}
+                  value={formatCurrency(toNumber(invoice.outstanding_balance))}
+                  note={
+                    <span className={`rounded-full px-2 py-0.5 font-bold ${statusClasses(invoice.daysPastDue)}`}>
+                      {invoice.daysPastDue > 0
+                        ? `${formatNumber(invoice.daysPastDue)} ${invoice.daysPastDue === 1 ? "day" : "days"} late`
+                        : "Not due yet"}
+                    </span>
+                  }
+                />
+              </Link>
+            ))}
+            {largestOutstanding.length === 0 && (
+              <p className="rounded-xl bg-green-50 px-3 py-4 text-sm text-green-800">Nothing outstanding.</p>
+            )}
+          </Panel>
         </section>
       </div>
     </main>
+  );
+}
+
+function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-lg font-bold">{title}</h2>
+        {actions}
+      </div>
+      <div className="mt-3 space-y-2">{children}</div>
+    </article>
+  );
+}
+
+function NothingYet() {
+  return <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No invoices in this timeframe.</p>;
+}
+
+// Three columns on a laptop leave no room for the word "ticket".
+function invoicesAndTicket(invoices: number, revenue: number): ReactNode {
+  return (
+    <>
+      {formatNumber(invoices)} {invoices === 1 ? "invoice" : "invoices"} · {formatCurrency(revenue / Math.max(invoices, 1))} avg
+      <span className="xl:max-[96rem]:hidden"> ticket</span>
+    </>
+  );
+}
+
+// A ZIP, city or service. Opens to its customers.
+function GroupCard({
+  rank,
+  group,
+  total,
+  previous,
+  previousLabel,
+}: {
+  rank: number;
+  group: GroupSummary;
+  total: number;
+  previous: GroupSummary | undefined;
+  previousLabel: string;
+}) {
+  const change = calculatePercentChange(group.revenue, previous?.revenue ?? 0);
+
+  return (
+    <OpenCard
+      rank={rank}
+      title={group.name}
+      sub={invoicesAndTicket(group.invoices, group.revenue)}
+      value={formatCurrency(group.revenue)}
+      note={<span className={`font-semibold ${changeColor(change)}`}>{formatComparison(change)}</span>}
+    >
+      <p className="py-1 text-xs text-[#6b705c]">
+        {total > 0 && `${formatPercent(group.revenue / total)} of revenue · `}
+        {formatCurrency(previous?.revenue ?? 0)} in {previousLabel}
+      </p>
+      <div className="max-h-72 overflow-y-auto">
+        {group.customers.map((customer) => (
+          <Link
+            key={customer.id}
+            href={`/customers/${encodeURIComponent(customer.id)}`}
+            className="flex items-center justify-between gap-3 py-1 hover:underline"
+          >
+            <span className="min-w-0 truncate font-semibold">{customer.name}</span>
+            <span className="shrink-0 text-[#6b705c]">
+              {customer.invoices > 1 && `${formatNumber(customer.invoices)} invoices · `}
+              {formatCurrency(customer.revenue)}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </OpenCard>
   );
 }

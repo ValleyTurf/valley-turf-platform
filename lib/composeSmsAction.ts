@@ -71,7 +71,7 @@ export async function sendManualSmsToCustomer(
   // Cheap no-op when sent from the Messages thread instead -- same
   // "revalidate every page this action might have been called from"
   // reasoning as sendManualEmailToCustomer.
-  revalidatePath("/reactivation");
+  revalidatePath("/customers/intelligence");
 
   return { error: null };
 }

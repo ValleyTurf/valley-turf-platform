@@ -12,7 +12,7 @@ import { getOutstandingInvoicesSummary } from "@/lib/outstandingInvoicesSummary"
 // function here just wraps a query or helper that already exists and
 // already backs a real page in this app -- the point of the Copilot is
 // to answer questions using the same numbers staff would see if they
-// clicked through to /revenue, /job-costing-analytics, /reactivation,
+// clicked through to /revenue, /job-costing-analytics, /customers/intelligence,
 // /crew-status, etc, not to compute anything new. Deliberately read-only:
 // nothing in this file writes to the database, so there's no
 // confirm-before-execute story to design for v1.
