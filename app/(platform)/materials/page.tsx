@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { Fold } from "@/app/components/Cards";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
@@ -24,7 +25,7 @@ import {
 
 // Materials, Labor Rates, Equipment, and Overhead Costs used to be four
 // separate pages, each with its own always-expanded "Add" form and its
-// own flat list. Consolidated onto one page: a single "Add" form whose
+// own flat list. Consolidated onto one page: a single "Add a Cost" form (closed until opened) whose
 // fields change based on a Type dropdown (AddCostInputForm.tsx), and one
 // "Current X" box per kind below it — so there's one place to manage
 // every job-cost input instead of four.
@@ -174,10 +175,11 @@ export default async function MaterialsPage() {
           </section>
         )}
 
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-bold">Add</h2>
-          <AddCostInputForm />
-        </section>
+        <div className="mt-4">
+          <Fold title="Add a Cost">
+            <AddCostInputForm />
+          </Fold>
+        </div>
 
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl bg-white p-5 shadow">
