@@ -46,6 +46,7 @@ describe("buildCashFlowForecast", () => {
       startingCash: 10_000,
       openInvoices: [{ amount: 1000, dueDate: "2026-12-05", issueDate: null }],
       months: [],
+      recurringDays: [],
       weeklyOutflow: 500,
     });
 
@@ -63,9 +64,14 @@ describe("buildCashFlowForecast", () => {
       startingCash: 0,
       openInvoices: [],
       months: [
-        { month: "2026-12", recurring: 3100, oneOff: 620 },
-        { month: "2027-01", recurring: 3100, oneOff: 620 },
-        { month: "2027-02", recurring: 2800, oneOff: 0 },
+        { month: "2026-12", oneOff: 620 },
+        { month: "2027-01", oneOff: 620 },
+        { month: "2027-02", oneOff: 0 },
+      ],
+      recurringDays: [
+        { day: "2026-11-30", amount: 999 },
+        { day: "2026-12-01", amount: 150 },
+        { day: "2026-12-12", amount: 75 },
       ],
       weeklyOutflow: 0,
       collectionLagDays: 10,
@@ -74,7 +80,7 @@ describe("buildCashFlowForecast", () => {
     const first = result.weeks[0];
     // Billing on Dec 1 is collected Dec 11 (offset 10, week 2), so week 1 is empty.
     expect(first.recurringIn).toBe(0);
-    expect(result.weeks[1].recurringIn > 0).toBe(true);
+    expect(result.weeks.slice(0, 5).map((week) => week.recurringIn)).toEqual([0, 150, 75, 0, 0]);
     const last = result.weeks[8];
     expect(last.expectedEnd! > last.conservativeEnd!).toBe(true);
   });
@@ -88,6 +94,7 @@ describe("buildCashFlowForecast", () => {
         { amount: 0, dueDate: "2026-12-01", issueDate: null },
       ],
       months: [],
+      recurringDays: [],
       weeklyOutflow: 300,
     });
 
@@ -98,7 +105,7 @@ describe("buildCashFlowForecast", () => {
 
   it("leaves cash lines empty when there is no starting balance", () => {
     const result = buildCashFlowForecast({
-      today: TODAY, startingCash: null, openInvoices: [], months: [], weeklyOutflow: 100,
+      today: TODAY, startingCash: null, openInvoices: [], months: [], recurringDays: [], weeklyOutflow: 100,
     });
     expect(result.weeks[0].conservativeEnd).toBeNull();
     expect(result.lowWeek).toBeNull();

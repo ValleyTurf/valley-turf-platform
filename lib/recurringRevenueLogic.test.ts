@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { frequencyFromTitle, howOftenPaid, monthlyValue, movesByMonth, type Plan } from "@/lib/recurringRevenueLogic";
 
 const plan = (changes: Partial<Plan>): Plan => ({
-  clientId: "a", name: "Pat Sample", price: 100, frequency: "monthly", startedOn: "2026-06-01", endedOn: null, ...changes,
+  clientId: "a",
+  name: "Pat Sample",
+  price: 100,
+  frequency: "monthly",
+  startedOn: "2026-06-01",
+  endedOn: null,
+  ...changes,
 });
 const names = (movers: { name: string }[] | undefined) => (movers ?? []).map((mover) => mover.name);
 
@@ -50,6 +56,10 @@ describe("movesByMonth", () => {
     const months = movesByMonth([plan({ startedOn: "2027-01-23" })], new Map([["a", ["2026-10-23"]]]));
     expect(months.get("2026-10")!.joined[0].customerSince).toBeNull();
   });
+  it("never joins before the first cleaning, whatever the plan's start date says", () => {
+    const months = movesByMonth([plan({ startedOn: "2025-10-01" })], new Map([["a", ["2026-07-20"]]]));
+    expect([...months.keys()]).toEqual(["2026-07"]);
+  });
   it("leaves once, when the last plan closes", () => {
     const months = movesByMonth(
       [
@@ -63,7 +73,10 @@ describe("movesByMonth", () => {
     expect(months.get("2026-06")!.left).toMatchObject([{ name: "Pat Sample", value: 154 }]);
   });
   it("counts somebody who left and came back much later", () => {
-    const months = movesByMonth([plan({ startedOn: "2025-01-10", endedOn: "2025-06-10" }), plan({ startedOn: "2026-03-10" })], new Map([["a", ["2026-03-01"]]]));
+    const months = movesByMonth(
+      [plan({ startedOn: "2025-01-10", endedOn: "2025-06-10" }), plan({ startedOn: "2026-03-10" })],
+      new Map([["a", ["2025-01-10", "2026-03-10"]]]),
+    );
     expect(names(months.get("2025-06")?.left)).toEqual(["Pat Sample"]);
     expect(names(months.get("2026-03")?.joined)).toEqual(["Pat Sample"]);
   });

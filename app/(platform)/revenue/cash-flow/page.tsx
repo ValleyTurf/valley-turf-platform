@@ -144,9 +144,8 @@ export default async function CashFlowPage() {
                 : ""}
             </li>
             <li>
-              {data.hasProjection
-                ? "Work not yet billed comes from your monthly revenue projection, spread across each month and collected about 12 days after it is done."
-                : "No monthly revenue projection was found, so only unpaid invoices count as money in."}
+              Recurring work is every visit on your schedule at its price, collected about 12 days after it is done. One-off work is
+              what you did in the same month last year.
             </li>
             <li>
               Spending out is your average over the last 13 weeks ({formatCurrency(data.weeklyOutflow)} a week),

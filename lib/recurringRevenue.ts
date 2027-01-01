@@ -62,7 +62,7 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
       supabaseServer
         .from("jobber_visits")
         .select("jobber_visit_id, jobber_job_id, start_at")
-        .ilike("visit_status", "completed")
+        .or("visit_status.ilike.completed,completed_at.not.is.null")
         .order("jobber_visit_id")
         .range(from, to),
     ),
@@ -101,9 +101,9 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
     const endedOn = open ? null : (canceledOn ?? visited.at(-1) ?? null);
     // Closed without a visit or a cancellation: never really a plan.
     if (!open && !endedOn) return [];
-    // The start date is rewritten when a schedule is changed, so a visit
-    // done before it means the plan really began back then.
-    const startedOn = [job.recurrence_anchor_date?.slice(0, 10), visited[0], endedOn].flatMap((day) => day ?? []).sort()[0];
+    // The saved start date is rewritten when a schedule is changed and can
+    // be off for old plans, so the first visit done on it comes first.
+    const startedOn = visited[0] ?? job.recurrence_anchor_date?.slice(0, 10) ?? endedOn;
     if (!startedOn || !job.jobber_client_id) return [];
     return [{ clientId: job.jobber_client_id, name: job.customer_name ?? "Unnamed Customer", price, frequency, startedOn, endedOn }];
   });

@@ -1,17 +1,17 @@
 // Gathers the real numbers for the cash flow forecast (bank balances,
-// unpaid invoices, the monthly revenue projection, recent spending) and
+// unpaid invoices, the schedule, recent spending) and
 // hands them to the pure math in lib/cashFlowForecastLogic.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { toNumber } from "@/lib/format";
 import { getTrackedAccountsWithBalances } from "@/lib/bankReconciliation";
+import { loadRevenueForecast } from "@/lib/revenueForecast";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   addDays,
   averageWeeklyOutflow,
   buildCashFlowForecast,
-  type ForecastMonthInput,
   type ForecastResult,
   type OpenInvoice,
 } from "@/lib/cashFlowForecastLogic";
@@ -28,7 +28,6 @@ export type CashFlowForecastData = {
   openInvoiceCount: number;
   openInvoiceTotal: number;
   weeklyOutflow: number;
-  hasProjection: boolean;
 };
 
 async function loadStartingCash(): Promise<{ cash: number | null; accounts: number; asOf: string | null }> {
@@ -71,19 +70,6 @@ async function loadOpenInvoices(): Promise<OpenInvoice[]> {
   }));
 }
 
-async function loadMonths(): Promise<ForecastMonthInput[]> {
-  const { data } = await supabaseServer
-    .from("forecast_next_12_months_final")
-    .select("month, recurring_revenue_projected, seasonal_one_off_estimate")
-    .order("month", { ascending: true });
-
-  return (data ?? []).map((r) => ({
-    month: String(r.month),
-    recurring: toNumber(r.recurring_revenue_projected as number | string),
-    oneOff: toNumber(r.seasonal_one_off_estimate as number | string),
-  }));
-}
-
 async function loadRecentAmounts(today: string): Promise<number[]> {
   const from = addDays(today, -OUTFLOW_WINDOW_DAYS);
   const amounts: number[] = [];
@@ -110,10 +96,10 @@ async function loadRecentAmounts(today: string): Promise<number[]> {
 export async function loadCashFlowForecast(): Promise<CashFlowForecastData> {
   const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
 
-  const [cash, openInvoices, months, amounts] = await Promise.all([
+  const [cash, openInvoices, { months, recurringDays }, amounts] = await Promise.all([
     loadStartingCash(),
     loadOpenInvoices(),
-    loadMonths(),
+    loadRevenueForecast(),
     loadRecentAmounts(today),
   ]);
 
@@ -126,6 +112,7 @@ export async function loadCashFlowForecast(): Promise<CashFlowForecastData> {
       startingCash: cash.cash,
       openInvoices,
       months,
+      recurringDays,
       weeklyOutflow,
     }),
     startingCash: cash.cash,
@@ -134,6 +121,5 @@ export async function loadCashFlowForecast(): Promise<CashFlowForecastData> {
     openInvoiceCount: openInvoices.length,
     openInvoiceTotal: openInvoices.reduce((sum, i) => sum + i.amount, 0),
     weeklyOutflow,
-    hasProjection: months.length > 0,
   };
 }

@@ -650,6 +650,10 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 
 ## Already settled - read this before suggesting anything
 
+- Next 12 Months and Cash Flow (2027-01-01): both come from the schedule
+  (`lib/revenueForecastLogic.ts`), one-off work from the same month a year
+  earlier. The old database views (forecast_next_12_months_final and what it
+  reads) aren't used anymore.
 - Recurring Revenue (2027-01-01): weekly and every-2-weeks plans are one flat
   price a month (Lehi Cove $500, Hampton Villas $200, Karen Contreras $75,
   Melissa Domblisky $70), not per visit. A customer joins once, on the

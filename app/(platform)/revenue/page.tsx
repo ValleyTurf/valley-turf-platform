@@ -6,6 +6,7 @@ import Link from "@/app/components/Link";
 import { CARD, CardRow, OpenCard, Panel, SectionTabs } from "@/app/components/Cards";
 import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
+import { loadRevenueForecast } from "@/lib/revenueForecast";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { selectByIds } from "@/lib/selectByIds";
@@ -95,13 +96,6 @@ type CustomerFinancial = {
   customer_name: string | null;
   invoice_count: number | string;
   lifetime_invoiced: number | string;
-};
-
-type ForecastMonth = {
-  month: string;
-  recurring_revenue_projected: number | string;
-  seasonal_one_off_estimate: number | string;
-  projected_total_revenue: number | string;
 };
 
 function formatDateInput(date: Date): string {
@@ -628,12 +622,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
     fetchOutstandingInvoices(),
 
-    supabaseServer
-      .from("forecast_next_12_months_final")
-      .select(
-        "month, recurring_revenue_projected, seasonal_one_off_estimate, projected_total_revenue",
-      )
-      .order("month", { ascending: true }),
+    loadRevenueForecast().then(
+      ({ months }) => ({ data: months, error: null }),
+      (error: Error) => ({ data: [], error }),
+    ),
 
     fetchOverheadCosts(),
 
@@ -662,7 +654,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     );
   }
 
-  const forecastMonths = (forecastResult.data ?? []) as ForecastMonth[];
+  const forecastMonths = forecastResult.data;
 
   const totalOverheadForRange = calculateOverheadForRange(
     overheadCosts,
@@ -673,16 +665,16 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
   const maxForecastValue = Math.max(
     1,
-    ...forecastMonths.map((m) => toNumber(m.projected_total_revenue)),
+    ...forecastMonths.map((m) => m.recurring + m.oneOff),
   );
 
   const totalForecastRevenue = forecastMonths.reduce(
-    (sum, m) => sum + toNumber(m.projected_total_revenue),
+    (sum, m) => sum + m.recurring + m.oneOff,
     0,
   );
 
   const totalForecastRecurring = forecastMonths.reduce(
-    (sum, m) => sum + toNumber(m.recurring_revenue_projected),
+    (sum, m) => sum + m.recurring,
     0,
   );
 
@@ -1066,8 +1058,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                 <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No forecast yet.</p>
               ) : (
                 forecastMonths.map((month) => {
-                  const recurring = toNumber(month.recurring_revenue_projected);
-                  const oneOff = toNumber(month.seasonal_one_off_estimate);
+                  const { recurring, oneOff } = month;
 
                   return (
                     <div key={month.month} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">

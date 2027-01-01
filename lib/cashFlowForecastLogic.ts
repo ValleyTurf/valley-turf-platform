@@ -7,9 +7,9 @@
 //  * Money in, part 1: invoices already sent but unpaid. Each is expected
 //    around its due date; the further past due, the later and less likely.
 //    Very old ones (60+ days past due) are left out and shown separately.
-//  * Money in, part 2: work not billed yet. The business's monthly revenue
-//    projection is spread across the days, then collected a typical number
-//    of days later.
+//  * Money in, part 2: work not billed yet. Recurring visits count on the day
+//    they're scheduled; the monthly estimate for one-off work is spread
+//    across the days. Both are collected a typical number of days later.
 //  * Money out: your usual weekly spending (average of recent weeks).
 //
 // Two lines are produced: "conservative" (unpaid invoices + recurring
@@ -30,8 +30,7 @@ export type OpenInvoice = {
 };
 
 export type ForecastMonthInput = {
-  month: string; // "YYYY-MM" or "YYYY-MM-DD"
-  recurring: number;
+  month: string; // "YYYY-MM"
   oneOff: number;
 };
 
@@ -99,6 +98,7 @@ export function buildCashFlowForecast(input: {
   startingCash: number | null;
   openInvoices: OpenInvoice[];
   months: ForecastMonthInput[];
+  recurringDays: { day: string; amount: number }[];
   weeklyOutflow: number;
   collectionLagDays?: number;
   weeks?: number;
@@ -143,8 +143,14 @@ export function buildCashFlowForecast(input: {
     const week = weekOfOffset(cashOffset);
     if (week >= weekCount) continue;
 
-    recurringIn[week] += month.recurring / dim;
     oneOffIn[week] += month.oneOff / dim;
+  }
+
+  for (const { day, amount } of input.recurringDays) {
+    const offset = daysBetween(input.today, day);
+    if (offset < 0 || offset + lag > horizonDays) continue;
+    const week = weekOfOffset(offset + lag);
+    if (week < weekCount) recurringIn[week] += amount;
   }
 
   const weeks: ForecastWeek[] = [];

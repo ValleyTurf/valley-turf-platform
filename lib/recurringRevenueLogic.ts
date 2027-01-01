@@ -120,7 +120,10 @@ export function movesByMonth(plans: Plan[], cleanings: Map<string, string[]>): M
     stays.forEach((stay, i) => {
       const began = stay[0].startedOn;
       const before = i === 0 ? done.filter((day) => day < began).at(-1) : undefined;
-      const on = before && days(before, began) <= LED_TO_PLAN_DAYS ? before : began;
+      const led = before && days(before, began) <= LED_TO_PLAN_DAYS ? before : began;
+      // Some plans from the old system start, on paper, before the first
+      // cleaning (Brett Puleio, Sally Gleason).
+      const on = i === 0 && done[0] && led < done[0] ? done[0] : led;
       const since = done[0] && days(done[0], on) > LONGER_CUSTOMER_DAYS ? done[0] : null;
       add(
         "joined",
