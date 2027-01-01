@@ -141,7 +141,7 @@ export default async function ReviewsPage() {
 
         {user && user.role !== "staff" && (
           <div className="mt-5">
-            <Fold title={`On the Website (${onSite.length})`} status={<span className="hidden text-[#6b705c] sm:inline">The homepage shows the first 3</span>}>
+            <Fold open title={`On the Website (${onSite.length})`} status={<span className="hidden text-[#6b705c] sm:inline">The homepage shows the first 3</span>}>
               <OnTheWebsite reviews={onSite} />
             </Fold>
           </div>

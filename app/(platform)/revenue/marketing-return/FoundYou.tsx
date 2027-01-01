@@ -56,7 +56,7 @@ export default async function FoundYou() {
   const referrers = Array.from(referred).sort((a, b) => b[1].length - a[1].length);
 
   return (
-    <Fold title="How Customers Found You" status={<span className="text-[#6b705c]">Everyone so far</span>}>
+    <Fold open title="How Customers Found You" status={<span className="text-[#6b705c]">Everyone so far</span>}>
       {error && <p className="mt-3 text-sm font-bold text-red-700">Couldn&apos;t load customers: {error.message}</p>}
       <div className="mt-3 grid items-start gap-x-8 gap-y-5 lg:grid-cols-[2fr_1fr]">
         <div>

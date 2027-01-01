@@ -106,10 +106,10 @@ export function Panel({
   );
 }
 
-// A white box that starts closed, for things used now and then.
-export function Fold({ title, status, children }: { title: string; status?: ReactNode; children: ReactNode }) {
+// A white box that opens and closes. Starts closed unless `open`.
+export function Fold({ title, status, open = false, children }: { title: string; status?: ReactNode; open?: boolean; children: ReactNode }) {
   return (
-    <details className="group min-w-0 rounded-2xl bg-white shadow">
+    <details open={open} className="group min-w-0 rounded-2xl bg-white shadow">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
         <h2 className="text-lg font-bold">{title}</h2>
         <span className="flex shrink-0 items-center gap-2 text-sm">

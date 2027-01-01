@@ -643,7 +643,7 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 5. ~~Invoices, Transactions and Stripe Payouts on one page.~~ **Done.** One list, a line per invoice with its payment on it, and Stripe Deposits as one line above it that opens (`app/(platform)/invoices/MoneyPage.tsx`, `lib/moneyListLogic.ts`). The In Bank day needs migration 178.
 6. ~~Crew Status, Timecards and Team Performance on one page.~~ **Done.** Operations > Crew (/crew-status), no tabs: right now at the top, one table of hours, pay, tips and visits, and a person's row opens to their clock-ins and tips. He isn't a fan of hiding things behind tabs, and likes pages calm.
 7. ~~Jobs, Recurring Services and Visits on one page; drop the "Native job" label.~~ **Done.** One list, a line per job that opens to its visits (`app/(platform)/jobs/JobsPage.tsx`, `lib/jobListLogic.ts`). New jobs with no date are always at the top, then schedule gaps.
-8. ~~Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.~~ **Done.** "How Customers Found You" (with Edit Choices) and "On the Website", both closed until clicked.
+8. ~~Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.~~ **Done.** "How Customers Found You" (with Edit Choices) and "On the Website", both open to start with, at his request.
 9. ~~Customer page: Needs Attention lists problems only, not good margins.~~ **Done.** One line per kind of problem; the box is hidden when there are none.
 10. Every page listed in one place (menu, Reports or Settings).
 11. Clean up the Customers page. He asked to be reminded of this once the rest of the list is done (December 31, 2026).
