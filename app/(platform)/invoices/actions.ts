@@ -365,6 +365,7 @@ async function createNativeInvoiceForVisit(
               (await sendInvoiceEmail({
                 toEmail,
                 sentByHand: true,
+                issueDate: invoice.issueDate,
                 customerName,
                 invoiceNumber: invoice.invoiceNumber,
                 total: invoice.total,

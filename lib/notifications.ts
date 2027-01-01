@@ -26,6 +26,7 @@
 // notification -- and neither are the internal staff alerts at the
 // bottom of this file, which were never customer-facing to begin with.
 import { greetingFor } from "@/lib/greeting";
+import { invoiceEmailSubject } from "@/lib/invoiceSubject";
 import {
   autopayReceiptLine,
   autopayReceiptText,
@@ -1487,6 +1488,8 @@ export type InvoiceEmail = {
   // Hampton Villas still need their invoices). Email only: a text still
   // respects the setting.
   sentByHand?: boolean;
+  // For the month in a community's subject line (lib/invoiceSubject.ts).
+  issueDate: string | null;
   customerName: string | null;
   invoiceNumber: string;
   total: number;
@@ -1626,7 +1629,12 @@ export async function sendInvoiceEmail(
         from: fromHeader(biz.name),
         to: request.toEmail,
         reply_to: replyToAddressFor(request.jobberClientId, biz.name),
-        subject: `Invoice ${request.invoiceNumber} from ${biz.name}`,
+        subject: invoiceEmailSubject({
+          customerName: request.customerName,
+          issueDate: request.issueDate,
+          invoiceNumber: request.invoiceNumber,
+          businessName: biz.name,
+        }),
         html,
         attachments: [
           {

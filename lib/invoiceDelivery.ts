@@ -124,6 +124,7 @@ export async function sendInvoiceCopy(
           (await sendInvoiceEmail({
             toEmail,
             sentByHand,
+            issueDate: invoice.issueDate,
             customerName: invoice.customerName,
             invoiceNumber: invoice.invoiceNumber,
             total: invoice.total,

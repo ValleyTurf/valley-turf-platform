@@ -5,6 +5,8 @@
 // is: needs inline error/success feedback without a full page
 // navigation, and calls the Server Action directly via useTransition.
 import { serviceLabel } from "@/lib/serviceLabel";
+import { communityInvoiceTitle } from "@/lib/invoiceSubject";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { useState, useTransition } from "react";
 import { createInvoice, dismissVisitInvoice, undoDismissVisitInvoice } from "./actions";
 
@@ -145,7 +147,7 @@ export default function InvoiceCard({
       : [{ description: defaultTitle, quantity: "1", unitPrice: "", details: "" }]
   );
   const [subject, setSubject] = useState(
-    `${visit.customer_name ?? "Customer"} — ${defaultTitle}`
+    () => communityInvoiceTitle(visit.customer_name, phoenixToday()) ?? `${visit.customer_name ?? "Customer"} — ${defaultTitle}`
   );
   // Ryan (2026-09-15): every new invoice should default to Due on
   // Receipt rather than a net term -- staff can still pick a longer
