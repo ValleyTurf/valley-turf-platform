@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     }).map(([from, to]) => ({ source: `/portal/${from}`, destination: `/portal/${to}`, permanent: false }));
     return [
       ...portal,
+      { source: "/timecards", destination: "/crew-status", permanent: false },
+      { source: "/reports/team-performance", destination: "/crew-status?period=last-90-days", permanent: false },
       { source: "/reactivation", destination: "/customers/intelligence", permanent: false },
       { source: "/reconciliation", destination: "/expenses", permanent: false },
       { source: "/analytics", destination: "/revenue/marketing-return", permanent: false },

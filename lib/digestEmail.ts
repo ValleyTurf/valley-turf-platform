@@ -24,7 +24,7 @@ const NEEDS_YOU: Section[] = [
   { title: "Recurring customers with a gap in their schedule", key: "scheduleGaps", href: "/recurring-services" },
   { title: "Visits with no costs logged", key: "unloggedJobCosts", href: "/job-costs" },
   { title: "Visits with no photos", key: "visitsMissingPhotos", href: "/schedule" },
-  { title: "Still clocked in", key: "openShifts", href: "/timecards" },
+  { title: "Still clocked in", key: "openShifts", href: "/crew-status" },
   { title: "Job timers left running", key: "openTimers", href: "/crew-status" },
   { title: "Texts that didn't go through", key: "failedTexts", href: "/messages" },
   { title: "Truck service due", key: "truckService", href: "/equipment/truck" },

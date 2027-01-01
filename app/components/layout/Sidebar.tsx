@@ -128,7 +128,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     title: "Operations",
     icon: "activity",
     items: [
-      { name: "Crew Status", href: "/crew-status", icon: "radio" },
+      { name: "Crew", href: "/crew-status", icon: "users" },
       { name: "Task List", href: "/tasks", icon: "list-checks" },
       // AI Copilot nav link intentionally removed — Ryan decided against
       // the ongoing Anthropic API cost for now. The page, API route, and
@@ -181,6 +181,7 @@ function isItemActive(pathname: string, href: string): boolean {
   // The bank account pages open from Expenses.
   if (href === "/reports" && pathname.startsWith("/reports/reviews")) return false;
   if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions" || pathname === "/revenue/payouts")) return true;
+  if (href === "/crew-status" && pathname === "/timecards/tips") return true;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
 
   return pathname === href || pathname.startsWith(href + "/");

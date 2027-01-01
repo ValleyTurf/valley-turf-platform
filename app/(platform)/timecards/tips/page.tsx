@@ -40,8 +40,8 @@ export default async function TipsByYearPage({ searchParams }: { searchParams: P
             <a href={`/api/timecards/tips-export?year=${year}`} className={buttonClass("secondary", "sm")}>
               Export CSV
             </a>
-            <Link href="/timecards" className={buttonClass("secondary", "sm")}>
-              Timecards
+            <Link href="/crew-status" className={buttonClass("secondary", "sm")}>
+              Crew
             </Link>
           </>
         }

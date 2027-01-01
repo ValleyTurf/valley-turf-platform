@@ -55,7 +55,7 @@ export async function clockIn(): Promise<{
   }
 
   revalidatePath("/timeclock");
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
 
   return { error: null, shiftId: data.id as string, clockedInAt };
 }
@@ -86,7 +86,7 @@ export async function clockOut(shiftId: string): Promise<{ error: string | null 
   }
 
   revalidatePath("/timeclock");
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
 
   return { error: null };
 }
@@ -115,7 +115,7 @@ export async function clockInFromPhone(atIso: string | null): Promise<{ error: s
   if (error) return { error: error.message };
 
   revalidatePath("/timeclock");
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   return { error: null };
 }
 
@@ -146,6 +146,6 @@ export async function clockOutFromPhone(atIso: string | null): Promise<{ error: 
   }
 
   revalidatePath("/timeclock");
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   return { error: null };
 }

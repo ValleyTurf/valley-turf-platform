@@ -9,24 +9,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { forceStopTimer } from "./actions";
 
-export default function ForceStopTimerButton({
-  userId,
-  userName,
-}: {
-  userId: string;
-  userName: string;
-}) {
+export default function ForceStopTimerButton({ userId, userName }: { userId: string; userName: string }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
 
   function handleClick() {
-    if (
-      !window.confirm(
-        `Force-stop ${userName}'s timer? Use this only if they're stuck and can't stop it themselves from My Day.`
-      )
-    ) {
+    if (!window.confirm(`Force-stop ${userName}'s timer? Use this only if they're stuck and can't stop it themselves from My Day.`)) {
       return;
     }
 
@@ -45,18 +35,18 @@ export default function ForceStopTimerButton({
   }
 
   if (stopped) {
-    return <p className="mt-2 text-xs font-semibold text-[#6b705c]">✓ Timer stopped.</p>;
+    return <p className="text-xs font-semibold text-[#6b705c]">Timer stopped.</p>;
   }
 
   return (
-    <div className="mt-2">
+    <div className="text-right">
       <button
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+        className="rounded-lg border border-[#d9d4c6] px-3 py-1.5 text-xs font-bold transition hover:border-red-300 hover:text-red-700 disabled:opacity-60"
       >
-        {isPending ? "Stopping…" : "Force Stop Timer"}
+        {isPending ? "Stopping..." : "Stop Timer"}
       </button>
 
       {error && <p className="mt-1 text-xs font-semibold text-red-600">{error}</p>}

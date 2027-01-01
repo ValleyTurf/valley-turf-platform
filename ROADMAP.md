@@ -637,7 +637,7 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 3. ~~Seasonal Trends and Profitability Alerts go~~ **Done.** Revenue has the last 12 months vs. the year before; Job Costing Analytics flags under 30% (was: Trends shows an 85.5% margin because costs weren't tracked before Aug 2026).
 4. ~~Old overhead goes~~ **Done.** Overhead comes from Expenses; the old rows are folded away on Materials & Costs. All six ended Dec 2025, so P&L's Fixed Overhead column is $0 all year.
 5. ~~Invoices, Transactions and Stripe Payouts on one page.~~ **Done.** Three tabs, `app/(platform)/invoices/MoneyTabs.tsx`; the addresses stay /invoices, /transactions and /revenue/payouts.
-6. Crew Status, Timecards and Team Performance on one page.
+6. ~~Crew Status, Timecards and Team Performance on one page.~~ **Done.** Operations > Crew (/crew-status), no tabs: right now at the top, one table of hours, pay, tips and visits, and a person's row opens to their clock-ins and tips. He isn't a fan of hiding things behind tabs, and likes pages calm.
 7. Jobs, Recurring Services and Visits on one page; drop the "Native job" label.
 8. Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.
 9. ~~Customer page: Needs Attention lists problems only, not good margins.~~ **Done.** One line per kind of problem; the box is hidden when there are none.

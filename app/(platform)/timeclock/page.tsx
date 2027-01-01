@@ -193,10 +193,10 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
 
         {isManagerPlus && (
           <Link
-            href="/timecards"
+            href="/crew-status"
             className="mt-4 block text-center text-sm font-semibold text-[#9c7a20] hover:underline"
           >
-            View everyone&apos;s timecards →
+            See the whole crew
           </Link>
         )}
 

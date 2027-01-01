@@ -47,19 +47,6 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "calendar-check",
   },
   {
-    title: "Team Performance",
-    description:
-      "Avg time per visit and tips per crew member, for any date range.",
-    href: "/reports/team-performance",
-    icon: "users",
-  },
-  {
-    title: "Timecards",
-    description: "Payroll hours, tips, and pay totals by pay period.",
-    href: "/timecards",
-    icon: "clock",
-  },
-  {
     title: "Referral Sources",
     description:
       "Where customers say they heard about us, plus who's referring the most.",

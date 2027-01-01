@@ -35,9 +35,5 @@ export default function LiveElapsed({
     return () => clearInterval(interval);
   }, [startedAt]);
 
-  return (
-    <span className="tabular-nums">
-      {formatElapsedClock(priorMinutes * 60 + elapsedSeconds)}
-    </span>
-  );
+  return <span className="tabular-nums">{formatElapsedClock(priorMinutes * 60 + elapsedSeconds)}</span>;
 }

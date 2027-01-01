@@ -48,7 +48,7 @@ export async function setTipPeople(paymentIds: string[], userIds: string[]): Pro
     note: people.length > 0 ? "Set who got these tips" : "Cleared who got these tips",
   });
 
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   revalidatePath("/timecards/tips");
   return { error: null };
 }

@@ -78,7 +78,7 @@ export async function addManualShift(params: {
     after: { user_id: userId, clocked_in_at: clockedInAt, clocked_out_at: clockedOutAt, notes },
   });
 
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   revalidatePath("/timeclock");
 
   return { error: null };
@@ -143,7 +143,7 @@ export async function updateShift(params: {
     after: { clocked_in_at: clockedInAt, clocked_out_at: clockedOutAt, notes },
   });
 
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   revalidatePath("/timeclock");
 
   return { error: null };
@@ -181,7 +181,7 @@ export async function deleteShift(shiftId: string): Promise<ShiftActionResult> {
     before,
   });
 
-  revalidatePath("/timecards");
+  revalidatePath("/crew-status");
   revalidatePath("/timeclock");
 
   return { error: null };
