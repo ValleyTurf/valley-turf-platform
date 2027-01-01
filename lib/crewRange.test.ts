@@ -3,7 +3,7 @@ import { daysIn, parseCrewRange } from "./crewRange";
 
 describe("parseCrewRange", () => {
   it("reads a pay period by its first day", () => {
-    expect(parseCrewRange("2026-12-16", "2027-01-01")).toMatchObject({ startDate: "2026-12-16", endDate: "2026-12-31", isPayPeriod: true });
+    expect(parseCrewRange("2026-12-16", "2027-01-01")).toMatchObject({ startDate: "2026-12-16", endDate: "2026-12-19", isPayPeriod: true });
   });
 
   it("works out stretches of days, across a new year too", () => {

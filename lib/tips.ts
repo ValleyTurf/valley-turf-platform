@@ -108,3 +108,15 @@ export async function getTipsByUserAndDay(
   const { payments, visits, assignments, overrides } = await loadTipInputs(periodStartDate, periodEndDate);
   return attributeTips(payments, visits, assignments, periodStartDate, periodEndDate, overrides);
 }
+
+// The same split, plus the tips that belong to nobody yet (counted one
+// payment at a time, so the two can never disagree).
+export async function getTipsForPayroll(startDate: string, endDate: string) {
+  const { payments, visits, assignments, overrides } = await loadTipInputs(startDate, endDate);
+  const nobody = payments.filter((payment) => attributeTips([payment], visits, assignments, startDate, endDate, overrides).size === 0);
+  return {
+    byUser: attributeTips(payments, visits, assignments, startDate, endDate, overrides),
+    nobodyCount: nobody.length,
+    nobodyTotal: nobody.reduce((total, payment) => total + payment.tip_amount, 0),
+  };
+}

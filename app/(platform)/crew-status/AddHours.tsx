@@ -12,7 +12,7 @@ export default function AddHours({ people, today }: { people: { id: string; name
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass("primary")}>
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary")}>
         <PlusIcon size={16} /> Add Hours
       </button>
       {open && (

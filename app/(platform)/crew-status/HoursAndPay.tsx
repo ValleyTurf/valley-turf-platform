@@ -2,7 +2,8 @@
 // Hours and pay come from the Timeclock (shift_time_logs), which is what
 // people are paid on; visits are the ones each
 // person is assigned on the Schedule, and time per visit is from job timers
-// (visit_time_logs). Pay is hours times hourly rate; tips are kept apart.
+// (visit_time_logs). Pay is hours times hourly rate, with time and a half
+// past 40 hours in a week, the same as the Payroll box; tips are kept apart.
 import type { CSSProperties } from "react";
 import { Chevron } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
@@ -20,7 +21,8 @@ import {
   type PayPeriod,
 } from "@/lib/payPeriods";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
-import { formatHoursMinutes, minutesToDecimalHours, segmentMinutes } from "@/lib/shiftHours";
+import { payrollPerson, weekStart } from "@/lib/payrollLogic";
+import { formatHoursMinutes, segmentMinutes } from "@/lib/shiftHours";
 import { shortDay } from "@/lib/shortDay";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCrewVisits } from "@/lib/teamPerformance";
@@ -41,16 +43,18 @@ const clock = (iso: string) =>
 const samePeriod = (a: PayPeriod, b: PayPeriod) => a.startDate === b.startDate;
 const dash = <span className="text-[#b9b4a4]">-</span>;
 
-export default async function HoursAndPay({ range }: { range: CrewRange }) {
+export default async function HoursAndPay({ range, payroll }: { range: CrewRange; payroll: boolean }) {
+  const extra = payroll ? "&payroll=1" : "";
   const today = phoenixToday();
-  const { queryStart, queryEnd } = payPeriodQueryRange(range);
+  const { queryEnd } = payPeriodQueryRange(range);
   const [{ data: peopleData, error: peopleError }, shiftResult, tipsByUser, visitsByUser] = await Promise.all([
     supabaseServer.from("users").select("id, name, active, hourly_rate").order("name"),
     fetchAllRows<Shift>((from, to) =>
       supabaseServer
         .from("shift_time_logs")
         .select("id, user_id, clocked_in_at, clocked_out_at, notes, edited_by")
-        .gte("clocked_in_at", queryStart)
+        // From the Sunday before, for overtime.
+        .gte("clocked_in_at", `${weekStart(range.startDate)}T00:00:00-07:00`)
         .lt("clocked_in_at", queryEnd)
         .order("clocked_in_at")
         .order("id")
@@ -65,15 +69,18 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
   const days = range.isPayPeriod ? daysIn(range) : [];
 
   const rows = ((peopleData ?? []) as Person[]).map((person) => {
-    const shifts = shiftResult.data.filter((shift) => shift.user_id === person.id);
+    const sinceSunday = shiftResult.data.filter((shift) => shift.user_id === person.id);
+    const shifts = sinceSunday.filter((shift) => phoenixDayOf(shift.clocked_in_at) >= range.startDate);
     // Anyone still clocked in isn't counted until they clock out.
-    const closed = shifts
+    const worked = sinceSunday
       .filter((shift) => shift.clocked_out_at)
       .map((shift) => ({
         day: phoenixDayOf(shift.clocked_in_at),
         minutes: segmentMinutes({ clockedInAt: shift.clocked_in_at, clockedOutAt: shift.clocked_out_at }),
       }));
+    const closed = worked.filter((shift) => shift.day >= range.startDate);
     const minutes = closed.reduce((total, shift) => total + shift.minutes, 0);
+    const rate = person.hourly_rate == null ? null : Number(person.hourly_rate);
     const tips = Array.from(tipsByUser.get(person.id) ?? [])
       .map(([day, tip]) => ({ day, amount: tip.amount, jobs: tip.jobs.map((job) => job.jobNumber ?? "job") }))
       .sort((a, b) => b.day.localeCompare(a.day));
@@ -84,7 +91,7 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
       person,
       minutes,
       dayMinutes: new Map(days.map((day) => [day, closed.reduce((total, shift) => total + (shift.day === day ? shift.minutes : 0), 0)])),
-      pay: person.hourly_rate == null ? null : minutesToDecimalHours(minutes) * Number(person.hourly_rate),
+      pay: rate === null ? null : payrollPerson({ id: person.id, name: person.name, owner: false, rate }, worked, 0, range).total,
       tips,
       tipTotal: tips.reduce((total, tip) => total + tip.amount, 0),
       visitList: visits,
@@ -127,7 +134,7 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <h2 className="w-full text-lg font-bold sm:mr-auto sm:w-auto">Hours and Pay</h2>
         {range.isPayPeriod && (
-          <Link href={`/crew-status?period=${getPreviousPayPeriod(range).startDate}`} className={arrow} aria-label="Earlier pay period">
+          <Link href={`/crew-status?period=${getPreviousPayPeriod(range).startDate}${extra}`} className={arrow} aria-label="Earlier pay period">
             &lt;
           </Link>
         )}
@@ -135,9 +142,10 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
           value={range.value}
           periods={periods.map((period) => ({ value: period.startDate, label: formatPayPeriodLabel(period) }))}
           ranges={CREW_RANGES.map((option) => ({ ...option }))}
+          extra={extra}
         />
         {range.isPayPeriod && (
-          <Link href={`/crew-status?period=${getNextPayPeriod(range).startDate}`} className={arrow} aria-label="Later pay period">
+          <Link href={`/crew-status?period=${getNextPayPeriod(range).startDate}${extra}`} className={arrow} aria-label="Later pay period">
             &gt;
           </Link>
         )}

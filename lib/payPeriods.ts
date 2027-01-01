@@ -1,8 +1,8 @@
-// Fixed semi-monthly pay periods — the 1st–15th and the 16th–end of
-// every month, always in Phoenix-local calendar days. Replaces the old
-// rolling "last 14 days" window on /timeclock and the Sun–Sat weekly
-// grid on /timecards: payroll needs a period that lines up with how
-// paychecks actually get cut, not an arbitrary trailing window.
+// Pay periods, always in Phoenix-local calendar days. Two weeks at a time,
+// Sunday to Saturday, starting Sunday, December 20, 2026: that's when
+// payroll moved to Gusto (Ryan, 2027-01-01). Before that they were the
+// 1st-15th and the 16th-end of the month, and December 16-19 is a short
+// period of its own to get from one to the other.
 //
 // Kept dependency-free (no supabase-server import) so it's
 // unit-testable on its own, same reasoning as lib/shiftHours.ts.
@@ -37,8 +37,23 @@ export function getPhoenixTodayKey(): string {
   return toPhoenixDateString(new Date().toISOString()) ?? dateKey(1970, 1, 1);
 }
 
+const FIRST_SUNDAY = "2026-12-20";
+const SHORT_PERIOD: PayPeriod = { startDate: "2026-12-16", endDate: "2026-12-19" };
+const DAY_MS = 86_400_000;
+
+function addDays(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 // The period a given Phoenix-local calendar date (YYYY-MM-DD) falls in.
 export function getPayPeriodForDate(dateKeyStr: string): PayPeriod {
+  if (dateKeyStr >= FIRST_SUNDAY) {
+    const fortnights = Math.floor((Date.parse(dateKeyStr) - Date.parse(FIRST_SUNDAY)) / (14 * DAY_MS));
+    const startDate = addDays(FIRST_SUNDAY, fortnights * 14);
+    return { startDate, endDate: addDays(startDate, 13) };
+  }
+  if (dateKeyStr >= SHORT_PERIOD.startDate) return { ...SHORT_PERIOD };
+
   const { year, month, day } = parseDateKey(dateKeyStr);
 
   if (day <= 15) {
@@ -56,44 +71,19 @@ export function getCurrentPayPeriod(): PayPeriod {
 }
 
 export function getPreviousPayPeriod(period: PayPeriod): PayPeriod {
-  const { year, month, day } = parseDateKey(period.startDate);
-
-  if (day === 1) {
-    const prevMonth = month === 1 ? 12 : month - 1;
-    const prevYear = month === 1 ? year - 1 : year;
-    return {
-      startDate: dateKey(prevYear, prevMonth, 16),
-      endDate: dateKey(prevYear, prevMonth, daysInMonth(prevYear, prevMonth)),
-    };
-  }
-
-  return { startDate: dateKey(year, month, 1), endDate: dateKey(year, month, 15) };
+  return getPayPeriodForDate(addDays(period.startDate, -1));
 }
 
 export function getNextPayPeriod(period: PayPeriod): PayPeriod {
-  const { year, month, day } = parseDateKey(period.startDate);
-
-  if (day === 1) {
-    return {
-      startDate: dateKey(year, month, 16),
-      endDate: dateKey(year, month, daysInMonth(year, month)),
-    };
-  }
-
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return { startDate: dateKey(nextYear, nextMonth, 1), endDate: dateKey(nextYear, nextMonth, 15) };
+  return getPayPeriodForDate(addDays(period.endDate, 1));
 }
 
-// A period's startDate (always the 1st or the 16th) is a stable,
-// unique key for it — used as the `?period=` query param on both
-// /timeclock and /timecards.
+// A period's first day is its key: the `?period=` on /timeclock and
+// /crew-status. Anything else means the current period.
 export function parsePayPeriodParam(value: string | undefined): PayPeriod {
-  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const { day } = parseDateKey(value);
-    if (day === 1 || day === 16) {
-      return getPayPeriodForDate(value);
-    }
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))) {
+    const period = getPayPeriodForDate(value);
+    if (period.startDate === value) return period;
   }
 
   return getCurrentPayPeriod();
@@ -103,18 +93,14 @@ export function isSamePayPeriod(a: PayPeriod, b: PayPeriod): boolean {
   return a.startDate === b.startDate;
 }
 
-// "Aug 1–15, 2026" / "Aug 16–31, 2026" — periods never cross a month
-// boundary by construction, so a single month name always suffices.
+// "Jan 3–16, 2027", or "Dec 20–Jan 2, 2027" across two months.
 export function formatPayPeriodLabel(period: PayPeriod): string {
   const start = parseDateKey(period.startDate);
   const end = parseDateKey(period.endDate);
+  const monthName = ({ year, month }: { year: number; month: number }) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(new Date(Date.UTC(year, month - 1, 1)));
 
-  const monthLabel = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    month: "short",
-  }).format(new Date(Date.UTC(start.year, start.month - 1, 1)));
-
-  return `${monthLabel} ${start.day}–${end.day}, ${start.year}`;
+  return `${monthName(start)} ${start.day}–${start.month === end.month ? "" : `${monthName(end)} `}${end.day}, ${end.year}`;
 }
 
 // The calendar day (YYYY-MM-DD) immediately after a period's last day —

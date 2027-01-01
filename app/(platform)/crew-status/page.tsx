@@ -12,21 +12,26 @@ import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { ChevronDownIcon } from "@/app/components/icons";
 import { parseCrewRange } from "@/lib/crewRange";
 import { getCurrentUser } from "@/lib/currentUser";
-import { payPeriodExclusiveEndDate } from "@/lib/payPeriods";
+import { getCurrentPayPeriod, getPreviousPayPeriod, payPeriodExclusiveEndDate } from "@/lib/payPeriods";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import AddHours from "./AddHours";
 import AutoRefresh from "./AutoRefresh";
 import HoursAndPay from "./HoursAndPay";
+import PayrollBox from "./PayrollBox";
 import RightNow from "./RightNow";
 
 const MENU = "block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]";
 
-export default async function CrewPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+export default async function CrewPage({ searchParams }: { searchParams: Promise<{ period?: string; payroll?: string }> }) {
   const user = await getCurrentUser();
   if (!user || user.role === "staff") redirect("/my-day");
 
-  const range = parseCrewRange((await searchParams).period, phoenixToday());
+  const params = await searchParams;
+  const range = parseCrewRange(params.period, phoenixToday());
+  // Payroll is for a pay period; from any other dates it opens the last one.
+  const payPeriod = range.isPayPeriod ? range : getPreviousPayPeriod(getCurrentPayPeriod());
+  const payrollOpen = params.payroll === "1" && range.isPayPeriod;
   const { data: people } = await supabaseServer.from("users").select("id, name").eq("active", true).order("name");
 
   return (
@@ -37,6 +42,13 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
         title="Crew"
         actions={
           <>
+            <Link
+              href={`/crew-status?period=${payPeriod.startDate}${payrollOpen ? "" : "&payroll=1"}`}
+              scroll={false}
+              className={buttonClass("primary")}
+            >
+              Payroll
+            </Link>
             <AddHours people={(people ?? []) as { id: string; name: string }[]} today={phoenixToday()} />
             <details className="relative">
               <summary className={`${buttonClass("secondary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
@@ -57,11 +69,16 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
           </>
         }
       />
+      {payrollOpen && (
+        <Suspense key={`payroll-${range.value}`} fallback={<div className="h-64 rounded-2xl border-2 border-[#174734] bg-white shadow-sm" />}>
+          <PayrollBox period={range} />
+        </Suspense>
+      )}
       <Suspense fallback={<div className="h-12 rounded-2xl bg-white shadow-sm" />}>
         <RightNow />
       </Suspense>
       <Suspense key={range.value} fallback={<div className="h-64 rounded-2xl bg-white shadow-sm" />}>
-        <HoursAndPay range={range} />
+        <HoursAndPay range={range} payroll={payrollOpen} />
       </Suspense>
     </PageShell>
   );

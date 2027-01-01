@@ -125,7 +125,9 @@ Agreed with Ryan 2026-11-15. Items 1-9 approved; 10 waits on Gusto.
    on/off on the Account page; money-related ones admin-only; tapbacks
    filed as a quiet reaction (`lib/pushKinds.ts`, `lib/tapbacks.ts`,
    migration 108).
-10. **Send timeclock hours to Gusto.** On hold until Gusto is set up.
+10. ~~**Send timeclock hours to Gusto.**~~ **Done (2027-01-01).** Crew > Payroll
+    downloads a file to upload in Gusto (Gusto has no direct connection for
+    a customer's own system).
 
 ## Top 10, second list (November 2026)
 
@@ -719,6 +721,11 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   `lib/customerConfirmationsLogic.ts`. Declining asks for an optional reason
   (`lib/declineReasons.ts`), shown on the Quotes list and in the alert. "I'm not
   ready yet" adds a task to check back in 3 months; we don't ask them.
+- Payroll (2027-01-01): Gusto files the taxes; the CRM only makes the hours and
+  tips file (`lib/payrollLogic.ts`). Pay periods are two weeks, Sunday to
+  Saturday, from December 20, 2026, after a short December 16-19 one
+  (`lib/payPeriods.ts`). Arizona registration is filed and workers' comp starts
+  January 2, 2027. 2026 is being cleaned up with a CPA.
 - Leads & Quotes (2027-01-01): one page, one line per person
   (`lib/leadsAndQuotesLogic.ts`). Active is anyone still in play, people
   waiting on Ryan first. Accepted, Expired, Declined or Lost and Can't Quote

@@ -9,9 +9,8 @@ export const revalidate = 0;
 // admins get a link to /timecards below for the full payroll view
 // across everyone.
 //
-// Shows a fixed semi-monthly pay period (1st–15th, 16th–end of month —
-// see lib/payPeriods.ts) instead of a rolling window, since that's how
-// paychecks actually get cut. Tips are pulled in per day from
+// Shows one pay period (lib/payPeriods.ts) instead of a rolling window,
+// since that's how paychecks actually get cut. Tips are pulled in per day from
 // lib/tips.ts (split evenly across whoever's assigned to the job) and
 // combined with hourly_rate × hours worked into a daily pay figure.
 import Link from "@/app/components/Link";

@@ -42,9 +42,9 @@ describe("getPayPeriodForDate", () => {
   });
 
   it("handles a leap-year February", () => {
-    expect(getPayPeriodForDate("2028-02-20")).toEqual({
-      startDate: "2028-02-16",
-      endDate: "2028-02-29",
+    expect(getPayPeriodForDate("2024-02-20")).toEqual({
+      startDate: "2024-02-16",
+      endDate: "2024-02-29",
     });
   });
 });
@@ -174,5 +174,52 @@ describe("payPeriodQueryRange", () => {
       queryStart: "2026-08-16T00:00:00-07:00",
       queryEnd: "2026-09-01T00:00:00-07:00",
     });
+  });
+});
+
+describe("two-week periods from December 20, 2026", () => {
+  const short = { startDate: "2026-12-16", endDate: "2026-12-19" };
+  const first = { startDate: "2026-12-20", endDate: "2027-01-02" };
+  const second = { startDate: "2027-01-03", endDate: "2027-01-16" };
+
+  it("has a short period, then two weeks at a time", () => {
+    expect(getPayPeriodForDate("2026-12-15")).toEqual({ startDate: "2026-12-01", endDate: "2026-12-15" });
+    expect(getPayPeriodForDate("2026-12-16")).toEqual(short);
+    expect(getPayPeriodForDate("2026-12-19")).toEqual(short);
+    expect(getPayPeriodForDate("2026-12-20")).toEqual(first);
+    expect(getPayPeriodForDate("2027-01-02")).toEqual(first);
+    expect(getPayPeriodForDate("2027-01-03")).toEqual(second);
+  });
+
+  it("steps across the change in both directions", () => {
+    expect(getPreviousPayPeriods(second, 4)).toEqual([
+      first,
+      short,
+      { startDate: "2026-12-01", endDate: "2026-12-15" },
+      { startDate: "2026-11-16", endDate: "2026-11-30" },
+    ]);
+    expect(getNextPayPeriod({ startDate: "2026-12-01", endDate: "2026-12-15" })).toEqual(short);
+    expect(getNextPayPeriod(short)).toEqual(first);
+    expect(getNextPayPeriod(first)).toEqual(second);
+  });
+
+  it("always runs Sunday to Saturday with no gaps, years out", () => {
+    let period = first;
+    for (let i = 0; i < 80; i++) {
+      expect(new Date(period.startDate).getUTCDay()).toBe(0);
+      expect(new Date(period.endDate).getUTCDay()).toBe(6);
+      const next = getNextPayPeriod(period);
+      expect(Date.parse(next.startDate) - Date.parse(period.endDate)).toBe(86_400_000);
+      expect(getPreviousPayPeriod(next)).toEqual(period);
+      period = next;
+    }
+  });
+
+  it("reads and names them", () => {
+    expect(parsePayPeriodParam("2026-12-20")).toEqual(first);
+    expect(parsePayPeriodParam("2027-01-01").startDate).not.toBe("2027-01-01");
+    expect(formatPayPeriodLabel(short)).toBe("Dec 16–19, 2026");
+    expect(formatPayPeriodLabel(first)).toBe("Dec 20–Jan 2, 2027");
+    expect(formatPayPeriodLabel(second)).toBe("Jan 3–16, 2027");
   });
 });
