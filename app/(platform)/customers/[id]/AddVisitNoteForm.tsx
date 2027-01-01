@@ -9,6 +9,7 @@
 // addVisitNote itself would hit Vercel's ~4.5MB Serverless Function body
 // cap, which a single real phone photo can exceed on its own. See
 // lib/visitPhotoUploadAction.ts for the full story.
+import { buttonClass } from "@/app/components/ui";
 import { useRef, useState, useTransition } from "react";
 import { addVisitNote } from "./actions";
 import { uploadVisitPhotosFromBrowser } from "@/lib/uploadVisitPhotosClient";
@@ -122,16 +123,16 @@ export default function AddVisitNoteForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs font-bold text-[#9c7a20] hover:underline"
+        className={buttonClass("primary", "sm")}
       >
-        Add Visit Note
+        + Visit Note
       </button>
     );
   }
 
   if (noteableVisits.length === 0) {
     return (
-      <div className="space-y-2">
+      <div className="w-full space-y-2">
         <p className="text-xs font-bold text-[#9c7a20]">Add Visit Note</p>
         <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
           No visits to attach a note to yet.
@@ -148,7 +149,7 @@ export default function AddVisitNoteForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-2">
+    <form ref={formRef} onSubmit={handleSubmit} className="w-full space-y-2">
       <p className="text-xs font-bold text-[#9c7a20]">Add Visit Note</p>
 
       <select

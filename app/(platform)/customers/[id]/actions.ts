@@ -68,109 +68,82 @@ function cleanNumber(value: FormDataEntryValue | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export async function updateCustomerProfile(
+// Each card on the customer page saves only its own fields: a card that
+// doesn't show a field must never blank it.
+export type ProfileSection = "property" | "plan" | "settings";
+
+export async function saveCustomerProfile(
   jobberClientId: string,
+  section: ProfileSection,
   formData: FormData
-): Promise<void> {
+): Promise<{ error: string | null }> {
   const actor = await getCurrentUser();
+  if (!actor) return { error: "Please log in again." };
 
-  // TurfSizeField.tsx renders either the range <select> or the exact
-  // <input>, never both at once — whichever field the DOM didn't render
-  // simply isn't present in formData, which naturally clears the other
-  // column here. That's intentional: switching a property from "Exact"
-  // to a preset range (or back) replaces the old value rather than
-  // leaving stale data in the column the form isn't showing anymore.
-  // Same "only the source that's actually selected gets a value, every
-  // other conditional field clears" reasoning as turf_size_sqft/range
-  // above -- ReferralSourceField only renders the sub-field matching the
-  // selected referral_source, so a stale referred_by_customer_id or
-  // referral_campaign_id from a previous save must be explicitly cleared
-  // here rather than left in place when the source changes.
-  const referralSourceRaw = cleanText(formData.get("referral_source"));
-  const referralSource = (await isReferralSource(referralSourceRaw))
-    ? referralSourceRaw
-    : null;
-  const referredByCustomerId =
-    referralSource === "referral"
-      ? cleanText(formData.get("referred_by_customer_id"))
-      : null;
-  const referralCampaignId =
-    referralSource === "qr_code"
-      ? cleanText(formData.get("referral_campaign_id"))
-      : null;
-
-  const { data: before } = await supabaseServer
+  const { data: before, error: readError } = await supabaseServer
     .from("customers")
     .select(
       "full_name, turf_size_sqft, turf_size_range, gate_code, pet_count, pet_names, odor_level, subscription_plan, service_instructions, referral_source, referred_by_customer_id, referral_campaign_id, gallery_consent, gallery_consent_at, notifications_opted_out"
     )
     .eq("jobber_client_id", jobberClientId)
     .maybeSingle();
+  if (readError || !before) return { error: "This customer couldn't be read. Nothing was changed." };
 
-  // Standard unchecked-checkbox-omits-the-field HTML behavior -- present
-  // ("on") means checked. gallery_consent_at records when consent was
-  // last actually given: a re-save while already consenting keeps the
-  // original timestamp rather than bumping it on every unrelated profile
-  // edit; unchecking clears both, so a later re-check reads as a fresh
-  // consent with its own timestamp (same reasoning migration
-  // 053_add_lead_sms_consent.sql's sms_consent/sms_consent_at pair keeps
-  // real evidence of when consent happened, not just that it currently
-  // is true). Customers switched on by default (migration 151) keep an
-  // empty timestamp: on, but never asked.
-  const galleryConsent = formData.get("gallery_consent") === "on";
-  const galleryConsentAt = galleryConsent
-    ? before?.gallery_consent
-      ? before.gallery_consent_at
-      : new Date().toISOString()
-    : null;
-
-  // Same unchecked-checkbox-omits-the-field behavior as gallery_consent
-  // above -- present ("on") means opted out. See migration
-  // 084_add_customer_notifications_opted_out.sql and the file-header
-  // comment in lib/notifications.ts for what this actually gates.
-  const notificationsOptedOut = formData.get("notifications_opted_out") === "on";
-
-  const updates = {
-    turf_size_sqft: cleanNumber(formData.get("turf_size_sqft")),
-    turf_size_range: cleanText(formData.get("turf_size_range")),
-    gate_code: cleanText(formData.get("gate_code")),
-    pet_count: cleanNumber(formData.get("pet_count")),
-    pet_names: cleanText(formData.get("pet_names")),
-    odor_level: cleanText(formData.get("odor_level")),
-    subscription_plan: cleanText(formData.get("subscription_plan")),
-    service_instructions: cleanText(formData.get("service_instructions")),
-    referral_source: referralSource,
-    referred_by_customer_id: referredByCustomerId,
-    referral_campaign_id: referralCampaignId,
-    gallery_consent: galleryConsent,
-    gallery_consent_at: galleryConsentAt,
-    notifications_opted_out: notificationsOptedOut,
-  };
-
-  const { error } = await supabaseServer
-    .from("customers")
-    .update(updates)
-    .eq("jobber_client_id", jobberClientId);
-
-  if (error) {
-    throw new Error(`Failed to update customer profile: ${error.message}`);
+  let updates: Record<string, string | number | boolean | null>;
+  if (section === "property") {
+    updates = {
+      // TurfSizeField shows either the range or the exact size, never both,
+      // so saving one clears the other.
+      turf_size_sqft: cleanNumber(formData.get("turf_size_sqft")),
+      turf_size_range: cleanText(formData.get("turf_size_range")),
+      gate_code: cleanText(formData.get("gate_code")),
+      pet_count: cleanNumber(formData.get("pet_count")),
+      pet_names: cleanText(formData.get("pet_names")),
+      odor_level: cleanText(formData.get("odor_level")),
+      service_instructions: cleanText(formData.get("service_instructions")),
+    };
+  } else if (section === "plan") {
+    updates = { subscription_plan: cleanText(formData.get("subscription_plan")) };
+  } else if (section === "settings") {
+    const sourceRaw = cleanText(formData.get("referral_source"));
+    const source = (await isReferralSource(sourceRaw)) ? sourceRaw : null;
+    const photosOk = formData.get("gallery_consent") === "on";
+    updates = {
+      referral_source: source,
+      // Only the field that goes with the chosen source is kept.
+      referred_by_customer_id: source === "referral" ? cleanText(formData.get("referred_by_customer_id")) : null,
+      referral_campaign_id: source === "qr_code" ? cleanText(formData.get("referral_campaign_id")) : null,
+      gallery_consent: photosOk,
+      // When it was last switched on. Customers on by default (migration
+      // 151) have no date: on, but never asked.
+      gallery_consent_at: photosOk ? (before.gallery_consent ? before.gallery_consent_at : new Date().toISOString()) : null,
+      // The box reads "Send automatic messages", so unticked is opted out
+      // (migration 084, lib/notifications.ts).
+      notifications_opted_out: formData.get("automatic_messages") !== "on",
+    };
+  } else {
+    return { error: "Nothing was changed." };
   }
+
+  const { error } = await supabaseServer.from("customers").update(updates).eq("jobber_client_id", jobberClientId);
+  if (error) return { error: `Couldn't save: ${error.message}` };
 
   await recordAuditLog({
     actor,
     action: "update",
     entityType: "customer",
     entityId: jobberClientId,
-    entityLabel: before?.full_name ?? null,
+    entityLabel: before.full_name ?? null,
     before,
-    after: { ...updates, full_name: before?.full_name ?? null },
+    after: { ...before, ...updates },
   });
 
   revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+  return { error: null };
 }
 
 // The old free-text "Internal Notes" field, split out of
-// updateCustomerProfile above and moved into its own small form in the
+// the property profile and moved into its own small form in the
 // new Notes section — general/standing notes about the property that
 // aren't about any one visit (e.g. "prefers text over email"), as
 // opposed to the per-visit notes+photos captured by addVisitNote below.

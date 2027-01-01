@@ -7,6 +7,7 @@
 // "paid in person" isn't always literally cash -- a check is just as
 // common and worth recording accurately for the payments/jobber_payments
 // mirror rather than always labeling it "Cash".
+import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { markCustomerInvoicePaidManually } from "./actions";
 
@@ -49,13 +50,13 @@ export default function MarkPaidButton({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <div className="flex items-center gap-1.5">
         <select
           value={method}
           onChange={(event) => setMethod(event.target.value)}
           disabled={isPending}
-          className="rounded-lg border border-[#d9d4c6] bg-white px-1.5 py-1 text-xs outline-none focus:border-[#d4af37]"
+          className="rounded-lg border border-[#d9d4c6] bg-white px-1.5 py-1.5 text-sm outline-none focus:border-[#d4af37]"
         >
           {METHOD_OPTIONS.map((option) => (
             <option key={option} value={option}>
@@ -68,14 +69,14 @@ export default function MarkPaidButton({
           type="button"
           onClick={handleClick}
           disabled={isPending}
-          className="rounded-lg border border-[#174734] px-2.5 py-1 text-xs font-bold transition hover:bg-[#f7f6f1] disabled:opacity-60"
+          className={buttonClass("secondary", "sm")}
         >
           {isPending ? "Marking…" : "Mark Paid"}
         </button>
       </div>
 
       {error && (
-        <p className="max-w-[220px] text-right text-[11px] font-semibold text-red-600">
+        <p className="max-w-[220px] text-[11px] font-semibold text-red-600">
           {error}
         </p>
       )}

@@ -30,7 +30,7 @@ import {
   setCurrentProperty,
   updateCustomerContactBasics,
 } from "./actions";
-import { formatCurrency } from "@/lib/format";
+import { buttonClass } from "@/app/components/ui";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
 import { formatPhone } from "@/lib/phoneFormat";
 
@@ -113,7 +113,6 @@ export default function CustomerContactsSection({
   emailBounce,
   email,
   phone,
-  lifetimeCollected,
   properties,
   currentPropertyId,
   contacts,
@@ -126,7 +125,6 @@ export default function CustomerContactsSection({
   emailBounce: { at: string; reason: string | null } | null;
   email: string | null;
   phone: string | null;
-  lifetimeCollected: number;
   properties: JobberProperty[];
   currentPropertyId: string | null;
   contacts: AdditionalContact[];
@@ -359,98 +357,44 @@ export default function CustomerContactsSection({
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Contact Information</h2>
-
-        <div className="flex flex-wrap gap-2">
-          {!editingBasics && (
-            <button
-              type="button"
-              onClick={openBasicsEditor}
-              className="rounded-xl border border-[#174734] px-3 py-1.5 text-xs font-bold transition hover:bg-[#f7f6f1]"
-            >
-              Edit Name, Email &amp; Phone
-            </button>
-          )}
-          {!addingContact && (
-            <button
-              type="button"
-              onClick={() => setAddingContact(true)}
-              className="rounded-xl border border-[#174734] px-3 py-1.5 text-xs font-bold transition hover:bg-[#f7f6f1]"
-            >
-              + Add Contact
-            </button>
-          )}
-          {!addingAddress && (
-            <button
-              type="button"
-              onClick={() => setAddingAddress(true)}
-              className="rounded-xl border border-[#174734] px-3 py-1.5 text-xs font-bold transition hover:bg-[#f7f6f1]"
-            >
-              + Add Address
-            </button>
-          )}
-          {properties.length <= 1 && !editingPrimaryAddress && (
-            <button
-              type="button"
-              onClick={openPrimaryAddressEditor}
-              className="rounded-xl border border-[#174734] px-3 py-1.5 text-xs font-bold transition hover:bg-[#f7f6f1]"
-            >
-              {primaryProperty ? "Edit Primary Address" : "+ Set Primary Address"}
-            </button>
-          )}
-        </div>
+    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Contacts</h2>
+        {!editingBasics && (
+          <button type="button" onClick={openBasicsEditor} className={buttonClass("secondary", "sm")}>
+            Edit
+          </button>
+        )}
       </div>
 
-      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs font-bold text-[#9c7a20]">Email</p>
-
-            {email ? (
-              <a
-                href={`mailto:${email}`}
-                className="mt-0.5 block break-words text-sm font-semibold hover:underline"
-              >
-                {email}
-              </a>
-            ) : (
-              <p className="mt-0.5 text-sm text-[#6b705c]">No email</p>
-            )}
-            {emailBounce && (
-              <p className="mt-1 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">
-                Emails to this address are bouncing
-                {emailBounce.reason ? ` (${emailBounce.reason})` : ""}, since{" "}
-                {new Date(emailBounce.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Phoenix" })}.
-                Fix it with Edit Name, Email &amp; Phone.
-              </p>
-            )}
-          </div>
-
-          <div>
-            <p className="text-xs font-bold text-[#9c7a20]">Phone</p>
-
-            {phone ? (
-              <BusinessCallButton
-                jobberClientId={jobberClientId}
-                className="mt-0.5 block text-left text-sm font-semibold hover:underline disabled:opacity-60"
-              >
-                {formatPhone(phone)}
-              </BusinessCallButton>
-            ) : (
-              <p className="mt-0.5 text-sm text-[#6b705c]">No phone</p>
-            )}
-          </div>
+      <div className="mt-2 text-sm">
+        <div className="flex justify-between gap-4 py-2">
+          <span className="shrink-0 text-[#6b705c]">Phone</span>
+          {phone ? (
+            <BusinessCallButton jobberClientId={jobberClientId} className="text-right font-bold hover:underline disabled:opacity-60">
+              {formatPhone(phone)}
+            </BusinessCallButton>
+          ) : (
+            <b>None</b>
+          )}
         </div>
-
-        <div className="sm:text-right">
-          <p className="text-xs font-bold text-[#9c7a20]">Lifetime Collected</p>
-
-          <p className="mt-0.5 text-2xl font-bold">
-            {formatCurrency(lifetimeCollected)}
+        <div className="flex justify-between gap-4 border-t border-[#eee9dc] py-2">
+          <span className="shrink-0 text-[#6b705c]">Email</span>
+          {email ? (
+            <a href={`mailto:${email}`} className="min-w-0 break-words text-right font-bold hover:underline">
+              {email}
+            </a>
+          ) : (
+            <b>None</b>
+          )}
+        </div>
+        {emailBounce && (
+          <p className="mb-2 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">
+            Emails to this address are bouncing
+            {emailBounce.reason ? ` (${emailBounce.reason})` : ""}, since{" "}
+            {new Date(emailBounce.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Phoenix" })}. Fix it with Edit.
           </p>
-        </div>
+        )}
       </div>
 
       {editingBasics && (
@@ -639,8 +583,7 @@ export default function CustomerContactsSection({
           </p>
           <p className="text-xs text-[#6b705c]">
             This is the address used for driving directions, My Day
-            distance/duration, and the Properties list above -- separate
-            from any additional addresses on file below.
+            distance and duration. Extra addresses are kept separately.
           </p>
 
           <input
@@ -705,7 +648,8 @@ export default function CustomerContactsSection({
         </div>
       )}
 
-      <div className="mt-5 space-y-2 border-t border-[#e7e2d5] pt-4">
+      {(properties.length > 1 || addresses.length > 0 || addressError) && (
+      <div className="space-y-2 border-t border-[#eee9dc] py-3">
         {(properties.length > 1 || addresses.length > 0) && properties.length > 0 && (
           <p className="text-xs text-[#6b705c]">
             This customer has multiple properties on file. Mark which one
@@ -858,18 +802,10 @@ export default function CustomerContactsSection({
           <p className="text-xs font-semibold text-red-600">{addressError}</p>
         )}
       </div>
+      )}
 
-      <div className="mt-5 space-y-2 border-t border-[#e7e2d5] pt-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
-          Additional Contacts
-        </p>
-
-        {contacts.length === 0 ? (
-          <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-            No additional contacts yet.
-          </p>
-        ) : (
-          contacts.map((contact) => (
+      <div className={contacts.length ? "space-y-2 border-t border-[#eee9dc] py-3" : ""}>
+        {contacts.map((contact) => (
             <div
               key={contact.id}
               className="rounded-xl border border-[#e7e2d5] px-3 py-2"
@@ -927,11 +863,28 @@ export default function CustomerContactsSection({
                 Also send invoice/reminder/on-my-way messages here
               </label>
             </div>
-          ))
-        )}
+        ))}
 
         {contactError && !addingContact && (
           <p className="text-xs font-semibold text-red-600">{contactError}</p>
+        )}
+      </div>
+
+      <div className="mt-1 flex flex-wrap gap-2">
+        {!addingContact && (
+          <button type="button" onClick={() => setAddingContact(true)} className={buttonClass("secondary", "sm")}>
+            + Contact
+          </button>
+        )}
+        {!addingAddress && (
+          <button type="button" onClick={() => setAddingAddress(true)} className={buttonClass("secondary", "sm")}>
+            + Address
+          </button>
+        )}
+        {properties.length <= 1 && !editingPrimaryAddress && (
+          <button type="button" onClick={openPrimaryAddressEditor} className={buttonClass("secondary", "sm")}>
+            {primaryProperty ? "Edit Address" : "Set Address"}
+          </button>
         )}
       </div>
     </section>

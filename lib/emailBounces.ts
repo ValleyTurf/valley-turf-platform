@@ -66,7 +66,7 @@ export async function recordEmailBounce(params: {
     await sendPush("email_bounced", {
       title: `Email ${params.kind === "complained" ? "marked as spam" : "bounced"}: ${customer.full_name ?? "Customer"}`,
       body: `${addresses.join(", ")} - ${reason}`.slice(0, 180),
-      url: `/customers/${encodeURIComponent(clientId)}?tab=property`,
+      url: `/customers/${encodeURIComponent(clientId)}`,
       badgeCount: await getUnreadMessageCount().catch(() => 0),
     });
   } catch (error) {

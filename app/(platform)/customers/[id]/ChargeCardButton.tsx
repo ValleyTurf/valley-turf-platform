@@ -8,6 +8,7 @@
 // (same pattern ConfirmSubmitButton.tsx uses elsewhere, just inlined
 // since this button isn't a plain form submit) rather than firing a
 // Stripe charge on a single accidental click.
+import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { chargeCustomerInvoiceManually } from "./actions";
 import { isBankMethod, methodNoun, methodPhrase } from "@/lib/paymentMethodLabel";
@@ -65,17 +66,17 @@ export default function ChargeCardButton({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <button
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-lg border border-[#174734] bg-[#174734] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
+        className={buttonClass("primary", "sm")}
       >
         {isPending ? "Charging…" : isBankMethod(methodType) ? "Debit Bank Account" : "Charge Card on File"}
       </button>
       {error && (
-        <p className="max-w-[220px] text-right text-[11px] font-semibold text-red-600">
+        <p className="max-w-[220px] text-[11px] font-semibold text-red-600">
           {error}
         </p>
       )}

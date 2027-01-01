@@ -3,6 +3,7 @@
 // Refund control for a payment taken through the CRM's own card system.
 // Opens a small inline form (amount, reason, note) and asks for a final
 // confirmation before anything is sent to Stripe.
+import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { refundCustomerPayment } from "./actions";
 import { REFUND_REASONS, type RefundReason } from "@/lib/refundLogic";
@@ -65,7 +66,7 @@ export default function RefundButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-bold text-red-700 transition hover:bg-red-50"
+        className={buttonClass("secondary", "sm")}
       >
         Refund
       </button>

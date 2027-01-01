@@ -4,6 +4,7 @@
 // can genuinely fail (no contact info, no payment link, delivery error),
 // and staff tapping this need to see that inline rather than a plain
 // <form action> silently doing nothing.
+import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { resendCustomerInvoice } from "./actions";
 
@@ -39,17 +40,17 @@ export default function ResendInvoiceButton({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <button
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-lg border border-[#174734] px-2.5 py-1 text-xs font-bold transition hover:bg-[#f7f6f1] disabled:opacity-60"
+        className={buttonClass("secondary", "sm")}
       >
         {isPending ? "Sending…" : "Resend"}
       </button>
       {error && (
-        <p className="max-w-[200px] text-right text-[11px] font-semibold text-red-600">
+        <p className="max-w-[200px] text-[11px] font-semibold text-red-600">
           {error}
         </p>
       )}

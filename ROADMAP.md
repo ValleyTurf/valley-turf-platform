@@ -646,7 +646,7 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 8. ~~Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.~~ **Done.** "How Customers Found You" (with Edit Choices) and "On the Website", both open to start with, at his request.
 9. ~~Customer page: Needs Attention lists problems only, not good margins.~~ **Done.** One line per kind of problem; the box is hidden when there are none.
 10. ~~Every page listed in one place.~~ **Done.** The Reports page is gone (/reports goes to Revenue): Profit & Loss and Cash Flow are in the Financial menu; Recurring Revenue is a button on Revenue, Year-End Books on Profit & Loss, What-If Planner on Cash Flow, Job Costing Analytics on Log Job Costs. Marketing > Website & SEO is How We're Showing Up, with buttons to Website & Speed and Map Rankings. Team and Permissions are only in Settings.
-11. Clean up the Customers page. He asked to be reminded of this once the rest of the list is done (December 31, 2026).
+11. ~~Clean up the Customers page.~~ **Done.** Four tabs instead of seven: Overview (property, contacts and, closed at the bottom, settings), Visits, Jobs & Billing (one invoice list with autopay, jobs and quotes beside it), Messages & Notes side by side. Old tab links still work. Each card saves only its own fields (`saveCustomerProfile`).
 
 ## Already settled - read this before suggesting anything
 

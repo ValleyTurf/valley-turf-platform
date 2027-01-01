@@ -1,9 +1,10 @@
 "use client";
 
-// Vacation hold card on the customer page (migration 140). Pick the days
+// Vacation hold, in Service Plan on the customer page (migration 140). Pick the days
 // they're away: their recurring visits in that window come off the
 // schedule and service picks back up on its own after the end date.
 import { useState, useTransition } from "react";
+import { buttonClass } from "@/app/components/ui";
 import { addVacationHold, endVacationHoldAction } from "./actions";
 
 export type VacationHoldView = {
@@ -70,14 +71,17 @@ export default function VacationHoldCard({
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow">
-      <h2 className="text-lg font-bold">Vacation hold</h2>
+    <div className="mt-3 border-t border-[#eee9dc] pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-[#6b705c]">Vacation hold</span>
+        {canEdit && hasRecurringJob && !open && (
+          <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>
+            + Add Hold
+          </button>
+        )}
+      </div>
 
-      {holds.length === 0 ? (
-        <p className="mt-2 text-sm text-[#5c614f]">
-          Away for a while? Pause their recurring visits between two dates. Service starts again on its own after.
-        </p>
-      ) : (
+      {holds.length > 0 && (
         <ul className="mt-3 space-y-2">
           {holds.map((hold) => (
             <li key={hold.id} className="rounded-xl border border-[#e4dfd0] bg-[#fbf8ef] p-3 text-sm">
@@ -110,18 +114,9 @@ export default function VacationHoldCard({
         </ul>
       )}
 
-      {canEdit && hasRecurringJob && !open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="mt-3 min-h-[44px] rounded-xl border border-[#174734] px-4 py-2 text-sm font-bold text-[#174734] hover:bg-[#f7f6f1]"
-        >
-          + Add hold
-        </button>
-      )}
-
       {open && (
         <div className="mt-3 space-y-2">
+          <p className="text-xs text-[#6b705c]">Their recurring visits come off the schedule between these days, then start again on their own.</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs font-bold text-[#5c614f]">
               First day away
@@ -174,6 +169,6 @@ export default function VacationHoldCard({
 
       {error && <p className="mt-2 text-sm font-semibold text-[#a33]">{error}</p>}
       {message && <p className="mt-2 text-sm font-semibold text-[#174734]">{message}</p>}
-    </section>
+    </div>
   );
 }

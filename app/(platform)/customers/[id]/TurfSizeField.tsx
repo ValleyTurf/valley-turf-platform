@@ -26,7 +26,7 @@ const inputClasses =
 
 // Only one of turf_size_range / turf_size_sqft is ever rendered into the
 // form at a time (mode toggles which), so submitting always clears
-// whichever column the mode isn't set to — see updateCustomerProfile's
+// whichever column the mode isn't set to — see saveCustomerProfile's
 // comment in actions.ts for why that's intentional. Needs to be a client
 // component for the mode toggle itself; the rest of the Property Profile
 // form around it stays a plain server-rendered form with no other JS.

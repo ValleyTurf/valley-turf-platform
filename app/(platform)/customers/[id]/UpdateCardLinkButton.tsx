@@ -86,7 +86,7 @@ export default function UpdateCardLinkButton({
         )}
       </div>
       {!hasEmail && !hasPhone && (
-        <p className="mt-2 text-xs text-[#9c7a20]">Add an email or phone (Property and notes tab, Contact Information) to send it.</p>
+        <p className="mt-2 text-xs text-[#9c7a20]">Add an email or phone (Overview, under Contacts) to send it.</p>
       )}
       {sentTo && <p className="mt-2 text-xs font-semibold text-green-700">Sent to {sentTo.join(" and ")}.</p>}
       {error && <p className="mt-2 text-xs font-semibold text-red-700">{error}</p>}

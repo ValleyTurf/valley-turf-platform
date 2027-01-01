@@ -3,7 +3,20 @@ export const revalidate = 0;
 
 import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
-import EarlierRecords from "./EarlierRecords";
+import type { ReactNode } from "react";
+import { Fold } from "@/app/components/Cards";
+import { buttonClass } from "@/app/components/ui";
+import { loadCustomerBilling } from "@/lib/customerBilling";
+import { loadEarlierRecords } from "@/lib/earlierRecords";
+import { isFinished } from "@/lib/jobListLogic";
+import { visitServiceLabel } from "@/lib/scheduleData";
+import { frequencyFromTitle } from "@/lib/recurringRevenueLogic";
+import { shortDay } from "@/lib/shortDay";
+import EditCard from "./EditCard";
+import InvoiceList from "./InvoiceList";
+import Reveal from "./Reveal";
+import SettingsForm from "./SettingsForm";
+import ShowMore from "./ShowMore";
 import RemindMe from "@/app/components/RemindMe";
 import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
@@ -12,7 +25,6 @@ import { fetchAllCustomers } from "@/lib/allCustomers";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
 import { getCurrentUser } from "@/lib/currentUser";
 import {
-  updateCustomerProfile,
   updateGeneralNotes,
   removeVisitPhoto,
   removeImportedJobNotePhoto,
@@ -49,9 +61,6 @@ import { ComposeSmsForm } from "@/app/components/ComposeSmsForm";
 import CustomerContactsSection from "./CustomerContactsSection";
 import { listContactsForCustomer } from "@/lib/customerContacts";
 import { listAddressesForCustomer } from "@/lib/customerAddresses";
-import ResendInvoiceButton from "./ResendInvoiceButton";
-import MarkPaidButton from "./MarkPaidButton";
-import ChargeCardButton from "./ChargeCardButton";
 import AutopayScheduleForm from "./AutopayScheduleForm";
 import CustomerTagsEditor from "./CustomerTagsEditor";
 import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
@@ -78,7 +87,6 @@ import { toDateOnly, toPhoenixDateString } from "@/lib/phoenixDate";
 import {
   PROFIT_TRACKING_START_DATE,
   PROFIT_TRACKING_START_LABEL,
-  GOOD_MARGIN_PCT,
   LOW_MARGIN_PCT,
   isProfitTracked,
   marginPercent,
@@ -93,7 +101,6 @@ import {
 } from "@/lib/visitDetail";
 import { isCollectedPayment, nextReminder } from "@/lib/visitDetailLogic";
 import { netCollectedAmount } from "@/lib/refundLogic";
-import RefundButton from "./RefundButton";
 import { describeAutopaySchedule } from "@/lib/autopayTiming";
 import {
   buildVisitRows,
@@ -282,10 +289,6 @@ type CustomerDetailPageProps = {
     marginTarget?: string;
     visitsPage?: string;
     upcomingVisitsPage?: string;
-    paymentsPage?: string;
-    invoicesPage?: string;
-    jobsPage?: string;
-    quotesPage?: string;
     tab?: string;
     show?: string;
   }>;
@@ -1710,6 +1713,34 @@ function KpiCard({
   );
 }
 
+const FIELD =
+  "mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm font-normal text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-t border-[#eee9dc] py-2 text-sm first:border-t-0">
+      <span className="shrink-0 text-[#6b705c]">{name}</span>
+      <b className="min-w-0 break-words text-right">{children}</b>
+    </div>
+  );
+}
+
+function QuoteLine({ number, title, day, status, look }: { number: string; title: string; day: string; status: string; look: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-[#eee9dc] py-2 text-sm">
+      <div className="min-w-0">
+        <p>
+          <b>Quote {number}</b> {title}
+        </p>
+        <p className="text-xs text-[#6b705c]">{day}</p>
+      </div>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${look}`}>{status}</span>
+    </div>
+  );
+}
+
+const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function formatMinutesShort(minutes: number | null): string {
   if (!minutes || minutes <= 0) return "-";
   const total = Math.round(minutes);
@@ -1722,12 +1753,12 @@ function formatMinutesShort(minutes: number | null): string {
 const CUSTOMER_TABS = [
   { key: "overview", label: "Overview" },
   { key: "visits", label: "Visits" },
-  { key: "invoices", label: "Invoices and payments" },
-  { key: "messages", label: "Messages" },
-  { key: "property", label: "Property and notes" },
-  { key: "jobs", label: "Jobs and quotes" },
-  { key: "settings", label: "Settings" },
+  { key: "billing", label: "Jobs & Billing" },
+  { key: "messages", label: "Messages & Notes" },
 ] as const;
+
+// Seven tabs until January 2027; old links still land in the right place.
+const OLD_TABS: Record<string, CustomerTab> = { invoices: "billing", jobs: "billing", property: "overview", settings: "overview" };
 
 type CustomerTab = (typeof CUSTOMER_TABS)[number]["key"];
 
@@ -1764,14 +1795,10 @@ export default async function CustomerDetailPage({
     marginTarget,
     visitsPage,
     upcomingVisitsPage,
-    paymentsPage,
-    invoicesPage,
-    jobsPage,
-    quotesPage,
     tab: tabParam,
     show: showParam,
   } = await searchParams;
-  const tab: CustomerTab = isCustomerTab(tabParam) ? tabParam : "overview";
+  const tab: CustomerTab = isCustomerTab(tabParam) ? tabParam : (OLD_TABS[tabParam ?? ""] ?? "overview");
   const visitFilter: VisitFilter = isVisitFilter(showParam) ? showParam : "all";
   const profitTimeframe: ProfitTimeframe = isProfitTimeframe(profitRange)
     ? profitRange
@@ -1793,10 +1820,6 @@ export default async function CustomerDetailPage({
     marginTarget,
     visitsPage,
     upcomingVisitsPage,
-    paymentsPage,
-    invoicesPage,
-    jobsPage,
-    quotesPage,
     tab: tabParam,
     show: showParam,
   };
@@ -2024,56 +2047,14 @@ export default async function CustomerDetailPage({
   const quotes = [...jobberQuotesWithArchivedPrice, ...nativeQuotesForCustomer].sort(
     (a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
   );
-  const invoices = client.invoices?.nodes ?? [];
 
-  // Ryan (2026-09-21): "Recent Invoices" (from Jobber) and "Native
-  // Invoices" (created directly in this app) used to be two separate
-  // sections with two separate pagination params -- combined into one
-  // list here. For a native customer, getLocalClientView's own
-  // `invoices` query already returns every invoice for that client
-  // (native ones included, since it only filters by jobber_client_id,
-  // not by id prefix), so without this dedupe a native customer's own
-  // native invoices would show up twice -- once in each old section.
-  // nativeInvoices' `invoiceId` is the mirror id with "native-" already
-  // stripped off (see getNativeInvoicesForCustomer below), so it's
-  // added back here to match the `native-<uuid>` shape `invoices[].id`
-  // uses.
-  const nativeInvoiceIds = new Set(
-    nativeInvoices.map((invoice) => `native-${invoice.invoiceId}`)
-  );
-  const jobberOnlyInvoices = invoices.filter(
-    (invoice) => !nativeInvoiceIds.has(invoice.id)
-  );
-  const combinedInvoices = [
-    ...jobberOnlyInvoices.map((invoice) => ({
-      kind: "jobber" as const,
-      sortDate: invoice.issuedDate ?? "",
-      invoice,
-    })),
-    ...nativeInvoices.map((invoice) => ({
-      kind: "native" as const,
-      sortDate: invoice.dueDate ?? "",
-      invoice,
-    })),
-  ].sort((a, b) => (b.sortDate > a.sortDate ? 1 : -1));
-
-  // Paginated views for the six "recent stuff" lists below (Past
-  // Visits, Upcoming Visits, Payment History, Invoices, Recent Jobs,
-  // Recent Quotes) -- see LIST_PAGE_SIZE/paginateList above. The
-  // underlying arrays (pastVisits, upcomingVisits, payments,
-  // combinedInvoices, jobs, quotes) stay full/unsliced since other code
-  // below -- visit usage maps, the payment-to-invoice lookups in
-  // Payment History, noteableVisits -- needs every row, not just the
-  // current page.
+  // The two visit lists are shown a page at a time; the full arrays are
+  // still needed below.
   const pastVisitsPagination = paginateList(pastVisits, visitsPage);
   const upcomingVisitsPagination = paginateList(
     upcomingVisits,
     upcomingVisitsPage
   );
-  const paymentsPagination = paginateList(payments, paymentsPage);
-  const invoicesPagination = paginateList(combinedInvoices, invoicesPage);
-  const jobsPagination = paginateList(jobs, jobsPage);
-  const quotesPagination = paginateList(quotes, quotesPage);
 
   const {
     usageMap: visitUsageMap,
@@ -2206,7 +2187,12 @@ export default async function CustomerDetailPage({
 
 
   const balanceDue = toNumber(financials?.outstanding_balance ?? client.balance);
-  const firstInvoiceDate = financials?.first_invoice_date ?? null;
+  // Records brought over from the old system were all created the same day,
+  // so go by the first visit or invoice.
+  const customerSince =
+    [...pastVisits.map((visit) => toPhoenixDateString(visit.start_at)), toDateOnly(financials?.first_invoice_date ?? null), toPhoenixDateString(client.createdAt)]
+      .flatMap((day) => day ?? [])
+      .sort()[0] ?? null;
   const trackedMarginPct = trackingSummary.marginPct;
 
   // ---- Overview, header and money details (rebuilt to match the mockup) ----
@@ -2266,7 +2252,14 @@ export default async function CustomerDetailPage({
     openJobPrices.length > 0 && new Set(openJobPrices).size === 1
       ? Number(openJobPrices[0])
       : null;
-  const visitPrice = jobPrice ?? lastBilled;
+  // Weekly and every-2-weeks plans are one flat price a month, so a visit is
+  // worth a share of it.
+  const flatPlan = openJobs
+    .filter((job) => !isFinished(job.jobStatus) && /recur/i.test(job.jobType ?? ""))
+    .map((job) => frequencyFromTitle(job.title))
+    .find((frequency) => frequency === "weekly" || frequency === "biweekly");
+  const visitPrice =
+    jobPrice !== null && flatPlan ? Math.round((jobPrice * 1200) / (flatPlan === "weekly" ? 52 : 26)) / 100 : (jobPrice ?? lastBilled);
   const averageTrackedCost =
     visitTotals.trackedCount > 0 ? visitTotals.trackedCost / visitTotals.trackedCount : null;
   const expectedProfit =
@@ -2280,7 +2273,7 @@ export default async function CustomerDetailPage({
     : [];
 
   const openInvoices = clientInvoiceRows
-    .filter((invoice) => !/draft|void|cancel|bad/i.test(invoice.status ?? ""))
+    .filter((invoice) => !/draft|void|cancel|bad|^paid$/i.test(invoice.status ?? ""))
     .map((invoice) => ({
       invoice,
       due: toNumber(invoice.total) - (collectedByInvoice.get(invoice.jobber_invoice_id) ?? 0),
@@ -2319,34 +2312,6 @@ export default async function CustomerDetailPage({
     todayPhoenix
   );
 
-  const planRows: { k: string; v: string }[] = [
-    { k: "Service", v: nextVisit?.title ?? pastVisits[0]?.title ?? "Not set" },
-    { k: "Plan", v: profile?.subscription_plan?.trim() || "Not set" },
-    {
-      k: "Price",
-      v: visitPrice !== null ? `${formatCurrencyPrecise(visitPrice)} per visit` : "Not set",
-    },
-    {
-      k: "Turf size",
-      v: profile?.turf_size_sqft
-        ? `${Number(profile.turf_size_sqft).toLocaleString("en-US")} sq ft`
-        : (profile?.turf_size_range ?? "Not set"),
-    },
-    { k: "Gate code", v: profile?.gate_code?.trim() || "Not set" },
-  ];
-  const moneyRows: { k: string; v: string }[] = [
-    { k: "Open invoices", v: String(openInvoices.length) },
-    { k: "Paid this year", v: formatCurrencyPrecise(paidThisYear) },
-    { k: "Card on file", v: cardLabel ?? "None" },
-    {
-      k: "Autopay",
-      v: autopayOn && autopayPaymentMethod
-        ? `On, ${describeAutopaySchedule(autopayPaymentMethod.schedule)}`
-        : "Off",
-    },
-    { k: "Failed charges", v: failedCharges > 0 ? String(failedCharges) : "None" },
-  ];
-
   // Tags (migration 139), read on their own so the page works before
   // the migration is run.
   const [tagsByClient, allTags] = await tagsEarly;
@@ -2374,6 +2339,69 @@ export default async function CustomerDetailPage({
           reason: (bounceRow.email_bounce_reason as string | null) ?? null,
         }
       : null;
+
+  const billingLines =
+    tab === "billing"
+      ? await loadCustomerBilling({
+          clientId: decodedId,
+          name: client.name ?? "",
+          invoices: clientInvoiceRows,
+          owed: new Map(openInvoices.map((entry) => [entry.invoice.jobber_invoice_id, entry.due])),
+          failed: new Set(
+            payments
+              .filter((payment) => !isCollectedPayment(payment.transaction_status) && !/refund/i.test(payment.transaction_status ?? ""))
+              .map((payment) => payment.jobber_payment_id),
+          ),
+          today: todayPhoenix,
+        })
+      : [];
+  const earlierQuotes = tab === "billing" ? await loadEarlierRecords(decodedId, "quote") : [];
+  const currentJobs = jobs.filter((job) => !isFinished(job.jobStatus));
+
+  const sourceLabel = referralPickerData.options.find((option) => option.value === profile?.referral_source)?.label;
+  const settingsLine = cancellationStatus.permanentlyCanceledAt
+    ? "Permanently canceled"
+    : [
+        profile?.notifications_opted_out ? "Automatic messages off" : "Automatic messages on",
+        profile?.gallery_consent === false ? "no photos on the website" : "photos OK",
+        sourceLabel ? `found us: ${sourceLabel}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+  const propertyForm = (
+    <>
+      <TurfSizeField initialRange={profile?.turf_size_range ?? null} initialExact={profile?.turf_size_sqft ?? null} />
+      <label className="block text-xs font-bold text-[#9c7a20]">
+        Gate code
+        <input name="gate_code" type="text" defaultValue={profile?.gate_code ?? ""} className={FIELD} />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-xs font-bold text-[#9c7a20]">
+          How many pets
+          <input name="pet_count" type="number" min="0" defaultValue={profile?.pet_count ?? ""} className={FIELD} />
+        </label>
+        <label className="block text-xs font-bold text-[#9c7a20]">
+          Odor level
+          <select name="odor_level" defaultValue={profile?.odor_level ?? ""} className={FIELD}>
+            <option value="">Not set</option>
+            <option value="None">None</option>
+            <option value="Mild">Mild</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Severe">Severe</option>
+          </select>
+        </label>
+      </div>
+      <label className="block text-xs font-bold text-[#9c7a20]">
+        Pet names
+        <input name="pet_names" type="text" defaultValue={profile?.pet_names ?? ""} placeholder="e.g. Max, Bella" className={FIELD} />
+      </label>
+      <label className="block text-xs font-bold text-[#9c7a20]">
+        Service instructions
+        <textarea name="service_instructions" rows={3} defaultValue={profile?.service_instructions ?? ""} className={FIELD} />
+      </label>
+    </>
+  );
 
   const statusChips: { label: string; className: string }[] = [];
   if (cancellationStatus.permanentlyCanceledAt) {
@@ -2443,7 +2471,7 @@ export default async function CustomerDetailPage({
       title: `Invoice ${entry.invoice.invoice_number ?? ""} is unpaid.`.replace("  ", " "),
       detail: `${formatCurrencyPrecise(entry.due)} due.`,
       action: "See invoices",
-      href: customerTabHref(decodedId, currentSearchParams, "invoices"),
+      href: customerTabHref(decodedId, currentSearchParams, "billing"),
       tone: "red",
     });
   }
@@ -2551,7 +2579,7 @@ export default async function CustomerDetailPage({
     });
   }
   activity.sort((a, b) => b.at.localeCompare(a.at));
-  const recentActivity = activity.slice(0, 8);
+  const recentActivity = activity.slice(0, 6);
   const ACTIVITY_TAG_CLASS: Record<ActivityItem["tag"], string> = {
     Visit: "bg-green-100 text-green-800",
     Payment: "bg-green-100 text-green-800",
@@ -2600,17 +2628,17 @@ export default async function CustomerDetailPage({
                 reviewerName={review?.reviewer_name ?? null}
                 message={reviewAskMessage({ name: client.name, business: business.name, owner: business.ownerFirstName, url: reviewUrl })}
               />
+              <CustomerTagsEditor
+                jobberClientId={decodedId}
+                initialTags={customerTags}
+                suggestions={allTags}
+                canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+              />
               <span className="text-xs text-[#6b705c]">
-                Customer since {formatDate(client.createdAt)}
+                Customer since {formatDate(customerSince)}
               </span>
             </div>
 
-            <CustomerTagsEditor
-              jobberClientId={decodedId}
-              initialTags={customerTags}
-              suggestions={allTags}
-              canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
-            />
           </div>
 
           {/* Look-and-feel pass (2026-12-21): icon + short label three
@@ -2651,28 +2679,24 @@ export default async function CustomerDetailPage({
           className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6"
         >
           <KpiCard
-            label="Lifetime revenue"
+            label="Lifetime Revenue"
             value={formatCurrency(lifetimeCollected)}
             sub={
-              firstInvoiceDate
-                ? `${visitTotals.visitCount} visits since ${formatDate(firstInvoiceDate)}`
-                : "No invoices yet"
+              visitTotals.visitCount === 1 ? "1 visit" : `${visitTotals.visitCount} visits`
             }
           />
           <KpiCard
-            label={`Profit since ${PROFIT_TRACKING_START_LABEL}`}
+            label="Profit"
             value={trackingSummary.invoiceCount > 0 ? formatCurrency(trackingSummary.profit) : "-"}
             sub={
-              trackingSummary.invoiceCount > 0
-                ? `${trackingSummary.invoiceCount} invoice${trackingSummary.invoiceCount === 1 ? "" : "s"} with costs tracked`
-                : "No tracked invoices yet"
+              `Since ${PROFIT_TRACKING_START_LABEL}`
             }
             tone={trackingSummary.invoiceCount > 0 ? (trackingSummary.profit >= 0 ? "good" : "warn") : undefined}
           />
           <KpiCard
-            label="Avg profit margin"
+            label="Avg Margin"
             value={trackedMarginPct !== null ? `${trackedMarginPct.toFixed(0)}%` : "-"}
-            sub={`Since ${PROFIT_TRACKING_START_LABEL}. Good above ${GOOD_MARGIN_PCT}%, low below ${LOW_MARGIN_PCT}%`}
+            sub={`Since ${PROFIT_TRACKING_START_LABEL}`}
             tone={
               trackedMarginPct === null
                 ? undefined
@@ -2684,13 +2708,13 @@ export default async function CustomerDetailPage({
             }
           />
           <KpiCard
-            label="Balance due"
+            label="Balance Due"
             value={formatCurrencyPrecise(balanceDue)}
             sub={balanceDue > 0 ? "Open on invoices" : "Nothing owed"}
             tone={balanceDue > 0 ? "warn" : undefined}
           />
           <KpiCard
-            label="Next visit"
+            label="Next Visit"
             value={
               nextVisit?.start_at
                 ? new Intl.DateTimeFormat("en-US", {
@@ -2711,7 +2735,7 @@ export default async function CustomerDetailPage({
             }
           />
           <KpiCard
-            label="Last contact"
+            label="Last Contact"
             value={
               latestContact
                 ? formatContactHistoryTimestamp(latestContact.createdAt)
@@ -2755,654 +2779,380 @@ export default async function CustomerDetailPage({
           })}
         </nav>
 
-        <div
-          className={
-            tab === "property"
-              ? "grid items-start gap-5 xl:grid-cols-2 xl:grid-rows-[auto_1fr]"
-              : tab === "settings"
-                ? "grid items-start gap-5 xl:grid-cols-2"
-                : "space-y-5"
-          }
-        >
+        <div className="space-y-5">
           <>
             {tab === "overview" && (
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-                <div className="space-y-6">
-                  {alerts.length > 0 && (
-                    <section className="rounded-2xl bg-white p-5 shadow">
-                      <h2 className="text-lg font-bold">Needs attention</h2>
-                      <div className="mt-3 space-y-2">
-                        {alerts.map((alert) => (
-                          <div
-                            key={alert.title}
-                            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${ALERT_CARD_CLASS[alert.tone]}`}
-                          >
-                            <p className="text-sm">
-                              <strong className={ALERT_TITLE_CLASS[alert.tone]}>{alert.title}</strong>
-                              {alert.detail && <span className="text-[#5c614f]"> {alert.detail}</span>}
-                            </p>
-                            <Link href={alert.href} className="whitespace-nowrap text-sm font-bold underline">
-                              {alert.action}
-                            </Link>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
+              <>
+                {alerts.length > 0 && (
+                  <div className="space-y-2">
+                {alerts.map((alert) => (
+                  <div
+                    key={alert.title}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 ${ALERT_CARD_CLASS[alert.tone]}`}
+                  >
+                    <p className="text-sm">
+                      <strong className={ALERT_TITLE_CLASS[alert.tone]}>{alert.title}</strong>
+                      {alert.detail && <span className="text-[#5c614f]"> {alert.detail}</span>}
+                    </p>
+                    <Link href={alert.href} className={buttonClass("secondary", "sm")}>
+                      {alert.action}
+                    </Link>
+                  </div>
+                ))}
+                  </div>
+                )}
 
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-lg font-bold">Next visit</h2>
-                      {nextVisit && (
-                        <Link
-                          href={visitHref(nextVisit.jobber_visit_id)}
-                          className="text-sm font-bold underline"
-                        >
-                          Open visit
-                        </Link>
+                {/* A failed lookup must never show an empty form: saving it
+                    would wipe the real gate code and so on. */}
+                {!profile && (
+                  <p className="rounded-2xl border border-red-200 bg-white p-5 text-sm font-semibold text-red-700 shadow">
+                    The property details and settings couldn&apos;t load. Nothing was changed. Refresh the page.
+                  </p>
+                )}
+
+                <div className="grid items-start gap-5 lg:grid-cols-2 min-[90rem]:grid-cols-[1.15fr_1fr_1fr]">
+                  <div className="grid min-w-0 gap-5 lg:col-span-2 lg:grid-cols-2 min-[90rem]:col-span-1 min-[90rem]:grid-cols-1">
+                    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-lg font-bold">Next Visit</h2>
+                        {nextVisit && (
+                          <Link href={visitHref(nextVisit.jobber_visit_id)} className={buttonClass("secondary", "sm")}>
+                            Open Visit
+                          </Link>
+                        )}
+                      </div>
+                      {nextVisit ? (
+                        <div className="mt-2">
+                          <Fact name="When">
+                            {nextVisit.start_at
+                              ? new Intl.DateTimeFormat("en-US", {
+                                  timeZone: "America/Phoenix",
+                                  weekday: "long",
+                                  month: "short",
+                                  day: "numeric",
+                                  ...timeParts(nextVisit.start_at),
+                                }).format(new Date(nextVisit.start_at))
+                              : "No date"}
+                          </Fact>
+                          <Fact name="Service">{visitServiceLabel(nextVisit.title)}</Fact>
+                          <Fact name="Crew">{nextVisitCrew.length > 0 ? nextVisitCrew.join(", ") : "Not assigned yet"}</Fact>
+                          <Fact name="Expected price">{visitPrice !== null ? formatCurrencyPrecise(visitPrice) : "-"}</Fact>
+                          <Fact name="Expected profit">
+                            {expectedProfit !== null ? (
+                              <span className={expectedProfit >= 0 ? "text-green-700" : "text-red-700"}>
+                                {formatCurrency(expectedProfit)}
+                                {expectedMargin !== null ? ` (${expectedMargin}%)` : ""}
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </Fact>
+                          <Fact name="Reminder">{reminderText}</Fact>
+                          <BookingConfirmationButton visitId={nextVisit.jobber_visit_id} className="mt-3" />
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-sm text-[#6b705c]">No upcoming visit scheduled.</p>
                       )}
-                    </div>
-                    {nextVisit ? (
-                      <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
-                        <div>
-                          <p className="text-xl font-extrabold">
-                            {formatVisitDateTime(nextVisit.start_at)}
-                          </p>
-                          <p className="mt-0.5 text-sm text-[#4d5242]">
-                            {nextVisit.title ?? "Visit"}
-                            {" | "}
-                            {nextVisitCrew.length > 0
-                              ? `Crew: ${nextVisitCrew.join(", ")}`
-                              : "Crew not assigned yet"}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
-                          <div>
-                            <p className="text-[#5c614f]">Expected price</p>
-                            <p className="text-base font-extrabold">
-                              {visitPrice !== null ? formatCurrencyPrecise(visitPrice) : "-"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[#5c614f]">Expected profit</p>
-                            <p className="text-base font-extrabold text-green-700">
-                              {expectedProfit !== null
-                                ? `${formatCurrency(expectedProfit)}${expectedMargin !== null ? ` (${expectedMargin}%)` : ""}`
-                                : "-"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[#5c614f]">Reminder</p>
-                            <p className="text-base font-extrabold">{reminderText}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="mt-3 rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                        No upcoming visit scheduled.
-                      </p>
-                    )}
-                    {nextVisit && <BookingConfirmationButton visitId={nextVisit.jobber_visit_id} className="mt-4" />}
-                    {nextVisit && (
-                      <p className="mt-3 text-xs text-[#6b705c]">
-                        Expected price is the price per visit on the open job, or the last invoice if there is none. Expected profit uses the average cost of
-                        visits tracked since {PROFIT_TRACKING_START_LABEL}. Edit materials and
-                        equipment for this visit on the Visits tab.
-                      </p>
-                    )}
-                  </section>
+                    </section>
 
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <h2 className="text-lg font-bold">Recent activity</h2>
-                    {recentActivity.length === 0 ? (
-                      <p className="mt-3 text-sm text-[#6b705c]">Nothing yet.</p>
-                    ) : (
-                      <div className="mt-3 flex flex-col">
+                    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                      <h2 className="text-lg font-bold">Recent Activity</h2>
+                      {recentActivity.length === 0 && <p className="mt-2 text-sm text-[#6b705c]">Nothing yet.</p>}
+                      <div className="mt-1">
                         {recentActivity.map((item, index) => (
-                          <div
-                            key={index}
-                            className="flex gap-3.5 border-t border-[#f0eee6] py-3 first:border-t-0"
-                          >
-                            <p className="w-20 shrink-0 pt-0.5 text-xs text-[#5c614f]">
-                              {formatDate(item.at)}
-                            </p>
+                          <div key={index} className="flex gap-3 border-t border-[#eee9dc] py-2.5 text-sm first:border-t-0">
+                            <p className="w-14 shrink-0 pt-0.5 text-xs text-[#6b705c]">{shortDay(item.at.length === 10 ? item.at : toPhoenixDateString(item.at), todayPhoenix)}</p>
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-bold">
+                              <p className="font-bold">
                                 {item.href ? (
-                                  <Link href={item.href} className="underline">
+                                  <Link href={item.href} className="hover:underline">
                                     {item.title}
                                   </Link>
                                 ) : (
                                   item.title
                                 )}
                               </p>
-                              {item.detail && (
-                                <p className="text-[13px] text-[#5c614f]">{item.detail}</p>
-                              )}
+                              {item.detail && <p className="text-xs text-[#6b705c]">{item.detail}</p>}
                             </div>
-                            <span
-                              className={`h-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${ACTIVITY_TAG_CLASS[item.tag]}`}
-                            >
-                              {item.tag}
-                            </span>
+                            <span className={`h-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${ACTIVITY_TAG_CLASS[item.tag]}`}>{item.tag}</span>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </section>
-                </div>
+                    </section>
+                  </div>
 
-                <div className="space-y-6">
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <h2 className="text-lg font-bold">Profit margin by visit</h2>
-                    <p className="mt-0.5 text-xs text-[#5c614f]">
-                      Margin per visit since {PROFIT_TRACKING_START_LABEL}
-                    </p>
-                    {marginChartRows.length === 0 ? (
-                      <p className="mt-4 text-sm text-[#6b705c]">
-                        No visits with costs and an invoice yet.
-                      </p>
-                    ) : (
-                      <>
-                        <div className="mt-4 flex h-[110px] items-end gap-1.5">
+                  <div className="grid min-w-0 gap-5">
+                    {profile && (
+                      <EditCard title="Property" clientId={decodedId} section="property" form={propertyForm}>
+                        <Fact name="Address">
+                          {headerAddress ? (
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(headerAddress)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hover:underline"
+                            >
+                              {headerAddress}
+                            </a>
+                          ) : (
+                            "Not set"
+                          )}
+                        </Fact>
+                        <Fact name="Turf size">
+                          {profile.turf_size_sqft
+                            ? `${Number(profile.turf_size_sqft).toLocaleString("en-US")} sq ft`
+                            : profile.turf_size_range
+                              ? `${profile.turf_size_range} sq ft`
+                              : "Not set"}
+                        </Fact>
+                        <Fact name="Gate code">{profile.gate_code?.trim() || "Not set"}</Fact>
+                        <Fact name="Pets">{profile.pet_count && profile.pet_names?.trim() ? `${profile.pet_count} (${profile.pet_names.trim()})` : profile.pet_count || profile.pet_names?.trim() || "Not set"}</Fact>
+                        <Fact name="Odor level">{profile.odor_level || "Not set"}</Fact>
+                        <div className="border-t border-[#eee9dc] py-2 text-sm">
+                          <p className="text-[#6b705c]">Service instructions</p>
+                          <p className="mt-0.5 whitespace-pre-wrap font-bold">{profile.service_instructions?.trim() || "None"}</p>
+                        </div>
+                        <Link href={`/measure?customerId=${encodeURIComponent(decodedId)}`} className={`${buttonClass("secondary", "sm")} mt-2`}>
+                          Measure on Satellite Map
+                        </Link>
+                      </EditCard>
+                    )}
+
+                    <CustomerContactsSection
+                      jobberClientId={decodedId}
+                      firstName={client.firstName ?? null}
+                      lastName={client.lastName ?? null}
+                      companyName={client.companyName ?? null}
+                      emailBounce={emailBounce}
+                      email={email}
+                      phone={phone}
+                      properties={properties}
+                      currentPropertyId={profile?.current_property_id ?? null}
+                      contacts={additionalContacts}
+                      addresses={additionalAddresses}
+                    />
+                  </div>
+
+                  <div className="grid min-w-0 gap-5">
+                    {profile && (
+                      <EditCard
+                        title="Service Plan"
+                        clientId={decodedId}
+                        section="plan"
+                        form={
+                          <label className="block text-xs font-bold text-[#9c7a20]">
+                            Plan and notes
+                            <input name="subscription_plan" type="text" defaultValue={profile.subscription_plan ?? ""} className={FIELD} />
+                          </label>
+                        }
+                      >
+                        <Fact name="Service">{nextVisit?.title || pastVisits[0]?.title ? visitServiceLabel(nextVisit?.title ?? pastVisits[0]?.title ?? null) : "Not set"}</Fact>
+                        <Fact name="Plan">{profile.subscription_plan?.trim() || "Not set"}</Fact>
+                        <Fact name="Price">{flatPlan && jobPrice !== null ? `${formatCurrencyPrecise(jobPrice)} a month` : visitPrice !== null ? `${formatCurrencyPrecise(visitPrice)} a visit` : "Not set"}</Fact>
+                        <div className="mt-3 grid grid-cols-6 gap-1.5">
+                          {serviceMonths.map((month) => {
+                            const total = month.done + month.scheduled;
+                            return (
+                              <div
+                                key={month.key}
+                                title={`${month.label} ${month.key.slice(0, 4)}: ${month.done} done, ${month.scheduled} scheduled`}
+                                className={`rounded-lg border-2 py-1 text-center text-xs font-bold ${
+                                  month.done > 0
+                                    ? "border-[#174734] bg-[#174734] text-white"
+                                    : month.scheduled > 0
+                                      ? "border-[#174734] text-[#174734]"
+                                      : "border-[#eeece4] bg-[#eeece4] text-[#8a8d7c]"
+                                } ${month.isCurrent ? "ring-2 ring-[#d4af37] ring-offset-1" : ""}`}
+                              >
+                                {month.label}
+                                {total > 1 && <span className="font-semibold opacity-80"> x{total}</span>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <p className="mt-2 text-xs text-[#6b705c]">Filled is done, outlined is scheduled.</p>
+                        <VacationHoldCard
+                          jobberClientId={decodedId}
+                          holds={holdViews}
+                          today={holdToday}
+                          canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+                          hasRecurringJob={recurringJobsForHold.ok && recurringJobsForHold.value.length > 0}
+                        />
+                      </EditCard>
+                    )}
+
+                    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                      <h2 className="text-lg font-bold">Profit Margin by Visit</h2>
+                      {marginChartRows.length === 0 ? (
+                        <p className="mt-2 text-sm text-[#6b705c]">No visits with costs and an invoice yet.</p>
+                      ) : (
+                        <div className="mt-3 flex items-end gap-2">
                           {marginChartRows.map((row) => {
                             const margin = Math.max(0, Math.min(100, row.margin ?? 0));
-                            const tier = marginTier(row.margin ?? 0);
                             return (
                               <Link
                                 key={row.visitId}
                                 href={visitHref(row.visitId)}
                                 title={`${formatDate(row.startAt)}: ${row.margin}%`}
-                                className="flex h-full flex-1 flex-col justify-end"
+                                className="min-w-0 max-w-20 flex-1 text-center text-[11px]"
                               >
+                                <span className="font-bold">{row.margin}%</span>
                                 <span
-                                  className={`w-full rounded-t ${
-                                    tier === "good"
-                                      ? "bg-[#226246]"
-                                      : tier === "low"
-                                        ? "bg-[#c2410c]"
-                                        : "bg-[#9aa79f]"
-                                  }`}
-                                  style={{ height: `${Math.max(4, (margin / 100) * 110)}px` }}
+                                  className={`mt-0.5 block w-full rounded-t ${marginTier(row.margin ?? 0) === "low" ? "bg-[#c2410c]" : "bg-[#174734]"}`}
+                                  style={{ height: `${Math.max(4, margin)}px` }}
                                 />
+                                <span className="mt-1 block text-[#6b705c]">
+                                  {new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", month: "short" }).format(new Date(row.startAt ?? ""))}
+                                </span>
                               </Link>
                             );
                           })}
                         </div>
-                        <div className="mt-1.5 flex justify-between text-xs text-[#5c614f]">
-                          <span>{formatDate(marginChartRows[0].startAt)}</span>
-                          <span>
-                            {formatDate(marginChartRows[marginChartRows.length - 1].startAt)}
-                          </span>
-                        </div>
-                        <p className="mt-3 text-[13px] text-[#4d5242]">
-                          {visitTotals.trackedMargin !== null
-                            ? `Average margin ${visitTotals.trackedMargin}%. `
-                            : ""}
-                          {marginChartRows.filter((row) => marginTier(row.margin ?? 0) === "low").length > 0
-                            ? `${marginChartRows.filter((row) => marginTier(row.margin ?? 0) === "low").length} low visit${marginChartRows.filter((row) => marginTier(row.margin ?? 0) === "low").length === 1 ? "" : "s"} under ${LOW_MARGIN_PCT}% (orange). `
-                            : `No visits under ${LOW_MARGIN_PCT}%. `}
-                          Green is above {GOOD_MARGIN_PCT}%.{" "}
-                          Costs were not tracked before {PROFIT_TRACKING_START_LABEL}, so earlier
-                          visits show revenue only.
-                        </p>
-                      </>
-                    )}
-                  </section>
-
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <h2 className="text-lg font-bold">Service plan</h2>
-                    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm">
-                      {planRows.map((row) => (
-                        <div key={row.k} className="contents">
-                          <dt className="text-[#5c614f]">{row.k}</dt>
-                          <dd className="text-right font-bold">{row.v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p className="mt-4 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
-                      Service months
-                    </p>
-                    <div className="mt-2 grid grid-cols-6 gap-1.5">
-                      {serviceMonths.map((month) => {
-                        const total = month.done + month.scheduled;
-                        const style =
-                          month.done > 0
-                            ? "bg-[#174734] text-white"
-                            : month.scheduled > 0
-                              ? "border-2 border-[#174734] text-[#174734]"
-                              : "bg-[#f0eee6] text-[#9a9a8a]";
-                        return (
-                          <div
-                            key={month.key}
-                            title={`${month.label} ${month.key.slice(0, 4)}: ${month.done} done, ${month.scheduled} scheduled`}
-                            className={`rounded-lg px-1 py-1.5 text-center text-xs font-bold ${style} ${
-                              month.isCurrent ? "ring-2 ring-[#d9a441] ring-offset-1" : ""
-                            }`}
-                          >
-                            <div>{month.label}</div>
-                            <div className="text-[10px] font-semibold opacity-80">
-                              {total > 0 ? `${total} visit${total === 1 ? "" : "s"}` : "none"}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2 text-[11px] text-[#6b705c]">
-                      Filled means serviced, outlined means scheduled, gray means no visit.
-                    </p>
-                    <Link
-                      href={customerTabHref(decodedId, currentSearchParams, "property")}
-                      className="mt-3 inline-block text-[13px] font-bold underline"
-                    >
-                      Edit plan notes, turf size and gate code
-                    </Link>
-                  </section>
-
-                  <VacationHoldCard
-                    jobberClientId={decodedId}
-                    holds={holdViews}
-                    today={holdToday}
-                    canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
-                    hasRecurringJob={recurringJobsForHold.ok && recurringJobsForHold.value.length > 0}
-                  />
-
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <h2 className="text-lg font-bold">Money snapshot</h2>
-                    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm">
-                      {moneyRows.map((row) => (
-                        <div key={row.k} className="contents">
-                          <dt className="text-[#5c614f]">{row.k}</dt>
-                          <dd className="text-right font-bold">{row.v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <Link
-                      href={customerTabHref(decodedId, currentSearchParams, "invoices")}
-                      className="mt-4 inline-block text-[13px] font-bold underline"
-                    >
-                      See every invoice and payment
-                    </Link>
-                  </section>
+                      )}
+                    </section>
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {tab === "property" && (
-            <CustomerContactsSection
-              jobberClientId={decodedId}
-              firstName={client.firstName ?? null}
-              lastName={client.lastName ?? null}
-              companyName={client.companyName ?? null}
-              emailBounce={emailBounce}
-              email={email}
-              phone={phone}
-              lifetimeCollected={lifetimeCollected}
-              properties={properties}
-              currentPropertyId={profile?.current_property_id ?? null}
-              contacts={additionalContacts}
-              addresses={additionalAddresses}
-            />
-            )}
-
-
-            {tab === "jobs" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">Open Jobs</h2>
-                <AddJobModal
-                  presetCustomer={{ id: decodedId, name: client.name || "Unnamed Customer" }}
-                  triggerLabel="+ Add Job"
-                  triggerClassName="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246]"
-                />
-              </div>
-
-              <div className="mt-3 space-y-2">
-                {openJobs.length > 0 ? (
-                  openJobs.map((job) => (
-                    <div
-                      key={job.id}
-                      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                    >
-                      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">
-                            Job #{job.jobNumber ?? "—"}
-                            {job.title ? ` — ${job.title}` : ""}
-                          </p>
-
-                          <p className="text-xs text-[#6b705c]">
-                            {formatDate(job.startAt)}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span
-                            className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClasses(
-                              job.jobStatus
-                            )}`}
-                          >
-                            {formatStatus(job.jobStatus)}
-                          </span>
-
-                          <p className="text-sm font-bold">
-                            {formatCurrency(job.total)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap gap-3 border-t border-[#f0eee6] pt-2">
-                        <Link
-                          href={`/jobs/${encodeURIComponent(job.id)}/edit`}
-                          className="text-xs font-semibold text-[#9c7a20] hover:underline"
-                        >
-                          Manage →
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No open jobs right now.
-                  </p>
-                )}
-              </div>
-            </section>
-            )}
-
-            {tab === "jobs" && <EarlierRecords clientId={decodedId} kind="quote" />}
-
-            {/* A failed lookup must never show an empty form: saving it
-                would wipe the real gate code, notes and so on. */}
-            {tab === "property" && !profile && (
-              <p className="rounded-2xl border border-red-200 bg-white p-5 text-sm font-semibold text-red-700 shadow">
-                The property profile and notes couldn&apos;t load. Nothing was changed. Refresh the page.
-              </p>
-            )}
-
-            {tab === "property" && profile && (
-            <section className="xl:col-start-2 xl:row-span-2 xl:row-start-1 rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">
-                Property Profile
-              </h2>
-
-              <form
-                action={updateCustomerProfile.bind(null, decodedId)}
-                className="mt-4 space-y-4"
-              >
-                <TurfSizeField
-                  initialRange={profile?.turf_size_range ?? null}
-                  initialExact={profile?.turf_size_sqft ?? null}
-                />
-                <Link
-                  href={`/measure?customerId=${encodeURIComponent(decodedId)}`}
-                  className="-mt-2 inline-block text-xs font-bold text-[#9c7a20] underline"
+                <Fold
+                  title="Settings"
+                  status={
+                    <span className={`hidden sm:inline ${cancellationStatus.permanentlyCanceledAt ? "font-bold text-red-700" : "text-[#6b705c]"}`}>{settingsLine}</span>
+                  }
                 >
-                  Measure on satellite map
-                </Link>
-
-                <div>
-                  <label
-                    htmlFor="gate_code"
-                    className="text-xs font-bold text-[#9c7a20]"
-                  >
-                    Gate Code
-                  </label>
-
-                  <input
-                    id="gate_code"
-                    name="gate_code"
-                    type="text"
-                    defaultValue={profile?.gate_code ?? ""}
-                    className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="service_instructions"
-                    className="text-xs font-bold text-[#9c7a20]"
-                  >
-                    Service Instructions
-                  </label>
-
-                  <textarea
-                    id="service_instructions"
-                    name="service_instructions"
-                    rows={3}
-                    defaultValue={profile?.service_instructions ?? ""}
-                    className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                  />
-                </div>
-
-                {/* Ryan (2026-09-24): kept visible alongside Turf Size/
-                   Gate Code/Service Instructions above rather than
-                   buried in "More property details" -- an account-level
-                   opt-out staff should see at a glance, not dig for.
-                   Only blocks automated sends (lib/notifications.ts);
-                   manually sending this customer an email/text still
-                   works either way. */}
-                <div className="flex items-start gap-2 rounded-lg border border-[#e7e2d5] bg-[#f7f6f1] p-3">
-                  <input
-                    id="notifications_opted_out"
-                    name="notifications_opted_out"
-                    type="checkbox"
-                    defaultChecked={profile?.notifications_opted_out ?? false}
-                    className="mt-0.5"
-                  />
-
-                  <label
-                    htmlFor="notifications_opted_out"
-                    className="text-xs text-[#174734]"
-                  >
-                    <span className="font-bold">
-                      Don&apos;t send this customer any automated
-                      notifications
-                    </span>
-                    <br />
-                    Stops visit reminders, review requests, quote/invoice
-                    emails &amp; texts, and payment receipts. Staff can
-                    still email or text them manually.
-                  </label>
-                </div>
-
-                {/* Ryan (2026-09-17): Property Profile was a long form,
-                   always fully open. Collapsing it by default cleans up
-                   the page, but Turf Size, Gate Code, and Service
-                   Instructions (above) stay visible even when closed --
-                   the fields staff need at a glance most often. A plain
-                   <details> keeps this simple: fields inside stay in the
-                   DOM and still submit with the rest of the form even
-                   while collapsed, so Save Profile needs no changes. */}
-                <details open className="rounded-xl border border-[#e7e2d5] px-3 py-2">
-                  <summary className="cursor-pointer text-xs font-bold text-[#9c7a20]">
-                    More property details
-                  </summary>
-
-                  <div className="mt-3 space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor="pet_count"
-                          className="text-xs font-bold text-[#9c7a20]"
-                        >
-                          Pet Count
-                        </label>
-
-                        <input
-                          id="pet_count"
-                          name="pet_count"
-                          type="number"
-                          min="0"
-                          defaultValue={profile?.pet_count ?? ""}
-                          className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="odor_level"
-                          className="text-xs font-bold text-[#9c7a20]"
-                        >
-                          Odor Level
-                        </label>
-
-                        <select
-                          id="odor_level"
-                          name="odor_level"
-                          defaultValue={profile?.odor_level ?? ""}
-                          className="mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                        >
-                          <option value="">Not set</option>
-                          <option value="None">None</option>
-                          <option value="Mild">Mild</option>
-                          <option value="Moderate">Moderate</option>
-                          <option value="Severe">Severe</option>
-                        </select>
-                      </div>
-                    </div>
-
+                  <div className="grid gap-5 pt-4 lg:grid-cols-3">
+                    {profile && (
+                      <SettingsForm
+                        // Picks up newly saved values, which plain defaults don't.
+                        key={`${profile.referral_source}:${profile.referred_by_customer_id}:${profile.referral_campaign_id}:${profile.gallery_consent}:${profile.notifications_opted_out}`}
+                        clientId={decodedId}
+                        automaticMessages={!profile.notifications_opted_out}
+                        photosOk={profile.gallery_consent ?? true}
+                        source={
+                          <ReferralSourceField
+                            initialSource={profile.referral_source ?? null}
+                            initialReferredBy={referredByCustomer}
+                            initialCampaignId={profile.referral_campaign_id ?? null}
+                            customers={referralPickerData.customers}
+                            campaigns={referralPickerData.campaigns}
+                            options={referralPickerData.options}
+                          />
+                        }
+                      >
+                        {attributionLeads.length === 0 && <p className="mt-2 text-xs text-[#6b705c]">No QR scan or tracked link found.</p>}
+                        {attributionLeads.map((lead) => (
+                          <p key={lead.id} className="mt-2 text-xs text-[#6b705c]">
+                            {lead.campaign ? (
+                              <Link href={`/campaigns/${lead.campaign.slug}`} className="font-bold text-[#174734] hover:underline">
+                                {lead.campaign.alias || lead.campaign.name}
+                              </Link>
+                            ) : (
+                              <b className="text-[#174734]">{lead.source || "Unknown source"}</b>
+                            )}
+                            , first seen {formatDate(lead.created_at)} from {lead.source || "an unknown source"}. Lead: {lead.status || "New"}
+                          </p>
+                        ))}
+                      </SettingsForm>
+                    )}
                     <div>
-                      <label
-                        htmlFor="pet_names"
-                        className="text-xs font-bold text-[#9c7a20]"
-                      >
-                        Pet Names
-                      </label>
-
-                      <input
-                        id="pet_names"
-                        name="pet_names"
-                        type="text"
-                        defaultValue={profile?.pet_names ?? ""}
-                        placeholder="e.g. Max, Bella"
-                        className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+                      <p className="mb-2 text-sm font-bold">Customer status{cancellationStatus.permanentlyCanceledAt ? "" : ": Active"}</p>
+                      <PermanentlyCanceledForm
+                        jobberClientId={decodedId}
+                        isCanceled={cancellationStatus.permanentlyCanceledAt !== null}
+                        canceledAt={cancellationStatus.permanentlyCanceledAt}
+                        canceledReason={cancellationStatus.permanentlyCanceledReason}
+                        reasons={CHURN_REASONS}
                       />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="subscription_plan"
-                        className="text-xs font-bold text-[#9c7a20]"
-                      >
-                        Subscription / Plan Notes
-                      </label>
-
-                      <input
-                        id="subscription_plan"
-                        name="subscription_plan"
-                        type="text"
-                        defaultValue={profile?.subscription_plan ?? ""}
-                        className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                      />
-                    </div>
-
-                    <ReferralSourceField
-                      // Forces a fresh remount whenever the saved value
-                      // actually changes (e.g. right after Save Profile).
-                      // ReferralSourceField's <select> is a controlled input
-                      // that seeds its local state from initialSource only
-                      // once, on mount (useState(initialSource ?? "")) --
-                      // every other field on this form uses a plain
-                      // defaultValue instead, so this is the one field that
-                      // needs a key to pick up the newly-saved value instead
-                      // of clinging to whatever it showed before the save
-                      // (which looked like it had reverted to "Not set" when
-                      // a customer had no prior source on file).
-                      key={`${profile?.referral_source ?? "none"}:${
-                        profile?.referred_by_customer_id ?? "none"
-                      }:${profile?.referral_campaign_id ?? "none"}`}
-                      initialSource={profile?.referral_source ?? null}
-                      initialReferredBy={referredByCustomer}
-                      initialCampaignId={profile?.referral_campaign_id ?? null}
-                      customers={referralPickerData.customers}
-                      campaigns={referralPickerData.campaigns}
-                      options={referralPickerData.options}
-                    />
-
-                    <div className="flex items-start gap-2 rounded-lg border border-[#e7e2d5] bg-[#f7f6f1] p-3">
-                      <input
-                        id="gallery_consent"
-                        name="gallery_consent"
-                        type="checkbox"
-                        defaultChecked={profile?.gallery_consent ?? true}
-                        className="mt-0.5"
-                      />
-
-                      <label
-                        htmlFor="gallery_consent"
-                        className="text-xs text-[#174734]"
-                      >
-                        <span className="font-bold">
-                          OK to use photos of this property on the website
-                        </span>
-                        <br />
-                        On for everyone. Uncheck it if this customer asks us
-                        not to, and their photos come off the website.
-                      </label>
                     </div>
                   </div>
-                </details>
-
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
-                >
-                  Save Profile
-                </button>
-              </form>
-            </section>
+                </Fold>
+              </>
             )}
 
-            {tab === "property" && profile && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">Notes</h2>
+            {tab === "messages" && (
+              <div className="grid items-start gap-5 lg:grid-cols-2">
+                <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold">Messages</h2>
+                    <div className="flex flex-wrap gap-2">
+                      <ComposeSmsForm jobberClientId={decodedId} buttonClassName={buttonClass("primary", "sm")} buttonLabel="Text" />
+                      <ComposeEmailForm jobberClientId={decodedId} buttonClassName={buttonClass("secondary", "sm")} buttonLabel="Email" />
+                      <LogCallForm jobberClientId={decodedId} numbers={callNumbers} buttonClassName={buttonClass("secondary", "sm")} buttonLabel="Call" />
+                    </div>
+                  </div>
 
-              <form
-                action={updateGeneralNotes.bind(null, decodedId)}
-                className="mt-4"
-              >
-                <label
-                  htmlFor="notes"
-                  className="text-xs font-bold text-[#9c7a20]"
-                >
-                  General Notes
-                </label>
+                  {contactHistory.length === 0 && <p className="text-sm text-[#6b705c]">No messages yet.</p>}
+                  <ShowMore first={12} label="Show # Older Messages">
+                    {contactHistory.map((entry: ContactHistoryEntry) => {
+                      const inbound = entry.direction === "inbound";
+                      const delivery = entry.channel === "sms" ? deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode) : null;
+                      const transcript = entry.relatedType === "voicemail" && entry.relatedId ? voicemailTranscripts.get(entry.relatedId) : null;
+                      return (
+                        <div key={entry.id} className={`border-t border-[#eee9dc] py-2.5 text-sm ${inbound ? "-mx-4 bg-[#f1f6f2] px-4 sm:-mx-5 sm:px-5" : ""}`}>
+                          <p>
+                            <span
+                              className={`mr-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${
+                                entry.channel === "sms" ? "bg-blue-100 text-blue-800" : entry.channel === "email" ? "bg-amber-100 text-amber-800" : "bg-[#eeece4] text-[#4d5242]"
+                              }`}
+                            >
+                              {contactChannelLabel(entry.channel)}
+                            </span>
+                            {entry.subject && <b>{entry.subject}</b>}
+                          </p>
+                          {entry.summary && <p className="mt-1 whitespace-pre-wrap break-words">{entry.summary}</p>}
+                          {entry.relatedType === "voicemail" && entry.relatedId && (
+                            <audio controls preload="none" src={`/api/voicemail/${entry.relatedId}`} className="mt-2 h-9 w-full max-w-xs" />
+                          )}
+                          {transcript && <p className="mt-1.5 italic text-[#4b5043]">&ldquo;{transcript}&rdquo;</p>}
+                          <p className="mt-1 text-xs text-[#6b705c]">
+                            {inbound ? "Customer" : (entry.createdByName ?? "Automatic")}, {formatContactHistoryTimestamp(entry.createdAt)}
+                            {entry.relatedType === "gmail" && ", from Gmail"}
+                            {delivery && <span className={`font-bold ${delivery.tone === "bad" ? "text-red-600" : "text-green-700"}`}> {delivery.label}</span>}
+                            {entry.channel === "email" && entry.openedAt && (
+                              <span className="font-bold text-green-700"> Opened {formatVisitDateTime(entry.openedAt)}</span>
+                            )}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </ShowMore>
+                </section>
 
-                <textarea
-                  id="notes"
-                  name="notes"
-                  rows={2}
-                  defaultValue={profile?.notes ?? ""}
-                  placeholder="Standing notes not tied to a specific visit — e.g. prefers text over email"
-                  className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-                />
+                <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold">Notes</h2>
+                    <AddVisitNoteForm jobberClientId={decodedId} noteableVisits={noteableVisits} />
+                  </div>
 
-                <button
-                  type="submit"
-                  className="mt-2 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#f7f6f1]"
-                >
-                  Save
-                </button>
-              </form>
+                  {profile ? (
+                    <form action={updateGeneralNotes.bind(null, decodedId)} className="mb-3">
+                      <label htmlFor="notes" className="text-xs font-bold text-[#9c7a20]">
+                        About this customer
+                      </label>
+                      <textarea
+                        id="notes"
+                        name="notes"
+                        rows={2}
+                        defaultValue={profile.notes ?? ""}
+                        placeholder="Anything worth knowing, e.g. prefers text over email"
+                        className={FIELD}
+                      />
+                      <button type="submit" className={`${buttonClass("secondary", "sm")} mt-2`}>
+                        Save
+                      </button>
+                    </form>
+                  ) : (
+                    <p className="mb-3 text-sm font-semibold text-red-700">The notes about this customer couldn&apos;t load. Nothing was changed. Refresh the page.</p>
+                  )}
 
-              <div className="mt-5 border-t border-[#e7e2d5] pt-4">
-                <AddVisitNoteForm
-                  jobberClientId={decodedId}
-                  noteableVisits={noteableVisits}
-                />
-              </div>
-
-              <div className="mt-5 max-h-[500px] space-y-4 overflow-y-auto border-t border-[#e7e2d5] pt-4 pr-1">
-                {visitNoteGroups.length > 0 ? (
-                  visitNoteGroups.map((group: VisitNoteGroup) => (
-                    <div key={group.jobberVisitId}>
-                      <p className="text-xs font-bold text-[#174734]">
-                        {group.visitDateLabel}
-                        {group.visitTitle ? ` — ${group.visitTitle}` : ""}
-                      </p>
-
-                      <div className="mt-2 space-y-2">
+                  {visitNoteGroups.length === 0 && <p className="border-t border-[#eee9dc] py-3 text-sm text-[#6b705c]">No visit notes yet.</p>}
+                  <ShowMore first={6} label="Show # Older Visits">
+                    {visitNoteGroups.map((group: VisitNoteGroup) => (
+                      <div key={group.jobberVisitId} className="border-t border-[#eee9dc] py-3">
+                        <p className="text-sm">
+                          <b>{group.visitDateLabel}</b>
+                          {group.visitTitle && <span className="text-[#6b705c]"> {visitServiceLabel(group.visitTitle)}</span>}
+                        </p>
+                        <div className="mt-1.5 space-y-2">
                         {group.notes.map((note) => (
                           <VisitNoteItem
                             key={note.id}
@@ -3430,23 +3180,17 @@ export default async function CustomerDetailPage({
                             )}
                           />
                         ))}
+                        </div>
                       </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No visit notes yet.
-                  </p>
-                )}
-              </div>
+                    ))}
+                  </ShowMore>
 
-              {jobberJobNotes.length > 0 && (
-                <details className="mt-5 border-t border-[#e7e2d5] pt-4">
-                  <summary className="cursor-pointer list-none text-xs font-bold text-[#9c7a20]">
-                    Earlier notes and photos ({formatNumber(jobberJobNotes.length)}) ▾
-                  </summary>
-
-                  <div className="mt-3 max-h-[500px] space-y-2 overflow-y-auto pr-1">
+                  {jobberJobNotes.length > 0 && (
+                    <details className="border-t border-[#eee9dc] pt-3">
+                      <summary className={`${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                        Show {formatNumber(jobberJobNotes.length)} Earlier Note{jobberJobNotes.length === 1 ? "" : "s"} and Photos
+                      </summary>
+                  <div className="mt-3 space-y-2">
                     {jobberJobNotes.map((note: JobberJobNote) => (
                       <div
                         key={note.id}
@@ -3480,158 +3224,12 @@ export default async function CustomerDetailPage({
                       </div>
                     ))}
                   </div>
-                </details>
-              )}
-            </section>
-            )}
-
-            {tab === "messages" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">Contact History</h2>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                <ComposeEmailForm jobberClientId={decodedId} />
-                <ComposeSmsForm jobberClientId={decodedId} />
-                <LogCallForm jobberClientId={decodedId} numbers={callNumbers} />
+                    </details>
+                  )}
+                </section>
               </div>
-
-              <div className="mt-4 max-h-[500px] space-y-2 overflow-y-auto border-t border-[#e7e2d5] pt-4 pr-1">
-                {contactHistory.length > 0 ? (
-                  contactHistory.map((entry: ContactHistoryEntry) => (
-                    <div
-                      key={entry.id}
-                      className="rounded-xl bg-[#f7f6f1] px-3 py-2"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9c7a20]">
-                          {contactChannelLabel(entry.channel)}
-                        </span>
-                        {entry.direction === "inbound" && (
-                          <span className="text-[10px] font-bold text-[#6b705c]">
-                            Inbound
-                          </span>
-                        )}
-                        {entry.relatedType === "gmail" && (
-                          <span className="text-[10px] font-bold text-[#9c9887]">From Gmail</span>
-                        )}
-                        {entry.channel === "sms" &&
-                          deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode) && (
-                            <span
-                              className={`text-[10px] font-bold ${
-                                deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode)
-                                  ?.tone === "bad"
-                                  ? "text-red-600"
-                                  : "text-green-700"
-                              }`}
-                            >
-                              {deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode)?.label}
-                            </span>
-                          )}
-                        {entry.channel === "email" && entry.openedAt && (
-                          <span className="text-[10px] font-bold text-green-700">
-                            Opened {formatVisitDateTime(entry.openedAt)}
-                          </span>
-                        )}
-                      </div>
-
-                      {entry.subject && (
-                        <p className="mt-1 text-sm font-semibold text-[#174734]">
-                          {entry.subject}
-                        </p>
-                      )}
-
-                      {entry.summary && (
-                        <p className="mt-0.5 whitespace-pre-wrap text-sm text-[#174734]">
-                          {entry.summary}
-                        </p>
-                      )}
-
-                      {entry.relatedType === "voicemail" && entry.relatedId ? (
-                        <audio
-                          controls
-                          preload="none"
-                          src={`/api/voicemail/${entry.relatedId}`}
-                          className="mt-2 h-9 w-full max-w-xs"
-                        />
-                      ) : null}
-
-                      {entry.relatedType === "voicemail" && entry.relatedId && voicemailTranscripts.get(entry.relatedId) ? (
-                        <p className="mt-1.5 text-sm italic text-[#4b5043]">
-                          &ldquo;{voicemailTranscripts.get(entry.relatedId)}&rdquo;
-                        </p>
-                      ) : null}
-
-                      <p className="mt-1 text-xs font-semibold text-[#9c7a20]">
-                        {entry.createdByName ? `${entry.createdByName} · ` : ""}
-                        {formatContactHistoryTimestamp(entry.createdAt)}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No contact history yet.
-                  </p>
-                )}
-              </div>
-            </section>
             )}
 
-            {tab === "settings" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">Customer status</h2>
-            <div className="mt-3">
-              <PermanentlyCanceledForm
-                jobberClientId={decodedId}
-                isCanceled={cancellationStatus.permanentlyCanceledAt !== null}
-                canceledAt={cancellationStatus.permanentlyCanceledAt}
-                canceledReason={cancellationStatus.permanentlyCanceledReason}
-                reasons={CHURN_REASONS}
-              />
-            </div>
-            </section>
-            )}
-
-            {tab === "settings" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">
-                Marketing Attribution
-              </h2>
-
-              {attributionLeads.length > 0 ? (
-                <div className="mt-4 space-y-3">
-                  {attributionLeads.map((lead) => (
-                    <div
-                      key={lead.id}
-                      className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm"
-                    >
-                      <p className="font-bold text-[#174734]">
-                        {lead.campaign ? (
-                          <Link
-                            href={`/campaigns/${lead.campaign.slug}`}
-                            className="hover:underline"
-                          >
-                            {lead.campaign.alias || lead.campaign.name}
-                          </Link>
-                        ) : (
-                          lead.source || "Unknown source"
-                        )}
-                      </p>
-                      <p className="mt-1 text-xs text-[#6b705c]">
-                        First captured {formatDate(lead.created_at)} via{" "}
-                        {lead.source || "unknown source"} · Lead status:{" "}
-                        {lead.status || "New"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-4 rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                  No QR scan or tracked link found for this customer&apos;s
-                  phone or email yet.
-                </div>
-              )}
-            </section>
-            )}
           </>
 
           <>
@@ -4135,643 +3733,177 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
-            {tab === "invoices" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">Payment History</h2>
+            {tab === "billing" && (
+              <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+                <InvoiceList
+                  clientId={decodedId}
+                  lines={billingLines}
+                  payments={payments}
+                  items={new Map(nativeInvoices.map((invoice) => [invoice.invoiceId, invoice.lineItems]))}
+                  costs={invoiceCosts}
+                  today={todayPhoenix}
+                  canRefund={canRefund}
+                  autopay={
+                    autopayOn && autopayPaymentMethod ? { cardLast4: autopayPaymentMethod.cardLast4, methodType: autopayPaymentMethod.methodType } : null
+                  }
+                />
 
-              <div className="mt-3 space-y-2">
-                {paymentsPagination.pageItems.length > 0 ? (
-                  paymentsPagination.pageItems.map((payment) => {
-                    // Native invoices are mirrored into jobber_invoices
-                    // under a synthetic "native-<uuid>" id (see
-                    // lib/payments.ts's mirrorNativeInvoicePayment) --
-                    // unwrap it back to the real invoice id so this can
-                    // both look up the invoice number from nativeInvoices
-                    // (invoices[] above only has real Jobber invoices,
-                    // which never matches these) and link to the PDF
-                    // route below. A real Jobber-synced payment has
-                    // nothing to link to -- that invoice/receipt lives in
-                    // Jobber itself, not in this app.
-                    const isNativePayment =
-                      payment.jobber_invoice_id.startsWith("native-");
-                    const nativeInvoiceId = isNativePayment
-                      ? payment.jobber_invoice_id.slice("native-".length)
-                      : null;
-
-                    const invoiceNumber = isNativePayment
-                      ? nativeInvoices.find(
-                          (invoice) => invoice.invoiceId === nativeInvoiceId
-                        )?.invoiceNumber
-                      : invoices.find(
-                          (invoice) => invoice.id === payment.jobber_invoice_id
-                        )?.invoiceNumber;
-
-                    const tip = toNumber(payment.tip_amount);
-                    const isRefundRow = toNumber(payment.amount) < 0;
-                    // Jobber marks the original payment itself REFUNDED; a refund
-                    // taken through this app is a separate negative row.
-                    const refunded = !isRefundRow && /refund/i.test(payment.transaction_status ?? "");
-                    const stripePaymentIntentId = payment.jobber_payment_id.startsWith("native-payment-")
-                      ? payment.jobber_payment_id.slice("native-payment-".length)
-                      : null;
-                    const refundedSoFar = stripePaymentIntentId
-                      ? payments
-                          .filter((p) => p.jobber_payment_id === `native-refund-${stripePaymentIntentId}`)
-                          .reduce((sum, p) => sum + Math.abs(toNumber(p.amount)), 0)
-                      : 0;
-                    const refundable = Math.round((toNumber(payment.amount) - refundedSoFar) * 100) / 100;
-                    const showRefund =
-                      canRefund &&
-                      stripePaymentIntentId !== null &&
-                      !isRefundRow &&
-                      !refunded &&
-                      refundable > 0;
-                    const jobberPaymentAgeDays = payment.payment_date
-                      ? Math.floor(
-                          (new Date(`${todayPhoenix}T00:00:00Z`).getTime() -
-                            new Date(`${toDateOnly(payment.payment_date)}T00:00:00Z`).getTime()) /
-                            86400000
-                        )
-                      : 9999;
-                    const jobberRefundHint =
-                      canRefund &&
-                      stripePaymentIntentId === null &&
-                      !payment.jobber_invoice_id.startsWith("native-") &&
-                      !isRefundRow &&
-                      !refunded &&
-                      jobberPaymentAgeDays <= 90;
-
-                    const rowContent = (
-                      <>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold">
-                            {formatDate(payment.payment_date)}
-                            {invoiceNumber
-                              ? ` — Invoice #${invoiceNumber}`
-                              : ""}
-                          </p>
-
-                          <p className="text-xs text-[#6b705c]">
-                            {payment.payment_method || "Unknown method"}
-                            {(refunded || isRefundRow) && (
-                              <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
-                                {isRefundRow ? "Refund" : "Refunded"}
-                              </span>
-                            )}
-                            {refundedSoFar > 0 && !isRefundRow && (
-                              <span className="ml-1 text-red-700">
-                                · {formatCurrencyPrecise(refundedSoFar)} refunded
-                              </span>
-                            )}
-                            {tip > 0 && !refunded && (
-                              <span className="text-green-700">
-                                {" "}
-                                · {formatCurrencyPrecise(tip)} tip
-                              </span>
-                            )}
-                          </p>
-                        </div>
-
-                        <p
-                          className={`shrink-0 text-sm font-bold ${
-                            isRefundRow
-                              ? "text-red-700"
-                              : refunded
-                                ? "text-[#6b705c] line-through"
-                                : "text-green-700"
-                          }`}
-                        >
-                          {formatCurrencyPrecise(payment.amount)}
-                        </p>
-                      </>
-                    );
-
-                    const rowElement = nativeInvoiceId ? (
-                      <a
-                        href={`/api/invoices/${nativeInvoiceId}/pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f6f1] px-3 py-2 transition hover:bg-[#efeee4]"
-                        title="View the invoice/receipt PDF"
-                      >
-                        {rowContent}
-                      </a>
-                    ) : (
-                      <div className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f6f1] px-3 py-2">
-                        {rowContent}
-                      </div>
-                    );
-
-                    return (
-                      <div key={payment.jobber_payment_id}>
-                        {rowElement}
-                        {showRefund && stripePaymentIntentId && (
-                          <div className="mt-1 flex justify-end">
-                            <RefundButton
-                              jobberClientId={decodedId}
-                              paymentRecordId={payment.jobber_payment_id}
-                              maxAmount={refundable}
-                            />
-                          </div>
-                        )}
-                        {jobberRefundHint && (
-                          <p className="mt-1 text-right text-[11px] text-[#6b705c]">
-                            Taken before we moved to this system, so it can&apos;t be refunded from here.
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No payments recorded yet.
-                  </p>
-                )}
-              </div>
-
-              <Pagination
-                currentPage={paymentsPagination.currentPage}
-                totalPages={paymentsPagination.totalPages}
-                totalCount={paymentsPagination.totalCount}
-                pageSize={LIST_PAGE_SIZE}
-                paramName="paymentsPage"
-                searchParams={currentSearchParams}
-                itemLabel="payment"
-              />
-            </section>
-            )}
-
-            {tab === "invoices" && <EarlierRecords clientId={decodedId} kind="invoice" />}
-
-            {tab === "invoices" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">Autopay</h2>
-
-              <div className="mt-3 rounded-xl bg-[#f7f6f1] px-3 py-3">
-                {autopayPaymentMethod?.stripePaymentMethodId ? (
-                  <>
-                    <p className="text-sm font-bold">
-                      {methodLabel(
-                        autopayPaymentMethod.methodType,
-                        autopayPaymentMethod.cardBrand,
-                        autopayPaymentMethod.cardLast4 ?? "----"
-                      )}
-                    </p>
-                    <p className="mt-1 text-xs text-[#6b705c]">
-                      Autopay is{" "}
-                      <span
-                        className={
-                          autopayPaymentMethod.autopayEnabled
-                            ? "font-semibold text-green-700"
-                            : "font-semibold text-[#9c7a20]"
-                        }
-                      >
-                        {autopayPaymentMethod.autopayEnabled ? "on" : "off"}
+                <div className="grid min-w-0 gap-5 lg:grid-cols-2 xl:grid-cols-1">
+                  <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-lg font-bold">Autopay</h2>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${autopayOn ? "bg-green-100 text-green-800" : "bg-[#eeece4] text-[#6b705c]"}`}>
+                        {autopayOn ? "On" : "Off"}
                       </span>
-                      .
-                    </p>
-
-                    <form
-                      action={toggleAutopay.bind(
-                        null,
-                        decodedId,
-                        !autopayPaymentMethod.autopayEnabled
-                      )}
-                      className="mt-3"
-                    >
-                      <button
-                        type="submit"
-                        className="rounded-lg border border-[#d8d3c6] bg-white px-3 py-1.5 text-xs font-bold text-[#6b705c] transition hover:border-[#d4af37]"
-                      >
-                        {autopayPaymentMethod.autopayEnabled
-                          ? "Turn off autopay"
-                          : "Turn on autopay"}
-                      </button>
-                    </form>
-
-                    <AutopayScheduleForm
-                      jobberClientId={decodedId}
-                      timing={autopayPaymentMethod.schedule.timing}
-                      dayOfMonth={autopayPaymentMethod.schedule.dayOfMonth}
-                      delayDays={autopayPaymentMethod.schedule.delayDays}
-                    />
-
-                    <UpdateCardLinkButton
-                      jobberClientId={decodedId}
-                      link={
-                        autopayPaymentMethod.enrollmentToken
-                          ? `${await getBaseUrl()}/autopay/${autopayPaymentMethod.enrollmentToken}`
-                          : null
-                      }
-                      hasEmail={Boolean(email)}
-                      hasPhone={Boolean(phone)}
-                    />
-                  </>
-                ) : autopayPaymentMethod?.enrollmentToken ? (
-                  <>
-                    <p className="text-sm text-[#6b705c]">
-                      No card saved yet. Send this link to have the
-                      customer add one:
-                    </p>
-                    <p className="mt-2 break-all rounded-lg bg-white px-3 py-2 text-xs font-mono text-[#174734]">
-                      /autopay/{autopayPaymentMethod.enrollmentToken}
-                    </p>
-                    <EmailAutopayLinkButton jobberClientId={decodedId} />
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm text-[#6b705c]">
-                      No autopay enrollment started for this customer.
-                    </p>
-                    <form action={generateAutopayLink.bind(null, decodedId)} className="mt-3">
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246]"
-                      >
-                        Get autopay link
-                      </button>
-                    </form>
-                    <EmailAutopayLinkButton jobberClientId={decodedId} />
-                  </>
-                )}
-              </div>
-            </section>
-            )}
-
-            {tab === "invoices" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">
-                Past Invoices
-              </h2>
-              <div className="mt-3 space-y-2">
-                {invoicesPagination.pageItems.length > 0 ? (
-                  invoicesPagination.pageItems.map((row) => {
-                    if (row.kind === "jobber") {
-                      const invoice = row.invoice;
-                      const cost = invoiceCosts.get(invoice.id);
-                      const profit = cost
-                        ? toNumber(cost.estimated_profit)
-                        : null;
-
-                      const content = (
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold">
-                              Invoice #{invoice.invoiceNumber ?? "—"}
-                              {invoice.subject ? ` — ${invoice.subject}` : ""}
-                            </p>
-
-                            <p className="text-xs text-[#6b705c]">
-                              Issued {formatDate(invoice.issuedDate)}
-                            </p>
-
-                            {cost && (
-                              <p className="mt-1 text-xs text-[#6b705c]">
-                                {formatCurrencyPrecise(cost.direct_cost)} direct
-                                {" + "}
-                                {formatCurrencyPrecise(cost.overhead_allocated)}{" "}
-                                overhead
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex shrink-0 flex-col items-end gap-1">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClasses(
-                                  invoice.invoiceStatus
-                                )}`}
-                              >
-                                {formatStatus(invoice.invoiceStatus)}
-                              </span>
-
-                              <p className="text-sm font-bold">
-                                {formatCurrency(invoice.total)}
-                              </p>
-                            </div>
-
-                            {profit !== null && (
-                              <p
-                                className={`text-xs font-bold ${
-                                  profit >= 0
-                                    ? "text-green-700"
-                                    : "text-red-600"
-                                }`}
-                              >
-                                {formatCurrencyPrecise(profit)} profit
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-
-                      return (
-                        <div
-                          key={invoice.id}
-                          className="overflow-hidden rounded-xl border border-[#e7e2d5]"
-                        >
-                          <div className="px-3 py-2">{content}</div>
-                        </div>
-                      );
-                    }
-
-                    const invoice = row.invoice;
-
-                    return (
-                      <details
-                        key={invoice.invoiceId}
-                        className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                      >
-                        <summary className="flex cursor-pointer list-none flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold">
-                              Invoice #{invoice.invoiceNumber ?? "—"}
-                            </p>
-
-                            <p className="text-xs text-[#6b705c]">
-                              {invoice.dueDate
-                                ? `Due ${formatDate(invoice.dueDate)}`
-                                : "No due date"}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            <span
-                              className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClasses(
-                                invoice.status
-                              )}`}
-                            >
-                              {formatStatus(invoice.status)}
-                            </span>
-
-                            <p className="text-sm font-bold">
-                              {invoice.total !== null
-                                ? formatCurrency(invoice.total)
-                                : "—"}
-                            </p>
-                          </div>
-                        </summary>
-
-                        <div className="mt-3 space-y-3 border-t border-[#f0eee6] pt-3">
-                          {invoice.lineItems.length > 0 ? (
-                            <div className="space-y-1">
-                              {invoice.lineItems.map((item, index) => (
-                                <div
-                                  key={index}
-                                  className="flex items-start justify-between gap-3 text-sm"
-                                >
-                                  <span className="min-w-0 text-[#174734]">
-                                    {item.description}
-                                    {item.quantity !== 1
-                                      ? ` × ${formatNumber(item.quantity)}`
-                                      : ""}
-                                  </span>
-                                  <span className="shrink-0 font-semibold">
-                                    {formatCurrency(item.lineTotal)}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-[#6b705c]">
-                              No line items on file.
-                            </p>
-                          )}
-
-                          {invoice.payment ? (
-                            <div className="rounded-lg bg-[#f7f6f1] px-3 py-2 text-sm">
-                              <p className="font-semibold text-[#174734]">
-                                Paid {formatCurrencyPrecise(invoice.payment.amount)}
-                                {invoice.payment.paymentDate
-                                  ? ` on ${formatDate(invoice.payment.paymentDate)}`
-                                  : ""}
-                              </p>
-                              {invoice.payment.tipAmount > 0 && (
-                                <p className="mt-1 text-xs text-[#9c7a20]">
-                                  Includes a{" "}
-                                  {formatCurrencyPrecise(invoice.payment.tipAmount)}{" "}
-                                  tip
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-[#6b705c]">
-                              Not paid yet.
-                            </p>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-3">
-                            <a
-                              href={`/api/invoices/${invoice.invoiceId}/pdf`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-sm font-semibold text-[#174734] underline underline-offset-2 hover:text-[#226246]"
-                            >
-                              View invoice PDF
-                            </a>
-
-                            <ResendInvoiceButton
-                              jobberClientId={decodedId}
-                              invoiceId={invoice.invoiceId}
-                            />
-
-                            {invoice.status !== "paid" &&
-                              invoice.status !== "void" &&
-                              autopayPaymentMethod?.autopayEnabled &&
-                              autopayPaymentMethod?.stripePaymentMethodId && (
-                                <ChargeCardButton
-                                  jobberClientId={decodedId}
-                                  invoiceId={invoice.invoiceId}
-                                  total={invoice.total}
-                                  cardLast4={autopayPaymentMethod.cardLast4}
-                                  methodType={autopayPaymentMethod.methodType}
-                                />
-                              )}
-
-                            {invoice.status !== "paid" &&
-                              invoice.status !== "void" && (
-                                <div className="ml-auto">
-                                  <MarkPaidButton
-                                    jobberClientId={decodedId}
-                                    invoiceId={invoice.invoiceId}
-                                  />
-                                </div>
-                              )}
-                          </div>
-                        </div>
-                      </details>
-                    );
-                  })
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No invoices found.
-                  </p>
-                )}
-              </div>
-
-              <Pagination
-                currentPage={invoicesPagination.currentPage}
-                totalPages={invoicesPagination.totalPages}
-                totalCount={invoicesPagination.totalCount}
-                pageSize={LIST_PAGE_SIZE}
-                paramName="invoicesPage"
-                searchParams={currentSearchParams}
-                itemLabel="invoice"
-              />
-            </section>
-            )}
-
-            {tab === "jobs" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">
-                Past Jobs
-              </h2>
-
-              <div className="mt-3 space-y-2">
-                {jobsPagination.pageItems.length > 0 ? (
-                  jobsPagination.pageItems.map((job) => (
-                    <div
-                      key={job.id}
-                      className="rounded-xl border border-[#e7e2d5] px-3 py-2"
-                    >
-                      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">
-                            Job #{job.jobNumber ?? "—"}
-                            {job.title ? ` — ${job.title}` : ""}
-                          </p>
-
-                          <p className="text-xs text-[#6b705c]">
-                            {formatDate(job.startAt)}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span
-                            className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClasses(
-                              job.jobStatus
-                            )}`}
-                          >
-                            {formatStatus(job.jobStatus)}
-                          </span>
-
-                          <p className="text-sm font-bold">
-                            {formatCurrency(job.total)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap gap-3 border-t border-[#f0eee6] pt-2">
-                        <Link
-                          href={`/jobs/${encodeURIComponent(job.id)}/edit`}
-                          className="text-xs font-semibold text-[#9c7a20] hover:underline"
-                        >
-                          Manage →
-                        </Link>
-                      </div>
                     </div>
-                  ))
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No jobs found.
-                  </p>
-                )}
-              </div>
+                    <div className="mt-2">
+                      <Fact name="Pays with">{cardLabel ?? "Nothing saved"}</Fact>
+                      {autopayOn && autopayPaymentMethod && <Fact name="Charged">{sentenceCase(describeAutopaySchedule(autopayPaymentMethod.schedule))}</Fact>}
+                      <Fact name="Failed charges">{failedCharges > 0 ? <span className="text-red-700">{failedCharges}</span> : "None"}</Fact>
+                      <Fact name="Open invoices">{openInvoices.length || "None"}</Fact>
+                      <Fact name="Paid this year">{formatCurrencyPrecise(paidThisYear)}</Fact>
+                    </div>
 
-              <Pagination
-                currentPage={jobsPagination.currentPage}
-                totalPages={jobsPagination.totalPages}
-                totalCount={jobsPagination.totalCount}
-                pageSize={LIST_PAGE_SIZE}
-                paramName="jobsPage"
-                searchParams={currentSearchParams}
-                itemLabel="job"
-              />
-            </section>
-            )}
-
-            {tab === "jobs" && (
-            <section className="rounded-2xl bg-white p-5 shadow">
-              <h2 className="text-lg font-bold">
-                Past Quotes
-              </h2>
-
-              <div className="mt-3 space-y-2">
-                {quotesPagination.pageItems.length > 0 ? (
-                  quotesPagination.pageItems.map((quote) => {
-                    const quotePrice = formatQuotePrice(quote);
-
-                    const content = (
-                      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">
-                            Quote #{quote.quoteNumber ?? "—"}
-                            {quote.title ? ` — ${quote.title}` : ""}
-                          </p>
-
-                          <p className="text-xs text-[#6b705c]">
-                            Created {formatDate(quote.createdAt)}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 flex-row items-center gap-2 sm:flex-col sm:items-end sm:gap-1">
-                          {quotePrice ? (
-                            <span className="text-sm font-bold text-[#174734]">
-                              {quotePrice}
-                            </span>
-                          ) : null}
-
-                          <span
-                            className={`w-fit shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClasses(
-                              quote.quoteStatus
-                            )}`}
-                          >
-                            {formatStatus(quote.quoteStatus)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-
-                    if (quote.jobberWebUri) {
-                      return (
-                        <a
-                          key={quote.id}
-                          href={quote.jobberWebUri}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block rounded-xl border border-[#e7e2d5] px-3 py-2 transition hover:border-[#d4af37]"
-                        >
-                          {content}
-                        </a>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={quote.id}
-                        className="rounded-xl border border-[#e7e2d5] px-3 py-2"
+                    {autopayPaymentMethod?.stripePaymentMethodId ? (
+                      <Reveal
+                        panels={[
+                          {
+                            label: "Change When",
+                            panel: (
+                              <AutopayScheduleForm
+                                jobberClientId={decodedId}
+                                timing={autopayPaymentMethod.schedule.timing}
+                                dayOfMonth={autopayPaymentMethod.schedule.dayOfMonth}
+                                delayDays={autopayPaymentMethod.schedule.delayDays}
+                              />
+                            ),
+                          },
+                          {
+                            label: "Send Update Link",
+                            panel: (
+                              <UpdateCardLinkButton
+                                jobberClientId={decodedId}
+                                link={autopayPaymentMethod.enrollmentToken ? `${await getBaseUrl()}/autopay/${autopayPaymentMethod.enrollmentToken}` : null}
+                                hasEmail={Boolean(email)}
+                                hasPhone={Boolean(phone)}
+                              />
+                            ),
+                          },
+                        ]}
                       >
-                        {content}
+                        <form action={toggleAutopay.bind(null, decodedId, !autopayPaymentMethod.autopayEnabled)}>
+                          <button type="submit" className={buttonClass("secondary", "sm")}>
+                            {autopayPaymentMethod.autopayEnabled ? "Turn Off" : "Turn On"}
+                          </button>
+                        </form>
+                      </Reveal>
+                    ) : (
+                      <div className="mt-3 flex flex-wrap items-start gap-2 text-sm">
+                        {autopayPaymentMethod?.enrollmentToken ? (
+                          <p className="break-all rounded-lg bg-[#f7f6f1] px-3 py-2 font-mono text-xs">/autopay/{autopayPaymentMethod.enrollmentToken}</p>
+                        ) : (
+                          <form action={generateAutopayLink.bind(null, decodedId)}>
+                            <button type="submit" className={buttonClass("secondary", "sm")}>
+                              Get Autopay Link
+                            </button>
+                          </form>
+                        )}
+                        <EmailAutopayLinkButton jobberClientId={decodedId} />
                       </div>
-                    );
-                  })
-                ) : (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No quotes found.
-                  </p>
-                )}
-              </div>
+                    )}
+                  </section>
 
-              <Pagination
-                currentPage={quotesPagination.currentPage}
-                totalPages={quotesPagination.totalPages}
-                totalCount={quotesPagination.totalCount}
-                pageSize={LIST_PAGE_SIZE}
-                paramName="quotesPage"
-                searchParams={currentSearchParams}
-                itemLabel="quote"
-              />
-            </section>
+                  <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-lg font-bold">Jobs</h2>
+                      <AddJobModal
+                        presetCustomer={{ id: decodedId, name: client.name || "Unnamed Customer" }}
+                        triggerLabel="+ Job"
+                        triggerClassName={buttonClass("secondary", "sm")}
+                      />
+                    </div>
+                    {jobs.length === 0 && <p className="text-sm text-[#6b705c]">No jobs yet.</p>}
+                    <ShowMore first={Math.max(4, currentJobs.length)} label="Show # More Jobs">
+                      {[...currentJobs, ...jobs.filter((job) => isFinished(job.jobStatus))].map((job) => {
+                        const closed = isFinished(job.jobStatus);
+                        return (
+                          <div key={job.id} className="flex items-center justify-between gap-3 border-t border-[#eee9dc] py-2 text-sm">
+                            <div className="min-w-0">
+                              <p>
+                                <b>{job.jobNumber ?? "Job"}</b> {visitServiceLabel(job.title)}, {formatCurrency(job.total)}
+                              </p>
+                              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${closed ? "bg-[#eeece4] text-[#6b705c]" : "bg-green-100 text-green-800"}`}>
+                                {closed ? "Closed" : /recur/i.test(job.jobType ?? "") ? "Active" : formatStatus(job.jobStatus)}
+                              </span>
+                            </div>
+                            <Link href={`/jobs/${encodeURIComponent(job.id)}/edit`} className={buttonClass("secondary", "sm")}>
+                              Manage
+                            </Link>
+                          </div>
+                        );
+                      })}
+                    </ShowMore>
+                  </section>
+
+                  <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                    <h2 className="mb-2 text-lg font-bold">Quotes</h2>
+                    {quotes.length + earlierQuotes.length === 0 && <p className="text-sm text-[#6b705c]">No quotes yet.</p>}
+                    <ShowMore first={5} label="Show # More Quotes">
+                      {quotes.map((quote) => {
+                        const price = formatQuotePrice(quote);
+                        const row = (
+                          <QuoteLine
+                            number={String(quote.quoteNumber ?? "")}
+                            title={[quote.title, price].filter(Boolean).join(", ")}
+                            day={shortDay(toPhoenixDateString(quote.createdAt), todayPhoenix)}
+                            status={formatStatus(quote.quoteStatus)}
+                            look={statusClasses(quote.quoteStatus)}
+                          />
+                        );
+                        return quote.jobberWebUri?.startsWith("/") ? (
+                          <Link key={quote.id} href={quote.jobberWebUri} className="block hover:bg-[#fbfaf6]">
+                            {row}
+                          </Link>
+                        ) : (
+                          <div key={quote.id}>{row}</div>
+                        );
+                      })}
+                      {earlierQuotes.map((record) => (
+                        <details key={record.id} className="text-sm">
+                          <summary className="cursor-pointer list-none hover:bg-[#fbfaf6] [&::-webkit-details-marker]:hidden">
+                            <QuoteLine
+                              number={record.number}
+                              title={[record.title, formatCurrency(record.total)].filter(Boolean).join(", ")}
+                              day={shortDay(record.sent_on, todayPhoenix)}
+                              status={record.status ?? "Unknown"}
+                              look={statusClasses(record.status)}
+                            />
+                          </summary>
+                          <div className="mb-2 rounded-xl bg-[#f7f6f1] px-3 py-2">
+                            {record.items.map((item, i) => (
+                              <p key={i} className="flex justify-between gap-3">
+                                <span>{item.name}</span>
+                                <b>{formatCurrencyPrecise(item.price)}</b>
+                              </p>
+                            ))}
+                            {toNumber(record.discount) > 0 && (
+                              <p className="flex justify-between gap-3">
+                                <span>Discount</span>
+                                <b>-{formatCurrencyPrecise(record.discount)}</b>
+                              </p>
+                            )}
+                            <p className="whitespace-pre-wrap text-xs text-[#6b705c]">
+                              {[record.turf_size ? `Turf ${record.turf_size} sq ft` : null, record.closed_on ? `Approved ${formatDate(record.closed_on)}` : null, record.notes]
+                                .filter(Boolean)
+                                .join("\n")}
+                            </p>
+                          </div>
+                        </details>
+                      ))}
+                    </ShowMore>
+                  </section>
+                </div>
+              </div>
             )}
           </>
         </div>

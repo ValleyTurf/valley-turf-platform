@@ -1,8 +1,9 @@
 "use client";
 
-// "Email autopay link" in the customer page's Autopay box. A staff
+// "Email Autopay Link" in the customer page's Autopay box. A staff
 // decision to reach out, so it works for customers who are opted out of
 // automated messages too.
+import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { emailAutopayLinkToCustomer } from "./actions";
 
@@ -30,14 +31,14 @@ export default function EmailAutopayLinkButton({ jobberClientId }: { jobberClien
   }
 
   return (
-    <div className="mt-3">
+    <div>
       <button
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-lg bg-[#174734] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#226246] disabled:opacity-60"
+        className={buttonClass("primary", "sm")}
       >
-        {isPending ? "Sending..." : "Email autopay link"}
+        {isPending ? "Sending..." : "Email Autopay Link"}
       </button>
       {sentTo && <p className="mt-2 text-xs font-semibold text-green-700">Sent to {sentTo}.</p>}
       {error && <p className="mt-2 text-xs font-semibold text-red-700">{error}</p>}

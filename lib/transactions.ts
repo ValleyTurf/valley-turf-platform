@@ -63,6 +63,8 @@ export type { TransactionRow, TransactionSortField, SortDirection };
 export type TransactionQuery = {
   startDate: string;
   endDate: string;
+  // Just this customer's.
+  clientId?: string;
   type?: string;
   method?: string;
   search?: string;
@@ -124,18 +126,21 @@ const PAGE_SIZE = 1000;
 // once a range like YTD needs more than one page.
 async function fetchAllPayments(
   startDate: string,
-  endDate: string
+  endDate: string,
+  clientId?: string
 ): Promise<PaymentRecord[]> {
   const rows: PaymentRecord[] = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabaseServer
+    let query = supabaseServer
       .from("jobber_payments")
       .select(
         "jobber_payment_id, jobber_invoice_id, jobber_client_id, amount, payment_date, payment_method, adjustment_type, tip_amount, transaction_status"
       )
       .gte("payment_date", startDate)
-      .lte("payment_date", endDate)
+      .lte("payment_date", endDate);
+    if (clientId) query = query.eq("jobber_client_id", clientId);
+    const { data, error } = await query
       .order("payment_date", { ascending: true })
       .order("jobber_payment_id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
@@ -316,7 +321,7 @@ async function fetchCustomerNamesByIds(ids: string[]): Promise<Map<string, strin
 export async function getTransactions(
   query: TransactionQuery
 ): Promise<TransactionResult> {
-  const payments = await fetchAllPayments(query.startDate, query.endDate);
+  const payments = await fetchAllPayments(query.startDate, query.endDate, query.clientId);
 
   const invoiceIds = Array.from(
     new Set(payments.map((p) => p.jobber_invoice_id).filter(Boolean))
