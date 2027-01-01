@@ -31,6 +31,11 @@ describe("payrollPerson", () => {
     expect(line).toMatchObject({ regular: 40, overtime: 2, tips: 25.5, total: 40 * 16 + 2 * 24 + 25.5, include: true });
   });
 
+  it("pays each shift at the rate that day", () => {
+    const line = payrollPerson({ ...person, rate: 17.5 }, [{ ...hours("2026-12-21", 10), rate: 15.5 }, hours("2026-12-28", 10)], 0, period);
+    expect(line).toMatchObject({ regular: 20, rates: [15.5, 17.5], total: 330 });
+  });
+
   it("leaves owners and people with nothing unchecked", () => {
     expect(payrollPerson({ ...person, owner: true }, [hours("2026-12-21", 5)], 10, period).include).toBe(false);
     expect(payrollPerson(person, [], 0, period).include).toBe(false);

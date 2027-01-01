@@ -116,6 +116,7 @@ import { getBusiness } from "@/lib/business";
 import { reviewAskMessage } from "@/lib/customerMessages";
 import { loadReviewStatus, reviewLink } from "@/lib/reviewAsks";
 import { reviewStanding } from "@/lib/reviewAsksLogic";
+import { materialsForVisit } from "@/lib/laborRateHistory";
 import { groupVisitFlags } from "@/lib/visitFlagGroups";
 import ReviewChip from "./ReviewChip";
 import { isQuoteStatus, computeDisplayStatus } from "@/lib/quotes";
@@ -1422,6 +1423,12 @@ function VisitCostForm({
     return null;
   }
 
+  const visitMaterials = materialsForVisit(
+    materialsList,
+    toPhoenixDateString(visit.completed_at ?? visit.start_at) ?? phoenixToday(),
+    (id) => visitUsageMap.has(`${visit.jobber_visit_id}:${id}`)
+  );
+
   return (
     <form action={saveVisitCosts} className="space-y-3">
       <input
@@ -1436,7 +1443,7 @@ function VisitCostForm({
       />
 
       <div className="grid grid-cols-2 gap-2">
-        {materialsList.map((material) => {
+        {visitMaterials.map((material) => {
           const isTime = material.unit_label.toLowerCase() === "hour";
           const raw =
             visitUsageMap.get(`${visit.jobber_visit_id}:${material.id}`) ||

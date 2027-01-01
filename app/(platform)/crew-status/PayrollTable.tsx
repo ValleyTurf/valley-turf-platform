@@ -93,7 +93,7 @@ export default function PayrollTable({
               </span>
               <span className={WIDE}>{line.regular || "-"}</span>
               <span className={WIDE}>{line.overtime || "-"}</span>
-              <span className={WIDE}>{line.rate === null ? "-" : formatCurrencyPrecise(line.rate)}</span>
+              <span className={WIDE}>{line.rates.map(formatCurrencyPrecise).join(", ") || "-"}</span>
               <span className={WIDE}>{line.tips > 0 ? formatCurrencyPrecise(line.tips) : "-"}</span>
               <b className="text-right">{formatCurrencyPrecise(line.total)}</b>
             </label>

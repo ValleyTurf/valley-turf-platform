@@ -15,6 +15,8 @@ export type MaterialOption = {
   id: string;
   name: string;
   unit_label: string;
+  start_date: string | null;
+  end_date: string | null;
 };
 
 export type EquipmentOption = {
@@ -84,7 +86,7 @@ export type VisitCost = {
 export async function getMaterialsList(): Promise<MaterialOption[]> {
   const { data, error } = await supabaseServer
     .from("materials")
-    .select("id, name, unit_label")
+    .select("id, name, unit_label, start_date, end_date")
     .order("name", { ascending: true });
 
   if (error) {

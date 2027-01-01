@@ -5,7 +5,8 @@ import { startEarly } from "@/lib/startEarly";
 import { supabaseServer } from "@/lib/supabase-server";
 import { selectByIds } from "@/lib/selectByIds";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
-import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
+import { isLaborMaterialName } from "@/lib/laborMaterialName";
+import { laborRowOn, laborRowsByName } from "@/lib/laborRateHistory";
 import { toNumber } from "@/lib/format";
 import { fetchProcessingFeesByInvoice } from "@/lib/processingFees";
 import { dropVoidInvoices } from "@/lib/voidInvoiceFilter";
@@ -357,7 +358,7 @@ export async function fetchCostBreakdownForInvoices(
     // All materials, unfiltered -- old invoices can reference a rate that's
     // since been end-dated, and both the saved-usage loop and the
     // timer-fallback loop below need every name/rate, not just active ones.
-    supabaseServer.from("materials").select("id, name, unit_cost"),
+    supabaseServer.from("materials").select("id, name, unit_cost, start_date, end_date"),
     loadByIds<{ jobber_visit_id: string; equipment_id: string }>(
       "visit_equipment_usage",
       "jobber_visit_id, equipment_id",
@@ -389,25 +390,16 @@ export async function fetchCostBreakdownForInvoices(
     id: string;
     name: string | null;
     unit_cost: number | string | null;
+    start_date: string | null;
+    end_date: string | null;
   }[];
   const materialNameMap = new Map(allMaterials.map((m) => [m.id, m.name ?? ""]));
   // Keyed by the parsed *employee name*, not the raw material name -- the
   // dash character between "Labor" and the name isn't consistent across
   // rows (see lib/laborMaterialName.ts), so matching on employee name
   // instead of the literal string is what makes this actually work.
-  const laborMaterialByEmployeeName = new Map<
-    string,
-    { id: string; unitCost: number }
-  >();
-  for (const m of allMaterials) {
-    const employeeName = parseLaborEmployeeName(m.name);
-    if (employeeName) {
-      laborMaterialByEmployeeName.set(employeeName, {
-        id: m.id,
-        unitCost: toNumber(m.unit_cost),
-      });
-    }
-  }
+  // A raise gives someone a second row, so each name has a list.
+  const laborRowsByEmployee = laborRowsByName(allMaterials);
 
   const savedKeys = new Set<string>();
 
@@ -467,12 +459,13 @@ export async function fetchCostBreakdownForInvoices(
     const userName = userNameMap.get(row.user_id);
     if (!userName) continue;
 
-    const labor = laborMaterialByEmployeeName.get(userName);
+    const laborRows = laborRowsByEmployee.get(userName) ?? [];
+    const labor = laborRowOn(laborRows, phoenixDayOf(row.started_at));
     if (!labor) continue;
 
     // Already committed via visit_material_usage for this employee on
     // this visit -- don't double-count on top of the saved amount.
-    if (savedKeys.has(`${row.jobber_visit_id}:${labor.id}`)) continue;
+    if (laborRows.some((m) => savedKeys.has(`${row.jobber_visit_id}:${m.id}`))) continue;
 
     const startedMs = new Date(row.started_at).getTime();
     const stoppedMs = new Date(row.stopped_at).getTime();
@@ -486,7 +479,7 @@ export async function fetchCostBreakdownForInvoices(
 
     const hours = (stoppedMs - startedMs) / 3_600_000;
     const bucket = getBucket(invoiceId);
-    bucket.labor += hours * labor.unitCost;
+    bucket.labor += hours * toNumber(labor.unit_cost);
     bucket.unloggedLabor = true;
   }
 

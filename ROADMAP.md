@@ -726,6 +726,10 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   Saturday, from December 20, 2026, after a short December 16-19 one
   (`lib/payPeriods.ts`). Arizona registration is filed and workers' comp starts
   January 2, 2027. 2026 is being cleaned up with a CPA.
+- Raises (2027-01-01): a new pay rate on Team has a start day. Hours before
+  it keep the old rate, and time saved on visits from that day on is
+  re-priced (`lib/laborRates.ts`, `lib/laborRateHistory.ts`). Finnley went to
+  $17.50 on 2026-12-20.
 - Leads & Quotes (2027-01-01): one page, one line per person
   (`lib/leadsAndQuotesLogic.ts`). Active is anyone still in play, people
   waiting on Ryan first. Accepted, Expired, Declined or Lost and Can't Quote

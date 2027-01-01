@@ -18,6 +18,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { totalMinutes, formatHoursMinutes, minutesToDecimalHours, type ShiftSegment } from "@/lib/shiftHours";
 import { getTipsByUserAndDay, type UserDailyTip } from "@/lib/tips";
+import { rateOn, type PastRate } from "@/lib/laborRateHistory";
+import { getPastRates } from "@/lib/payRates";
 import { formatCurrencyPrecise } from "@/lib/format";
 import {
   getCurrentPayPeriod,
@@ -92,7 +94,7 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
 
   const { queryStart, queryEnd } = payPeriodQueryRange(selectedPeriod);
 
-  const [{ data: activeShiftData }, { data: periodShiftsData }, { data: rateData }, tipsByUserAndDay] =
+  const [{ data: activeShiftData }, { data: periodShiftsData }, { data: rateData }, tipsByUserAndDay, pastRates] =
     await Promise.all([
       supabaseServer
         .from("shift_time_logs")
@@ -112,6 +114,10 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
       getTipsByUserAndDay(selectedPeriod.startDate, selectedPeriod.endDate).catch((error) => {
         console.error("Timeclock tips failed:", error);
         return new Map<string, Map<string, UserDailyTip>>();
+      }),
+      getPastRates().catch((error) => {
+        console.error("Timeclock pay rates failed:", error);
+        return new Map<string, PastRate[]>();
       }),
     ]);
 
@@ -154,7 +160,7 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
 
     const dayTip = myTips.get(dayKey);
     const tipAmount = dayTip?.amount ?? 0;
-    const wagePay = hourlyRateNumber !== null ? minutesToDecimalHours(minutes) * hourlyRateNumber : 0;
+    const wagePay = hourlyRateNumber !== null ? minutesToDecimalHours(minutes) * (rateOn(hourlyRateNumber, pastRates.get(currentUser.id), dayKey) ?? 0) : 0;
     const totalPay = wagePay + tipAmount;
     const showPay = hourlyRateNumber !== null || tipAmount > 0;
 

@@ -5,7 +5,7 @@ import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { saveVisitCosts } from "../materials/actions";
-import { parseLaborEmployeeName } from "@/lib/laborMaterialName";
+import { laborRowsByName, materialsForVisit } from "@/lib/laborRateHistory";
 import {
   toNumber,
   formatCurrencyPrecise as formatCurrency,
@@ -27,6 +27,7 @@ type Material = {
   name: string;
   unit_label: string;
   unit_cost: number | string;
+  start_date: string | null;
   end_date: string | null;
 };
 
@@ -231,7 +232,7 @@ export default async function JobCostsPage({
   const [materialsResult, equipmentResult] = await Promise.all([
     supabaseServer
       .from("materials")
-      .select("id, name, unit_label, unit_cost, end_date")
+      .select("id, name, unit_label, unit_cost, start_date, end_date")
       .or(`end_date.is.null,end_date.gt.${HIDE_VISITS_BEFORE}`)
       .order("name", { ascending: true }),
     supabaseServer
@@ -249,14 +250,9 @@ export default async function JobCostsPage({
   // dash instead of a hyphen, which silently matched nothing here before)
   // since that's the rate row job costing actually bills against —
   // users.hourly_rate is a separate, unrelated field.
-  const laborMaterialIdByEmployeeName = new Map<string, string>();
-  for (const material of materials) {
-    const employeeName = parseLaborEmployeeName(material.name);
-    if (employeeName) {
-      laborMaterialIdByEmployeeName.set(employeeName, material.id);
-    }
-  }
-  const laborMaterialIds = new Set(laborMaterialIdByEmployeeName.values());
+  // A raise gives someone a second row, so each name has a list.
+  const laborByEmployeeName = laborRowsByName(materials);
+  const laborMaterialIds = new Set([...laborByEmployeeName.values()].flat().map((material) => material.id));
 
   const fuelMaterialIds = new Set(
     materials
@@ -480,6 +476,14 @@ export default async function JobCostsPage({
     if (row.name) userNameMap.set(row.id, row.name);
   }
 
+  // Each person once per visit, at the rate for that day.
+  const materialsByVisit = new Map(
+    visits.map((visit) => [
+      visit.jobber_visit_id,
+      materialsForVisit(materials, dayOfVisit(visit), (id) => usageMap.has(`${visit.jobber_visit_id}:${id}`)),
+    ])
+  );
+
   const timerMinutesMap = new Map<string, number>();
   for (const row of (timeLogsResult.data ?? []) as TimeLogRow[]) {
     if (!row.stopped_at) continue;
@@ -487,7 +491,8 @@ export default async function JobCostsPage({
     const userName = userNameMap.get(row.user_id);
     if (!userName) continue;
 
-    const materialId = laborMaterialIdByEmployeeName.get(userName);
+    const mine = laborByEmployeeName.get(userName) ?? [];
+    const materialId = mine.find((material) => materialsByVisit.get(row.jobber_visit_id)?.includes(material))?.id;
     if (!materialId) continue;
 
     const startedMs = new Date(row.started_at).getTime();
@@ -720,7 +725,7 @@ export default async function JobCostsPage({
                         </div>
 
                         <div className="mt-4 grid grid-cols-2 gap-3">
-                          {materials.map((material) => {
+                          {(materialsByVisit.get(visit.jobber_visit_id) ?? materials).map((material) => {
                             const isTime =
                               material.unit_label.toLowerCase() === "hour";
                             const usageKey = `${visit.jobber_visit_id}:${material.id}`;
@@ -750,7 +755,7 @@ export default async function JobCostsPage({
                                     ? "(h:mm)"
                                     : `(${material.unit_label}s)`}
                                 </span>
-                                {material.end_date && (
+                                {material.end_date && !(isTime && material.end_date >= dayOfVisit(visit)) && (
                                   <span className="ml-1 rounded bg-[#faf4e3] px-1.5 py-0.5 text-[9px] font-bold text-[#9c7a20]">
                                     ended {formatDateOnly(material.end_date)}
                                   </span>

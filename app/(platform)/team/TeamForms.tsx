@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { phoenixToday } from "@/lib/phoenixDate";
+import { useActionState, useState } from "react";
 import {
   addUser,
   updateUser,
@@ -129,6 +130,10 @@ export function UpdateUserForm({
     boundUpdateUser,
     initialActionState
   );
+  const savedRate = user.hourly_rate === null ? "" : String(Number(user.hourly_rate));
+  const [rate, setRate] = useState(savedRate);
+  const today = phoenixToday();
+  const newRate = savedRate !== "" && rate !== "" && Number(rate) !== Number(savedRate);
 
   return (
     <form action={formAction} className="space-y-3">
@@ -178,9 +183,8 @@ export function UpdateUserForm({
             type="number"
             step="0.01"
             min="0"
-            defaultValue={
-              user.hourly_rate === null ? "" : Number(user.hourly_rate)
-            }
+            value={rate}
+            onChange={(event) => setRate(event.target.value)}
             placeholder="Not set"
             className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
           />
@@ -188,6 +192,26 @@ export function UpdateUserForm({
             Feeds both Timecards pay and job costing.
           </p>
         </div>
+
+        {newRate && (
+          <div>
+            <label htmlFor={`rate-starts-${user.id}`} className="text-xs font-bold text-[#9c7a20]">
+              New Rate Starts
+            </label>
+            <input
+              id={`rate-starts-${user.id}`}
+              name="rate_starts"
+              type="date"
+              required
+              max={today}
+              defaultValue={today}
+              className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+            />
+            <p className="mt-1 text-[10px] text-[#6b705c]">
+              Hours and visits before this day stay at ${Number(savedRate).toFixed(2)}.
+            </p>
+          </div>
+        )}
       </div>
 
       <p className="text-xs text-[#6b705c]">

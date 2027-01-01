@@ -16,10 +16,15 @@
 // syncLaborRateForUser after every users insert/update that touches
 // hourly_rate, and it does exactly what a manual Materials & Costs edit
 // used to require by hand: close out the old open-ended labor-rate row
-// and open a new one dated today, so job costing on past jobs keeps
-// using whatever rate was actually in effect then.
+// and open a new one dated the day the rate starts, so job costing on past
+// jobs keeps using whatever rate was actually in effect then. A raise
+// entered late (Ryan, 2027-01-01: Finnley's from Dec 20) also re-prices the
+// time already saved on visits from that day on.
 import { supabaseServer } from "@/lib/supabase-server";
-import { formatLaborMaterialName } from "@/lib/laborMaterialName";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { formatLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
+import { toPhoenixDateString } from "@/lib/phoenixDate";
+import { selectByIds } from "@/lib/selectByIds";
 import { getPhoenixTodayKey } from "@/lib/payPeriods";
 
 // Calendar-day math on a YYYY-MM-DD key, not a real timestamp -- same
@@ -42,118 +47,111 @@ type OpenLaborRow = {
   start_date: string | null;
 };
 
+// This person's open-ended row, if any: "in effect until further notice".
+// The most recent one if there are several. A row with no user on it (typed
+// on Materials & Costs) counts when the name matches.
+export async function openLaborRate(userId: string, name: string): Promise<{ open: OpenLaborRow | null; error: string | null }> {
+  const { data, error } = await supabaseServer
+    .from("materials")
+    .select("id, name, unit_cost, start_date, user_id")
+    .eq("unit_label", "hour")
+    .is("end_date", null)
+    .order("start_date", { ascending: false });
+  if (error) return { open: null, error: error.message };
+
+  const rows = (data ?? []) as (OpenLaborRow & { user_id: string | null })[];
+  return {
+    open:
+      rows.find((row) => row.user_id === userId) ??
+      rows.find((row) => !row.user_id && parseLaborEmployeeName(row.name) === name) ??
+      null,
+    error: null,
+  };
+}
+
+// Moves time saved on visits from `startsOn` on to the new rate.
+async function repriceVisits(fromId: string, toId: string, rate: number, startsOn: string): Promise<string | null> {
+  const { data: usage, error } = await fetchAllRows<{ jobber_visit_id: string }>((from, to) =>
+    supabaseServer.from("visit_material_usage").select("jobber_visit_id").eq("material_id", fromId).order("jobber_visit_id").range(from, to)
+  );
+  if (error) return error.message;
+
+  const { rows: visits, error: visitError } = await selectByIds<{
+    jobber_visit_id: string;
+    start_at: string | null;
+    completed_at: string | null;
+  }>(
+    "jobber_visits",
+    "jobber_visit_id, start_at, completed_at",
+    "jobber_visit_id",
+    usage.map((row) => row.jobber_visit_id)
+  );
+  if (visitError) return String(visitError);
+
+  const ids = visits
+    .filter((visit) => (toPhoenixDateString(visit.completed_at ?? visit.start_at) ?? "") >= startsOn)
+    .map((visit) => visit.jobber_visit_id);
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error: updateError } = await supabaseServer
+      .from("visit_material_usage")
+      .update({ material_id: toId, unit_cost_at_time: rate })
+      .eq("material_id", fromId)
+      .in("jobber_visit_id", ids.slice(i, i + 100));
+    if (updateError) return updateError.message;
+  }
+  return null;
+}
+
+// Returns what went wrong, or null. The caller has already checked
+// `startsOn` with startDayProblem.
 export async function syncLaborRateForUser(
   userId: string,
   name: string,
-  hourlyRate: number | null
-): Promise<void> {
-  const today = getPhoenixTodayKey();
+  hourlyRate: number | null,
+  startsOn: string = getPhoenixTodayKey()
+): Promise<string | null> {
+  const { open, error: lookupError } = await openLaborRate(userId, name);
+  if (lookupError) return lookupError;
 
-  // The currently open-ended labor-rate row for this person, if any --
-  // "open" (no end_date) is what job-costs' active-rate selector and
-  // job-costing-analytics' point-in-time lookup both treat as "in
-  // effect now and until further notice."
-  // .limit(1) rather than .maybeSingle() -- a pre-existing manual entry
-  // could in theory have left more than one open row for the same
-  // person (nothing before this enforced uniqueness); grabbing the most
-  // recently started one and syncing off that is safer than erroring
-  // out and skipping the sync entirely.
-  const { data: openRows, error: lookupError } = await supabaseServer
-    .from("materials")
-    .select("id, name, unit_cost, start_date")
-    .eq("user_id", userId)
-    .eq("unit_label", "hour")
-    .is("end_date", null)
-    .order("start_date", { ascending: false })
-    .limit(1);
-
-  if (lookupError) {
-    // Don't block the Team save over this -- payroll (users.hourly_rate)
-    // already saved successfully; a sync failure here just means job
-    // costing keeps using whatever rate it had until someone retries or
-    // fixes it by hand on Materials & Costs.
-    console.error(`Labor rate sync lookup failed for user ${userId}:`, lookupError.message);
-    return;
-  }
-
-  const open = (openRows?.[0] as OpenLaborRow | undefined) ?? null;
-  const currentRate = open ? Number(open.unit_cost) : null;
   const canonicalName = formatLaborMaterialName(name);
+  const update = async (id: string, values: Record<string, unknown>) =>
+    (await supabaseServer.from("materials").update(values).eq("id", id)).error?.message ?? null;
 
   if (hourlyRate === null) {
-    // Rate cleared in Team -- end the open row (if any) so job costing
-    // stops picking up a rate for this person going forward. Past jobs
-    // already logged keep whatever rate was in effect at the time.
-    if (open) {
-      const { error } = await supabaseServer
-        .from("materials")
-        .update({ end_date: dayBefore(today) })
-        .eq("id", open.id);
-
-      if (error) {
-        console.error(`Labor rate sync end-date failed for user ${userId}:`, error.message);
-      }
-    }
-    return;
+    // Rate cleared: past jobs keep whatever rate was in effect.
+    return open ? update(open.id, { end_date: dayBefore(getPhoenixTodayKey()), user_id: userId }) : null;
   }
 
-  if (open && currentRate === hourlyRate) {
-    // Rate unchanged -- just keep the name in sync (Team lets you
-    // rename someone without touching their rate).
-    if (open.name !== canonicalName) {
-      const { error } = await supabaseServer
-        .from("materials")
-        .update({ name: canonicalName })
-        .eq("id", open.id);
-
-      if (error) {
-        console.error(`Labor rate sync rename failed for user ${userId}:`, error.message);
-      }
-    }
-    return;
+  if (open && Number(open.unit_cost) === hourlyRate) {
+    return open.name === canonicalName ? null : update(open.id, { name: canonicalName });
   }
 
-  if (open && open.start_date === today) {
-    // Already changed today (e.g. two edits in Team in the same day) --
-    // update the existing row in place instead of end-dating it to
-    // yesterday, which would leave it with an end_date before its own
-    // start_date.
-    const { error } = await supabaseServer
-      .from("materials")
-      .update({ name: canonicalName, unit_cost: hourlyRate })
-      .eq("id", open.id);
-
-    if (error) {
-      console.error(`Labor rate sync update failed for user ${userId}:`, error.message);
-    }
-    return;
+  // Changed twice for the same day: fix that row instead of ending it the
+  // day before it started.
+  if (open && open.start_date === startsOn) {
+    return (
+      (await update(open.id, { name: canonicalName, unit_cost: hourlyRate, user_id: userId })) ??
+      (await repriceVisits(open.id, open.id, hourlyRate, startsOn))
+    );
   }
 
-  if (open) {
-    // Rate changed on a different day -- close out the old row as of
-    // yesterday so today onward uses the new one, without rewriting
-    // history for jobs already logged against the old rate.
-    const { error } = await supabaseServer
-      .from("materials")
-      .update({ end_date: dayBefore(today) })
-      .eq("id", open.id);
+  const { data: added, error: insertError } = await supabaseServer
+    .from("materials")
+    .insert({
+      name: canonicalName,
+      unit_label: "hour",
+      unit_cost: hourlyRate,
+      start_date: startsOn,
+      end_date: null,
+      user_id: userId,
+    })
+    .select("id")
+    .single();
+  if (insertError) return insertError.message;
+  if (!open) return null;
 
-    if (error) {
-      console.error(`Labor rate sync end-date failed for user ${userId}:`, error.message);
-      return;
-    }
-  }
-
-  const { error: insertError } = await supabaseServer.from("materials").insert({
-    name: canonicalName,
-    unit_label: "hour",
-    unit_cost: hourlyRate,
-    start_date: today,
-    end_date: null,
-    user_id: userId,
-  });
-
-  if (insertError) {
-    console.error(`Labor rate sync insert failed for user ${userId}:`, insertError.message);
-  }
+  return (
+    (await update(open.id, { end_date: dayBefore(startsOn), user_id: userId })) ??
+    (await repriceVisits(open.id, added.id as string, hourlyRate, startsOn))
+  );
 }

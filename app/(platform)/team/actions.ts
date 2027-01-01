@@ -5,7 +5,9 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { hashPassword } from "@/lib/passwords";
 import { requireAdmin } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
-import { syncLaborRateForUser } from "@/lib/laborRates";
+import { openLaborRate, syncLaborRateForUser } from "@/lib/laborRates";
+import { startDayProblem } from "@/lib/laborRateHistory";
+import { phoenixToday } from "@/lib/phoenixDate";
 import type { ActionState } from "./actionState";
 
 function cleanText(value: FormDataEntryValue | null): string | null {
@@ -108,7 +110,8 @@ export async function addUser(
   // staff enter a pay rate now, instead of also having to add it on
   // Materials & Costs.
   if (data?.id) {
-    await syncLaborRateForUser(data.id, name, hourlyRate);
+    const syncError = await syncLaborRateForUser(data.id, name, hourlyRate);
+    if (syncError) console.error(`Labor rate for new user ${data.id} failed:`, syncError);
   }
 
   revalidatePath("/team");
@@ -159,6 +162,17 @@ export async function updateUser(
     .eq("id", id)
     .maybeSingle();
 
+  // A raise can start earlier than today: pay and job costs from that day
+  // on use the new rate, and everything before keeps the old one.
+  const today = phoenixToday();
+  const startsOn = cleanText(formData.get("rate_starts")) ?? today;
+  const rateChanged = hourlyRate !== null && before?.hourly_rate != null && Number(before.hourly_rate) !== hourlyRate;
+  if (rateChanged) {
+    const { open, error: rateError } = await openLaborRate(id, before.name);
+    const problem = rateError ?? startDayProblem(startsOn, today, open?.start_date ?? null);
+    if (problem) return { error: problem };
+  }
+
   const { error } = await supabaseServer
     .from("users")
     .update({
@@ -181,19 +195,19 @@ export async function updateUser(
     entityId: id,
     entityLabel: name,
     before,
-    after: { name, role, active, hourly_rate: hourlyRate },
+    after: { name, role, active, hourly_rate: hourlyRate, ...(rateChanged ? { rate_starts: startsOn } : {}) },
   });
 
   // Mirrors this rate into the point-in-time Labor Rate history that job
   // costing reads from (see lib/laborRates.ts) -- Team is the one place
   // staff edit a pay rate now, instead of also having to update it on
   // Materials & Costs.
-  await syncLaborRateForUser(id, name, hourlyRate);
+  const syncError = await syncLaborRateForUser(id, name, hourlyRate, rateChanged ? startsOn : today);
 
   revalidatePath("/team");
   revalidatePath("/materials");
 
-  return { error: null };
+  return { error: syncError ? `The rate was saved, but its start day wasn't: ${syncError}` : null };
 }
 
 export async function resetUserPassword(

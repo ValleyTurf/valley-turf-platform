@@ -8,13 +8,15 @@ import { minutesToDecimalHours } from "@/lib/shiftHours";
 const DAY_MS = 86_400_000;
 const WEEK_LIMIT = 40 * 60;
 
-export type WorkedShift = { day: string; minutes: number };
+// `rate` is the hourly rate that day, when it isn't the person's current one.
+export type WorkedShift = { day: string; minutes: number; rate?: number | null };
 export type PayrollPerson = {
   id: string;
   name: string;
   regular: number;
   overtime: number;
-  rate: number | null;
+  // More than one when a raise started partway through the period.
+  rates: number[];
   tips: number;
   // Before taxes: regular and overtime pay, plus tips.
   total: number;
@@ -31,19 +33,26 @@ export function weekStart(day: string): string {
 // has to reach back to the Sunday before the period, because hours from
 // earlier that week count toward the 40 even though they were already paid.
 export function splitOvertime(shifts: WorkedShift[], period: PayPeriod): { regular: number; overtime: number } {
+  return splitByRate(shifts, period, () => null).get(null) ?? { regular: 0, overtime: 0 };
+}
+
+function splitByRate(
+  shifts: WorkedShift[],
+  period: PayPeriod,
+  rateOf: (shift: WorkedShift) => number | null,
+): Map<number | null, { regular: number; overtime: number }> {
   const soFar = new Map<string, number>();
-  let regular = 0;
-  let overtime = 0;
+  const byRate = new Map<number | null, { regular: number; overtime: number }>();
   for (const shift of [...shifts].sort((a, b) => a.day.localeCompare(b.day))) {
     const week = weekStart(shift.day);
     const before = soFar.get(week) ?? 0;
     soFar.set(week, before + shift.minutes);
     if (shift.day < period.startDate || shift.day > period.endDate) continue;
     const over = Math.max(0, before + shift.minutes - Math.max(before, WEEK_LIMIT));
-    overtime += over;
-    regular += shift.minutes - over;
+    const at = byRate.get(rateOf(shift)) ?? { regular: 0, overtime: 0 };
+    byRate.set(rateOf(shift), { regular: at.regular + shift.minutes - over, overtime: at.overtime + over });
   }
-  return { regular, overtime };
+  return byRate;
 }
 
 const cents = (amount: number) => Math.round(amount * 100) / 100;
@@ -57,15 +66,20 @@ export function payrollPerson(
   const minutes = splitOvertime(shifts, period);
   const regular = minutesToDecimalHours(minutes.regular);
   const overtime = minutesToDecimalHours(minutes.overtime);
-  const rate = person.rate ?? 0;
+  const worked = [...splitByRate(shifts, period, (shift) => (shift.rate === undefined ? person.rate : shift.rate))];
+  const rates = worked.flatMap(([rate]) => (rate === null ? [] : [rate]));
+  const wages = worked.reduce(
+    (sum, [rate, at]) => sum + minutesToDecimalHours(at.regular) * (rate ?? 0) + minutesToDecimalHours(at.overtime) * (rate ?? 0) * 1.5,
+    0
+  );
   return {
     id: person.id,
     name: person.name,
     regular,
     overtime,
-    rate: person.rate,
+    rates: worked.length > 0 || person.rate === null ? rates : [person.rate],
     tips: cents(tips),
-    total: cents(cents(regular * rate + overtime * rate * 1.5) + cents(tips)),
+    total: cents(cents(wages) + cents(tips)),
     include: !person.owner && (regular > 0 || overtime > 0 || tips > 0),
   };
 }

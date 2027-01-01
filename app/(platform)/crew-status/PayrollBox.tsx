@@ -12,6 +12,8 @@ import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { segmentMinutes } from "@/lib/shiftHours";
 import { shortDay } from "@/lib/shortDay";
 import { supabaseServer } from "@/lib/supabase-server";
+import { rateOn } from "@/lib/laborRateHistory";
+import { getPastRates } from "@/lib/payRates";
 import { getTipsForPayroll } from "@/lib/tips";
 import PayrollTable from "./PayrollTable";
 
@@ -32,7 +34,7 @@ const firstNames = (people: { name: string }[]) => people.map((person) => person
 
 export default async function PayrollBox({ period }: { period: PayPeriod }) {
   const today = phoenixToday();
-  const [{ data: peopleData, error }, shiftResult, tips] = await Promise.all([
+  const [{ data: peopleData, error }, shiftResult, tips, pastRates] = await Promise.all([
     supabaseServer.from("users").select("id, name, role, hourly_rate").order("name"),
     // From the Sunday before, for overtime.
     fetchAllRows<Shift>((from, to) =>
@@ -46,6 +48,7 @@ export default async function PayrollBox({ period }: { period: PayPeriod }) {
         .range(from, to),
     ),
     getTipsForPayroll(period.startDate, period.endDate),
+    getPastRates(),
   ]);
   const problem = error ?? shiftResult.error;
   if (problem) throw new Error(`Couldn't load payroll: ${problem.message}`);
@@ -53,22 +56,27 @@ export default async function PayrollBox({ period }: { period: PayPeriod }) {
   const people = (peopleData ?? []) as Person[];
   const shifts = shiftResult.data.map((shift) => ({ ...shift, day: phoenixDayOf(shift.clocked_in_at) }));
   const lines = people
-    .map((person) =>
-      payrollPerson(
-        { id: person.id, name: person.name, owner: person.role === "admin", rate: person.hourly_rate == null ? null : Number(person.hourly_rate) },
+    .map((person) => {
+      const rate = person.hourly_rate == null ? null : Number(person.hourly_rate);
+      return payrollPerson(
+        { id: person.id, name: person.name, owner: person.role === "admin", rate: rateOn(rate, pastRates.get(person.id), period.endDate) },
         shifts
           .filter((shift) => shift.user_id === person.id && shift.clocked_out_at)
-          .map((shift) => ({ day: shift.day, minutes: segmentMinutes({ clockedInAt: shift.clocked_in_at, clockedOutAt: shift.clocked_out_at }) })),
+          .map((shift) => ({
+            day: shift.day,
+            rate: rateOn(rate, pastRates.get(person.id), shift.day),
+            minutes: segmentMinutes({ clockedInAt: shift.clocked_in_at, clockedOutAt: shift.clocked_out_at }),
+          })),
         Array.from(tips.byUser.get(person.id)?.values() ?? []).reduce((total, tip) => total + tip.amount, 0),
         period,
-      ),
-    )
+      );
+    })
     .filter((line) => line.regular > 0 || line.overtime > 0 || line.tips > 0);
 
   const stillOn = people.filter((person) =>
     shifts.some((shift) => shift.user_id === person.id && !shift.clocked_out_at && shift.day >= period.startDate),
   );
-  const noRate = lines.filter((line) => line.include && line.rate === null && line.regular > 0);
+  const noRate = lines.filter((line) => line.include && line.rates.length === 0 && line.regular > 0);
   const earlier = getPreviousPayPeriod(period);
 
   return (

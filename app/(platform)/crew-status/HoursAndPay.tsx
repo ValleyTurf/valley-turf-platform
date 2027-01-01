@@ -26,6 +26,8 @@ import { formatHoursMinutes, segmentMinutes } from "@/lib/shiftHours";
 import { shortDay } from "@/lib/shortDay";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCrewVisits } from "@/lib/teamPerformance";
+import { rateOn } from "@/lib/laborRateHistory";
+import { getPastRates } from "@/lib/payRates";
 import { getTipsByUserAndDay } from "@/lib/tips";
 import ClockIns, { type ClockIn } from "./ClockIns";
 import PeriodPicker from "./PeriodPicker";
@@ -47,7 +49,7 @@ export default async function HoursAndPay({ range, payroll }: { range: CrewRange
   const extra = payroll ? "&payroll=1" : "";
   const today = phoenixToday();
   const { queryEnd } = payPeriodQueryRange(range);
-  const [{ data: peopleData, error: peopleError }, shiftResult, tipsByUser, visitsByUser] = await Promise.all([
+  const [{ data: peopleData, error: peopleError }, shiftResult, tipsByUser, visitsByUser, pastRates] = await Promise.all([
     supabaseServer.from("users").select("id, name, active, hourly_rate").order("name"),
     fetchAllRows<Shift>((from, to) =>
       supabaseServer
@@ -62,6 +64,7 @@ export default async function HoursAndPay({ range, payroll }: { range: CrewRange
     ),
     getTipsByUserAndDay(range.startDate, range.endDate),
     getCrewVisits(range.startDate, range.endDate < today ? range.endDate : today),
+    getPastRates(),
   ]);
   const problem = peopleError ?? shiftResult.error;
   if (problem) throw new Error(`Couldn't load hours: ${problem.message}`);
@@ -71,16 +74,17 @@ export default async function HoursAndPay({ range, payroll }: { range: CrewRange
   const rows = ((peopleData ?? []) as Person[]).map((person) => {
     const sinceSunday = shiftResult.data.filter((shift) => shift.user_id === person.id);
     const shifts = sinceSunday.filter((shift) => phoenixDayOf(shift.clocked_in_at) >= range.startDate);
+    const rate = person.hourly_rate == null ? null : Number(person.hourly_rate);
     // Anyone still clocked in isn't counted until they clock out.
     const worked = sinceSunday
       .filter((shift) => shift.clocked_out_at)
       .map((shift) => ({
         day: phoenixDayOf(shift.clocked_in_at),
+        rate: rateOn(rate, pastRates.get(person.id), phoenixDayOf(shift.clocked_in_at)),
         minutes: segmentMinutes({ clockedInAt: shift.clocked_in_at, clockedOutAt: shift.clocked_out_at }),
       }));
     const closed = worked.filter((shift) => shift.day >= range.startDate);
     const minutes = closed.reduce((total, shift) => total + shift.minutes, 0);
-    const rate = person.hourly_rate == null ? null : Number(person.hourly_rate);
     const tips = Array.from(tipsByUser.get(person.id) ?? [])
       .map(([day, tip]) => ({ day, amount: tip.amount, jobs: tip.jobs.map((job) => job.jobNumber ?? "job") }))
       .sort((a, b) => b.day.localeCompare(a.day));
