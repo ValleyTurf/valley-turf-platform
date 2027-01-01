@@ -55,7 +55,7 @@ export default function SettingsForm({
             <span>
               <b className="text-sm">Send automatic messages</b>
               <span className="block text-xs text-[#6b705c]">
-                Visit reminders, invoices, receipts and review requests. You can still text or email them.
+                Visit reminders, receipts, late notices and review requests. An invoice you send yourself still goes out by email.
               </span>
             </span>
           </label>

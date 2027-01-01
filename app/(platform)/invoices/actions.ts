@@ -364,6 +364,7 @@ async function createNativeInvoiceForVisit(
             delivered =
               (await sendInvoiceEmail({
                 toEmail,
+                sentByHand: true,
                 customerName,
                 invoiceNumber: invoice.invoiceNumber,
                 total: invoice.total,
@@ -572,7 +573,7 @@ export async function resendInvoice(invoiceId: string): Promise<ResendInvoiceRes
 
   // The actual PDF/email/SMS send lives in lib/invoiceDelivery.ts so the
   // daily overdue cron can resend through this exact same code.
-  const sendResult = await sendInvoiceCopy(invoice, await getBaseUrl());
+  const sendResult = await sendInvoiceCopy(invoice, await getBaseUrl(), { sentByHand: true });
 
   if (!sendResult.ok) {
     return { error: sendResult.error };

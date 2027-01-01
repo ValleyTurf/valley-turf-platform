@@ -20,6 +20,7 @@
 // customers.notifications_opted_out first (isOptedOutOfNotifications
 // below, migration 084) -- Ryan, 2026-09-24: some accounts (starting
 // with Lehi Cove and Hampton Villas) don't want any automated messages.
+// The exception is an invoice someone sends by hand (sentByHand).
 // sendManualEmail/sendManualSms are deliberately NOT gated -- those are
 // a staff member's own one-off decision to reach out, not an automated
 // notification -- and neither are the internal staff alerts at the
@@ -1481,6 +1482,11 @@ export async function sendQuoteDeclinedAlert(alert: QuoteDeclinedAlert): Promise
 
 export type InvoiceEmail = {
   toEmail: string;
+  // Someone pressed Create & Send or Resend. It goes out even when the
+  // customer has automatic messages off (Ryan, 2027-01-01: Lehi Cove and
+  // Hampton Villas still need their invoices). Email only: a text still
+  // respects the setting.
+  sentByHand?: boolean;
   customerName: string | null;
   invoiceNumber: string;
   total: number;
@@ -1534,7 +1540,7 @@ export async function sendInvoiceEmail(
   request: InvoiceEmail
 ): Promise<boolean> {
   const biz = await getBusiness();
-  if (await isOptedOutOfNotifications(request.jobberClientId)) {
+  if (!request.sentByHand && (await isOptedOutOfNotifications(request.jobberClientId))) {
     return false;
   }
 

@@ -31,7 +31,9 @@ export type SendInvoiceCopyResult =
 
 export async function sendInvoiceCopy(
   invoice: Invoice,
-  baseUrl: string
+  baseUrl: string,
+  // Set when a person pressed the button, not the daily job.
+  { sentByHand = false }: { sentByHand?: boolean } = {}
 ): Promise<SendInvoiceCopyResult> {
   if (!invoice.jobberClientId) {
     return { ok: false, error: "This invoice has no linked customer to resend to." };
@@ -121,6 +123,7 @@ export async function sendInvoiceCopy(
         delivered =
           (await sendInvoiceEmail({
             toEmail,
+            sentByHand,
             customerName: invoice.customerName,
             invoiceNumber: invoice.invoiceNumber,
             total: invoice.total,
