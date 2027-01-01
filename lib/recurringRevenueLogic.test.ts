@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frequencyFromTitle, howOftenPaid, monthlyValue, movesByMonth, type Plan } from "@/lib/recurringRevenueLogic";
+import { frequencyFromTitle, howOftenPaid, monthlyValue, movesByMonth, planStart, specialPrices, type Plan } from "@/lib/recurringRevenueLogic";
 
 const plan = (changes: Partial<Plan>): Plan => ({
   clientId: "a",
@@ -32,6 +32,36 @@ describe("frequencyFromTitle", () => {
     expect(frequencyFromTitle("Winch - Full - Monthly")).toBe("monthly");
     expect(frequencyFromTitle("Bi-Weekly Maintenance")).toBe("biweekly");
     expect(frequencyFromTitle("Initial Full Cleaning")).toBeNull();
+  });
+});
+
+describe("specialPrices", () => {
+  const visit = (day: string, priceOverride: number | null, done = false) => ({ day, done, priceOverride });
+  it("adds only the difference, for visits still ahead in the next year", () => {
+    const visits = [
+      visit("2026-10-26", 260, true),
+      visit("2027-01-21", 260),
+      visit("2027-02-26", null),
+      visit("2027-04-26", 260),
+      visit("2028-01-21", 260),
+    ];
+    expect(specialPrices({ price: 150, frequency: "monthly" }, visits, "2027-01-01")).toBe(220);
+    expect(specialPrices({ price: 75, frequency: "biweekly" }, visits, "2027-01-01")).toBe(0);
+  });
+});
+
+describe("planStart", () => {
+  const booked = [
+    { day: "2027-02-01", done: false },
+    { day: "2027-08-01", done: false },
+  ];
+  it("goes by the first visit, not the saved date", () => {
+    expect(planStart(booked, "2027-08-01", null)).toBe("2027-02-01");
+    expect(planStart([{ day: "2026-03-18", done: true }, ...booked], "2027-08-01", null)).toBe("2026-03-18");
+  });
+  it("ignores leftover bookings on a closed plan, and never starts after it ended", () => {
+    expect(planStart(booked, "2027-02-28", "2026-11-08")).toBe("2026-11-08");
+    expect(planStart([], null, null)).toBeNull();
   });
 });
 

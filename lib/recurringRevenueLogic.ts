@@ -7,6 +7,7 @@
 // visits.
 import type { RecurrenceFrequency } from "@/lib/nativeRecurrence";
 
+const DAY = 86_400_000;
 const PER_YEAR: Record<RecurrenceFrequency, number> = {
   // Weekly and every-2-weeks plans are one flat price a month however many
   // visits fall in it (Ryan, 2026-12-11), so they count once, not 4.3 times.
@@ -34,6 +35,28 @@ const HOW_OFTEN: Record<RecurrenceFrequency, string> = {
 export const isFrequency = (value: string | null): value is RecurrenceFrequency => value !== null && value in PER_YEAR;
 export const monthlyValue = (price: number, frequency: RecurrenceFrequency) => (price * PER_YEAR[frequency]) / 12;
 export const howOftenPaid = (frequency: RecurrenceFrequency) => HOW_OFTEN[frequency];
+
+// What a plan's specially priced visits add over the next 12 months: some
+// customers pay more for a full cleaning four times a year (Raquel Mariscal,
+// Patrick Durkin). Flat monthly plans don't go by the visit.
+export function specialPrices(
+  plan: { price: number; frequency: RecurrenceFrequency },
+  visits: { day: string; done: boolean; priceOverride: number | null }[],
+  today: string,
+): number {
+  if (plan.frequency === "weekly" || plan.frequency === "biweekly") return 0;
+  const yearOut = new Date(Date.parse(today) + 365 * DAY).toISOString().slice(0, 10);
+  return visits
+    .filter((visit) => visit.priceOverride !== null && !visit.done && visit.day >= today && visit.day < yearOut)
+    .reduce((sum, visit) => sum + visit.priceOverride! - plan.price, 0);
+}
+
+// The day a plan began: its first visit, done or booked. The saved start date
+// is rewritten when a schedule is changed, so it can be months off.
+export function planStart(visits: { day: string; done: boolean }[], savedStart: string | null, endedOn: string | null): string | null {
+  const days = visits.filter((visit) => visit.done || !endedOn).map((visit) => visit.day);
+  return days.sort()[0] ?? [savedStart, endedOn].flatMap((day) => day ?? []).sort()[0] ?? null;
+}
 
 // Plans closed in the old system never had a schedule saved here, only a
 // name like "Jones - Quarterly Turf Cleaning".
@@ -72,7 +95,6 @@ export type Mover = {
 };
 export type MonthMoves = { joined: Mover[]; left: Mover[] };
 
-const DAY = 86_400_000;
 const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY;
 
 // A plan this soon after the last one ended is a change of plan, not

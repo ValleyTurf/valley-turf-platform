@@ -7,7 +7,16 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 import { toNumber } from "@/lib/format";
 import { isFinished } from "@/lib/jobListLogic";
 import { phoenixToday } from "@/lib/phoenixDate";
-import { frequencyFromTitle, isFrequency, monthlyValue, movesByMonth, type Mover, type Plan } from "@/lib/recurringRevenueLogic";
+import {
+  frequencyFromTitle,
+  isFrequency,
+  monthlyValue,
+  movesByMonth,
+  planStart,
+  specialPrices,
+  type Mover,
+  type Plan,
+} from "@/lib/recurringRevenueLogic";
 import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
 
@@ -23,7 +32,15 @@ type JobRow = {
   recurrence_anchor_date: string | null;
   recurrence_cancelled_at: string | null;
 };
-type VisitRow = { jobber_visit_id: string; jobber_job_id: string | null; start_at: string | null };
+type VisitRow = {
+  jobber_visit_id: string;
+  jobber_job_id: string | null;
+  start_at: string | null;
+  visit_status: string | null;
+  completed_at: string | null;
+  price_override: number | string | null;
+};
+type VisitDay = { day: string; done: boolean; priceOverride: number | null };
 
 export type Leaver = Mover & { reason: string | null };
 export type MonthlyRecurringRevenue = {
@@ -61,8 +78,7 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
     fetchAllRows<VisitRow>((from, to) =>
       supabaseServer
         .from("jobber_visits")
-        .select("jobber_visit_id, jobber_job_id, start_at")
-        .or("visit_status.ilike.completed,completed_at.not.is.null")
+        .select("jobber_visit_id, jobber_job_id, start_at, visit_status, completed_at, price_override")
         .order("jobber_visit_id")
         .range(from, to),
     ),
@@ -71,17 +87,21 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
   if (problem) throw new Error(`Couldn't load recurring plans: ${problem.message}`);
 
   const clientOf = new Map(jobs.data.map((job) => [job.jobber_job_id, job.jobber_client_id]));
-  const daysOf = new Map<string, string[]>();
+  const visitsOf = new Map<string, VisitDay[]>();
   const cleanings = new Map<string, string[]>();
-  const push = (map: Map<string, string[]>, key: string, day: string) => void (map.get(key)?.push(day) ?? map.set(key, [day]));
   for (const visit of visits.data) {
     if (!visit.start_at || !visit.jobber_job_id) continue;
     const day = phoenixDay(visit.start_at);
-    push(daysOf, visit.jobber_job_id, day);
+    const done = Boolean(visit.completed_at) || /completed/i.test(visit.visit_status ?? "");
+    const override = visit.price_override ?? null;
+    const own = visitsOf.get(visit.jobber_job_id) ?? [];
+    own.push({ day, done, priceOverride: override === null ? null : toNumber(override) });
+    visitsOf.set(visit.jobber_job_id, own);
     const client = clientOf.get(visit.jobber_job_id);
-    if (client) push(cleanings, client, day);
+    if (client && done) cleanings.set(client, [...(cleanings.get(client) ?? []), day]);
   }
 
+  const today = phoenixToday();
   let currentMrr = 0;
   let activeRecurringJobs = 0;
   const plans = jobs.data.flatMap((job): Plan[] => {
@@ -90,20 +110,26 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
     if (!frequency) return [];
     const price = toNumber(job.total);
     const open = !isFinished(job.job_status);
+    const own = visitsOf.get(job.jobber_job_id) ?? [];
     if (open && job.recurrence_frequency) {
-      currentMrr += monthlyValue(price, frequency);
+      currentMrr += monthlyValue(price, frequency) + specialPrices({ price, frequency }, own, today) / 12;
       activeRecurringJobs += 1;
     }
 
-    const visited = (daysOf.get(job.jobber_job_id) ?? []).sort();
     const canceledOn = job.recurrence_cancelled_at ? phoenixDay(job.recurrence_cancelled_at) : null;
     // The old system kept no cancel date, so go by the last cleaning.
-    const endedOn = open ? null : (canceledOn ?? visited.at(-1) ?? null);
+    const endedOn = open
+      ? null
+      : (canceledOn ??
+        own
+          .filter((visit) => visit.done)
+          .map((visit) => visit.day)
+          .sort()
+          .at(-1) ??
+        null);
     // Closed without a visit or a cancellation: never really a plan.
     if (!open && !endedOn) return [];
-    // The saved start date is rewritten when a schedule is changed and can
-    // be off for old plans, so the first visit done on it comes first.
-    const startedOn = visited[0] ?? job.recurrence_anchor_date?.slice(0, 10) ?? endedOn;
+    const startedOn = planStart(own, job.recurrence_anchor_date?.slice(0, 10) ?? null, endedOn);
     if (!startedOn || !job.jobber_client_id) return [];
     return [{ clientId: job.jobber_client_id, name: job.customer_name ?? "Unnamed Customer", price, frequency, startedOn, endedOn }];
   });
