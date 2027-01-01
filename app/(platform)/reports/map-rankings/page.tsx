@@ -100,7 +100,7 @@ export default async function MapRankingsPage({
   if (!phrases || !mapRankingsReady()) {
     return (
       <PageShell>
-        <PageHeader kicker="Reports" title="Map Rankings" />
+        <PageHeader kicker="Marketing" title="Map Rankings" />
         <EmptyState
           icon="map"
           title="One setup step left"
@@ -152,7 +152,7 @@ export default async function MapRankingsPage({
 
   return (
     <PageShell>
-      <PageHeader kicker="Reports" title="Map Rankings" actions={<ScanNow phrases={phrases} />} />
+      <PageHeader kicker="Marketing" title="Map Rankings" actions={<ScanNow phrases={phrases} />} />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <Searches phrases={phrases} current={phrase} area={area} />

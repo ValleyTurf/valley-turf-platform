@@ -28,7 +28,7 @@ export default async function TipsByYearPage({ searchParams }: { searchParams: P
   return (
     <PageShell maxWidth="max-w-[1800px]">
       <PageHeader
-        kicker="Reports"
+        kicker="Operations"
         title="Tips by Year"
         actions={
           <>

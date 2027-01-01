@@ -127,10 +127,10 @@ export default async function CampaignsPage({
           </div>
 
           <Link
-            href="/reports"
+            href="/revenue/marketing-return"
             className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
           >
-            Back to Reports
+            Back to Marketing Analytics
           </Link>
         </header>
 

@@ -272,6 +272,16 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
           </div>
 
           <div className="flex flex-wrap gap-3">
+            {/* Needs the Anthropic key to write anything; hidden until it's
+                set (Ryan, 2026-12-31). */}
+            {process.env.ANTHROPIC_API_KEY && (
+              <Link
+                href="/revenue/cfo-memo"
+                className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
+              >
+                CFO Memo
+              </Link>
+            )}
             <Link
               href="/revenue/year-end"
               className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"

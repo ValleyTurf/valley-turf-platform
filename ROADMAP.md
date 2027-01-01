@@ -645,11 +645,18 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 7. ~~Jobs, Recurring Services and Visits on one page; drop the "Native job" label.~~ **Done.** One list, a line per job that opens to its visits (`app/(platform)/jobs/JobsPage.tsx`, `lib/jobListLogic.ts`). New jobs with no date are always at the top, then schedule gaps.
 8. ~~Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.~~ **Done.** "How Customers Found You" (with Edit Choices) and "On the Website", both open to start with, at his request.
 9. ~~Customer page: Needs Attention lists problems only, not good margins.~~ **Done.** One line per kind of problem; the box is hidden when there are none.
-10. Every page listed in one place (menu, Reports or Settings).
+10. ~~Every page listed in one place.~~ **Done.** The Reports page is gone (/reports goes to Revenue): Profit & Loss and Cash Flow are in the Financial menu; Recurring Revenue is a button on Revenue, Year-End Books on Profit & Loss, What-If Planner on Cash Flow, Job Costing Analytics on Log Job Costs. Marketing > Website & SEO is How We're Showing Up, with buttons to Website & Speed and Map Rankings. Team and Permissions are only in Settings.
 11. Clean up the Customers page. He asked to be reminded of this once the rest of the list is done (December 31, 2026).
 
 ## Already settled - read this before suggesting anything
 
+- Recurring Revenue (2027-01-01): weekly and every-2-weeks plans are one flat
+  price a month (Lehi Cove $500, Hampton Villas $200, Karen Contreras $75,
+  Melissa Domblisky $70), not per visit. A customer joins once, on the
+  cleaning that led to their plan, and leaves once; changing plans is neither
+  (`lib/recurringRevenueLogic.ts`). Show the real price ("$562.50 every 6
+  months"), not a monthly average, next to a name, and each month's change by
+  the year: most plans don't charge monthly.
 - Links & QR Codes (2026-12-31): each has a Retire link that moves it to a
   closed "Retired" list at the bottom, with Bring Back. The code keeps working
   and still counts in Marketing Analytics. Materials & Costs: the add form

@@ -319,7 +319,7 @@ export default async function JobCostingAnalyticsPage({
         <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Reports
+              Jobs
             </p>
 
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
@@ -335,12 +335,6 @@ export default async function JobCostingAnalyticsPage({
               Log Job Costs
             </Link>
 
-            <Link
-              href="/revenue"
-              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Back to Financial Dashboard
-            </Link>
           </div>
         </header>
 

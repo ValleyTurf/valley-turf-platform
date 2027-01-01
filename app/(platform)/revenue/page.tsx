@@ -874,7 +874,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <p className="mr-2 text-sm font-semibold text-[#6b705c]">{marketDateLabel}</p>
+            <Link href="/revenue/recurring" className="rounded-xl border border-[#174734] px-3 py-1.5 text-sm font-bold transition hover:bg-white">
+              Recurring Revenue
+            </Link>
+            <p className="mx-2 text-sm font-semibold text-[#6b705c]">{marketDateLabel}</p>
             {timeframeOptions.map((option) => (
               <Link
                 key={option.value}

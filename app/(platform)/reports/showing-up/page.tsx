@@ -5,7 +5,7 @@ export const revalidate = 0;
 // find the business, the last four weeks against the four before, with a
 // bar for each month. Details live on the page each tile opens.
 import Link from "@/app/components/Link";
-import { PageHeader, PageShell } from "@/app/components/ui";
+import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { ICONS, type IconName } from "@/app/components/icons";
 import { direction, formatSpot } from "@/lib/mapRankingsLogic";
 import { loadShowingUp, type Gauge } from "@/lib/showingUp";
@@ -138,10 +138,24 @@ export default async function ShowingUpPage() {
 
   return (
     <PageShell>
-      <PageHeader kicker="Reports" title="How We're Showing Up" />
+      <PageHeader
+        kicker="Marketing"
+        title="Website & SEO"
+        actions={
+          <>
+            <Link href="/reports/website" className={buttonClass("secondary")}>
+              Website & Speed
+            </Link>
+            <Link href="/reports/map-rankings" className={buttonClass("secondary")}>
+              Map Rankings
+            </Link>
+          </>
+        }
+      />
 
       <section className="rounded-2xl border border-[#ece8dc] bg-white p-6 text-center shadow-sm">
-        <p className={`text-3xl font-bold ${up > down ? "text-green-700" : down > up ? "text-red-700" : "text-[#174734]"}`}>{headline}</p>
+        <h2 className="text-xs font-bold uppercase tracking-wide text-[#9c7a20]">How We&apos;re Showing Up</h2>
+        <p className={`mt-1 text-3xl font-bold ${up > down ? "text-green-700" : down > up ? "text-red-700" : "text-[#174734]"}`}>{headline}</p>
         <p className="mt-1 text-sm text-[#6b705c]">
           {up} up, {down} down, {tiles.length - up - down} steady or too early, last 4 weeks against the 4 before
         </p>

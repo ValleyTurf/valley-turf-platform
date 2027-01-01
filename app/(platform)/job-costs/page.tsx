@@ -562,7 +562,7 @@ export default async function JobCostsPage({
               href="/job-costing-analytics"
               className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
             >
-              Analytics
+              Job Costing Analytics
             </Link>
 
             <Link

@@ -5,6 +5,7 @@ export const revalidate = 0;
 // and the data gathering in lib/cashFlowForecast.ts; this page only
 // displays it, with the assumptions spelled out so the numbers can be
 // trusted (or argued with) rather than taken on faith.
+import { getCurrentUser } from "@/lib/currentUser";
 import Link from "@/app/components/Link";
 import { formatCurrency } from "@/lib/format";
 import { loadCashFlowForecast } from "@/lib/cashFlowForecast";
@@ -25,7 +26,7 @@ function cashClass(value: number | null): string {
 }
 
 export default async function CashFlowPage() {
-  const data = await loadCashFlowForecast();
+  const [user, data] = await Promise.all([getCurrentUser(), loadCashFlowForecast()]);
   const { forecast } = data;
   const last = forecast.weeks[forecast.weeks.length - 1];
 
@@ -39,12 +40,14 @@ export default async function CashFlowPage() {
             </p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Cash Flow Forecast</h1>
           </div>
-          <Link
-            href="/revenue"
-            className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-          >
-            Back to Financials
-          </Link>
+          {user?.role !== "staff" && (
+            <Link
+              href="/revenue/what-if"
+              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
+            >
+              What-If Planner
+            </Link>
+          )}
         </header>
 
         {data.startingCash === null && (

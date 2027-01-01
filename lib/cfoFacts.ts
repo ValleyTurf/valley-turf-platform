@@ -195,7 +195,7 @@ export async function gatherCfoFacts(month: string) {
       activeRecurringJobs: recurring.activeRecurringJobs,
       thisMonth: recurringMonth && {
         newMonthlyRecurring: round2(recurringMonth.newMrr),
-        lostMonthlyRecurring: recurringMonth.lostTracked ? round2(recurringMonth.lostMrr) : null,
+        lostMonthlyRecurring: round2(recurringMonth.lostMrr),
       },
     },
     cash: cash && {

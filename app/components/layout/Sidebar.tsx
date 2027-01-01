@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 // That would ship a Supabase client construction into the browser
 // bundle with SUPABASE_SERVICE_ROLE_KEY undefined, crashing on load.
 import {
-  hasAnyReportAccess,
   isPathAllowedForRole,
   type RolePermissionsMap,
 } from "@/lib/permissionRules";
@@ -58,7 +57,7 @@ const knowledgeBaseItem: NavItem = {
 
 // Render order below is deliberate: Jobs, Financial, Customers,
 // Equipment, Marketing, and Operations last (day-to-day oversight plus
-// the admin pages: Team, Audit Log, Settings, Permissions).
+// the admin pages; Team and Permissions are in Settings).
 const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
   {
     title: "Jobs",
@@ -71,25 +70,18 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     ],
   },
   {
-    // Combined "Job Costing" and "Financials" into a single Financial
-    // section — Create Job moved out to Customers above. Transactions,
-    // Visits, Job Costing Analytics, Invoices, Timecards, and Marketing Analytics used to
-    // each get their own nav line (scattered across this group plus
-    // Customers/Operations/Marketing below) -- they're now consolidated
-    // onto the single Reports page instead, linked from here, so this
-    // sidebar isn't nine lines deep just to list every report. Each is
-    // still gated exactly as before at its own URL (see
-    // lib/permissionRules.ts) -- Reports itself uses hasAnyReportAccess
-    // rather than a section lookup, since it fronts pages from three
-    // different permission sections plus a manager-plus-only one.
+    // There's no Reports page (Ryan, 2027-01-01): each report is here or a
+    // button on the page it goes with. Recurring Revenue is on Revenue,
+    // Year-End Books on Profit & Loss, What-If Planner on Cash Flow, and Job
+    // Costing Analytics on Log Job Costs.
     title: "Financial",
     icon: "wallet",
     items: [
       { name: "Revenue", href: "/revenue", icon: "circle-dollar-sign" },
       { name: "Invoices & Payments", href: "/invoices", icon: "credit-card", orElse: "/transactions" },
-      { name: "Reports", href: "/reports", icon: "chart-column" },
       { name: "Expenses", href: "/expenses", icon: "banknote" },
-      { name: "Year-End Books", href: "/revenue/year-end", icon: "notebook-pen" },
+      { name: "Profit & Loss", href: "/revenue/profit-loss", icon: "notebook-pen" },
+      { name: "Cash Flow", href: "/revenue/cash-flow", icon: "chart-column" },
     ],
   },
   {
@@ -119,6 +111,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     items: [
       { name: "Links & QR", href: "/codes", icon: "qr-code" },
       { name: "Reviews", href: "/reports/reviews", icon: "star" },
+      { name: "Website & SEO", href: "/reports/showing-up", icon: "activity" },
       { name: "Photo Gallery", href: "/gallery", icon: "image" },
       { name: "Marketing Analytics", href: "/revenue/marketing-return", icon: "trending-up" },
     ],
@@ -134,14 +127,8 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
       // lib/copilotTools.ts are all still in the codebase and still work
       // (gated to manager+ in lib/permissionRules.ts); turning it back on
       // later is just re-adding this line plus setting ANTHROPIC_API_KEY.
-      { name: "Team", href: "/team", icon: "user-cog" },
       { name: "Audit Log", href: "/audit", icon: "scroll-text" },
       { name: "Settings", href: "/settings", icon: "settings" },
-      {
-        name: "Permissions",
-        href: "/settings/permissions",
-        icon: "lock",
-      },
     ],
   },
 ];
@@ -155,29 +142,23 @@ function isItemActive(pathname: string, href: string): boolean {
     );
   }
 
-  // Permissions is a sub-page of Settings but has its own link, so only
-  // one of the two should light up.
-  if (href === "/settings") {
-    return (
-      pathname === "/settings" ||
-      (pathname.startsWith("/settings/") &&
-        !pathname.startsWith("/settings/permissions"))
-    );
-  }
-
-  // Marketing Analytics lives under /revenue but has its own link, so
-  // Revenue should not light up there.
+  // Pages opened from a button light up the page the button is on.
+  const openedFrom: Record<string, string[]> = {
+    "/settings": ["/team"],
+    "/revenue/profit-loss": ["/revenue/year-end", "/revenue/tax-package", "/revenue/cfo-memo"],
+    "/revenue/cash-flow": ["/revenue/what-if"],
+    "/reports/showing-up": ["/reports/website", "/reports/map-rankings"],
+    "/job-costs": ["/job-costing-analytics"],
+  };
+  const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  if (openedFrom[href]?.some(under)) return true;
+  // These sit under /revenue but have links of their own.
   if (href === "/revenue") {
-    return (
-      pathname === "/revenue" ||
-      (pathname.startsWith("/revenue/") &&
-        !pathname.startsWith("/revenue/marketing-return") &&
-        !pathname.startsWith("/revenue/year-end"))
-    );
+    const own = ["/revenue/marketing-return", ...["/revenue/profit-loss", "/revenue/cash-flow"].flatMap((path) => [path, ...openedFrom[path]])];
+    return under(href) && !own.some(under);
   }
 
   // The bank account pages open from Expenses.
-  if (href === "/reports" && pathname.startsWith("/reports/reviews")) return false;
   if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions")) return true;
   if (href === "/crew-status" && pathname === "/timecards/tips") return true;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
@@ -241,16 +222,9 @@ export default function Sidebar({
     return groups
       .map((group) => ({
         ...group,
-        items: group.items.map((item) => (item.orElse && !isPathAllowedForRole(item.href, role, permissions) ? { ...item, href: item.orElse } : item)).filter((item) =>
-          // /reports has no section of its own in permissionRules.ts (its
-          // cards are gated individually, against their real hrefs) --
-          // without this special case the generic "no section means
-          // visible to everyone" rule would show this link even to a role
-          // with zero access to anything inside it.
-          item.href === "/reports"
-            ? hasAnyReportAccess(role, permissions)
-            : isPathAllowedForRole(item.href, role, permissions)
-        ),
+        items: group.items
+          .map((item) => (item.orElse && !isPathAllowedForRole(item.href, role, permissions) ? { ...item, href: item.orElse } : item))
+          .filter((item) => isPathAllowedForRole(item.href, role, permissions)),
       }))
       .filter((group) => group.items.length > 0);
   }, [user?.role, permissions]);

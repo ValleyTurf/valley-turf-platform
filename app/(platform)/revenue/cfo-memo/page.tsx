@@ -38,7 +38,7 @@ function money(value: number | null | undefined): string {
 export default async function CfoMemoPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
   if (!user || user.role === "staff") redirect("/revenue");
-  if (!process.env.ANTHROPIC_API_KEY) redirect("/reports");
+  if (!process.env.ANTHROPIC_API_KEY) redirect("/revenue/profit-loss");
 
   const params = await searchParams;
   const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
@@ -59,10 +59,10 @@ export default async function CfoMemoPage({ searchParams }: PageProps) {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">CFO Memo</h1>
           </div>
           <Link
-            href="/reports"
+            href="/revenue/profit-loss"
             className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
           >
-            Back to Reports
+            Back to Profit &amp; Loss
           </Link>
         </header>
 
