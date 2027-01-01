@@ -140,6 +140,7 @@ async function respond(
     });
   }
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${quote.id}`);
 
@@ -157,6 +158,7 @@ export async function choosePlan(token: string, formData: FormData): Promise<voi
 
   const ok = await savePickedPlan(quote.id, formData);
   if (ok) after(() => sendQuoteConfirmation(quote.id, "plan"));
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${quote.id}`);
   redirect(`/q/${token}?result=${ok ? "plan" : "error"}`);
@@ -238,6 +240,7 @@ export async function acceptQuoteTier(
   });
   after(() => sendQuoteConfirmation(quote.id, "accepted"));
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${quote.id}`);
 
@@ -319,6 +322,7 @@ export async function requestQuoteRenewal(token: string): Promise<void> {
       recipientName: quote.recipient_name,
       quoteUrl: `https://go.valleyturfrevival.com/quotes/${quote.id}`,
     });
+    revalidatePath("/leads");
     revalidatePath("/quotes");
     revalidatePath(`/quotes/${quote.id}`);
   }

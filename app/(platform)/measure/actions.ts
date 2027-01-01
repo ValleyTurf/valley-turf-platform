@@ -33,6 +33,7 @@ export async function saveMeasurement(params: {
 
     revalidatePath(`/leads/${params.leadId}`);
     revalidatePath("/leads");
+    revalidatePath("/quotes");
     return { error: null, range };
   }
 

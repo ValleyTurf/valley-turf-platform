@@ -719,6 +719,13 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   `lib/customerConfirmationsLogic.ts`. Declining asks for an optional reason
   (`lib/declineReasons.ts`), shown on the Quotes list and in the alert. "I'm not
   ready yet" adds a task to check back in 3 months; we don't ask them.
+- Leads & Quotes (2027-01-01): one page, one line per person
+  (`lib/leadsAndQuotesLogic.ts`). Active is anyone still in play, people
+  waiting on Ryan first. Accepted, Expired, Declined or Lost and Can't Quote
+  are closed sections. Expired quotes are NOT something he owes anyone; only
+  "I'm still interested" brings one back to Active. An accepted quote stays in
+  Active only if its job was never made, and a job he made by hand counts
+  (`lib/quotesWithoutJob.ts`). /quotes shows the same page.
 - Customer Map (2027-01-01): the count buttons (door hangers and Moved to Lead
   too) show only the dots picked; By Area under the map counts every zip code or
   city, and a row shows just that area. A dropped pin has no address, so it

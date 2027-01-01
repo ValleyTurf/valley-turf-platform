@@ -1,7 +1,6 @@
 "use server";
 
-// Server actions behind the Leads table's per-row action buttons
-// (LeadsTable.tsx). "Create Quote" isn't here -- it's just a plain link
+// Server actions behind the buttons on Leads & Quotes (PeopleLists.tsx). "Create Quote" isn't here -- it's just a plain link
 // to /quotes/new?leadId=..., which that page reads directly (see its own
 // searchParams handling) to pre-select the lead in QuoteRecipientPicker.
 import { revalidatePath } from "next/cache";
@@ -85,6 +84,7 @@ export async function setLeadStatus(id: string, status: string): Promise<void> {
   });
 
   revalidatePath("/leads");
+  revalidatePath("/quotes");
   // Detail page (app/(platform)/leads/[id]/page.tsx, added 2026-09-28) --
   // this action is bound to buttons on both /leads and /leads/[id], and
   // a status change made from the detail page should reflect there too
@@ -134,6 +134,7 @@ export async function deleteLead(id: string): Promise<void> {
   });
 
   revalidatePath("/leads");
+  revalidatePath("/quotes");
   // Also bound to the Delete button on /leads/[id] (added 2026-09-28) --
   // that page no longer has a lead to show once this runs, so send
   // staff back to the list instead of leaving them on a 404.
@@ -168,52 +169,7 @@ export async function createCustomerForLead(id: string): Promise<void> {
   }
 
   revalidatePath("/leads");
+  revalidatePath("/quotes");
   revalidatePath(`/leads/${id}`);
-  revalidatePath("/customers");
-}
-
-// One click to clear the backlog: every lead that isn't linked to a
-// customer yet gets linked/created. Skips leads with no name, phone or
-// email at all (nothing to build a customer from).
-export async function createMissingCustomers(): Promise<void> {
-  const actor = await getCurrentUser();
-
-  if (!actor) {
-    throw new Error("You must be signed in to add customers.");
-  }
-
-  const { data: leads, error } = await supabaseServer
-    .from("leads")
-    .select("id, first_name, last_name, email, phone")
-    .is("jobber_client_id", null);
-
-  if (error) {
-    throw new Error(`Couldn't load leads: ${error.message}`);
-  }
-
-  let created = 0;
-
-  for (const lead of leads ?? []) {
-    if (!lead.first_name && !lead.last_name && !lead.email && !lead.phone) {
-      continue;
-    }
-
-    const result = await ensureCustomerForLead(lead.id);
-
-    if (result.ok && result.created) created += 1;
-  }
-
-  if (created > 0) {
-    await recordAuditLog({
-      actor,
-      action: "create",
-      entityType: "customer",
-      entityId: null,
-      entityLabel: `${created} customers created from leads`,
-      after: { created },
-    });
-  }
-
-  revalidatePath("/leads");
   revalidatePath("/customers");
 }

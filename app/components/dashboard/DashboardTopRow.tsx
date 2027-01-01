@@ -273,7 +273,7 @@ export default function DashboardTopRow({
             href="/leads"
             className="mt-4 inline-block text-sm font-bold text-[#174734] hover:underline"
           >
-            View all in Leads →
+            View all in Leads &amp; Quotes →
           </Link>
         </section>
       )}

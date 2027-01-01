@@ -2,7 +2,7 @@
 // separate Jobs, Recurring Services and Visits pages. New jobs with no date
 // yet are always at the top, then schedule gaps.
 import type { CSSProperties } from "react";
-import { Chevron } from "@/app/components/Cards";
+import { Chevron, Tile } from "@/app/components/Cards";
 import ChoiceMenu from "@/app/components/ChoiceMenu";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
@@ -34,16 +34,6 @@ const OFF = "border-[#d8d3c6] bg-white hover:border-[#174734]";
 
 const count = (many: number, word: string) => `${formatNumber(many)} ${word}${many === 1 ? "" : "s"}`;
 const dashed = <span className="text-[#b9b4a4]">-</span>;
-
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-[#ece8dc] bg-white px-2 py-3 text-center shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">{label}</p>
-      <p className="my-0.5 text-xl font-bold sm:text-2xl">{value}</p>
-      <p className="text-xs text-[#6b705c]">{note}</p>
-    </div>
-  );
-}
 
 export default async function JobsPage({ base, params }: { base: "/jobs" | "/recurring-services"; params: JobParams }) {
   const [user, permissions, view] = await Promise.all([getCurrentUser(), getRolePermissions(), loadJobView(params)]);

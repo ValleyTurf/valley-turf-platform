@@ -82,7 +82,7 @@ export default async function ServicePricingPage() {
             href="/quotes"
             className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
           >
-            Back to Quotes
+            Back to Leads &amp; Quotes
           </Link>
         </header>
 

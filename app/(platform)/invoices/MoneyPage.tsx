@@ -4,6 +4,7 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { after } from "next/server";
 import { ArrowLeftIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
+import { Tile } from "@/app/components/Cards";
 import ChoiceMenu from "@/app/components/ChoiceMenu";
 import Link from "@/app/components/Link";
 import { Badge, PageHeader, PageShell, buttonClass } from "@/app/components/ui";
@@ -57,16 +58,6 @@ const OFF = "border-[#d8d3c6] bg-white hover:border-[#174734]";
 
 const sum = (lines: MoneyLine[], pick: (line: MoneyLine) => number) => lines.reduce((total, line) => total + pick(line), 0);
 const count = (many: number, word: string) => `${formatNumber(many)} ${word}${many === 1 ? "" : "s"}`;
-
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-[#ece8dc] bg-white px-2 py-3 text-center shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">{label}</p>
-      <p className="my-0.5 text-xl font-bold sm:text-2xl">{value}</p>
-      <p className="text-xs text-[#6b705c]">{note}</p>
-    </div>
-  );
-}
 
 function refunded(line: MoneyLine, today: string): string | null {
   if (line.refunds.length === 0) return null;

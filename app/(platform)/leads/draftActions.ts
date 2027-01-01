@@ -62,6 +62,7 @@ export async function addDraftAsLead(id: string): Promise<Result> {
     note: "Added from an unfinished website quote form",
   });
   revalidatePath("/leads");
+  revalidatePath("/quotes");
   return { error: null };
 }
 
@@ -70,5 +71,6 @@ export async function dismissDraft(id: string): Promise<Result> {
   const { error } = await supabaseServer.from("quote_drafts").delete().eq("id", id);
   if (error) return { error: `Couldn't dismiss it: ${error.message}` };
   revalidatePath("/leads");
+  revalidatePath("/quotes");
   return { error: null };
 }

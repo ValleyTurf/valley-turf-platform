@@ -274,6 +274,7 @@ export async function createQuote(
     after: pricingMode === "tiered" ? { ...row, ...plans, tiers } : { ...row, ...plans, addons },
   });
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
 
   // "Create & Send" (Ryan, 2026-12-12: quotes kept sitting in draft
@@ -368,6 +369,7 @@ export async function deleteDraftQuote(id: string): Promise<void> {
     before: existing,
   });
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   redirect("/quotes");
 }
@@ -501,6 +503,7 @@ export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<
     note: `Sent via ${channels}`,
   });
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${id}`);
 }
@@ -556,6 +559,7 @@ export async function renewQuote(id: string, channel: QuoteSendChannel | null): 
     note: channels ? `Renewed and sent via ${channels}` : "Renewed",
   });
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${id}`);
 }
@@ -637,6 +641,7 @@ export async function markQuoteStatus(
     await attemptQuoteJobConversion(id);
   }
 
+  revalidatePath("/leads");
   revalidatePath("/quotes");
   revalidatePath(`/quotes/${id}`);
 }
@@ -669,6 +674,8 @@ export async function retryQuoteJobConversion(id: string): Promise<void> {
 
   await attemptQuoteJobConversion(id);
 
+  revalidatePath("/leads");
+  revalidatePath("/quotes");
   revalidatePath(`/quotes/${id}`);
 }
 

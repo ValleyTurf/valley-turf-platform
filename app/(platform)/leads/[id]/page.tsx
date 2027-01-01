@@ -251,7 +251,7 @@ export default async function LeadDetailPage({
           href="/leads"
           className="text-sm font-semibold text-[#9c7a20] hover:underline"
         >
-          ← Back to Leads
+          ← Leads &amp; Quotes
         </Link>
 
         <section className="mt-4 rounded-2xl bg-gradient-to-r from-[#174734] to-[#226246] p-8 text-white shadow-lg">

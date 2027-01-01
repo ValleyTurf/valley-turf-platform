@@ -96,6 +96,7 @@ export async function addUnknownContactAsLead(
 
   revalidatePath("/messages");
   revalidatePath("/leads");
+  revalidatePath("/quotes");
 
   return { error: null };
 }

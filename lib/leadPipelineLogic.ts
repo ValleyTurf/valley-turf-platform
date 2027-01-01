@@ -1,4 +1,4 @@
-// Pure logic for the Leads pipeline: works out where each lead stands
+// Pure logic for one lead's own page (the list is lib/leadsAndQuotesLogic.ts): works out where each lead stands
 // from its manual status plus whatever quotes exist for it. Nothing here
 // touches the database, so it's usable from client components and is
 // unit-tested. The stored leads.status only ever holds the manual states
@@ -31,19 +31,6 @@ export type LeadStage = {
   detail: string | null;
 };
 
-// Order shown in the filter chips (left to right = early to late).
-export const LEAD_STAGE_ORDER: LeadStageKey[] = [
-  "new",
-  "contacted",
-  "cant_quote",
-  "quote_drafted",
-  "quote_sent",
-  "quote_expired",
-  "quote_declined",
-  "won",
-  "lost",
-];
-
 const STAGE_META: Record<LeadStageKey, { label: string; className: string }> = {
   new: { label: "New", className: "bg-[#d4af37]/20 text-[#9c7a20]" },
   contacted: { label: "Contacted", className: "bg-sky-100 text-sky-800" },
@@ -58,10 +45,6 @@ const STAGE_META: Record<LeadStageKey, { label: string; className: string }> = {
   won: { label: "Won", className: "bg-[#174734] text-white" },
   lost: { label: "Lost", className: "bg-red-100 text-red-700" },
 };
-
-export function stageLabel(key: LeadStageKey): string {
-  return STAGE_META[key].label;
-}
 
 export function daysBetween(fromIso: string | null, now: Date): number | null {
   if (!fromIso) return null;
@@ -157,14 +140,4 @@ export function deriveLeadStage(
   }
 
   return build("new", null);
-}
-
-// True when a lead is waiting on staff to do something (drives the
-// "needs attention" count): brand new, or a quote that's gone cold.
-export function leadNeedsAttention(stage: LeadStage): boolean {
-  return (
-    stage.key === "new" ||
-    stage.key === "quote_drafted" ||
-    stage.key === "quote_expired"
-  );
 }

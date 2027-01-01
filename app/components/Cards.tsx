@@ -121,3 +121,14 @@ export function Fold({ title, status, open = false, children }: { title: string;
     </details>
   );
 }
+
+// The boxes of totals across the top of a list page.
+export function Tile({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-[#ece8dc] bg-white px-2 py-3 text-center shadow-sm">
+      <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">{label}</p>
+      <p className="my-0.5 text-xl font-bold sm:text-2xl">{value}</p>
+      <p className="text-xs text-[#6b705c]">{note}</p>
+    </div>
+  );
+}

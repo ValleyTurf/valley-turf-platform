@@ -63,8 +63,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     title: "Jobs",
     icon: "clipboard-list",
     items: [
-      { name: "Leads", href: "/leads", icon: "target" },
-      { name: "Quotes", href: "/quotes", icon: "file-text" },
+      { name: "Leads & Quotes", href: "/leads", icon: "target", orElse: "/quotes" },
       { name: "Jobs", href: "/jobs", icon: "briefcase", orElse: "/recurring-services" },
       { name: "Log Job Costs", href: "/job-costs", icon: "receipt" },
     ],
@@ -160,6 +159,7 @@ function isItemActive(pathname: string, href: string): boolean {
 
   // The bank account pages open from Expenses.
   if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions")) return true;
+  if (href === "/leads" && under("/quotes")) return true;
   if (href === "/crew-status" && pathname === "/timecards/tips") return true;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
 

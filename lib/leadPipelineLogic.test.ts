@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveLeadStage, leadNeedsAttention } from "./leadPipelineLogic";
+import { deriveLeadStage } from "./leadPipelineLogic";
 
 const NOW = new Date("2026-11-27T18:00:00Z");
 const q = (
@@ -54,13 +54,5 @@ describe("deriveLeadStage", () => {
 
   it("a live sent quote wins over an older declined one", () => {
     expect(deriveLeadStage("new", [q("declined"), q("sent")], NOW).key).toBe("quote_sent");
-  });
-});
-
-describe("leadNeedsAttention", () => {
-  it("flags new, drafted and expired only", () => {
-    expect(leadNeedsAttention(deriveLeadStage("new", [], NOW))).toBe(true);
-    expect(leadNeedsAttention(deriveLeadStage("new", [q("sent")], NOW))).toBe(false);
-    expect(leadNeedsAttention(deriveLeadStage("lost", [], NOW))).toBe(false);
   });
 });

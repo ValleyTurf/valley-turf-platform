@@ -197,7 +197,7 @@ export default async function QuoteDetailPage({
             href="/quotes"
             className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-[#9c7a20] hover:underline"
           >
-            <ArrowLeftIcon size={16} /> All quotes
+            <ArrowLeftIcon size={16} /> Leads &amp; Quotes
           </Link>
         </header>
 
