@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { canvas, latLngBounds } from "leaflet";
 import {
   MapContainer,
   TileLayer,
@@ -8,10 +9,12 @@ import {
   Polygon,
   Polyline,
   Popup,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MapCustomer, MapDoorHanger } from "./page";
+import { areaKey, MAP_KINDS, type AreaMode, type MapKind } from "@/lib/mapAreas";
 import { isPointInPolygon, type LatLngTuple } from "@/lib/pointInPolygon";
 import {
   addDoorHangerDrop,
@@ -19,12 +22,7 @@ import {
   deleteDoorHangerDrop,
 } from "./actions";
 
-const TIER_COLORS: Record<MapCustomer["tier"], string> = {
-  current: "#16a34a",
-  recent: "#f59e0b",
-  past: "#6b7280",
-  no_service: "#c9c3b3",
-};
+const COLORS = Object.fromEntries(MAP_KINDS.map(({ key, color }) => [key, color])) as Record<MapKind, string>;
 
 const TIER_LABELS: Record<MapCustomer["tier"], string> = {
   current: "Current",
@@ -33,10 +31,23 @@ const TIER_LABELS: Record<MapCustomer["tier"], string> = {
   no_service: "No Service Done",
 };
 
-const DOOR_HANGER_COLORS: Record<MapDoorHanger["status"], string> = {
-  door_hanger: "#9333ea",
-  lead: "#2563eb",
-};
+const START = { center: [33.35, -111.75] as LatLngTuple, zoom: 10 };
+
+// Moves the map to the zip code or city picked in the table, and back out
+// again when it's cleared.
+function ShowArea({ area, points }: { area: string | null; points: LatLngTuple[] }) {
+  const map = useMap();
+  const last = useRef(area);
+
+  useEffect(() => {
+    if (last.current === area) return;
+    last.current = area;
+    if (area === null) map.setView(START.center, START.zoom);
+    else if (points.length > 0) map.fitBounds(latLngBounds(points), { maxZoom: 14, padding: [40, 40] });
+  }, [map, area, points]);
+
+  return null;
+}
 
 function ClickHandler({
   onMapClick,
@@ -55,10 +66,35 @@ function ClickHandler({
 export default function MapClient({
   customers,
   doorHangers,
+  picked,
+  mode,
+  area,
 }: {
   customers: MapCustomer[];
   doorHangers: MapDoorHanger[];
+  picked: MapKind[];
+  mode: AreaMode;
+  area: string | null;
 }) {
+  // One canvas instead of a thousand separate shapes, so picking and panning
+  // stay quick. The tolerance makes a dot easier to tap.
+  const [renderer] = useState(() => canvas({ tolerance: 4 }));
+
+  // Current customers last, so they sit on top of everyone else.
+  const shownCustomers = useMemo(() => {
+    const order = MAP_KINDS.map(({ key }) => key as MapKind);
+    return customers
+      .filter((c) => (picked.length === 0 || picked.includes(c.tier)) && (!area || areaKey(c, mode) === area))
+      .sort((a, b) => order.indexOf(b.tier) - order.indexOf(a.tier));
+  }, [customers, picked, mode, area]);
+  const shownDoorHangers = doorHangers.filter(
+    (d) => (picked.length === 0 || picked.includes(d.status)) && (!area || areaKey(d, mode) === area)
+  );
+  const areaPoints = useMemo<LatLngTuple[]>(
+    () => (area ? [...customers, ...doorHangers].filter((d) => areaKey(d, mode) === area).map((d) => [d.latitude, d.longitude]) : []),
+    [customers, doorHangers, mode, area]
+  );
+
   const [isPending, startTransition] = useTransition();
   const [addingAt, setAddingAt] = useState<{
     lat: number;
@@ -212,8 +248,9 @@ export default function MapClient({
   return (
     <div className="relative h-full w-full">
       <MapContainer
-        center={[33.35, -111.75]}
-        zoom={10}
+        center={START.center}
+        zoom={START.zoom}
+        renderer={renderer}
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer
@@ -222,29 +259,11 @@ export default function MapClient({
         />
 
         <ClickHandler onMapClick={handleMapClick} />
+        <ShowArea area={area} points={areaPoints} />
 
-        {customers.map((customer) => (
-          <CircleMarker
-            key={customer.id}
-            center={[customer.latitude, customer.longitude]}
-            radius={7}
-            pathOptions={{
-              color: "white",
-              weight: 1.5,
-              fillColor: TIER_COLORS[customer.tier],
-              fillOpacity: 0.9,
-            }}
-          >
-            <Popup>
-              <p style={{ fontWeight: "bold" }}>{customer.name}</p>
-              <p style={{ fontSize: "0.85rem" }}>
-                {TIER_LABELS[customer.tier]}
-              </p>
-            </Popup>
-          </CircleMarker>
-        ))}
-
-        {doorHangers.map((drop) => (
+        {/* Dots stack in the order they're added, so a new choice adds them all again. */}
+        <Fragment key={`${picked.join()}|${mode}|${area}`}>
+        {shownDoorHangers.map((drop) => (
           <CircleMarker
             key={drop.id}
             center={[drop.latitude, drop.longitude]}
@@ -252,7 +271,7 @@ export default function MapClient({
             pathOptions={{
               color: "white",
               weight: 1.5,
-              fillColor: DOOR_HANGER_COLORS[drop.status],
+              fillColor: COLORS[drop.status],
               fillOpacity: 0.9,
             }}
           >
@@ -313,6 +332,28 @@ export default function MapClient({
             </Popup>
           </CircleMarker>
         ))}
+
+        {shownCustomers.map((customer) => (
+          <CircleMarker
+            key={customer.id}
+            center={[customer.latitude, customer.longitude]}
+            radius={7}
+            pathOptions={{
+              color: "white",
+              weight: 1.5,
+              fillColor: COLORS[customer.tier],
+              fillOpacity: 0.9,
+            }}
+          >
+            <Popup>
+              <p style={{ fontWeight: "bold" }}>{customer.name}</p>
+              <p style={{ fontSize: "0.85rem" }}>
+                {TIER_LABELS[customer.tier]}
+              </p>
+            </Popup>
+          </CircleMarker>
+        ))}
+        </Fragment>
 
         {addingAt && (
           <CircleMarker

@@ -3,9 +3,12 @@ export const revalidate = 0;
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import MapLoader from "./MapLoader";
+import { PageHeader } from "@/app/components/ui";
+import { cityName, zipCode } from "@/lib/marketSummary";
+import { placeOfClosest, type Place } from "@/lib/mapAreas";
+import CustomerMap from "./CustomerMap";
 
-export type MapCustomer = {
+export type MapCustomer = Place & {
   id: string;
   name: string;
   latitude: number;
@@ -13,13 +16,17 @@ export type MapCustomer = {
   tier: "current" | "recent" | "past" | "no_service";
 };
 
-export type MapDoorHanger = {
+export type MapDoorHanger = Place & {
   id: string;
   latitude: number;
   longitude: number;
   status: "door_hanger" | "lead";
   notes: string | null;
-  droppedAt: string;
+};
+
+type DoorHangerRow = Pick<MapDoorHanger, "id" | "status" | "notes"> & {
+  latitude: number | string;
+  longitude: number | string;
 };
 
 type CustomerRow = {
@@ -29,6 +36,8 @@ type CustomerRow = {
   longitude: number | null;
   last_job_at: string | null;
   total_completed_jobs: number | string | null;
+  city: string | null;
+  postal_code: string | null;
 };
 
 function classifyCustomer(
@@ -60,7 +69,7 @@ export default async function CustomerMapPage() {
         supabaseServer
           .from("customers")
           .select(
-            "jobber_client_id, full_name, latitude, longitude, last_job_at, total_completed_jobs"
+            "jobber_client_id, full_name, latitude, longitude, last_job_at, total_completed_jobs, city, postal_code"
           )
           .not("latitude", "is", null)
           .not("longitude", "is", null)
@@ -71,7 +80,9 @@ export default async function CustomerMapPage() {
           .range(from, to)
       ),
       supabaseServer.from("recurring_customers").select("jobber_client_id"),
-      supabaseServer.from("door_hanger_drops").select("*"),
+      fetchAllRows<DoorHangerRow>((from, to) =>
+        supabaseServer.from("door_hanger_drops").select("id, latitude, longitude, status, notes").order("id").range(from, to)
+      ),
     ]);
 
   const recurringIds = new Set(
@@ -84,66 +95,20 @@ export default async function CustomerMapPage() {
     latitude: Number(row.latitude),
     longitude: Number(row.longitude),
     tier: classifyCustomer(row, recurringIds),
+    zip: zipCode(row.postal_code),
+    city: cityName(row.city),
   }));
 
-  const doorHangers: MapDoorHanger[] = (doorHangersResult.data ?? []).map(
-    (row) => ({
-      id: row.id,
-      latitude: Number(row.latitude),
-      longitude: Number(row.longitude),
-      status: row.status,
-      notes: row.notes,
-      droppedAt: row.dropped_at,
-    })
-  );
-
-  const tierCounts = {
-    current: customers.filter((c) => c.tier === "current").length,
-    recent: customers.filter((c) => c.tier === "recent").length,
-    past: customers.filter((c) => c.tier === "past").length,
-    no_service: customers.filter((c) => c.tier === "no_service").length,
-  };
+  const doorHangers: MapDoorHanger[] = doorHangersResult.data.map((row) => {
+    const point = { latitude: Number(row.latitude), longitude: Number(row.longitude) };
+    return { id: row.id, ...point, status: row.status, notes: row.notes, ...placeOfClosest(point, customers) };
+  });
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
-      <div className="mx-auto w-full max-w-[1800px]">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-          Customers
-        </p>
-        <h1 className="mt-2 text-3xl font-bold text-[#174734] sm:text-4xl">
-          Customer Map
-        </h1>
-
-        <div className="mt-4 flex flex-wrap gap-3 text-sm sm:gap-4">
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#16a34a]" />
-            Current ({tierCounts.current})
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#f59e0b]" />
-            Recent ({tierCounts.recent})
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#6b7280]" />
-            Past ({tierCounts.past})
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#c9c3b3]" />
-            No Service ({tierCounts.no_service})
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#9333ea]" />
-            Door Hanger Hung
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#2563eb]" />
-            Moved to Lead
-          </span>
-        </div>
-      </div>
-
-      <div className="mx-auto mt-6 h-[65vh] w-full max-w-7xl overflow-hidden rounded-2xl border border-[#e7e2d5] shadow sm:h-[75vh]">
-        <MapLoader customers={customers} doorHangers={doorHangers} />
+    <main className="min-h-screen bg-[#f5f4ef] p-4 text-[#174734] sm:p-8">
+      <div className="mx-auto max-w-[1800px]">
+        <PageHeader kicker="Customers" title="Customer Map" />
+        <CustomerMap customers={customers} doorHangers={doorHangers} />
       </div>
     </main>
   );

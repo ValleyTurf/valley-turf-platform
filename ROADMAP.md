@@ -719,6 +719,10 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   `lib/customerConfirmationsLogic.ts`. Declining asks for an optional reason
   (`lib/declineReasons.ts`), shown on the Quotes list and in the alert. "I'm not
   ready yet" adds a task to check back in 3 months; we don't ask them.
+- Customer Map (2027-01-01): the count buttons (door hangers and Moved to Lead
+  too) show only the dots picked; By Area under the map counts every zip code or
+  city, and a row shows just that area. A dropped pin has no address, so it
+  counts toward the closest customer's zip (`lib/mapAreas.ts`).
 - Customer portal (2026-12-31): five pages, Home, Visits, Billing, Messages and
   My Info. Requesting service is just a message now (the old form never alerted
   anyone). An upcoming date shows once its booking confirmation is sent or it's
