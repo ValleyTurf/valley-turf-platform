@@ -126,9 +126,6 @@ export default async function MaterialsPage() {
   const equipment = (equipmentResult.data ?? []) as EquipmentSummary[];
   const costs = (costsResult.data ?? []) as OverheadCost[];
 
-  const recurringCosts = costs.filter((c) => c.cost_type === "recurring");
-  const amortizedCosts = costs.filter((c) => c.cost_type === "amortized");
-
   const loadErrors = [
     materialsResult.error && "materials",
     employeesResult.error && "labor rates",
@@ -220,10 +217,10 @@ export default async function MaterialsPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow">
+          <section className="rounded-2xl bg-white p-5 shadow lg:col-span-2">
             <h2 className="text-lg font-bold">Current Equipment</h2>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
               {equipment.length === 0 ? (
                 <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
                   No equipment yet.
@@ -235,49 +232,21 @@ export default async function MaterialsPage() {
               )}
             </div>
           </section>
-
-          <section className="rounded-2xl bg-white p-5 shadow">
-            <h2 className="text-lg font-bold">Current Overhead Costs</h2>
-
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-[#6b705c]">
-                Recurring Monthly
-              </p>
-              <div className="mt-3 space-y-3">
-                {recurringCosts.length === 0 ? (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No recurring costs yet.
-                  </p>
-                ) : (
-                  recurringCosts.map((cost) => (
-                    <CostRow key={cost.id} cost={cost} />
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-[#6b705c]">
-                Amortized
-                <span className="ml-2 font-normal text-xs text-[#9c7a20]">
-                  Spread evenly across the start and end date, only counted
-                  during that window.
-                </span>
-              </p>
-              <div className="mt-3 space-y-3">
-                {amortizedCosts.length === 0 ? (
-                  <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                    No amortized costs yet.
-                  </p>
-                ) : (
-                  amortizedCosts.map((cost) => (
-                    <CostRow key={cost.id} cost={cost} />
-                  ))
-                )}
-              </div>
-            </div>
-          </section>
         </div>
+
+        {/* Overhead comes from Expenses now. These only matter to the months
+            they covered. */}
+        {costs.length > 0 && (
+          <div className="mt-6">
+            <Fold title="Old Overhead Costs" status={costs.length}>
+              <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
+                {costs.map((cost) => (
+                  <CostRow key={cost.id} cost={cost} />
+                ))}
+              </div>
+            </Fold>
+          </div>
+        )}
       </div>
     </main>
   );

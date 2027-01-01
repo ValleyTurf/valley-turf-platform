@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { SectionTabs } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -56,22 +57,19 @@ type MonthBucket = {
   end: string; // "YYYY-MM-DD", inclusive
 };
 
-// Ryan, 2026-10-05: "can we see each month for the year and then maybe
-// YTD numbers on the page?" -- switched from a rolling trailing window
-// to every month of the current calendar year through today, so the
-// table itself becomes the year-to-date view instead of always trailing
-// 6 months behind whatever "now" is.
-function monthsElapsedThisYear(): number {
-  return Number(phoenixToday().slice(5, 7)); // January = 1 ... current month inclusive
-}
+// Every month of one calendar year, through today for the year we're in
+// (Ryan, 2026-10-05). Years go back to the first full one in this app.
+const FIRST_YEAR = 2026;
 
-function buildMonthBuckets(count: number): MonthBucket[] {
+function buildMonthBuckets(year: number): MonthBucket[] {
   const buckets: MonthBucket[] = [];
   const today = new Date(`${phoenixToday()}T12:00:00`);
+  const isThisYear = year === today.getFullYear();
+  const last = isThisYear ? today.getMonth() : 11;
 
-  for (let i = count - 1; i >= 0; i--) {
-    const monthStart = new Date(today.getFullYear(), today.getMonth() - i, 1);
-    const isCurrentMonth = i === 0;
+  for (let month = 0; month <= last; month++) {
+    const monthStart = new Date(year, month, 1);
+    const isCurrentMonth = isThisYear && month === last;
     const monthEndExclusive = new Date(
       monthStart.getFullYear(),
       monthStart.getMonth() + 1,
@@ -178,9 +176,12 @@ const CATEGORY_GROUP = new Map<string, "cogs" | "payroll" | "opex">(
   EXPENSE_CATEGORIES.map((c) => [c.value, c.group])
 );
 
-export default async function ProfitAndLossPage() {
+export default async function ProfitAndLossPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const currentYear = Number(phoenixToday().slice(0, 4));
-  const months = buildMonthBuckets(monthsElapsedThisYear());
+  const years = Array.from({ length: currentYear - FIRST_YEAR + 1 }, (_, i) => currentYear - i);
+  const asked = Number((await searchParams).year);
+  const year = years.includes(asked) ? asked : currentYear;
+  const months = buildMonthBuckets(year);
   const rangeStart = months[0].start;
   const rangeEnd = months[months.length - 1].end;
 
@@ -241,6 +242,9 @@ export default async function ProfitAndLossPage() {
     { revenue: 0, overhead: 0, totalLoggedExpenses: 0, netProfit: 0 }
   );
 
+  // Overhead has come from Expenses since 2026, so this column is empty.
+  const hasOverhead = yearToDate.overhead > 0;
+
   const currentMonthExpenses = expenseRows.filter(
     (row) =>
       row.expense_date >= months[months.length - 1].start &&
@@ -288,20 +292,20 @@ export default async function ProfitAndLossPage() {
         </header>
 
         <section className="mt-4 overflow-x-auto rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-bold">{currentYear} Month by Month</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Click a month for the full breakdown -- every invoice, every
-            overhead line item, and every logged expense that rolled up
-            into its numbers.
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{year} Month by Month</h2>
+            {years.length > 1 && (
+              <SectionTabs options={years.map((option) => ({ label: String(option), href: `/revenue/profit-loss?year=${option}`, on: option === year }))} />
+            )}
+          </div>
 
           <table className="mt-4 w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-[#e7e2d5] text-left text-xs font-bold text-[#9c7a20]">
                 <th className="py-2 pr-4">Month</th>
                 <th className="py-2 pr-4 text-right">Revenue</th>
-                <th className="py-2 pr-4 text-right">Fixed Overhead</th>
-                <th className="py-2 pr-4 text-right">Logged Expenses</th>
+                {hasOverhead && <th className="py-2 pr-4 text-right">Fixed Overhead</th>}
+                <th className="py-2 pr-4 text-right">Expenses</th>
                 <th className="py-2 pr-4 text-right">Net Profit</th>
               </tr>
             </thead>
@@ -319,9 +323,11 @@ export default async function ProfitAndLossPage() {
                   <td className="py-2 pr-4 text-right">
                     {formatCurrency(row.revenue)}
                   </td>
-                  <td className="py-2 pr-4 text-right text-[#6b705c]">
-                    {formatCurrency(row.overhead)}
-                  </td>
+                  {hasOverhead && (
+                    <td className="py-2 pr-4 text-right text-[#6b705c]">
+                      {formatCurrency(row.overhead)}
+                    </td>
+                  )}
                   <td className="py-2 pr-4 text-right text-[#6b705c]">
                     {formatCurrency(row.totalLoggedExpenses)}
                   </td>
@@ -338,14 +344,16 @@ export default async function ProfitAndLossPage() {
             <tfoot>
               <tr className="border-t-2 border-[#174734]/20 bg-[#f7f6f1] text-sm font-bold">
                 <td className="py-3 pr-4 text-[#174734]">
-                  {currentYear} Year to Date
+                  {year === currentYear ? `${year} So Far` : `${year} Total`}
                 </td>
                 <td className="py-3 pr-4 text-right text-[#174734]">
                   {formatCurrency(yearToDate.revenue)}
                 </td>
-                <td className="py-3 pr-4 text-right text-[#6b705c]">
-                  {formatCurrency(yearToDate.overhead)}
-                </td>
+                {hasOverhead && (
+                  <td className="py-3 pr-4 text-right text-[#6b705c]">
+                    {formatCurrency(yearToDate.overhead)}
+                  </td>
+                )}
                 <td className="py-3 pr-4 text-right text-[#6b705c]">
                   {formatCurrency(yearToDate.totalLoggedExpenses)}
                 </td>

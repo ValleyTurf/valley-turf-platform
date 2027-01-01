@@ -35,13 +35,13 @@ export const SECTIONS: { id: PermissionSection; label: string; description: stri
     id: "job_costing",
     label: "Job Costing",
     description:
-      "Materials, Labor Rates, Equipment, Overhead Costs, Job Costing Analytics.",
+      "Materials, Labor Rates, Equipment, Job Costing Analytics.",
   },
   {
     id: "financials",
     label: "Financials",
     description:
-      "Revenue dashboard, Profitability Alerts, Transactions, Visits, and Seasonal Trends.",
+      "Revenue dashboard, Transactions and Visits.",
   },
   {
     id: "marketing_analytics",

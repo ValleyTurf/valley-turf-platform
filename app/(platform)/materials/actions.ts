@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
-import { addOverheadCost } from "../costs/actions";
 
 function cleanText(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") {
@@ -57,9 +56,9 @@ function parseQuantity(value: FormDataEntryValue | null): number {
 }
 
 // Single entry point for the unified Materials & Costs page's "Add" form
-// (AddCostInputForm.tsx) — one dropdown picks which of the four kinds of
+// (AddCostInputForm.tsx) — one dropdown picks which of the three kinds of
 // record is being added, and this just forwards to whichever existing
-// add* function actually owns that table. Keeps the four add* functions
+// add* function actually owns that table. Keeps the add* functions
 // themselves untouched (still directly reusable from anywhere else that
 // might need just one of them).
 export async function addCostInput(formData: FormData): Promise<void> {
@@ -72,8 +71,6 @@ export async function addCostInput(formData: FormData): Promise<void> {
       return addEmployee(formData);
     case "equipment":
       return addEquipment(formData);
-    case "overhead":
-      return addOverheadCost(formData);
     default:
       throw new Error("Pick what you're adding.");
   }

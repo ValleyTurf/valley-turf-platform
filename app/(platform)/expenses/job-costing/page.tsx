@@ -7,7 +7,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { inputClasses } from "../constants";
 import ExpenseRowItem, { type ExpenseRow } from "../ExpenseRowItem";
-import { formatCurrencyPrecise as formatCurrency } from "@/lib/format";
+import { formatCurrencyPrecise as formatCurrency, toNumber } from "@/lib/format";
 
 // Ryan (2026-10-15): asked where the Job Costing Analytics "overhead"
 // figure actually comes from -- there was nowhere to see it. That
@@ -165,35 +165,39 @@ export default async function JobCostingOverheadPage({
           ) : (
             <>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Link
-                  href="/materials"
-                  className="rounded-xl bg-[#f7f6f1] px-4 py-3 transition hover:bg-[#f0eee6]"
-                >
-                  <p className="text-xs text-[#6b705c]">
-                    Recurring Overhead Costs
-                  </p>
-                  <p className="text-lg font-bold text-[#174734]">
-                    {formatCurrency(overhead.recurring_overhead)}
-                  </p>
-                  <p className="text-[11px] text-[#9c7a20] underline">
-                    Manage on Materials →
-                  </p>
-                </Link>
+                {toNumber(overhead.recurring_overhead) > 0 && (
+                  <Link
+                    href="/materials"
+                    className="rounded-xl bg-[#f7f6f1] px-4 py-3 transition hover:bg-[#f0eee6]"
+                  >
+                    <p className="text-xs text-[#6b705c]">
+                      Recurring Overhead Costs
+                    </p>
+                    <p className="text-lg font-bold text-[#174734]">
+                      {formatCurrency(overhead.recurring_overhead)}
+                    </p>
+                    <p className="text-[11px] text-[#9c7a20] underline">
+                      Manage on Materials →
+                    </p>
+                  </Link>
+                )}
 
-                <Link
-                  href="/materials"
-                  className="rounded-xl bg-[#f7f6f1] px-4 py-3 transition hover:bg-[#f0eee6]"
-                >
-                  <p className="text-xs text-[#6b705c]">
-                    Amortized Overhead Costs
-                  </p>
-                  <p className="text-lg font-bold text-[#174734]">
-                    {formatCurrency(overhead.amortized_overhead)}
-                  </p>
-                  <p className="text-[11px] text-[#9c7a20] underline">
-                    Manage on Materials →
-                  </p>
-                </Link>
+                {toNumber(overhead.amortized_overhead) > 0 && (
+                  <Link
+                    href="/materials"
+                    className="rounded-xl bg-[#f7f6f1] px-4 py-3 transition hover:bg-[#f0eee6]"
+                  >
+                    <p className="text-xs text-[#6b705c]">
+                      Amortized Overhead Costs
+                    </p>
+                    <p className="text-lg font-bold text-[#174734]">
+                      {formatCurrency(overhead.amortized_overhead)}
+                    </p>
+                    <p className="text-[11px] text-[#9c7a20] underline">
+                      Manage on Materials →
+                    </p>
+                  </Link>
+                )}
 
                 <div className="rounded-xl bg-[#f7f6f1] px-4 py-3">
                   <p className="text-xs text-[#6b705c]">

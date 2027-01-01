@@ -72,8 +72,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
   {
     // Combined "Job Costing" and "Financials" into a single Financial
     // section — Create Job moved out to Customers above. Transactions,
-    // Visits, Profitability Alerts, Seasonal Trends, Job Costing
-    // Analytics, Invoices, Timecards, and Marketing Analytics used to
+    // Visits, Job Costing Analytics, Invoices, Timecards, and Marketing Analytics used to
     // each get their own nav line (scattered across this group plus
     // Customers/Operations/Marketing below) -- they're now consolidated
     // onto the single Reports page instead, linked from here, so this
@@ -126,7 +125,6 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     title: "Operations",
     icon: "activity",
     items: [
-      { name: "Command Center", href: "/command-center", icon: "layout-dashboard" },
       { name: "Crew Status", href: "/crew-status", icon: "radio" },
       { name: "Task List", href: "/tasks", icon: "list-checks" },
       // AI Copilot nav link intentionally removed — Ryan decided against

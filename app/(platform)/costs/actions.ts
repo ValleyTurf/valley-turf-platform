@@ -33,43 +33,6 @@ function cleanDate(value: FormDataEntryValue | null): string | null {
   return value;
 }
 
-export async function addOverheadCost(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
-  const costType = cleanText(formData.get("cost_type")) ?? "recurring";
-
-  const row = {
-    name: cleanText(formData.get("name")),
-    category: cleanText(formData.get("category")),
-    cost_type: costType,
-    amount: cleanNumber(formData.get("amount")),
-    start_date: cleanDate(formData.get("start_date")),
-    end_date: cleanDate(formData.get("end_date")),
-    notes: cleanText(formData.get("notes")),
-  };
-
-  const { data, error } = await supabaseServer
-    .from("overhead_costs")
-    .insert(row)
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to add overhead cost: ${error.message}`);
-  }
-
-  await recordAuditLog({
-    actor,
-    action: "create",
-    entityType: "overhead_cost",
-    entityId: data?.id ?? null,
-    entityLabel: row.name,
-    after: row,
-  });
-
-  revalidatePath("/materials");
-  revalidatePath("/revenue");
-}
-
 export async function updateOverheadCost(
   id: string,
   formData: FormData

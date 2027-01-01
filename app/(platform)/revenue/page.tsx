@@ -10,6 +10,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { selectByIds } from "@/lib/selectByIds";
 import { phoenixToday } from "@/lib/phoenixDate";
+import { yearOverYear, yearOverYearRange } from "@/lib/yearOverYear";
 import {
   cityName,
   summarizeCustomers,
@@ -597,6 +598,8 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     endDate: previousEndDate,
     label: previousMarketDateLabel,
   } = getPreviousDateRange(timeframe, startDate, endDate);
+  const today = phoenixToday();
+  const compared = yearOverYearRange(today);
   const [
     topCustomersResult,
     outstanding,
@@ -610,6 +613,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     nativeProcessingFees,
     totalLoggedExpenses,
     visitsCompleted,
+    comparedInvoices,
   ] = await Promise.all([
     supabaseServer
       .from("customer_financials")
@@ -636,6 +640,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     fetchNativeProcessingFees(startDate, endDate),
     fetchExpenseTotal(startDate, endDate),
     countCompletedVisits(startDate, endDate),
+    fetchMarketInvoices(compared.start, compared.end),
   ]);
 
   const queryErrors = [
@@ -776,7 +781,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       }))
     : summarizeCustomers(placeRows).slice(0, TOP);
 
-  const today = phoenixToday();
   const largestOutstanding = outstanding.slice(0, TOP).map((invoice) => ({
     ...invoice,
     daysPastDue: invoice.due_date ? Math.round((Date.parse(today) - Date.parse(invoice.due_date.slice(0, 10))) / 86_400_000) : 0,
@@ -846,6 +850,11 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       icon: "percent" as IconName,
     },
   ];
+
+  const yearPairs = yearOverYear(comparedInvoices.map((invoice) => ({ date: invoice.issue_date, total: toNumber(invoice.invoice_total) })), today);
+  const maxPair = Math.max(1, ...yearPairs.flatMap((pair) => [pair.thisYear, pair.lastYear]));
+  const last12 = yearPairs.reduce((sum, pair) => sum + pair.thisYear, 0);
+  const before12 = yearPairs.reduce((sum, pair) => sum + pair.lastYear, 0);
 
   const periodName = timeframeOptions.find((option) => option.value === timeframe)?.label.replace(/^Last (?=\d)/, "") ?? "";
   const placeTotal = placeRows.reduce((sum, row) => sum + (row.group ? row.total : 0), 0);
@@ -976,9 +985,49 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         </section>
 
         <section className="mt-4 grid gap-4 xl:grid-cols-3">
-          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5 xl:col-span-2">
+          <Panel title="Last 12 Months vs. Year Before">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: "Last 12", value: formatCurrency(last12), dot: "bg-[#174734]" },
+                { label: "Year before", value: formatCurrency(before12), dot: "bg-[#a9bba8]" },
+                { label: "Change", value: formatComparison(calculatePercentChange(last12, before12)), dot: null },
+              ].map((figure) => (
+                <div key={figure.label} className="rounded-xl bg-[#f7f6f1] px-2 py-2">
+                  <p className="flex items-center justify-center gap-1.5 text-xs text-[#6b705c]">
+                    {figure.dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${figure.dot}`} />}
+                    {figure.label}
+                  </p>
+                  <p className="mt-0.5 font-bold">{figure.value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2.5 pt-2">
+              {yearPairs.map((pair) => {
+                const change = calculatePercentChange(pair.thisYear, pair.lastYear);
+                return (
+                  <div
+                    key={pair.month}
+                    className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm"
+                    title={`${formatMonth(`${pair.month}-01`)}: ${formatCurrency(pair.thisYear)}, ${formatCurrency(pair.lastYear)} the year before`}
+                  >
+                    <p className="font-bold">{formatMonth(`${pair.month}-01`)}</p>
+                    <div className="space-y-0.5">
+                      <div className="h-2 rounded-r bg-[#174734]" style={{ width: `${(pair.thisYear / maxPair) * 100}%` }} />
+                      <div className="h-2 rounded-r bg-[#a9bba8]" style={{ width: `${(pair.lastYear / maxPair) * 100}%` }} />
+                    </div>
+                    <p className="flex items-baseline text-right tabular-nums">
+                      <b className="w-16">{formatCurrency(pair.thisYear)}</b>
+                      <span className={`w-16 text-xs font-semibold ${changeColor(change)}`}>{formatComparison(change)}</span>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
+
+          <article className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold">Revenue Forecast, Next 12 Months</h2>
+              <h2 className="min-w-0 truncate text-lg font-bold">Next 12 Months</h2>
               <Link
                 href="/recurring-services"
                 className="-my-1 shrink-0 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
@@ -991,7 +1040,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
               {[
                 { label: "Total", value: totalForecastRevenue, dot: null },
                 { label: "Recurring", value: totalForecastRecurring, dot: "bg-[#174734]" },
-                { label: "One-off estimate", value: totalForecastRevenue - totalForecastRecurring, dot: "bg-[#d4af37]" },
+                { label: "One-off", value: totalForecastRevenue - totalForecastRecurring, dot: "bg-[#d4af37]" },
               ].map((figure) => (
                 <div key={figure.label} className="rounded-xl bg-[#f7f6f1] px-2 py-2">
                   <p className="flex items-center justify-center gap-1.5 text-xs text-[#6b705c]">
@@ -1020,7 +1069,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                       </div>
                       <p className="flex items-baseline text-right tabular-nums">
                         <b className="w-16">{formatCurrency(recurring + oneOff)}</b>
-                        <span className="hidden w-32 text-xs text-[#6b705c] sm:inline">{formatCurrency(recurring)} recurring</span>
+                        <span className="hidden w-32 text-xs text-[#6b705c] sm:inline xl:hidden">{formatCurrency(recurring)} recurring</span>
                       </p>
                     </div>
                   );

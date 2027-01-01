@@ -295,29 +295,6 @@ async function checkInvoiceCountConsistency(): Promise<Check> {
   };
 }
 
-async function checkOverheadCostsExist(): Promise<Check> {
-  const { count } = await supabaseServer
-    .from("overhead_costs")
-    .select("*", { count: "exact", head: true });
-
-  const total = count ?? 0;
-
-  if (total === 0) {
-    return {
-      name: "Overhead costs configured",
-      status: "fail",
-      detail: "No rows in overhead_costs — overhead-per-job will show as unavailable.",
-      hint: "Add costs at /costs.",
-    };
-  }
-
-  return {
-    name: "Overhead costs configured",
-    status: "pass",
-    detail: `${total} overhead cost${total === 1 ? "" : "s"} configured.`,
-  };
-}
-
 async function checkMaterialsExist(): Promise<Check> {
   const { data, error } = await supabaseServer.from("materials").select("name");
 
@@ -546,7 +523,6 @@ export default async function HealthPage() {
     checkMaterialCostSnapshots(),
     checkCustomerIdIntegrity(),
     checkInvoiceCountConsistency(),
-    checkOverheadCostsExist(),
     checkMaterialsExist(),
     checkWeeklyBackup(),
     checkScheduledJobs(),

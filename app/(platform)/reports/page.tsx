@@ -54,25 +54,11 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "repeat",
   },
   {
-    title: "Seasonal Trends",
-    description:
-      "Year-over-year and month-over-month performance by service category.",
-    href: "/job-costing-analytics/trends",
-    icon: "chart-line",
-  },
-  {
     title: "Visits",
     description:
       "Every completed visit, with its revenue and service category.",
     href: "/visits",
     icon: "calendar-check",
-  },
-  {
-    title: "Profitability Alerts",
-    description:
-      "Jobs and customers whose margins have slipped below target.",
-    href: "/alerts",
-    icon: "bell",
   },
   {
     title: "Team Performance",

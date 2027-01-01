@@ -210,10 +210,13 @@ export default async function ProfitAndLossMonthPage({ params }: PageProps) {
             <p className="text-xs text-[#6b705c]">Revenue</p>
             <p className="text-xl font-bold text-[#174734]">{formatCurrency(revenueTotal)}</p>
           </div>
-          <div className="rounded-xl bg-white px-4 py-3 shadow">
-            <p className="text-xs text-[#6b705c]">Fixed Overhead</p>
-            <p className="text-xl font-bold text-[#174734]">{formatCurrency(overheadTotal)}</p>
-          </div>
+          {/* Only 2025 has any; overhead has come from Expenses since. */}
+          {overheadTotal > 0 && (
+            <div className="rounded-xl bg-white px-4 py-3 shadow">
+              <p className="text-xs text-[#6b705c]">Fixed Overhead</p>
+              <p className="text-xl font-bold text-[#174734]">{formatCurrency(overheadTotal)}</p>
+            </div>
+          )}
           <div className="rounded-xl bg-white px-4 py-3 shadow">
             <p className="text-xs text-[#6b705c]">Logged Expenses</p>
             <p className="text-xl font-bold text-[#174734]">{formatCurrency(expensesTotal)}</p>
@@ -269,7 +272,7 @@ export default async function ProfitAndLossMonthPage({ params }: PageProps) {
             </div>
 
             <StatementGroupLabel label="Expenses" />
-            <OverheadStatementRow total={overheadTotal} items={overheadBreakdown} />
+            {overheadTotal > 0 && <OverheadStatementRow total={overheadTotal} items={overheadBreakdown} />}
             {payrollCategories
               .filter((c) => expensesByCategory.has(c.value))
               .map((c) => (

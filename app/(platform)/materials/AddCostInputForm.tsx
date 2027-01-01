@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { addCostInput } from "./actions";
-import { OVERHEAD_CATEGORY_OPTIONS } from "./constants";
 
-type EntityType = "material" | "labor" | "equipment" | "overhead";
+type EntityType = "material" | "labor" | "equipment";
 
 const ENTITY_LABELS: Record<EntityType, string> = {
   material: "Material",
   labor: "Labor Rate",
   equipment: "Equipment",
-  overhead: "Overhead Cost",
 };
 
 const inputClasses =
@@ -45,7 +43,6 @@ export default function AddCostInputForm() {
         {entityType === "material" && <MaterialFields />}
         {entityType === "labor" && <LaborFields />}
         {entityType === "equipment" && <EquipmentFields />}
-        {entityType === "overhead" && <OverheadFields />}
       </div>
 
       <button
@@ -286,117 +283,6 @@ function EquipmentFields() {
         </label>
         <input
           id="equipment_notes"
-          name="notes"
-          type="text"
-          placeholder="Optional"
-          className={inputClasses}
-        />
-      </div>
-    </div>
-  );
-}
-
-function OverheadFields() {
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor="overhead_name" className={labelClasses}>
-            Name
-          </label>
-          <input
-            id="overhead_name"
-            name="name"
-            type="text"
-            required
-            placeholder="e.g. Phone Plan"
-            className={inputClasses}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="category" className={labelClasses}>
-            Category
-          </label>
-          <select
-            id="category"
-            name="category"
-            className={`${inputClasses} bg-white`}
-          >
-            {OVERHEAD_CATEGORY_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label htmlFor="cost_type" className={labelClasses}>
-            Type
-          </label>
-          <select
-            id="cost_type"
-            name="cost_type"
-            className={`${inputClasses} bg-white`}
-          >
-            <option value="recurring">Recurring monthly</option>
-            <option value="amortized">Amortized over a date range</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="amount" className={labelClasses}>
-            Amount ($)
-          </label>
-          <input
-            id="amount"
-            name="amount"
-            type="number"
-            step="0.01"
-            min="0"
-            required
-            placeholder="Monthly for recurring, total for amortized"
-            className={inputClasses}
-          />
-        </div>
-
-        <div />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor="start_date" className={labelClasses}>
-            Start Date
-          </label>
-          <input
-            id="start_date"
-            name="start_date"
-            type="date"
-            required
-            className={inputClasses}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="end_date" className={labelClasses}>
-            End Date{" "}
-            <span className="font-normal text-[#6b705c]">
-              (leave blank if ongoing; required for amortized)
-            </span>
-          </label>
-          <input id="end_date" name="end_date" type="date" className={inputClasses} />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="overhead_notes" className={labelClasses}>
-          Notes
-        </label>
-        <input
-          id="overhead_notes"
           name="notes"
           type="text"
           placeholder="Optional"

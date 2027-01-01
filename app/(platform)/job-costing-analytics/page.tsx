@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
+import { CARD, CardRow, Fold } from "@/app/components/Cards";
+import { isLowMargin, lowMarginCustomers } from "@/lib/lowMargin";
 import { StatTile } from "@/app/components/ui";
 import { selectByIds } from "@/lib/selectByIds";
 import CategoryJobs, { type CategoryJobRow } from "./CategoryJobs";
@@ -290,6 +292,7 @@ export default async function JobCostingAnalyticsPage({
     console.error("Category drill-down lookup failed:", err);
   }
 
+  const lowCustomers = lowMarginCustomers([...categoryJobRows.values()].flat());
   const { totals, overallMargin } = summarizeCategories(categories);
 
   const maxProfit = Math.max(
@@ -330,13 +333,6 @@ export default async function JobCostingAnalyticsPage({
               className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
             >
               Log Job Costs
-            </Link>
-
-            <Link
-              href="/job-costing-analytics/trends"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Seasonal Trends
             </Link>
 
             <Link
@@ -512,10 +508,11 @@ export default async function JobCostingAnalyticsPage({
                           >
                             {formatCurrency(category.total_estimated_profit)}
                           </p>
-                          <p className="text-sm text-[#6b705c]">
+                          <p className={`text-sm ${isLowMargin(category.profit_margin_pct) ? "font-bold text-red-700" : "text-[#6b705c]"}`}>
                             {category.profit_margin_pct !== null
                               ? `${category.profit_margin_pct.toFixed(1)}% margin`
                               : "— margin"}
+                            {isLowMargin(category.profit_margin_pct) && ", low"}
                           </p>
                         </div>
                       </summary>
@@ -567,6 +564,24 @@ export default async function JobCostingAnalyticsPage({
                 })}
               </div>
             </section>
+
+            {lowCustomers.length > 0 && (
+              <div className="mt-4">
+                <Fold title="Customers Under 30%" status={lowCustomers.length}>
+                  <div className="mt-4 grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
+                    {lowCustomers.map((customer) => (
+                      <Link key={customer.id} href={`/customers/${encodeURIComponent(customer.id)}`} className={`block ${CARD}`}>
+                        <CardRow
+                          title={customer.name}
+                          sub={`${formatCurrency(customer.profit)} profit on ${formatCurrency(customer.revenue)}`}
+                          value={<span className="text-red-700">{customer.margin.toFixed(0)}%</span>}
+                        />
+                      </Link>
+                    ))}
+                  </div>
+                </Fold>
+              </div>
+            )}
 
             <p className="mt-4 text-xs text-[#9c7a20]">
               Labor, Materials, Equipment, Processing Fee, and Overhead

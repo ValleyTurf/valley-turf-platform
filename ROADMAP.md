@@ -612,6 +612,22 @@ shipped in 2026, checked against every list above and the code. Ryan picked 1, 2
 10. Read-only connection so Claude can answer questions from the CRM (his
     Claude account, no API key).
 
+## Cleanup list (January 1, 2027)
+
+Ryan asked for ways to simplify what's already built. Checked on the live pages. Ryan is doing them in
+order: 2, 3 and 4 first (his 1 to 3).
+
+1. Morning email shows only sections with something in them (22 today, empty ones included).
+2. ~~Command Center goes~~ **Done**; it repeated Dashboard, Crew Status and Customer Intelligence.
+3. ~~Seasonal Trends and Profitability Alerts go~~ **Done.** Revenue has the last 12 months vs. the year before; Job Costing Analytics flags under 30% (was: Trends shows an 85.5% margin because costs weren't tracked before Aug 2026).
+4. ~~Old overhead goes~~ **Done.** Overhead comes from Expenses; the old rows are folded away on Materials & Costs. All six ended Dec 2025, so P&L's Fixed Overhead column is $0 all year.
+5. Invoices, Transactions and Stripe Payouts on one page.
+6. Crew Status, Timecards and Team Performance on one page.
+7. Jobs, Recurring Services and Visits on one page; drop the "Native job" label.
+8. Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.
+9. Customer page: Needs Attention lists problems only, not good margins.
+10. Every page listed in one place (menu, Reports or Settings).
+
 ## Already settled - read this before suggesting anything
 
 - Links & QR Codes (2026-12-31): each has a Retire link that moves it to a
