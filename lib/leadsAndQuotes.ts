@@ -2,14 +2,16 @@
 import "server-only";
 import { cleanHowHeard, HOW_HEARD_OPTIONS } from "@/lib/howHeardOptions";
 import { describeAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
-import { loadAllCustomerContacts } from "@/lib/leadCustomers";
+import type { CustomerContact } from "@/lib/leadCustomers";
 import { buildLines, quoteTotals, type LeadRow, type PersonLine, type QuoteRow, type QuoteTotals, type Reminder } from "@/lib/leadsAndQuotesLogic";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
 import { listQuoteDrafts } from "@/lib/quoteDrafts";
 import { summarizeQuoteSpeed, type QuoteSpeedSummary } from "@/lib/quoteSpeedLogic";
 import { listAcceptedWithoutJob } from "@/lib/quotesWithoutJob";
+import { formatPhone } from "@/lib/phoneFormat";
 import { referralSourceLabel } from "@/lib/referralSource";
+import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
 
 export const PERIOD_DAYS = 90;
@@ -33,20 +35,31 @@ export type LeadsAndQuotes = {
 
 const photoUrl = (path: string) => supabaseServer.storage.from("lead-photos").getPublicUrl(path).data.publicUrl;
 
-// Leads are only linked to a customer when they're added; match the rest by
-// phone or email, as the rest of the CRM does.
-async function linkCustomers(leads: FullLead[]): Promise<void> {
-  const unlinked = leads.filter((lead) => !lead.jobber_client_id && (lead.phone || lead.email));
-  if (unlinked.length === 0) return;
+// Older leads and quotes may not be linked to a customer: find them by phone
+// or email. Customers' phones are all saved as (480) 555-0123 (migration
+// 171), so the few still missing can be asked for directly.
+async function linkCustomers(leads: FullLead[], quotes: QuoteRow[]): Promise<void> {
+  const people = [
+    ...leads
+      .filter((lead) => !lead.jobber_client_id)
+      .map((lead) => ({ phone: lead.phone, email: lead.email, link: (id: string) => (lead.jobber_client_id = id) })),
+    ...quotes
+      .filter((quote) => !quote.customer_id)
+      .map((quote) => ({ phone: quote.recipient_phone, email: quote.recipient_email, link: (id: string) => (quote.customer_id = id) })),
+  ];
+  const phones = [...new Set(people.flatMap(({ phone }) => (phone ? formatPhone(phone) : [])))];
+  const emails = [...new Set(people.flatMap(({ email }) => (email ? [email.trim(), email.trim().toLowerCase()] : [])))];
+  const columns = "jobber_client_id, phone, email";
+  const [byPhone, byEmail] = await Promise.all([
+    phones.length > 0 ? selectByIds<CustomerContact>("customers", columns, "phone", phones) : { rows: [] },
+    emails.length > 0 ? selectByIds<CustomerContact>("customers", columns, "email", emails) : { rows: [] },
+  ]);
   const found = new Map<string, string>();
-  for (const customer of await loadAllCustomerContacts()) {
-    const phone = normalizePhone(customer.phone);
-    const email = normalizeEmail(customer.email);
-    if (phone) found.set(phone, customer.jobber_client_id);
-    if (email) found.set(email, customer.jobber_client_id);
-  }
-  for (const lead of unlinked) {
-    lead.jobber_client_id = found.get(normalizePhone(lead.phone) ?? "") ?? found.get(normalizeEmail(lead.email) ?? "") ?? null;
+  for (const customer of byEmail.rows) found.set(normalizeEmail(customer.email) ?? "", customer.jobber_client_id);
+  for (const customer of byPhone.rows) found.set(normalizePhone(customer.phone) ?? "", customer.jobber_client_id);
+  for (const { phone, email, link } of people) {
+    const id = (phone && found.get(normalizePhone(phone) ?? "-")) || (email && found.get(normalizeEmail(email) ?? "-"));
+    if (id) link(id);
   }
 }
 
@@ -56,10 +69,7 @@ export async function loadLeadsAndQuotes(can: { leads: boolean; quotes: boolean 
   const now = new Date();
   const [leadsResult, quotesResult, forms, reminders, campaigns, noJob] = await Promise.all([
     can.leads
-      ? fetchAllRows<FullLead>((from, to) => supabaseServer.from("leads").select("*").order("id").range(from, to)).then(async (result) => {
-          await linkCustomers(result.data);
-          return result;
-        })
+      ? fetchAllRows<FullLead>((from, to) => supabaseServer.from("leads").select("*").order("id").range(from, to))
       : { data: [], error: null },
     fetchAllRows<QuoteRow>((from, to) => supabaseServer.from("quotes").select("*").order("id").range(from, to)),
     can.leads ? listQuoteDrafts() : [],
@@ -74,6 +84,7 @@ export async function loadLeadsAndQuotes(can: { leads: boolean; quotes: boolean 
   ]);
 
   const leads = leadsResult.data;
+  await linkCustomers(leads, quotesResult.data);
   const { lines, speedLeads } = buildLines({
     leads,
     quotes: quotesResult.data,
