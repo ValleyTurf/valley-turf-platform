@@ -38,6 +38,7 @@ import type { DriveCopy } from "@/lib/driveBackup";
 import { isBankMethod } from "@/lib/paymentMethodLabel";
 import "server-only";
 import { getUnreadMessageCount, logContactHistory } from "@/lib/contactHistory";
+import { buildDigestEmail } from "@/lib/digestEmail";
 import { sendPush } from "@/lib/webPush";
 import { sendTwilioMessage, twilioSidOf } from "@/lib/twilioSend";
 import { replyToAddressFor } from "@/lib/replyRouting";
@@ -339,33 +340,6 @@ export type DailyDigestData = {
   dueTasks: DailyDigestSection;
 };
 
-function digestSectionHtml(title: string, section: DailyDigestSection, emptyLabel: string): string {
-  if (section.count === 0) {
-    return `
-      <div style="margin-bottom: 20px;">
-        <p style="font-size: 15px; font-weight: bold; margin-bottom: 4px;">${escapeHtml(title)}</p>
-        <p style="color: #6b705c; font-size: 13px; margin: 0;">${escapeHtml(emptyLabel)}</p>
-      </div>
-    `;
-  }
-
-  const items = section.sample
-    .map((line) => `<li style="margin-bottom: 2px;">${escapeHtmlText(line)}</li>`)
-    .join("");
-  const overflow = section.count > section.sample.length
-    ? `<li style="color: #6b705c;">+ ${section.count - section.sample.length} more</li>`
-    : "";
-
-  return `
-    <div style="margin-bottom: 20px;">
-      <p style="font-size: 15px; font-weight: bold; margin-bottom: 4px;">${escapeHtml(title)} (${section.count})</p>
-      <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
-        ${items}${overflow}
-      </ul>
-    </div>
-  `;
-}
-
 export async function sendDailyDigestEmail(
   toEmail: string,
   data: DailyDigestData
@@ -385,122 +359,7 @@ export async function sendDailyDigestEmail(
     day: "numeric",
   });
 
-  const html = `
-    <div style="font-family: sans-serif; font-size: 14px; color: #174734;">
-      <p style="font-size: 18px; font-weight: bold;">Daily Ops Digest -- ${escapeHtml(dateLabel)}</p>
-      ${digestSectionHtml(
-        "Unlogged job costs",
-        data.unloggedJobCosts,
-        "Nothing outstanding."
-      )}
-      ${digestSectionHtml(
-        "Visits missing photos (last 7 days)",
-        data.visitsMissingPhotos,
-        "All good."
-      )}
-      ${digestSectionHtml(
-        "Tasks due (Task List)",
-        data.dueTasks,
-        "None due."
-      )}
-      ${digestSectionHtml(
-        "Low invoice ratings (last 24h, 4 stars or below)",
-        data.lowRatings,
-        "No low ratings."
-      )}
-      ${digestSectionHtml(
-        "Cards being charged tomorrow for the month ahead",
-        data.monthAheadChargesTomorrow,
-        "None tomorrow."
-      )}
-      ${digestSectionHtml(
-        "Skipped or cancelled visits that were already invoiced (last 7 days) -- refund or credit is your call",
-        data.skippedInvoicedVisits,
-        "None."
-      )}
-      ${digestSectionHtml(
-        "Truck maintenance overdue or coming due (Truck page)",
-        data.truckService,
-        "Nothing due."
-      )}
-      ${digestSectionHtml(
-        "Quotes still in draft -- never sent (Quotes page)",
-        data.unsentQuotes,
-        "Every quote has been sent."
-      )}
-      ${digestSectionHtml(
-        "Invoiced automatically when visits were completed (last 24h)",
-        data.autoInvoiced,
-        "None."
-      )}
-      ${digestSectionHtml(
-        "Completed visits NOT invoiced automatically (last 24h) -- invoice them from Ready to Invoice",
-        data.autoInvoiceSkipped,
-        "None."
-      )}
-      ${digestSectionHtml(
-        "Autopay charges that failed (last 24h)",
-        data.failedAutopayCharges,
-        "No failed charges."
-      )}
-      ${digestSectionHtml(
-        "Customers waiting on a reply for over a day (Messages > Needs reply)",
-        data.waitingReplies,
-        "Everyone has been answered."
-      )}
-      ${digestSectionHtml(
-        "New leads still waiting on a quote for over a day (Leads page)",
-        data.waitingLeads,
-        "Every lead has a quote or is being handled."
-      )}
-      ${digestSectionHtml(
-        "Didn't finish the website quote form (Leads page) -- call or email, they didn't agree to texts",
-        data.unfinishedQuotes,
-        "None."
-      )}
-      ${digestSectionHtml(
-        "Texts that were not delivered (last 24h) -- an email copy goes out automatically where we have an address",
-        data.failedTexts,
-        "Every text was delivered."
-      )}
-      ${digestSectionHtml(
-        "Pages that crashed (last 24h)",
-        data.pageErrors,
-        "No crashes."
-      )}
-      ${digestSectionHtml(
-        "Recurring schedules with a gap (review on Recurring Services)",
-        data.scheduleGaps,
-        "No gaps found."
-      )}
-      ${digestSectionHtml(
-        "Quotes approved but not yet scheduled",
-        data.quotesApprovedNotScheduled,
-        "None."
-      )}
-      ${digestSectionHtml(
-        "Still clocked in (timeclock)",
-        data.openShifts,
-        "No open shifts."
-      )}
-      ${digestSectionHtml(
-        "Job timers left running",
-        data.openTimers,
-        "No stuck timers."
-      )}
-      ${digestSectionHtml(
-        `Unpaid invoices -- $${data.unpaidInvoices.totalAmount.toFixed(2)} outstanding`,
-        data.unpaidInvoices,
-        "Nothing unpaid."
-      )}
-      ${digestSectionHtml(
-        "Visit reminders going out today at 8am",
-        data.remindersGoingOutToday,
-        "None queued today."
-      )}
-      <p style="color: #6b705c; font-size: 12px; margin-top: 20px;">This is an automated summary -- no action needed unless something above looks off.</p>
-    </div>
-  `;
+  const { subject, html } = buildDigestEmail(data, dateLabel);
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -512,7 +371,7 @@ export async function sendDailyDigestEmail(
       body: JSON.stringify({
         from: fromHeader(biz.name),
         to: toEmail,
-        subject: `Daily Ops Digest -- ${dateLabel}`,
+        subject,
         html,
       }),
     });

@@ -109,6 +109,7 @@ import { getBusiness } from "@/lib/business";
 import { reviewAskMessage } from "@/lib/customerMessages";
 import { loadReviewStatus, reviewLink } from "@/lib/reviewAsks";
 import { reviewStanding } from "@/lib/reviewAsksLogic";
+import { groupVisitFlags } from "@/lib/visitFlagGroups";
 import ReviewChip from "./ReviewChip";
 import { isQuoteStatus, computeDisplayStatus } from "@/lib/quotes";
 import {
@@ -2187,7 +2188,6 @@ export default async function CustomerDetailPage({
     todayPhoenix
   );
   const shownVisitRows = filterRows(visitTableRows, visitFilter).slice(0, 100);
-  const attentionRows = visitTableRows.filter((row) => row.flags.length > 0);
   const visitHref = (visitId: string) =>
     `/customers/${encodeURIComponent(decodedId)}/visits/${encodeURIComponent(visitId)}`;
 
@@ -2419,15 +2419,13 @@ export default async function CustomerDetailPage({
   // Color coding (Ryan, 2026-11-19): red for money overdue, orange for low
   // margin, blue for visit housekeeping (photos, costs, invoice link), green
   // for a good margin. Nothing before Aug 2026 shows up here.
-  type AlertTone = "red" | "orange" | "blue" | "green";
+  type AlertTone = "red" | "orange" | "blue";
   type AttentionItem = {
     title: string;
     detail: string;
     action: string;
     href: string;
     tone: AlertTone;
-    // Good news is shown but does not count toward the "items" pill.
-    counts: boolean;
   };
   const FLAG_DETAIL: Record<string, string> = {
     "No photos": "Crew did not upload before and after pictures.",
@@ -2447,55 +2445,38 @@ export default async function CustomerDetailPage({
       action: "See invoices",
       href: customerTabHref(decodedId, currentSearchParams, "invoices"),
       tone: "red",
-      counts: true,
     });
   }
-  for (const row of visitTableRows) {
-    if (!isProfitTracked(row.startAt)) continue;
-    for (const flag of row.flags) {
-      if (flag === "Unpaid") continue;
-      const low = flag === "Low margin";
-      alerts.push({
-        title: low
-          ? `Low margin on ${formatDate(row.startAt)}: ${row.margin}%.`
-          : `Visit on ${formatDate(row.startAt)}: ${flag.toLowerCase()}.`,
-        detail: low ? `Under ${LOW_MARGIN_PCT}%.` : (FLAG_DETAIL[flag] ?? ""),
-        action: flag === "No costs logged" ? "Log costs" : "Open visit",
-        href: visitHref(row.visitId),
-        tone: low ? "orange" : "blue",
-        counts: true,
-      });
-    }
+  const trackedRows = visitTableRows.filter((row) => isProfitTracked(row.startAt));
+  for (const { flag, visits } of groupVisitFlags(trackedRows)) {
+    if (flag === "Unpaid") continue;
+    const low = flag === "Low margin";
+    const [latest] = visits;
+    const one = visits.length === 1;
+    const days = visits.slice(0, 4).map((visit) => (low ? `${formatDate(visit.startAt)} (${visit.margin}%)` : formatDate(visit.startAt)));
+    alerts.push({
+      title: one ? `${flag} on ${days[0]}.` : `${flag} on ${visits.length} visits.`,
+      detail: one
+        ? low
+          ? `Under ${LOW_MARGIN_PCT}%.`
+          : (FLAG_DETAIL[flag] ?? "")
+        : `${days.join("; ")}${visits.length > days.length ? `; ${visits.length - days.length} more` : ""}`,
+      action: !one ? "See visits" : flag === "No costs logged" ? "Log costs" : "Open visit",
+      href: one ? visitHref(latest.visitId) : `${customerTabHref(decodedId, currentSearchParams, "visits")}&show=attention`,
+      tone: low ? "orange" : "blue",
+    });
   }
-  for (const row of visitTableRows
-    .filter((entry) => entry.margin !== null && isProfitTracked(entry.startAt))
-    .slice(0, 3)) {
-    if (row.margin !== null && marginTier(row.margin) === "good") {
-      alerts.push({
-        title: `Good margin on ${formatDate(row.startAt)}: ${row.margin}%.`,
-        detail: `Above ${GOOD_MARGIN_PCT}%.`,
-        action: "Open visit",
-        href: visitHref(row.visitId),
-        tone: "green",
-        counts: false,
-      });
-    }
-  }
-  const TONE_ORDER: Record<AlertTone, number> = { red: 0, orange: 1, blue: 2, green: 3 };
+  const TONE_ORDER: Record<AlertTone, number> = { red: 0, orange: 1, blue: 2 };
   alerts.sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone]);
-  const alertCount = alerts.filter((alert) => alert.counts).length;
-  const shownAlerts = alerts.slice(0, 8);
   const ALERT_CARD_CLASS: Record<AlertTone, string> = {
     red: "border-red-200 bg-red-50",
     orange: "border-orange-200 bg-orange-50",
     blue: "border-sky-200 bg-sky-50",
-    green: "border-green-200 bg-green-50",
   };
   const ALERT_TITLE_CLASS: Record<AlertTone, string> = {
     red: "text-red-800",
     orange: "text-orange-800",
     blue: "text-sky-900",
-    green: "text-green-800",
   };
 
   type ActivityItem = {
@@ -2787,52 +2768,27 @@ export default async function CustomerDetailPage({
             {tab === "overview" && (
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
                 <div className="space-y-6">
-                  <section className="rounded-2xl bg-white p-5 shadow">
-                    <div className="flex items-center justify-between gap-3">
+                  {alerts.length > 0 && (
+                    <section className="rounded-2xl bg-white p-5 shadow">
                       <h2 className="text-lg font-bold">Needs attention</h2>
-                      {alertCount > 0 && (
-                        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                          {alertCount} item{alertCount === 1 ? "" : "s"}
-                        </span>
-                      )}
-                    </div>
-                    {shownAlerts.length === 0 ? (
-                      <p className="mt-3 text-sm text-[#6b705c]">
-                        Nothing needs attention right now. Only visits since{" "}
-                        {PROFIT_TRACKING_START_LABEL} are checked.
-                      </p>
-                    ) : (
                       <div className="mt-3 space-y-2">
-                        {shownAlerts.map((alert, index) => (
+                        {alerts.map((alert) => (
                           <div
-                            key={index}
+                            key={alert.title}
                             className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${ALERT_CARD_CLASS[alert.tone]}`}
                           >
                             <p className="text-sm">
                               <strong className={ALERT_TITLE_CLASS[alert.tone]}>{alert.title}</strong>
-                              {alert.detail && (
-                                <span className="text-[#5c614f]"> {alert.detail}</span>
-                              )}
+                              {alert.detail && <span className="text-[#5c614f]"> {alert.detail}</span>}
                             </p>
-                            <Link
-                              href={alert.href}
-                              className="whitespace-nowrap text-sm font-bold underline"
-                            >
+                            <Link href={alert.href} className="whitespace-nowrap text-sm font-bold underline">
                               {alert.action}
                             </Link>
                           </div>
                         ))}
-                        {attentionRows.length > 0 && alerts.length > shownAlerts.length && (
-                          <Link
-                            href={`${customerTabHref(decodedId, currentSearchParams, "visits")}&show=attention`}
-                            className="inline-block text-sm font-semibold text-[#7a5f12]"
-                          >
-                            See all {attentionRows.length} flagged visits
-                          </Link>
-                        )}
                       </div>
-                    )}
-                  </section>
+                    </section>
+                  )}
 
                   <section className="rounded-2xl bg-white p-5 shadow">
                     <div className="flex items-center justify-between gap-3">

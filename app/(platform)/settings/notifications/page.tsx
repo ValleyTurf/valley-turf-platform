@@ -269,13 +269,7 @@ export default async function NotificationsSettingsPage() {
         </section>
 
         <section className="rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-bold">Daily Ops Digest</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            One internal email each morning flagging unlogged job costs,
-            visits missing photos, quotes approved but not yet scheduled,
-            and any timeclock/job-timer entries left running. Skipped
-            entirely on days there&apos;s nothing to flag.
-          </p>
+          <h2 className="text-lg font-bold">Morning Email</h2>
 
           <form
             action={updateDailyDigestSettings}

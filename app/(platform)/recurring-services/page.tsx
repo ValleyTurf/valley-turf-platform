@@ -502,7 +502,7 @@ export default async function RecurringServicesPage({
             <p className="mt-1 text-sm text-[#6b705c]">
               Recurring jobs with a missing visit or nothing scheduled ahead.
               Fix the schedule from the job, or mark the gap as intended to
-              stop it showing here and in the daily digest.
+              stop it showing here and in the morning email.
             </p>
 
             <div className="mt-3 space-y-2">
