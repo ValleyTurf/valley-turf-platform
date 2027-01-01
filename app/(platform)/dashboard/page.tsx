@@ -774,7 +774,7 @@ export default async function DashboardPage() {
                 </h3>
               </div>
 
-              <Link href="/revenue/payouts" className="rounded-2xl bg-white p-3 text-center shadow transition hover:shadow-lg">
+              <Link href="/transactions?deposit=open" className="rounded-2xl bg-white p-3 text-center shadow transition hover:shadow-lg">
                 <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
                   Next Stripe Deposit
                 </p>

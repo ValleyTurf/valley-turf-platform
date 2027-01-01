@@ -625,6 +625,10 @@ and with Payments having no Type column (refunds say so under Paid With).
 Build what the mockup shows, and check the finished page against it side by side
 before saying it's done (the first Invoices & Payments didn't match).
 
+Visits on Crew are the ones each person is assigned on the Schedule, not job
+timers, and have to match it. Stripe's landing days are read in UTC; reading them
+in Phoenix time made every deposit look a day early until January 2027.
+
 Asking Stripe is free; the only limit is 10,000 reads a month, or 500 per payment
 if that's more. Landed deposits are remembered for 30 days and the rest for ten
 minutes (lib/payoutMatches.ts, lib/stripePayouts.ts).
@@ -636,7 +640,7 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 2. ~~Command Center goes~~ **Done**; it repeated Dashboard, Crew Status and Customer Intelligence.
 3. ~~Seasonal Trends and Profitability Alerts go~~ **Done.** Revenue has the last 12 months vs. the year before; Job Costing Analytics flags under 30% (was: Trends shows an 85.5% margin because costs weren't tracked before Aug 2026).
 4. ~~Old overhead goes~~ **Done.** Overhead comes from Expenses; the old rows are folded away on Materials & Costs. All six ended Dec 2025, so P&L's Fixed Overhead column is $0 all year.
-5. ~~Invoices, Transactions and Stripe Payouts on one page.~~ **Done.** Three tabs, `app/(platform)/invoices/MoneyTabs.tsx`; the addresses stay /invoices, /transactions and /revenue/payouts.
+5. ~~Invoices, Transactions and Stripe Payouts on one page.~~ **Done.** One list, a line per invoice with its payment on it, and Stripe Deposits as one line above it that opens (`app/(platform)/invoices/MoneyPage.tsx`, `lib/moneyListLogic.ts`). The In Bank day needs migration 178.
 6. ~~Crew Status, Timecards and Team Performance on one page.~~ **Done.** Operations > Crew (/crew-status), no tabs: right now at the top, one table of hours, pay, tips and visits, and a person's row opens to their clock-ins and tips. He isn't a fan of hiding things behind tabs, and likes pages calm.
 7. Jobs, Recurring Services and Visits on one page; drop the "Native job" label.
 8. Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.

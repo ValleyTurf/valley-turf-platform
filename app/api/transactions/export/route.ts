@@ -83,6 +83,7 @@ export async function GET(request: Request) {
       total: row.amount.toFixed(2),
       tip: row.tip.toFixed(2),
       fee: row.fee.toFixed(2),
+      in_bank: row.bank?.day ?? "",
     }))
   );
 

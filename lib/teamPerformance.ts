@@ -1,58 +1,74 @@
-// Time per visit for the Crew page: minutes from each person's job timers,
-// one figure per visit they worked. Just time (Ryan's call, 2026-09-11):
-// there's no expected cost per job in this app to compare against.
+// Each person's visits for the Crew page: the ones they're assigned on the
+// Schedule (Ryan, 2027-01-01: "those should match"), with the time from their
+// own job timer where they ran one.
 import "server-only";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { supabaseServer } from "@/lib/supabase-server";
+import { phoenixDayOf } from "@/lib/phoenixDate";
+import { selectByIds } from "@/lib/selectByIds";
 import { segmentMinutes } from "@/lib/shiftHours";
+import { supabaseServer } from "@/lib/supabase-server";
 
-// Same fixed-offset assumption used throughout this app (Phoenix doesn't
-// observe DST -- see lib/nativeJobs.ts's BUSINESS_UTC_OFFSET,
-// lib/visitReminders.ts).
-const BUSINESS_UTC_OFFSET = "-07:00";
+// Phoenix doesn't observe daylight saving, so the offset never changes.
+const PHOENIX = "-07:00";
 
-type TimeLogRow = {
-  id: string;
-  jobber_visit_id: string;
-  user_id: string;
-  started_at: string;
-  stopped_at: string | null;
-};
+type VisitRow = { jobber_visit_id: string; customer_name: string | null; title: string | null; start_at: string };
+type TimeLogRow = { id: string; jobber_visit_id: string; user_id: string; started_at: string; stopped_at: string | null };
 
-// Minutes for each visit, by person.
-export async function getVisitTimesByUser(startDate: string, endDate: string): Promise<Map<string, number[]>> {
-  const { data, error } = await fetchAllRows<TimeLogRow>((from, to) =>
+export type CrewVisit = { id: string; day: string; customer: string; title: string | null; minutes: number | null };
+
+export async function getCrewVisits(startDate: string, endDate: string): Promise<Map<string, CrewVisit[]>> {
+  const visits = await fetchAllRows<VisitRow>((from, to) =>
     supabaseServer
-      .from("visit_time_logs")
-      .select("id, jobber_visit_id, user_id, started_at, stopped_at")
-      .not("stopped_at", "is", null)
-      .gte("started_at", `${startDate}T00:00:00${BUSINESS_UTC_OFFSET}`)
-      .lte("started_at", `${endDate}T23:59:59${BUSINESS_UTC_OFFSET}`)
-      .order("id")
+      .from("jobber_visits")
+      .select("jobber_visit_id, customer_name, title, start_at")
+      // The Schedule's own rule (lib/scheduleData.ts): a cancelled job's
+      // visits are left out unless they were already done.
+      .or("job_status.is.null,job_status.neq.archived,completed_at.not.is.null")
+      .gte("start_at", `${startDate}T00:00:00${PHOENIX}`)
+      .lte("start_at", `${endDate}T23:59:59${PHOENIX}`)
+      .order("jobber_visit_id")
       .range(from, to),
   );
-  if (error) throw new Error(`Couldn't load visit time logs: ${error.message}`);
+  if (visits.error) throw new Error(`Couldn't load visits: ${visits.error.message}`);
 
-  // A visit can have more than one start/stop segment for the same
-  // person (paused and resumed) -- sum minutes per (user, visit) pair
-  // first, so a paused visit counts as ONE visit in the average, not two.
-  const minutesByUserVisit = new Map<string, number>();
-  for (const log of data) {
+  const ids = visits.data.map((visit) => visit.jobber_visit_id);
+  const [assigned, timers] = await Promise.all([
+    selectByIds<{ jobber_visit_id: string; assigned_user_id: string }>(
+      "visit_assignments",
+      "jobber_visit_id, assigned_user_id",
+      "jobber_visit_id",
+      ids,
+    ),
+    selectByIds<TimeLogRow>("visit_time_logs", "id, jobber_visit_id, user_id, started_at, stopped_at", "jobber_visit_id", ids, (query) =>
+      query.not("stopped_at", "is", null),
+    ),
+  ]);
+  const problem = assigned.error ?? timers.error;
+  if (problem) throw new Error(`Couldn't load who did which visit: ${problem}`);
+
+  // Stopped and started again still counts as one visit.
+  const minutes = new Map<string, number>();
+  for (const log of timers.rows) {
     const key = `${log.user_id}:${log.jobber_visit_id}`;
-    const minutes = segmentMinutes({
-      clockedInAt: log.started_at,
-      clockedOutAt: log.stopped_at,
-    });
-    minutesByUserVisit.set(key, (minutesByUserVisit.get(key) ?? 0) + minutes);
+    minutes.set(key, (minutes.get(key) ?? 0) + segmentMinutes({ clockedInAt: log.started_at, clockedOutAt: log.stopped_at }));
   }
 
-  const visitMinutesByUser = new Map<string, number[]>();
-  for (const [key, minutes] of minutesByUserVisit) {
-    const userId = key.split(":")[0];
-    const list = visitMinutesByUser.get(userId) ?? [];
-    list.push(minutes);
-    visitMinutesByUser.set(userId, list);
+  const byId = new Map(visits.data.map((visit) => [visit.jobber_visit_id, visit]));
+  const byUser = new Map<string, CrewVisit[]>();
+  for (const { jobber_visit_id: id, assigned_user_id: userId } of assigned.rows) {
+    const visit = byId.get(id);
+    if (!visit) continue;
+    byUser.set(userId, [
+      ...(byUser.get(userId) ?? []),
+      {
+        id,
+        day: phoenixDayOf(visit.start_at),
+        customer: visit.customer_name || "Unnamed Customer",
+        title: visit.title,
+        minutes: minutes.get(`${userId}:${id}`) ?? null,
+      },
+    ]);
   }
-
-  return visitMinutesByUser;
+  for (const list of byUser.values()) list.sort((a, b) => b.day.localeCompare(a.day) || a.customer.localeCompare(b.customer));
+  return byUser;
 }

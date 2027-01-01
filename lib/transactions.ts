@@ -223,20 +223,22 @@ async function fetchNativeFeesByMirrorIds(
   return map;
 }
 
-type StripePayment = { stripe_payment_intent_id: string; invoice_id: string | null; method: string | null; fee_amount: number | string | null };
+type StripePayment = { stripe_payment_intent_id: string; invoice_id: string | null; method: string | null; fee_amount: number | string | null; stripe_payout_id?: string | null; in_bank_on?: string | null };
 
 // A payment taken through this app is named after its Stripe payment
 // ("native-payment-pi_..."), so its fee and method come from that exact
 // record, tips left later included.
 const stripeIdOf = (paymentId: string) => /^native-(?:payment|tip|refund)-(pi_\w+)$/.exec(paymentId)?.[1] ?? null;
 
-async function fetchStripePayments(paymentIds: string[]): Promise<{ byId: Map<string, StripePayment>; autopaid: Set<string> }> {
-  const { rows, error } = await selectByIds<StripePayment>(
-    "payments",
-    "stripe_payment_intent_id, invoice_id, method, fee_amount",
-    "stripe_payment_intent_id",
-    paymentIds.map(stripeIdOf).filter((id): id is string => Boolean(id))
-  );
+async function fetchStripePayments(paymentIds: string[]): Promise<{ byId: Map<string, StripePayment>; autopaid: Set<string>; bankDays: boolean }> {
+  const ids = paymentIds.map(stripeIdOf).filter((id): id is string => Boolean(id));
+  const columns = "stripe_payment_intent_id, invoice_id, method, fee_amount";
+  const read = (names: string) => selectByIds<StripePayment>("payments", names, "stripe_payment_intent_id", ids);
+  // Without migration 178 there's no bank day to show.
+  let found = await read(`${columns}, stripe_payout_id, in_bank_on`);
+  const bankDays = !found.error;
+  if (found.error) found = await read(columns);
+  const { rows, error } = found;
   if (error) throw new Error(error);
 
   // "manual" is someone here pressing Charge Card on File, not autopay.
@@ -250,6 +252,7 @@ async function fetchStripePayments(paymentIds: string[]): Promise<{ byId: Map<st
   return {
     byId: new Map(rows.map((row) => [row.stripe_payment_intent_id, row])),
     autopaid: new Set(attempts.rows.map((row) => row.invoice_id)),
+    bankDays,
   };
 }
 
@@ -379,6 +382,12 @@ export async function getTransactions(
         jobberWebUri: invoice?.jobber_web_uri ?? null,
         amount,
         tip: toNumber(payment.tip_amount),
+        bank:
+          stripe && stripePayments.bankDays && amount > 0
+            ? stripe.stripe_payout_id && stripe.in_bank_on
+              ? { payoutId: stripe.stripe_payout_id, day: stripe.in_bank_on }
+              : null
+            : undefined,
         fee: stripe ? (amount > 0 ? stripeFee : 0) : candidates ? claimClosestFee(candidates, amount) : 0,
       };
 
@@ -396,6 +405,7 @@ export async function getTransactions(
             amount: -amount,
             tip: -row.tip,
             fee: 0,
+            bank: undefined,
           },
         ];
       }

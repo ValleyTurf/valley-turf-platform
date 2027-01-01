@@ -1,6 +1,7 @@
 // Hours, pay, tips and visits for everyone who had any in the dates chosen.
 // Hours and pay come from the Timeclock (shift_time_logs), which is what
-// people are paid on; visits and time per visit come from job timers
+// people are paid on; visits are the ones each
+// person is assigned on the Schedule, and time per visit is from job timers
 // (visit_time_logs). Pay is hours times hourly rate; tips are kept apart.
 import type { CSSProperties } from "react";
 import { Chevron } from "@/app/components/Cards";
@@ -22,7 +23,7 @@ import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { formatHoursMinutes, minutesToDecimalHours, segmentMinutes } from "@/lib/shiftHours";
 import { shortDay } from "@/lib/shortDay";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getVisitTimesByUser } from "@/lib/teamPerformance";
+import { getCrewVisits } from "@/lib/teamPerformance";
 import { getTipsByUserAndDay } from "@/lib/tips";
 import ClockIns, { type ClockIn } from "./ClockIns";
 import PeriodPicker from "./PeriodPicker";
@@ -31,6 +32,8 @@ type Person = { id: string; name: string; active: boolean; hourly_rate: number |
 type Shift = { id: string; user_id: string; clocked_in_at: string; clocked_out_at: string | null; notes: string | null; edited_by: string | null };
 
 const EARLIER_PERIODS = 6;
+// A job timer over 12 hours was left running by mistake, so it isn't in the average.
+const FORGOTTEN_TIMER = 12 * 60;
 
 // 24-hour HH:MM in Phoenix, what <input type="time"> expects.
 const clock = (iso: string) =>
@@ -39,6 +42,7 @@ const samePeriod = (a: PayPeriod, b: PayPeriod) => a.startDate === b.startDate;
 const dash = <span className="text-[#b9b4a4]">-</span>;
 
 export default async function HoursAndPay({ range }: { range: CrewRange }) {
+  const today = phoenixToday();
   const { queryStart, queryEnd } = payPeriodQueryRange(range);
   const [{ data: peopleData, error: peopleError }, shiftResult, tipsByUser, visitsByUser] = await Promise.all([
     supabaseServer.from("users").select("id, name, active, hourly_rate").order("name"),
@@ -53,12 +57,11 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
         .range(from, to),
     ),
     getTipsByUserAndDay(range.startDate, range.endDate),
-    getVisitTimesByUser(range.startDate, range.endDate),
+    getCrewVisits(range.startDate, range.endDate < today ? range.endDate : today),
   ]);
   const problem = peopleError ?? shiftResult.error;
   if (problem) throw new Error(`Couldn't load hours: ${problem.message}`);
 
-  const today = phoenixToday();
   const days = range.isPayPeriod ? daysIn(range) : [];
 
   const rows = ((peopleData ?? []) as Person[]).map((person) => {
@@ -75,6 +78,7 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
       .map(([day, tip]) => ({ day, amount: tip.amount, jobs: tip.jobs.map((job) => job.jobNumber ?? "job") }))
       .sort((a, b) => b.day.localeCompare(a.day));
     const visits = visitsByUser.get(person.id) ?? [];
+    const timed = visits.filter((visit) => visit.minutes !== null && visit.minutes <= FORGOTTEN_TIMER);
 
     return {
       person,
@@ -83,8 +87,10 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
       pay: person.hourly_rate == null ? null : minutesToDecimalHours(minutes) * Number(person.hourly_rate),
       tips,
       tipTotal: tips.reduce((total, tip) => total + tip.amount, 0),
+      visitList: visits,
       visits: visits.length,
-      visitMinutes: visits.reduce((total, visit) => total + visit, 0),
+      timed: timed.length,
+      visitMinutes: timed.reduce((total, visit) => total + (visit.minutes ?? 0), 0),
       open: shifts.some((shift) => !shift.clocked_out_at),
       clockIns: shifts.reverse().map((shift): ClockIn => ({
         id: shift.id,
@@ -169,8 +175,8 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
                     {[
                       formatHoursMinutes(row.minutes),
                       row.tipTotal > 0 && `${formatCurrencyPrecise(row.tipTotal)} tips`,
-                      row.visits > 0 &&
-                        `${row.visits} ${row.visits === 1 ? "visit" : "visits"}, ${formatHoursMinutes(row.visitMinutes / row.visits)} each`,
+                      row.visits > 0 && `${row.visits} ${row.visits === 1 ? "visit" : "visits"}`,
+                      row.timed > 0 && `${formatHoursMinutes(row.visitMinutes / row.timed)} each`,
                     ]
                       .filter(Boolean)
                       .join(", ")}
@@ -185,14 +191,41 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
                 <b className="text-right">{row.pay ? formatCurrencyPrecise(row.pay) : dash}</b>
                 <b className={`${WIDE} text-[#166534]`}>{row.tipTotal > 0 ? formatCurrencyPrecise(row.tipTotal) : dash}</b>
                 <span className={WIDE}>{row.visits || dash}</span>
-                <span className={WIDE}>{row.visits ? formatHoursMinutes(row.visitMinutes / row.visits) : dash}</span>
+                <span className={WIDE}>{row.timed ? formatHoursMinutes(row.visitMinutes / row.timed) : dash}</span>
                 <Chevron className="group-open:rotate-180" />
               </summary>
 
-              <div className="grid gap-x-8 gap-y-4 border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-3 lg:grid-cols-[3fr_2fr]">
+              <div className="grid gap-x-8 gap-y-4 border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-3 lg:grid-cols-2 min-[88rem]:grid-cols-[5fr_5fr_3fr]">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">Clock-ins</h3>
                   {row.clockIns.length ? <ClockIns rows={row.clockIns} /> : <p className="mt-1 text-sm text-[#6b705c]">None.</p>}
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">Visits</h3>
+                  {row.visits === 0 && <p className="mt-1 text-sm text-[#6b705c]">None.</p>}
+                  {Array.from(new Set(row.visitList.map((visit) => visit.day))).map((day) => {
+                    const onDay = row.visitList.filter((visit) => visit.day === day);
+                    return (
+                      <p key={day} className="flex gap-3 border-b border-[#e9e4d6] py-1.5 text-[13px] last:border-0">
+                        <b className="w-14 shrink-0">{shortDay(day, today)}</b>
+                        <span className="min-w-0 flex-1">
+                          {onDay.map((visit, index) => (
+                            <span key={visit.id} title={visit.title ?? undefined}>
+                              {index > 0 && ", "}
+                              {visit.customer}
+                              {visit.minutes !== null && (
+                                <span className="text-[#6b705c]">
+                                  {" "}
+                                  {visit.minutes > FORGOTTEN_TIMER ? "(timer left on)" : formatHoursMinutes(visit.minutes)}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                        <b>{onDay.length}</b>
+                      </p>
+                    );
+                  })}
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">Tips</h3>
@@ -227,7 +260,7 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
               <span className={`${WIDE} text-[#166534]`}>{formatCurrencyPrecise(total((row) => row.tipTotal))}</span>
               <span className={WIDE}>{total((row) => row.visits) || dash}</span>
               <span className={WIDE}>
-                {total((row) => row.visits) ? formatHoursMinutes(total((row) => row.visitMinutes) / total((row) => row.visits)) : dash}
+                {total((row) => row.timed) ? formatHoursMinutes(total((row) => row.visitMinutes) / total((row) => row.timed)) : dash}
               </span>
               <span />
             </div>
@@ -235,7 +268,7 @@ export default async function HoursAndPay({ range }: { range: CrewRange }) {
         </>
       )}
       {nothing.length > 0 && shown.length > 0 && (
-        <p className="border-t border-[#eee9dc] px-4 py-2 text-xs text-[#6b705c]">No hours or tips: {nothing.join(", ")}</p>
+        <p className="border-t border-[#eee9dc] px-4 py-2 text-xs text-[#6b705c]">No hours, tips or visits: {nothing.join(", ")}</p>
       )}
     </section>
   );

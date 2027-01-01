@@ -173,14 +173,13 @@ function isItemActive(pathname: string, href: string): boolean {
       pathname === "/revenue" ||
       (pathname.startsWith("/revenue/") &&
         !pathname.startsWith("/revenue/marketing-return") &&
-        !pathname.startsWith("/revenue/payouts") &&
         !pathname.startsWith("/revenue/year-end"))
     );
   }
 
   // The bank account pages open from Expenses.
   if (href === "/reports" && pathname.startsWith("/reports/reviews")) return false;
-  if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions" || pathname === "/revenue/payouts")) return true;
+  if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions")) return true;
   if (href === "/crew-status" && pathname === "/timecards/tips") return true;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
 

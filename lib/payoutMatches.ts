@@ -68,6 +68,7 @@ export type PayoutBreakdownLine = {
   label: string;
   kind: string;
   customer: string | null;
+  paymentIntentId: string | null;
   // Positive for money in (a payment), negative for money out (a refund).
   amount: number;
   fee: number;
@@ -86,7 +87,7 @@ export type PayoutBreakdown = {
 export async function getStripePayoutBreakdown(payoutId: string): Promise<PayoutBreakdown> {
   try {
     const stripe = getStripeClient();
-    const transactions = await stripe.balanceTransactions.list({ payout: payoutId, limit: 100 });
+    const transactions = await stripe.balanceTransactions.list({ payout: payoutId, limit: 100, expand: ["data.source"] });
     const items = transactions.data.filter((tx) => tx.type !== "payout");
 
     const chargeIds = items
@@ -127,7 +128,10 @@ export async function getStripePayoutBreakdown(payoutId: string): Promise<Payout
         ? `${kind}: ${(invoice.customer_name as string | null) ?? "Customer"}, invoice ${invoice.invoice_number as string}`
         : `${kind}${tx.description && kind !== tx.description ? `: ${tx.description}` : ""}`;
 
-      return { label, kind, customer: (invoice?.customer_name as string | null) ?? null, amount: tx.amount / 100, fee: tx.fee / 100 };
+      const source = typeof tx.source === "object" && tx.source && "payment_intent" in tx.source ? tx.source.payment_intent : null;
+      const paymentIntentId = typeof source === "string" ? source : source?.id ?? null;
+
+      return { paymentIntentId, label, kind, customer: (invoice?.customer_name as string | null) ?? null, amount: tx.amount / 100, fee: tx.fee / 100 };
     });
 
     return {
@@ -155,7 +159,7 @@ export async function getLandedPayoutBreakdown(payoutId: string): Promise<Payout
       if (found.lines.length === 0) throw new Error(found.error ?? "Stripe lists nothing in this one.");
       return found;
     },
-    ["stripe-payout", payoutId],
+    ["stripe-payout-2", payoutId],
     { revalidate: 30 * 86_400 }
   );
   return read().catch((error) => ({ lines: [], grossAmount: 0, feeAmount: 0, error: error instanceof Error ? error.message : String(error) }));

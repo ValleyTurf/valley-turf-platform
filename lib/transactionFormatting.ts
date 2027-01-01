@@ -16,6 +16,9 @@ export type TransactionRow = {
   amount: number;
   tip: number;
   fee: number;
+  // Stripe payments only: the deposit it was in and the day that landed.
+  // null while it hasn't; undefined for anything that isn't Stripe.
+  bank?: { payoutId: string; day: string } | null;
 };
 
 export type TransactionSortField = "date" | "client" | "amount" | "tip" | "fee";
@@ -156,6 +159,7 @@ export type TransactionTimeframe =
   | "this-month"
   | "last-90-days"
   | "ytd"
+  | "all"
   | "custom";
 
 export function isTransactionTimeframe(
@@ -168,6 +172,7 @@ export function isTransactionTimeframe(
     "this-month",
     "last-90-days",
     "ytd",
+    "all",
     "custom",
   ].includes(value ?? "");
 }
@@ -203,6 +208,8 @@ export function getTransactionDateRange(
     start.setUTCDate(start.getUTCDate() - 89);
   } else if (timeframe === "ytd") {
     start = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
+  } else if (timeframe === "all") {
+    start = new Date(Date.UTC(2000, 0, 1));
   } else if (timeframe === "custom") {
     const parsedStart = customStart ? new Date(`${customStart}T00:00:00Z`) : null;
     const parsedEnd = customEnd ? new Date(`${customEnd}T00:00:00Z`) : null;

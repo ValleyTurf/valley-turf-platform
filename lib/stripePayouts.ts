@@ -9,7 +9,7 @@ import { describeSchedule, groupClearingByDay } from "@/lib/stripePayoutsLogic";
 export type PayoutRow = {
   id: string;
   amount: number;
-  arrivalDate: string; // YYYY-MM-DD (Phoenix)
+  arrivalDate: string; // YYYY-MM-DD
   status: string;
   method: string;
 };
@@ -26,8 +26,10 @@ export type PayoutsView = {
   schedule: string;
 };
 
-function phoenixDay(unixSeconds: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date(unixSeconds * 1000));
+// Stripe gives the day money lands as midnight UTC, so it's read in UTC.
+// Reading it in Phoenix time made every deposit look a day early.
+function landingDay(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toISOString().slice(0, 10);
 }
 
 function usd(list: { currency: string; amount: number }[] | undefined): number {
@@ -60,7 +62,7 @@ const readPayouts = unstable_cache(
     const rows: PayoutRow[] = payouts.data.map((p) => ({
       id: p.id,
       amount: p.amount / 100,
-      arrivalDate: phoenixDay(p.arrival_date),
+      arrivalDate: landingDay(p.arrival_date),
       status: p.status,
       method: p.method,
     }));
@@ -81,11 +83,21 @@ const readPayouts = unstable_cache(
       recent,
       clearingByDay: groupClearingByDay(
         txns.data.map((t) => ({ amountCents: t.net, availableOn: t.available_on, status: t.status })),
-        phoenixDay,
+        landingDay,
       ),
       schedule: describeSchedule(schedule?.interval, schedule?.delay_days, schedule?.weekly_anchor ?? null, schedule?.monthly_anchor ?? null),
     };
   },
   ["stripe-payouts"],
+  { revalidate: 600 },
+);
+
+// Every deposit that has reached the bank, newest first.
+export const listLandedPayouts = unstable_cache(
+  async (): Promise<PayoutRow[]> => {
+    const payouts = await getStripeClient().payouts.list({ status: "paid", limit: 100 }).autoPagingToArray({ limit: 2000 });
+    return payouts.map((p) => ({ id: p.id, amount: p.amount / 100, arrivalDate: landingDay(p.arrival_date), status: p.status, method: p.method }));
+  },
+  ["stripe-landed-payouts"],
   { revalidate: 600 },
 );

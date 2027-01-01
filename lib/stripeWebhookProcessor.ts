@@ -14,6 +14,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordDispute } from "@/lib/disputes";
+import { noteBankDay } from "@/lib/paymentBankDays";
 import { getStripeClient } from "@/lib/stripe";
 import { recordNativeRefund } from "@/lib/refunds";
 import { completeMigrationAfterCardSaved } from "@/lib/nativeMigration";
@@ -545,6 +546,9 @@ async function handlePayoutEvent(payout: Stripe.Payout): Promise<void> {
   if (!result.ok) {
     throw new Error(`Failed to record payout: ${result.error}`);
   }
+
+  // Each payment in it gets its day for the In Bank column.
+  if (payout.status === "paid" && arrivalDate) await noteBankDay({ id: payout.id, arrivalDate });
 }
 
 // Autopay card save completing. A `setup` mode Checkout Session has no
