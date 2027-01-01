@@ -6,6 +6,7 @@ import "server-only";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { buildMoneyLines, type ListInvoice, type MoneyLine } from "@/lib/moneyListLogic";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
+import { startEarly } from "@/lib/startEarly";
 import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getTransactions } from "@/lib/transactions";
@@ -43,15 +44,14 @@ export async function loadMoneyList(range: {
     ...drafts.data.map((invoice) => invoice.jobber_invoice_id),
   ]);
 
-  const more = await selectByIds<ListInvoice>(
-    "jobber_invoices",
-    COLUMNS,
-    "jobber_invoice_id",
-    Array.from(shown).filter((id) => !invoices.has(id)),
+  const moreEarly = startEarly(
+    selectByIds<ListInvoice>(
+      "jobber_invoices",
+      COLUMNS,
+      "jobber_invoice_id",
+      Array.from(shown).filter((id) => !invoices.has(id)),
+    ),
   );
-  if (more.error) throw new Error(more.error);
-  for (const invoice of more.rows) invoices.set(invoice.jobber_invoice_id, invoice);
-
   // Sent in these dates but not paid in them: paid at another time (that's
   // where it's listed), or never.
   const rest = sent.data.map((invoice) => invoice.jobber_invoice_id).filter((id) => !shown.has(id));
@@ -62,6 +62,10 @@ export async function loadMoneyList(range: {
     rest,
   );
   if (paidElsewhere.error) throw new Error(paidElsewhere.error);
+  const more = await moreEarly;
+  if (more.error) throw new Error(more.error);
+  for (const invoice of more.rows) invoices.set(invoice.jobber_invoice_id, invoice);
+
   const elsewhere = new Set(paidElsewhere.rows.map((row) => row.jobber_invoice_id));
   for (const id of rest) if (!elsewhere.has(id)) shown.add(id);
 

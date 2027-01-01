@@ -7,6 +7,7 @@ import { CARD, CardRow, OpenCard, Panel, SectionTabs } from "@/app/components/Ca
 import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { loadRevenueForecast } from "@/lib/revenueForecast";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { selectByIds } from "@/lib/selectByIds";
@@ -328,11 +329,8 @@ async function fetchMarketInvoices(
   startDate: string,
   endDate: string,
 ): Promise<MarketInvoice[]> {
-  const pageSize = 1000;
-  const rows: MarketInvoice[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<MarketInvoice>((from, to) =>
+    supabaseServer
       .from("invoice_financials")
       .select(
         "jobber_invoice_id, jobber_client_id, issue_date, invoice_total, outstanding_balance",
@@ -341,15 +339,9 @@ async function fetchMarketInvoices(
       .lte("issue_date", endDate)
       .not("jobber_client_id", "is", null)
       .order("jobber_invoice_id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as MarketInvoice[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   const voidIds = await fetchVoidJobberInvoiceIds(
     rows.map((row) => row.jobber_invoice_id),
@@ -391,11 +383,8 @@ async function fetchDashboardPayments(
   startDate: string,
   endDate: string,
 ): Promise<DashboardPayment[]> {
-  const pageSize = 1000;
-  const rows: DashboardPayment[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<DashboardPayment>((from, to) =>
+    supabaseServer
       .from("jobber_payments")
       .select("amount, payment_date, tip_amount")
       // A payment Jobber has since marked refunded is not revenue. Refund rows
@@ -404,15 +393,9 @@ async function fetchDashboardPayments(
       .gte("payment_date", startDate)
       .lte("payment_date", endDate)
       .order("jobber_payment_id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as DashboardPayment[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }
@@ -428,25 +411,16 @@ async function fetchDashboardPaymentFees(
   startDate: string,
   endDate: string,
 ): Promise<DashboardPaymentFee[]> {
-  const pageSize = 1000;
-  const rows: DashboardPaymentFee[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<DashboardPaymentFee>((from, to) =>
+    supabaseServer
       .from("jobber_payment_fees")
       .select("fee_amount, surcharge_amount, entry_date")
       .gte("entry_date", startDate)
       .lte("entry_date", endDate)
       .order("jobber_payment_record_id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as DashboardPaymentFee[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }
@@ -461,26 +435,17 @@ async function fetchNativeProcessingFees(
   startDate: string,
   endDate: string,
 ): Promise<NativeProcessingFee[]> {
-  const pageSize = 1000;
-  const rows: NativeProcessingFee[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<NativeProcessingFee>((from, to) =>
+    supabaseServer
       .from("payments")
       .select("fee_amount")
       .eq("status", "succeeded")
       .gte("paid_at", `${startDate}T00:00:00-07:00`)
       .lte("paid_at", `${endDate}T23:59:59-07:00`)
       .order("id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as NativeProcessingFee[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }
@@ -518,24 +483,15 @@ async function fetchExpenseTotal(
 }
 
 async function fetchMarketCustomers(): Promise<MarketCustomer[]> {
-  const pageSize = 1000;
-  const rows: MarketCustomer[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<MarketCustomer>((from, to) =>
+    supabaseServer
       .from("customers")
       .select("jobber_client_id, full_name, company_name, city, postal_code")
       .not("jobber_client_id", "is", null)
       .order("id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as MarketCustomer[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }

@@ -4,6 +4,7 @@
 // (not a plain <form action>) for the same reason my-day's VisitTimer
 // is: needs inline error/success feedback without a full page
 // navigation, and calls the Server Action directly via useTransition.
+import { serviceLabel } from "@/lib/serviceLabel";
 import { useState, useTransition } from "react";
 import { createInvoice, dismissVisitInvoice, undoDismissVisitInvoice } from "./actions";
 
@@ -42,20 +43,6 @@ function formatDate(value: string | null): string {
     day: "numeric",
     year: "numeric",
   }).format(date);
-}
-
-// Same "{Customer} - {Service}" convention used on /schedule, /my-day,
-// and /job-costs — strip the leading customer segment so the default
-// line item name reads as a service, not a repeat of the customer name.
-function visitServiceLabel(title: string | null): string | null {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return null;
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  const service = trimmed.slice(separatorIndex + 3).trim();
-  return service || trimmed;
 }
 
 type LineItemDraft = {
@@ -141,7 +128,7 @@ export default function InvoiceCard({
     });
   }
 
-  const defaultTitle = visitServiceLabel(visit.title) ?? "Service";
+  const defaultTitle = serviceLabel(visit.title) ?? "Service";
 
   // Seeded from the job's own Jobber line items when it has any (so a
   // job with, say, "Turf Cleaning" + "Infill Refresh" shows up as two
@@ -257,7 +244,7 @@ export default function InvoiceCard({
       <article className="rounded-2xl border border-[#e2e6e0] bg-[#f6f7f4] p-4 shadow">
         <p className="font-bold text-[#56655c]">Marked as already invoiced</p>
         <p className="mt-1 text-sm text-[#6b705c]">
-          {visit.customer_name} — {visitServiceLabel(visit.title) ?? defaultTitle}
+          {visit.customer_name} — {serviceLabel(visit.title) ?? defaultTitle}
         </p>
         <p className="mt-1 text-xs text-[#6b705c]">
           Removed from this list. No invoice was created here.
@@ -317,9 +304,9 @@ export default function InvoiceCard({
             {formatDate(visit.completed_at ?? visit.start_at)}
             {visit.job_number ? ` · Job #${visit.job_number}` : ""}
           </p>
-          {visitServiceLabel(visit.title) && (
+          {serviceLabel(visit.title) && (
             <p className="text-xs text-[#6b705c]">
-              {visitServiceLabel(visit.title)}
+              {serviceLabel(visit.title)}
             </p>
           )}
         </div>

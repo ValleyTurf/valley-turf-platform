@@ -3,6 +3,7 @@
 // loads further months as you scroll (schedule/actions.ts's
 // loadScheduleMonth). Phoenix is UTC-7 all year, so dates are
 // Phoenix-local calendar days.
+import { serviceLabel } from "@/lib/serviceLabel";
 import "server-only";
 import { fetchTagsByClient } from "@/lib/customerTags";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -203,23 +204,9 @@ export function statusMeta(status: string | null): {
   };
 }
 
-// Jobber visit titles follow "{Customer} - {Service}" — e.g. "Buttermore -
-// Quarterly Turf Cleaning" or "Hensley - Maintenance - Monthly" (the
-// service part can itself contain further " - " segments). Stripping off
-// just the first " - "-delimited segment recovers the actual service name,
-// so every visit for the same service can be grouped and colored together
-// regardless of whose visit it is — this is what makes Jobber's own
-// calendar color by service rather than by customer.
-export function visitServiceLabel(title: string | null): string {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return "Other";
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  const service = trimmed.slice(separatorIndex + 3).trim();
-  return service || trimmed;
-}
+// The service in a visit's title, so every visit for it is grouped and
+// colored together whoever it's for (lib/serviceLabel.ts).
+export const visitServiceLabel = (title: string | null): string => serviceLabel(title) ?? "Other";
 
 // Colors are self-service now (Settings -> Schedule Colors,
 // /settings/schedule-colors) -- Ryan (2026-11-09) asked for a menu to

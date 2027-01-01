@@ -48,7 +48,8 @@ export default function InvoiceList({
   payments: Payment[];
   // What was on each invoice sent from here, by invoice id.
   items: Map<string, { description: string; quantity: number; lineTotal: number }[]>;
-  costs: Map<string, { direct_cost: number | string; overhead_allocated: number | string; estimated_profit: number | string }>;
+  // Only since costs were tracked (August 2026); same as the Profit tile.
+  costs: Map<string, { cost: number; profit: number }>;
   today: string;
   canRefund: boolean;
   // Set when autopay is on with something saved to charge.
@@ -138,10 +139,8 @@ export default function InvoiceList({
                   {line.due && line.owed > 0 && <p className="mt-1 text-xs text-[#6b705c]">Due {formatDateOnly(line.due)}</p>}
                   {cost && (
                     <p className="mt-2 text-xs text-[#6b705c]">
-                      Cost {formatCurrencyPrecise(toNumber(cost.direct_cost) + toNumber(cost.overhead_allocated))}, profit{" "}
-                      <b className={toNumber(cost.estimated_profit) >= 0 ? "text-green-700" : "text-red-700"}>
-                        {formatCurrencyPrecise(toNumber(cost.estimated_profit))}
-                      </b>
+                      Cost {formatCurrencyPrecise(cost.cost)}, profit{" "}
+                      <b className={cost.profit >= 0 ? "text-green-700" : "text-red-700"}>{formatCurrencyPrecise(cost.profit)}</b>
                     </p>
                   )}
                 </div>

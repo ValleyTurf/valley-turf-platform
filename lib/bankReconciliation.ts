@@ -24,6 +24,8 @@ export type TrackedAccountBalance = {
   id: string;
   name: string | null;
   mask: string | null;
+  // Plaid's word for the kind of account ("checking", "credit card").
+  subtype: string | null;
   institutionName: string | null;
   startingBalance: number | null;
   startingBalanceDate: string;
@@ -96,9 +98,8 @@ export async function getTrackedAccountsWithBalances(
 
   const trackedAccounts = accounts ?? [];
 
-  const results: TrackedAccountBalance[] = [];
-
-  for (const account of trackedAccounts) {
+  // Every account at once, rather than one after another.
+  return Promise.all(trackedAccounts.map(async (account): Promise<TrackedAccountBalance> => {
     const isCreditCard = isCreditCardAccount({ name: account.name, subtype: account.subtype });
 
     const storedStartingBalance =
@@ -179,10 +180,11 @@ export async function getTrackedAccountsWithBalances(
         ? Math.round((liveBalance - countedBalance) * 100) / 100
         : null;
 
-    results.push({
+    return {
       id: account.id,
       name: account.name,
       mask: account.mask,
+      subtype: account.subtype,
       institutionName: institutionNameByConnectionId.get(account.bank_connection_id) ?? null,
       startingBalance,
       startingBalanceDate: account.starting_balance_date,
@@ -198,8 +200,6 @@ export async function getTrackedAccountsWithBalances(
       difference,
       isLoan,
       isCreditCard,
-    });
-  }
-
-  return results;
+    };
+  }));
 }

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { startEarly } from "@/lib/startEarly";
 import { supabaseServer } from "@/lib/supabase-server";
 import { selectByIds } from "@/lib/selectByIds";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
@@ -527,27 +529,19 @@ export async function fetchVoidInvoiceIds(jobberClientId?: string): Promise<Set<
 }
 
 export async function fetchAllInvoiceCosts(): Promise<InvoiceCostRow[]> {
-  const pageSize = 1000;
-  const rows: InvoiceCostRow[] = [];
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const voidIds = startEarly(fetchVoidInvoiceIds());
+  const { data: rows, error } = await fetchAllRows<InvoiceCostRow>((from, to) =>
+    supabaseServer
       .from("invoice_cost_breakdown")
       .select(
         "jobber_invoice_id, jobber_client_id, issue_date, revenue, direct_cost, overhead_allocated, estimated_profit, service_category"
       )
       .order("jobber_invoice_id")
-      .range(from, from + pageSize - 1);
+      .range(from, to),
+  );
+  if (error) throw error;
 
-    if (error) throw error;
-
-    const batch = (data ?? []) as InvoiceCostRow[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
-
-  return dropVoidInvoices(rows, await fetchVoidInvoiceIds());
+  return dropVoidInvoices(rows, await voidIds);
 }
 
 export function filterRowsByRange(
@@ -588,6 +582,8 @@ export type CustomerJobCostingSummary = {
   profit: number;
   invoiceCount: number;
   marginPct: number | null;
+  // The same, for each invoice.
+  byInvoice: Map<string, { cost: number; profit: number }>;
 };
 
 // Single-customer version of getJobCostingSummary above -- powers the
@@ -626,15 +622,20 @@ export async function getCustomerJobCostingSummary(
   let directCost = 0;
   let overhead = 0;
 
+  const byInvoice: CustomerJobCostingSummary["byInvoice"] = new Map();
+
   for (const row of rows) {
     const breakdown = costBreakdowns.get(row.jobber_invoice_id);
-    revenue += toNumber(row.revenue);
-    directCost +=
+    const direct =
       (breakdown?.labor ?? 0) +
       (breakdown?.materials ?? 0) +
       (breakdown?.equipment ?? 0) +
       (breakdown?.processingFee ?? 0);
-    overhead += toNumber(row.overhead_allocated);
+    const shared = toNumber(row.overhead_allocated);
+    revenue += toNumber(row.revenue);
+    directCost += direct;
+    overhead += shared;
+    byInvoice.set(row.jobber_invoice_id, { cost: direct + shared, profit: toNumber(row.revenue) - direct - shared });
   }
 
   const profit = revenue - directCost - overhead;
@@ -646,5 +647,6 @@ export async function getCustomerJobCostingSummary(
     profit,
     invoiceCount: rows.length,
     marginPct: revenue > 0 ? (profit / revenue) * 100 : null,
+    byInvoice,
   };
 }

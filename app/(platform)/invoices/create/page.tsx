@@ -5,6 +5,7 @@ export const revalidate = 0;
 // Jobber invoice yet, one card each, so staff can bill a job without
 // leaving this app. See lib/jobberInvoice.ts for the invoiceCreate
 // mutation itself and its schema-discovery history.
+import { serviceLabel } from "@/lib/serviceLabel";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchJobDetails } from "@/lib/jobberJob";
@@ -26,20 +27,6 @@ type DismissedVisitRow = {
   invoice_dismissed_at: string | null;
   invoice_dismissed_by_name: string | null;
 };
-
-// Same "{Customer} - {Service}" convention as InvoiceCard.tsx's own
-// visitServiceLabel -- duplicated rather than imported since that one
-// lives in a "use client" file.
-function visitServiceLabel(title: string | null): string | null {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return null;
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  const service = trimmed.slice(separatorIndex + 3).trim();
-  return service || trimmed;
-}
 
 type VisitRow = ReadyToInvoiceVisit & {
   jobber_job_id: string | null;
@@ -338,7 +325,7 @@ export default async function CreateInvoicesPage({
                   key={visit.jobber_visit_id}
                   visitId={visit.jobber_visit_id}
                   customerName={visit.customer_name}
-                  serviceLabel={visitServiceLabel(visit.title)}
+                  serviceLabel={serviceLabel(visit.title)}
                   completedAt={visit.completed_at}
                   dismissedAt={visit.invoice_dismissed_at}
                   dismissedByName={visit.invoice_dismissed_by_name}
@@ -375,7 +362,7 @@ export default async function CreateInvoicesPage({
                   ...(visit.price_override != null
                     ? [
                         {
-                          description: visitServiceLabel(visit.title) || "Service",
+                          description: serviceLabel(visit.title) || "Service",
                           quantity: 1,
                           unitPrice: toNumber(visit.price_override),
                           details: null,

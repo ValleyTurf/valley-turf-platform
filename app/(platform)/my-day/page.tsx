@@ -11,6 +11,7 @@ export const revalidate = 0;
 // automatically login-gated by that layout; it has no entry in
 // lib/permissionRules.ts's SECTION_PREFIXES, so (same as /schedule) every
 // role including staff can reach it without any new permission plumbing.
+import { serviceLabel } from "@/lib/serviceLabel";
 import { Fragment } from "react";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -215,20 +216,6 @@ function statusMeta(status: string | null): { label: string; classes: string } {
   }
 
   return { label: status || "Unknown", classes: "bg-gray-100 text-gray-700" };
-}
-
-// Same "{Customer} - {Service}" convention used on /schedule — strip the
-// leading customer segment so the card doesn't repeat the customer name
-// twice.
-function visitServiceLabel(title: string | null): string | null {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return null;
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  const service = trimmed.slice(separatorIndex + 3).trim();
-  return service || trimmed;
 }
 
 type NavigateLinks = { google: string; apple: string; waze: string };
@@ -1018,7 +1005,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                 !visit.invoice_dismissed_at &&
                 Boolean(contact);
               const badge = statusMeta(visit.visit_status);
-              const service = visitServiceLabel(visit.title);
+              const service = serviceLabel(visit.title);
               const addOnNames = visit.jobber_job_id
                 ? jobLineItemNamesById.get(visit.jobber_job_id)
                 : undefined;
@@ -1331,7 +1318,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                           ...(visit.price_override != null && Number.isFinite(Number(visit.price_override))
                             ? [
                                 {
-                                  description: visitServiceLabel(visit.title) || "Service",
+                                  description: serviceLabel(visit.title) || "Service",
                                   quantity: 1,
                                   unitPrice: Number(visit.price_override),
                                   details: null,

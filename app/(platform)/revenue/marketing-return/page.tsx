@@ -10,7 +10,9 @@ import Link from "@/app/components/Link";
 import { CARD, CardRow, OpenCard, Panel } from "@/app/components/Cards";
 import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
+import { addDays } from "@/lib/cashFlowForecastLogic";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { phoenixToday } from "@/lib/phoenixDate";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { loadMarketingReturn } from "@/lib/marketingReturn";
 import { isPhone, NOT_RECORDED, UNASSIGNED, type ChannelRow } from "@/lib/marketingReturnLogic";
@@ -71,8 +73,11 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
   const requested = Number(params.days);
   const days = RANGES.some((r) => r.days === requested) ? requested : 90;
 
-  const [data, sourceOptions] = await Promise.all([loadMarketingReturn(days), listActiveReferralSources()]);
-  const links = await loadLinkTaps(data.startDate);
+  const [data, sourceOptions, links] = await Promise.all([
+    loadMarketingReturn(days),
+    listActiveReferralSources(),
+    loadLinkTaps(addDays(phoenixToday(), -days)),
+  ]);
   const { total } = data;
   // People with no source have their own list, and unmatched spend is under
   // Where Spend Goes.

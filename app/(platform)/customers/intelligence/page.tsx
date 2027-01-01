@@ -124,50 +124,32 @@ function getPhoenixToday(): Date {
 }
 
 async function fetchCustomers(): Promise<Customer[]> {
-  const rows: Customer[] = [];
-  const pageSize = 1000;
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<Customer>((from, to) =>
+    supabaseServer
       .from("customers")
       .select(
         "id, jobber_client_id, full_name, company_name, city, phone, email, recurring_service, status, reactivation_status, reactivation_last_contacted_at, reactivation_next_follow_up_at, reactivation_contact_attempts, permanently_canceled_at, permanently_canceled_reason",
       )
       .not("jobber_client_id", "is", null)
       .order("id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as Customer[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }
 
 async function fetchRecurringServiceRows(): Promise<RecurringServiceRow[]> {
-  const rows: RecurringServiceRow[] = [];
-  const pageSize = 1000;
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<RecurringServiceRow>((from, to) =>
+    supabaseServer
       .from("job_service_category")
       .select("jobber_client_id, is_recurring_service, service_category")
       .eq("is_recurring_service", true)
       .not("jobber_client_id", "is", null)
       .order("jobber_job_id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as RecurringServiceRow[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }
@@ -210,11 +192,8 @@ async function fetchRecurringJobs(): Promise<RecurringJob[]> {
 }
 
 async function fetchInvoices(): Promise<Invoice[]> {
-  const rows: Invoice[] = [];
-  const pageSize = 1000;
-
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabaseServer
+  const { data: rows, error } = await fetchAllRows<Invoice>((from, to) =>
+    supabaseServer
       .from("invoice_financials")
       .select(
         "jobber_invoice_id, jobber_client_id, issue_date, invoice_total",
@@ -222,15 +201,9 @@ async function fetchInvoices(): Promise<Invoice[]> {
       .not("jobber_client_id", "is", null)
       .order("issue_date", { ascending: true })
       .order("jobber_invoice_id")
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const batch = (data ?? []) as Invoice[];
-    rows.push(...batch);
-
-    if (batch.length < pageSize) break;
-  }
+      .range(from, to),
+  );
+  if (error) throw error;
 
   return rows;
 }

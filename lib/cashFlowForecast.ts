@@ -36,18 +36,9 @@ async function loadStartingCash(): Promise<{ cash: number | null; accounts: numb
 
   // Plaid's subtype says what kind of account it is. Credit cards report
   // the amount OWED as their balance, so they must never be added to cash.
-  const { data: subtypeRows } = await supabaseServer
-    .from("bank_accounts")
-    .select("id, subtype")
-    .in("id", accounts.map((a) => a.id));
-
-  const subtypeById = new Map(
-    (subtypeRows ?? []).map((r) => [r.id as string, String(r.subtype ?? "").toLowerCase()])
-  );
-
   const usable = accounts.filter((a) => {
     if (a.isLoan || a.liveBalance === null) return false;
-    const subtype = subtypeById.get(a.id) ?? "";
+    const subtype = (a.subtype ?? "").toLowerCase();
     return !NON_CASH_SUBTYPES.some((word) => subtype.includes(word));
   });
 

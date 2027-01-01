@@ -63,28 +63,24 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
     )
     .is("ledger_type", null);
 
-  const { data, error } = showingNeedsReview
-    ? await baseQuery
-        .eq("status", "needs_review")
-        .order("expense_date", { ascending: false })
-    : await baseQuery
-        .gte("expense_date", start)
-        .lt("expense_date", end)
-        .order("expense_date", { ascending: false });
+  const [{ data, error }, { count: needsReviewCount }, recurringCharges] = await Promise.all([
+    showingNeedsReview
+      ? baseQuery.eq("status", "needs_review").order("expense_date", { ascending: false })
+      : baseQuery.gte("expense_date", start).lt("expense_date", end).order("expense_date", { ascending: false }),
+    supabaseServer
+      .from("expenses")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "needs_review")
+      .is("ledger_type", null),
+    fetchRecurringCharges(),
+  ]);
 
   const expenses = (data ?? []) as ExpenseRow[];
-
-  const { count: needsReviewCount } = await supabaseServer
-    .from("expenses")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "needs_review")
-    .is("ledger_type", null);
 
   // Recurring Charges Check (migration 089) is always scoped to `month`,
   // regardless of the Needs Review toggle above -- when that toggle is on,
   // `expenses` is the cross-month needs_review list, not this month's, so
   // this fetches its own month-scoped slice rather than reusing it.
-  const recurringCharges = await fetchRecurringCharges();
   const monthExpensesForCheck = showingNeedsReview
     ? ((
         await supabaseServer

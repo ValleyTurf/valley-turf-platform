@@ -6,7 +6,7 @@ import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import type { ReactNode } from "react";
 import { Fold } from "@/app/components/Cards";
 import { buttonClass } from "@/app/components/ui";
-import { loadCustomerBilling } from "@/lib/customerBilling";
+import { loadCustomerBilling, startBillingReads } from "@/lib/customerBilling";
 import { loadEarlierRecords } from "@/lib/earlierRecords";
 import { isFinished } from "@/lib/jobListLogic";
 import { visitServiceLabel } from "@/lib/scheduleData";
@@ -405,13 +405,6 @@ type CustomerFinancials = {
   average_invoice: number | string | null;
   first_invoice_date: string | null;
   latest_invoice_date: string | null;
-};
-
-type InvoiceCostBreakdown = {
-  jobber_invoice_id: string;
-  direct_cost: number | string;
-  overhead_allocated: number | string;
-  estimated_profit: number | string;
 };
 
 type AttributionCampaign = {
@@ -867,24 +860,6 @@ async function getCustomerAmountCollected(
       sum + netCollectedAmount(toNumber(payment.amount), payment.transaction_status, isCollectedPayment)
     );
   }, 0);
-}
-
-async function getInvoiceCostBreakdowns(
-  jobberClientId: string
-): Promise<Map<string, InvoiceCostBreakdown>> {
-  const { data, error } = await supabaseServer
-    .from("invoice_cost_breakdown")
-    .select("jobber_invoice_id, direct_cost, overhead_allocated, estimated_profit")
-    .eq("jobber_client_id", jobberClientId);
-
-  if (error) {
-    console.error("Invoice cost breakdown query failed:", error.message);
-    return new Map();
-  }
-
-  const rows = (data ?? []) as InvoiceCostBreakdown[];
-
-  return new Map(rows.map((row) => [row.jobber_invoice_id, row]));
 }
 
 export type NativeInvoiceLineItem = {
@@ -1829,6 +1804,13 @@ export default async function CustomerDetailPage({
   // further down the page. Each is awaited where it was before.
   const todayPhoenixEarly =
     toPhoenixDateString(new Date().toISOString()) ?? PROFIT_TRACKING_START_DATE;
+  // Each tab only reads what it shows.
+  const onOverview = tab === "overview";
+  const onVisits = tab === "visits";
+  const onBilling = tab === "billing";
+  const onMessages = tab === "messages";
+  const billingReads = onBilling ? startBillingReads(decodedId) : null;
+  const earlierQuotesEarly = onBilling ? startEarly(loadEarlierRecords(decodedId, "quote")) : null;
   const trackingSummaryEarly =
     profitTimeframe === "since-tracking"
       ? null
@@ -1869,7 +1851,6 @@ export default async function CustomerDetailPage({
     profile,
     profitSummary,
     amountCollectedForTimeframe,
-    invoiceCosts,
     materialsList,
     equipmentList,
     pastVisits,
@@ -1892,24 +1873,23 @@ export default async function CustomerDetailPage({
     getCustomerFinancials(decodedId),
     getCustomerProfile(decodedId),
     getCustomerJobCostingSummary(decodedId, profitStartDate, profitEndDate),
-    getCustomerAmountCollected(decodedId, profitStartDate, profitEndDate),
-    getInvoiceCostBreakdowns(decodedId),
-    getMaterialsList(),
-    getEquipmentList(),
+    onVisits ? getCustomerAmountCollected(decodedId, profitStartDate, profitEndDate) : 0,
+    onOverview || onVisits ? getMaterialsList() : [],
+    onOverview || onVisits ? getEquipmentList() : [],
     getPastVisits(decodedId),
     getNextVisit(decodedId),
-    getUpcomingVisits(decodedId),
-    getVisitNotesForClient(decodedId),
-    getJobberJobNotesForClient(decodedId),
+    onVisits ? getUpcomingVisits(decodedId) : [],
+    onBilling ? [] : getVisitNotesForClient(decodedId),
+    onMessages ? getJobberJobNotesForClient(decodedId) : [],
     getCustomerPayments(decodedId),
     getPaymentMethodByClientId(decodedId),
     getContactHistoryForCustomer(decodedId),
     listContactsForCustomer(decodedId),
-    listAddressesForCustomer(decodedId),
-    getNativeInvoicesForCustomer(decodedId),
-    getReferralPickerData(decodedId),
+    onOverview ? listAddressesForCustomer(decodedId) : [],
+    onBilling ? getNativeInvoicesForCustomer(decodedId) : [],
+    onOverview ? getReferralPickerData(decodedId) : { customers: [], campaigns: [], options: [] },
     getNativeJobsForCustomer(decodedId),
-    getNativeQuotesForCustomer(decodedId),
+    onBilling ? getNativeQuotesForCustomer(decodedId) : [],
     getCancellationStatus(decodedId),
   ]);
 
@@ -1969,13 +1949,14 @@ export default async function CustomerDetailPage({
   ];
 
   // Reads that need the first batch's results, started together.
-  const attributionLeadsEarly = startEarly(getAttributionLeads(email, phone));
+  const attributionLeadsEarly = startEarly(onOverview ? getAttributionLeads(email, phone) : Promise.resolve([]));
   const archivedQuotePricesEarly = startEarly(
     getArchivedJobberQuotePrices((client.quotes?.nodes ?? []).map((quote) => quote.id))
   );
   const visitFinancialsEarly = startEarly(
     loadVisitFinancials({
-      visits: [...pastVisits, ...(nextVisit ? [nextVisit] : [])],
+      // Crew, time and costs only show on Overview and Visits.
+      visits: onOverview || onVisits ? [...pastVisits, ...(nextVisit ? [nextVisit] : [])] : [],
       customerId: decodedId,
       materialsList,
       equipmentList,
@@ -1983,7 +1964,7 @@ export default async function CustomerDetailPage({
   );
   const voicemailTranscriptsEarly = startEarly(
     loadVoicemailTranscripts(
-      contactHistory.filter((entry) => entry.relatedType === "voicemail").map((entry) => entry.relatedId)
+      (onMessages ? contactHistory : []).filter((entry) => entry.relatedType === "voicemail").map((entry) => entry.relatedId)
     )
   );
   const sentReminderDaysEarly = startEarly(
@@ -2341,8 +2322,9 @@ export default async function CustomerDetailPage({
       : null;
 
   const billingLines =
-    tab === "billing"
+    billingReads
       ? await loadCustomerBilling({
+          reads: billingReads,
           clientId: decodedId,
           name: client.name ?? "",
           invoices: clientInvoiceRows,
@@ -2355,7 +2337,7 @@ export default async function CustomerDetailPage({
           today: todayPhoenix,
         })
       : [];
-  const earlierQuotes = tab === "billing" ? await loadEarlierRecords(decodedId, "quote") : [];
+  const earlierQuotes = (await earlierQuotesEarly) ?? [];
   const currentJobs = jobs.filter((job) => !isFinished(job.jobStatus));
 
   const sourceLabel = referralPickerData.options.find((option) => option.value === profile?.referral_source)?.label;
@@ -3740,7 +3722,7 @@ export default async function CustomerDetailPage({
                   lines={billingLines}
                   payments={payments}
                   items={new Map(nativeInvoices.map((invoice) => [invoice.invoiceId, invoice.lineItems]))}
-                  costs={invoiceCosts}
+                  costs={trackingSummary.byInvoice}
                   today={todayPhoenix}
                   canRefund={canRefund}
                   autopay={

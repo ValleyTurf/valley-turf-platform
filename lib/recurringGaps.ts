@@ -25,6 +25,7 @@
 // detectGaps() is pure (no database) so the date logic can be checked
 // on its own.
 import "server-only";
+import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 
@@ -41,7 +42,6 @@ export { SCHEDULE_GAP_ACK_ENTITY, describeGap, detectGaps };
 export type { GapJob, ScheduleGap };
 
 const PAGE_SIZE = 1000;
-const JOB_ID_CHUNK = 40;
 
 type JobRow = {
   jobber_job_id: string;
@@ -91,39 +91,26 @@ export async function findRecurringScheduleGaps(): Promise<{
   // for the longest cadence at its widest allowed gap.
   const floor = new Date(Date.now() - 400 * 86400000).toISOString();
   const datesByJob = new Map<string, string[]>();
+  const visits = await selectByIds<{ jobber_visit_id: string; jobber_job_id: string | null; start_at: string | null }>(
+    "jobber_visits",
+    "jobber_visit_id, jobber_job_id, start_at",
+    "jobber_job_id",
+    jobs.map((job) => job.jobber_job_id),
+    (query) => query.gte("start_at", floor).order("jobber_visit_id", { ascending: true })
+  );
 
-  for (let i = 0; i < jobs.length; i += JOB_ID_CHUNK) {
-    const ids = jobs.slice(i, i + JOB_ID_CHUNK).map((job) => job.jobber_job_id);
-    let from = 0;
+  if (visits.error) {
+    errors.push(`Couldn't load visits for the schedule gap check: ${visits.error}`);
+    return { gaps: [], errors };
+  }
 
-    while (true) {
-      const { data, error } = await supabaseServer
-        .from("jobber_visits")
-        .select("jobber_visit_id, jobber_job_id, start_at")
-        .in("jobber_job_id", ids)
-        .gte("start_at", floor)
-        .order("jobber_visit_id", { ascending: true })
-        .range(from, from + PAGE_SIZE - 1);
+  for (const row of visits.rows) {
+    const day = toPhoenixDateString(row.start_at);
+    if (!day || !row.jobber_job_id) continue;
 
-      if (error) {
-        errors.push(`Couldn't load visits for the schedule gap check: ${error.message}`);
-        return { gaps: [], errors };
-      }
-
-      for (const row of data ?? []) {
-        const day = toPhoenixDateString(row.start_at as string | null);
-        const jobId = row.jobber_job_id as string | null;
-
-        if (!day || !jobId) continue;
-
-        const list = datesByJob.get(jobId) ?? [];
-        list.push(day);
-        datesByJob.set(jobId, list);
-      }
-
-      if ((data ?? []).length < PAGE_SIZE) break;
-      from += PAGE_SIZE;
-    }
+    const list = datesByJob.get(row.jobber_job_id) ?? [];
+    list.push(day);
+    datesByJob.set(row.jobber_job_id, list);
   }
 
   const found = jobs.flatMap((job) =>

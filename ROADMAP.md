@@ -650,6 +650,13 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 
 ## Already settled - read this before suggesting anything
 
+- Speed pass (2027-01-01, he asked that moving things around never costs
+  speed): what slows a page is reads that wait on each other, about 0.1
+  second each. Ask for everything that doesn't depend on something else
+  together (`Promise.all`, `startEarly`), read long lists with `fetchAllRows`
+  (later pages are asked for together, so build the query inside the
+  callback), and on a page with tabs only read what the open tab shows. The
+  server runs in Oregon (pdx1).
 - Next 12 Months and Cash Flow (2027-01-01): both come from the schedule
   (`lib/revenueForecastLogic.ts`), one-off work from the same month a year
   earlier. The old database views (forecast_next_12_months_final and what it

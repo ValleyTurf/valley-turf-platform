@@ -35,6 +35,7 @@
 //     that exist but have never had a charge attempted", so a run that
 //     dies between creating an invoice and charging it is finished by
 //     the next run instead of leaving a draft nobody is charged for.
+import { serviceLabel } from "@/lib/serviceLabel";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
@@ -108,18 +109,6 @@ type VisitRow = {
   start_at: string;
   price_override: number | string | null;
 };
-
-// Same rule as app/(platform)/invoices/create/page.tsx: "Ray - Full -
-// Monthly" -> "Full - Monthly".
-function visitServiceLabel(title: string | null): string | null {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return null;
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  return trimmed.slice(separatorIndex + 3).trim() || trimmed;
-}
 
 function runKey(clientId: string, period: PrepayPeriod): string {
   return `${clientId}|${period.start}`;
@@ -316,7 +305,7 @@ export async function planMonthAhead(
         const priceLines: PlanLine[] = override
           ? [
               {
-                description: visitServiceLabel(override.title) || "Service",
+                description: serviceLabel(override.title) || "Service",
                 quantity: 1,
                 unitPrice: toNumber(override.price_override),
                 details: null,
@@ -326,7 +315,7 @@ export async function planMonthAhead(
 
         if (!priceLines.some((line) => line.unitPrice > 0)) {
           plan.problems.push(
-            `${visitServiceLabel(visit.title) || "The recurring service"} has no price on file (set the job's price or a visit price).`
+            `${serviceLabel(visit.title) || "The recurring service"} has no price on file (set the job's price or a visit price).`
           );
           billedJobs.add(jobId);
           continue;

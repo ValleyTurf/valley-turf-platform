@@ -1,6 +1,7 @@
 // The top of the Crew page: what everyone is doing right now. Built from
 // today's visits, job timers and the Timeclock. Anyone with nothing going on
 // shares one line instead of each getting an empty card.
+import { serviceLabel } from "@/lib/serviceLabel";
 import { Badge } from "@/app/components/ui";
 import { formatHoursMinutes } from "@/lib/shiftHours";
 import { phoenixToday } from "@/lib/phoenixDate";
@@ -54,20 +55,6 @@ function formatTime(value: string | null): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
-}
-
-// Same "{Customer} - {Service}" convention used on /schedule and /my-day
-// — strip the leading customer segment so a card doesn't repeat the
-// customer name twice.
-function visitServiceLabel(title: string | null): string | null {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return null;
-
-  const separatorIndex = trimmed.indexOf(" - ");
-  if (separatorIndex === -1) return trimmed;
-
-  const service = trimmed.slice(separatorIndex + 3).trim();
-  return service || trimmed;
 }
 
 type CrewStatus =
@@ -271,7 +258,7 @@ export default async function RightNow() {
           {busy.map(({ user, status, clockedInAt }) => {
             const logged = loggedMinutesTodayByUser.get(user.id) ?? 0;
             const visit = status.kind === "clocked_in" || status.kind === "idle_next_up" ? status.visit : null;
-            const service = visitServiceLabel(visit?.title ?? null);
+            const service = serviceLabel(visit?.title ?? null);
             const note = [
               clockedInAt && `Clocked in at ${formatTime(clockedInAt)}`,
               status.kind === "idle_next_up" && `${status.doneCount} of ${status.totalCount} stops done`,

@@ -2,7 +2,9 @@
 // in lib/marketingReturnLogic.ts.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { toNumber } from "@/lib/format";
+import { startEarly } from "@/lib/startEarly";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { addDays } from "@/lib/cashFlowForecastLogic";
 import {
@@ -39,67 +41,12 @@ export type MarketingReturnData = {
 async function pageAll<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
 ): Promise<T[]> {
-  const out: T[] = [];
-
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await fetchPage(from, from + 999);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if ((data ?? []).length < 1000) break;
-  }
-
-  return out;
+  const { data, error } = await fetchAllRows<T>(fetchPage);
+  if (error) throw new Error(error.message);
+  return data;
 }
 
-export async function loadMarketingReturn(days: number): Promise<MarketingReturnData> {
-  const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
-  const startDate = addDays(today, -days);
-
-  // Spend: marketing expenses in the window (positive = money out).
-  const expenses = await pageAll<{ vendor: string | null; description: string | null; amount: number | string; expense_date: string }>(
-    (from, to) =>
-      supabaseServer
-        .from("expenses")
-        .select("vendor, description, amount, expense_date")
-        .eq("category", "marketing")
-        .gte("expense_date", startDate)
-        .order("id")
-        .range(from, to)
-  );
-
-  // Before migration 154 is run there are no rules; the word list still
-  // matches the common ad vendors.
-  const { data: ruleRows, error: rulesError } = await supabaseServer
-    .from("marketing_spend_rules")
-    .select("id, vendor, channel, share, starts_on, ends_on")
-    .order("vendor")
-    .order("starts_on", { nullsFirst: true });
-  if (rulesError) console.error("Marketing spend rules lookup failed:", rulesError.message);
-  const spendRules: SpendRuleRow[] = (ruleRows ?? []).map((r) => ({
-    id: r.id as string,
-    vendor: r.vendor as string,
-    channel: r.channel as string,
-    share: toNumber(r.share as number | string),
-    startsOn: r.starts_on as string | null,
-    endsOn: r.ends_on as string | null,
-  }));
-
-  const spend = expenses
-    .filter((e) => toNumber(e.amount) > 0)
-    .flatMap((e) =>
-      splitSpend(
-        { vendor: e.vendor, description: e.description, date: String(e.expense_date).slice(0, 10), amount: toNumber(e.amount) },
-        spendRules
-      ).map((part) => ({ ...part, vendor: (e.vendor ?? e.description ?? "Unknown").trim() || "Unknown" }))
-    );
-
-  const unassignedByVendor = new Map<string, number>();
-  for (const s of spend) {
-    if (s.channel === UNASSIGNED) {
-      unassignedByVendor.set(s.vendor, (unassignedByVendor.get(s.vendor) ?? 0) + s.amount);
-    }
-  }
-
+async function loadLeads(startDate: string) {
   // Leads in the window. how_heard exists only after migration 128, so
   // try with it and fall back without.
   let hasHowHeard = true;
@@ -138,26 +85,19 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
     }
   }
 
-  // Every invoice, to find each customer's first one and what they've been
-  // invoiced since. CRM invoices are in here too, through their mirror row
-  // (lib/payments.ts). Adding the `invoices` table on top counted them
-  // twice, which doubled every channel's revenue until 2026-12-31.
-  const invoiceRows = await pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
+  return { leads, hasHowHeard };
+}
+
+export async function loadMarketingReturn(days: number): Promise<MarketingReturnData> {
+  const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
+  const startDate = addDays(today, -days);
+
+  // Nothing here waits on anything else, so it's all asked for at once.
+  const invoiceRowsEarly = startEarly(pageAll<{ jobber_client_id: string | null; issue_date: string | null; total: number | string; status: string | null }>(
     (from, to) =>
       supabaseServer.from("jobber_invoices").select("jobber_client_id, issue_date, total, status").order("jobber_invoice_id").range(from, to)
-  );
-
-  const invoices = invoiceRows
-    .filter((i) => i.jobber_client_id && i.issue_date && !["void", "draft"].includes(String(i.status ?? "").toLowerCase()))
-    .map((i) => ({
-      clientId: i.jobber_client_id as string,
-      issueDate: String(i.issue_date).slice(0, 10),
-      amount: toNumber(i.total),
-    }));
-
-  const newCustomers = newCustomersFromInvoices(invoices, startDate);
-
-  const sources = await pageAll<{
+  ));
+  const sourcesEarly = startEarly(pageAll<{
     jobber_client_id: string;
     referral_source: string | null;
     full_name: string | null;
@@ -169,7 +109,78 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
       .select("jobber_client_id, referral_source, full_name, company_name, city")
       .order("jobber_client_id")
       .range(from, to)
+  ));
+  const rulesEarly = startEarly(
+    (async () =>
+      supabaseServer
+        .from("marketing_spend_rules")
+        .select("id, vendor, channel, share, starts_on, ends_on")
+        .order("vendor")
+        .order("starts_on", { nullsFirst: true }))()
   );
+  const labelsEarly = startEarly((async () => supabaseServer.from("referral_sources").select("value, label"))());
+  const leadsEarly = startEarly(loadLeads(startDate));
+
+  // Spend: marketing expenses in the window (positive = money out).
+  const expenses = await pageAll<{ vendor: string | null; description: string | null; amount: number | string; expense_date: string }>(
+    (from, to) =>
+      supabaseServer
+        .from("expenses")
+        .select("vendor, description, amount, expense_date")
+        .eq("category", "marketing")
+        .gte("expense_date", startDate)
+        .order("id")
+        .range(from, to)
+  );
+
+  // Before migration 154 is run there are no rules; the word list still
+  // matches the common ad vendors.
+  const { data: ruleRows, error: rulesError } = await rulesEarly;
+  if (rulesError) console.error("Marketing spend rules lookup failed:", rulesError.message);
+  const spendRules: SpendRuleRow[] = (ruleRows ?? []).map((r) => ({
+    id: r.id as string,
+    vendor: r.vendor as string,
+    channel: r.channel as string,
+    share: toNumber(r.share as number | string),
+    startsOn: r.starts_on as string | null,
+    endsOn: r.ends_on as string | null,
+  }));
+
+  const spend = expenses
+    .filter((e) => toNumber(e.amount) > 0)
+    .flatMap((e) =>
+      splitSpend(
+        { vendor: e.vendor, description: e.description, date: String(e.expense_date).slice(0, 10), amount: toNumber(e.amount) },
+        spendRules
+      ).map((part) => ({ ...part, vendor: (e.vendor ?? e.description ?? "Unknown").trim() || "Unknown" }))
+    );
+
+  const unassignedByVendor = new Map<string, number>();
+  for (const s of spend) {
+    if (s.channel === UNASSIGNED) {
+      unassignedByVendor.set(s.vendor, (unassignedByVendor.get(s.vendor) ?? 0) + s.amount);
+    }
+  }
+
+  const { leads, hasHowHeard } = await leadsEarly;
+
+  // Every invoice, to find each customer's first one and what they've been
+  // invoiced since. CRM invoices are in here too, through their mirror row
+  // (lib/payments.ts). Adding the `invoices` table on top counted them
+  // twice, which doubled every channel's revenue until 2026-12-31.
+  const invoiceRows = await invoiceRowsEarly;
+
+  const invoices = invoiceRows
+    .filter((i) => i.jobber_client_id && i.issue_date && !["void", "draft"].includes(String(i.status ?? "").toLowerCase()))
+    .map((i) => ({
+      clientId: i.jobber_client_id as string,
+      issueDate: String(i.issue_date).slice(0, 10),
+      amount: toNumber(i.total),
+    }));
+
+  const newCustomers = newCustomersFromInvoices(invoices, startDate);
+
+  const sources = await sourcesEarly;
   const sourceById = new Map(sources.map((c) => [c.jobber_client_id, c.referral_source]));
 
   const revenueById = new Map(newCustomers.map((c) => [c.clientId, c.revenue]));
@@ -199,7 +210,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
     })),
   });
 
-  const { data: sourceRows } = await supabaseServer.from("referral_sources").select("value, label");
+  const { data: sourceRows } = await labelsEarly;
   const labels: Record<string, string> = {
     [NOT_RECORDED]: "Not recorded",
     [UNASSIGNED]: "Spend not matched to a channel",
