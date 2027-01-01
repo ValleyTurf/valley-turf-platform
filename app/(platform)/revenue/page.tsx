@@ -1023,7 +1023,6 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                     </div>
                     <p className="flex items-baseline text-right tabular-nums">
                       <b className="w-16">{formatCurrency(pair.thisYear)}</b>
-                      <span className="w-14 text-xs text-[#6b705c]">{formatCurrency(pair.lastYear)}</span>
                       <span className={`w-16 text-xs font-semibold ${changeColor(change)}`}>{formatComparison(change)}</span>
                     </p>
                   </div>

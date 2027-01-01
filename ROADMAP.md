@@ -618,6 +618,10 @@ shipped in 2026, checked against every list above and the code. Ryan picked 1, 2
 column on a page being combined or removed has to be somewhere afterwards; show
 him a mockup first and say where each one went.**
 
+He's good with everything removed before January 1, 2027, so none of it comes back
+(Command Center, Seasonal Trends, Profitability Alerts, the margin-by-month table),
+and with Payments having no Type column (refunds say so under Paid With).
+
 Ryan asked for ways to simplify what's already built. Checked on the live pages. Ryan is doing them in
 order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 

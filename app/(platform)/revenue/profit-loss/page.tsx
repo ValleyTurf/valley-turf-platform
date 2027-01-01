@@ -178,8 +178,6 @@ const CATEGORY_GROUP = new Map<string, "cogs" | "payroll" | "opex">(
   EXPENSE_CATEGORIES.map((c) => [c.value, c.group])
 );
 
-const marginOf = ({ revenue, netProfit }: { revenue: number; netProfit: number }) => (revenue > 0 ? `${((netProfit / revenue) * 100).toFixed(0)}%` : "-");
-
 export default async function ProfitAndLossPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const currentYear = Number(phoenixToday().slice(0, 4));
   const years = Array.from({ length: currentYear - FIRST_YEAR + 1 }, (_, i) => currentYear - i);
@@ -311,7 +309,6 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
                 {hasOverhead && <th className="py-2 pr-4 text-right">Fixed Overhead</th>}
                 <th className="py-2 pr-4 text-right">Expenses</th>
                 <th className="py-2 pr-4 text-right">Net Profit</th>
-                <th className="py-2 pr-4 text-right">Margin</th>
               </tr>
             </thead>
             <tbody>
@@ -343,7 +340,6 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
                   >
                     {formatCurrency(row.netProfit)}
                   </td>
-                  <td className="py-2 pr-4 text-right text-[#6b705c]">{marginOf(row)}</td>
                 </tr>
               ))}
             </tbody>
@@ -370,7 +366,6 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
                 >
                   {formatCurrency(yearToDate.netProfit)}
                 </td>
-                <td className="py-3 pr-4 text-right text-[#6b705c]">{marginOf(yearToDate)}</td>
               </tr>
             </tfoot>
           </table>

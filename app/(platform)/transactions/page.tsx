@@ -41,7 +41,7 @@ type TransactionsPageProps = {
 const ROWS_PER_PAGE = 50;
 
 const FIELD = "mt-1 block rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm font-normal text-[#174734] outline-none focus:border-[#d4af37]";
-const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_120px_100px_minmax(0,1fr)_90px_90px_110px]";
+const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_120px_minmax(0,1fr)_90px_90px_110px]";
 
 const TIMEFRAME_OPTIONS: Array<{ value: TransactionTimeframe; label: string }> = [
   { value: "last-7-days", label: "Last 7 Days" },
@@ -315,7 +315,6 @@ export default async function TransactionsPage({
                 {sortLink("client", "Customer")}
                 <span>Invoice #</span>
                 {sortLink("date", "Date")}
-                <span>Type</span>
                 <span>Paid With</span>
                 <span className="text-right">{sortLink("tip", "Tip")}</span>
                 <span className="text-right">{sortLink("fee", "Fee")}</span>
@@ -349,10 +348,7 @@ export default async function TransactionsPage({
                     </span>
                     <span className="hidden truncate text-[#6b705c] lg:block">{row.invoiceNumber || "-"}</span>
                     <span className="hidden text-[#6b705c] lg:block">{formatDateOnly(row.date)}</span>
-                    <span className="hidden lg:block">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${row.type === "Payment" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>{row.type}</span>
-                    </span>
-                    <span className="hidden truncate lg:block">{row.method}</span>
+                    <span className="hidden truncate lg:block">{row.type === "Payment" ? row.method : `${row.type}, ${row.method}`}</span>
                     <span className="hidden text-right tabular-nums text-green-700 lg:block">{row.tip !== 0 ? formatCurrencyPrecise(row.tip) : "-"}</span>
                     <span className="hidden text-right tabular-nums text-red-700 lg:block">{row.fee !== 0 ? formatCurrencyPrecise(row.fee) : "-"}</span>
                     <span className="order-2 text-right font-bold tabular-nums lg:order-none">{formatCurrencyPrecise(row.amount)}</span>
