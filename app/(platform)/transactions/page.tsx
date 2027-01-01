@@ -6,6 +6,8 @@ export const revalidate = 0;
 export const maxDuration = 60;
 
 import Link from "@/app/components/Link";
+import { buttonClass } from "@/app/components/ui";
+import MoneyTabs from "../invoices/MoneyTabs";
 import { formatCurrencyPrecise, formatDateOnly, formatNumber } from "@/lib/format";
 import {
   getTransactionDateRange,
@@ -37,6 +39,9 @@ type TransactionsPageProps = {
 // still total the FULL filtered result set, not just the visible page —
 // only the table body itself is paginated.
 const ROWS_PER_PAGE = 50;
+
+const FIELD = "mt-1 block rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm font-normal text-[#174734] outline-none focus:border-[#d4af37]";
+const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_120px_100px_minmax(0,1fr)_90px_90px_110px]";
 
 const TIMEFRAME_OPTIONS: Array<{ value: TransactionTimeframe; label: string }> = [
   { value: "last-7-days", label: "Last 7 Days" },
@@ -70,14 +75,11 @@ function getPhoenixToday(): Date {
 function ErrorState({ message }: { message: string }) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px]">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-          Reports
-        </p>
-        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Transactions</h1>
+      <div className="mx-auto max-w-[1800px] space-y-5">
+        <MoneyTabs on="payments" />
 
-        <section className="mt-4 rounded-2xl border border-red-200 bg-white p-4 shadow">
-          <p className="font-bold text-red-700">Couldn&apos;t load transactions</p>
+        <section className="rounded-2xl border border-red-200 bg-white p-4 shadow">
+          <p className="font-bold text-red-700">Couldn&apos;t load payments</p>
           <p className="mt-2 text-sm text-[#6b705c]">{message}</p>
           <p className="mt-4 text-sm text-[#6b705c]">
             Try a narrower date range, or{" "}
@@ -198,6 +200,27 @@ export default async function TransactionsPage({
     return `/transactions?${p.toString()}`;
   }
 
+  function timeframeHref(value: TransactionTimeframe): string {
+    const p = baseParams();
+    p.set("timeframe", value);
+    // Custom starts from the dates on screen.
+    if (value === "custom") {
+      p.set("start", startDate);
+      p.set("end", endDate);
+    } else {
+      p.delete("start");
+      p.delete("end");
+    }
+    return `/transactions?${p.toString()}`;
+  }
+
+  const sortLink = (field: TransactionSortField, label: string) => (
+    <Link href={sortHref(field)} className="hover:text-[#174734]">
+      {label}
+      {sortIndicator(field)}
+    </Link>
+  );
+
   function sortIndicator(field: TransactionSortField): string {
     if (field !== sortField) return "";
     return sortDir === "asc" ? " ↑" : " ↓";
@@ -205,264 +228,137 @@ export default async function TransactionsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Reports
-            </p>
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Transactions</h1>
-          </div>
+      <div className="mx-auto max-w-[1800px] space-y-5">
+        <MoneyTabs on="payments" />
 
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={`/api/transactions/export?${exportParams.toString()}`}
-              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
-            >
-              Export CSV
-            </a>
-            <Link
-              href="/revenue"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Back to Revenue
-            </Link>
-          </div>
-        </header>
-
-        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
-          <form method="GET" className="flex flex-wrap items-end gap-3">
+        <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
+          <form method="GET" className="flex flex-wrap items-end gap-2 p-4">
             <input type="hidden" name="sort" value={sortField} />
             <input type="hidden" name="dir" value={sortDir} />
+            <input type="hidden" name="timeframe" value={timeframe} />
 
-            <div>
-              <label className="block text-xs font-bold text-[#9c7a20]">
-                Entries Within
-              </label>
-              <select
-                name="timeframe"
-                defaultValue={timeframe}
-                className="mt-1 rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              >
-                {TIMEFRAME_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+            <label className="min-w-[200px] flex-1 text-xs font-bold text-[#9c7a20]">
+              Search
+              <input type="text" name="q" defaultValue={search} placeholder="Customer or invoice #" className={`${FIELD} w-full`} />
+            </label>
             {timeframe === "custom" && (
               <>
-                <div>
-                  <label className="block text-xs font-bold text-[#9c7a20]">Start</label>
-                  <input
-                    type="date"
-                    name="start"
-                    defaultValue={startDate}
-                    className="mt-1 block rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#9c7a20]">End</label>
-                  <input
-                    type="date"
-                    name="end"
-                    defaultValue={endDate}
-                    className="mt-1 block rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm"
-                  />
-                </div>
+                <label className="text-xs font-bold text-[#9c7a20]">
+                  Start
+                  <input type="date" name="start" defaultValue={startDate} className={FIELD} />
+                </label>
+                <label className="text-xs font-bold text-[#9c7a20]">
+                  End
+                  <input type="date" name="end" defaultValue={endDate} className={FIELD} />
+                </label>
               </>
             )}
-
-            <div>
-              <label className="block text-xs font-bold text-[#9c7a20]">Type</label>
-              <select
-                name="type"
-                defaultValue={type}
-                className="mt-1 rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              >
-                <option value="all">All</option>
-                {typeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#9c7a20]">Paid With</label>
-              <select
-                name="method"
-                defaultValue={method}
-                className="mt-1 rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              >
-                <option value="all">All</option>
-                {methodOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="min-w-[200px] flex-1">
-              <label className="block text-xs font-bold text-[#9c7a20]">
-                Search Client
+            {[
+              { label: "Type", name: "type", value: type, options: typeOptions },
+              { label: "Paid With", name: "method", value: method, options: methodOptions },
+            ].map((field) => (
+              <label key={field.name} className="text-xs font-bold text-[#9c7a20]">
+                {field.label}
+                <select name={field.name} defaultValue={field.value} className={FIELD}>
+                  <option value="all">All</option>
+                  {field.options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
               </label>
-              <input
-                type="text"
-                name="q"
-                defaultValue={search}
-                placeholder="Client name…"
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="rounded-xl bg-[#174734] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
+            ))}
+            <button type="submit" className={buttonClass("primary")}>
               Filter
             </button>
+            <a href={`/api/transactions/export?${exportParams.toString()}`} className={buttonClass("secondary")}>
+              Export CSV
+            </a>
           </form>
-        </section>
 
-        <section className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <article className="rounded-2xl bg-white p-3 text-center shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Transactions
-            </p>
-            <p className="mt-1 text-xl font-bold">{formatNumber(rows.length)}</p>
-          </article>
-          <article className="rounded-2xl bg-white p-3 text-center shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Total Collected
-            </p>
-            <p className="mt-1 text-xl font-bold">
-              {formatCurrencyPrecise(totals.amount)}
-            </p>
-          </article>
-          <article className="rounded-2xl bg-white p-3 text-center shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Tips
-            </p>
-            <p className="mt-1 text-xl font-bold text-green-700">
-              {formatCurrencyPrecise(totals.tip)}
-            </p>
-          </article>
-          <article className="rounded-2xl bg-white p-3 text-center shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Processing Fees
-            </p>
-            <p className="mt-1 text-xl font-bold text-red-700">
-              {formatCurrencyPrecise(totals.fee)}
-            </p>
-          </article>
-          <article className="rounded-2xl bg-white p-3 text-center shadow">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9c7a20]">
-              Net
-            </p>
-            <p className="mt-1 text-xl font-bold">
-              {formatCurrencyPrecise(totals.amount - totals.fee)}
-            </p>
-          </article>
-        </section>
+          <div className="flex flex-wrap gap-1.5 px-4 pb-4">
+            {TIMEFRAME_OPTIONS.map((option) => (
+              <Link
+                key={option.value}
+                href={timeframeHref(option.value)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  option.value === timeframe ? "bg-[#174734] text-white" : "border border-[#d9d4c6] bg-white hover:border-[#174734]"
+                }`}
+              >
+                {option.label}
+              </Link>
+            ))}
+          </div>
 
-        <section className="mt-4 overflow-hidden rounded-2xl bg-white shadow">
+          <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-2.5 text-sm text-[#6b705c]">
+            {[
+              [formatNumber(rows.length), rows.length === 1 ? "transaction" : "transactions"],
+              [formatCurrencyPrecise(totals.amount), "collected"],
+              [formatCurrencyPrecise(totals.tip), "in tips"],
+              [formatCurrencyPrecise(totals.fee), "in processing fees"],
+              [formatCurrencyPrecise(totals.amount - totals.fee), "after fees"],
+            ].map(([value, label]) => (
+              <span key={label}>
+                <b className="text-[#174734]">{value}</b> {label}
+              </span>
+            ))}
+          </p>
+
           {rows.length === 0 ? (
             <p className="p-8 text-center text-[#6b705c]">
-              No transactions match this filter.
+              No payments match this filter.
             </p>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] text-left text-sm">
-                  <thead className="border-b border-[#eee9dc] bg-[#f7f6f1] text-xs font-bold uppercase tracking-[0.08em] text-[#6b705c]">
-                    <tr>
-                      <th className="px-3 py-2">
-                        <Link href={sortHref("client")} className="hover:text-[#174734]">
-                          Client{sortIndicator("client")}
-                        </Link>
-                      </th>
-                      <th className="px-3 py-2">
-                        <Link href={sortHref("date")} className="hover:text-[#174734]">
-                          Date{sortIndicator("date")}
-                        </Link>
-                      </th>
-                      <th className="px-3 py-2">Type</th>
-                      <th className="px-3 py-2">Paid With</th>
-                      <th className="px-3 py-2">Invoice #</th>
-                      <th className="px-3 py-2 text-right">
-                        <Link href={sortHref("amount")} className="hover:text-[#174734]">
-                          Total{sortIndicator("amount")}
-                        </Link>
-                      </th>
-                      <th className="px-3 py-2 text-right">
-                        <Link href={sortHref("tip")} className="hover:text-[#174734]">
-                          Tip{sortIndicator("tip")}
-                        </Link>
-                      </th>
-                      <th className="px-3 py-2 text-right">
-                        <Link href={sortHref("fee")} className="hover:text-[#174734]">
-                          Fee{sortIndicator("fee")}
-                        </Link>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageRows.map((row, index) => (
-                      <tr
-                        key={row.id}
-                        className={`border-b border-[#f0eee6] last:border-0 ${
-                          index % 2 === 1 ? "bg-[#fbfaf6]" : ""
-                        }`}
-                      >
-                        <td className="whitespace-nowrap px-3 py-1.5 font-semibold">
-                          {row.clientId ? (
-                            <Link
-                              href={`/customers/${encodeURIComponent(row.clientId)}`}
-                              className="text-[#174734] hover:underline"
-                            >
-                              {row.clientName}
-                            </Link>
-                          ) : (
-                            row.clientName
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">
-                          {formatDateOnly(row.date)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                              row.type === "Payment"
-                                ? "bg-green-50 text-green-800"
-                                : "bg-amber-50 text-amber-800"
-                            }`}
-                          >
-                            {row.type}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">{row.method}</td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-[#6b705c]">
-                          {row.invoiceNumber || "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-right font-bold">
-                          {formatCurrencyPrecise(row.amount)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-right text-green-700">
-                          {row.tip > 0 ? formatCurrencyPrecise(row.tip) : "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-1.5 text-right text-red-700">
-                          {row.fee > 0 ? formatCurrencyPrecise(row.fee) : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className={`${COLUMNS} hidden border-y border-[#eee9dc] px-4 py-2 text-xs font-bold uppercase tracking-[0.06em] text-[#6b705c] lg:grid`}>
+                {sortLink("client", "Customer")}
+                <span>Invoice #</span>
+                {sortLink("date", "Date")}
+                <span>Type</span>
+                <span>Paid With</span>
+                <span className="text-right">{sortLink("tip", "Tip")}</span>
+                <span className="text-right">{sortLink("fee", "Fee")}</span>
+                <span className="text-right">{sortLink("amount", "Total")}</span>
               </div>
+              <p className="flex flex-wrap gap-x-4 border-t border-[#eee9dc] px-4 py-2 text-xs font-bold text-[#6b705c] lg:hidden">
+                Sort: {sortLink("date", "Date")} {sortLink("client", "Customer")} {sortLink("amount", "Total")} {sortLink("tip", "Tip")} {sortLink("fee", "Fee")}
+              </p>
+              <ul className="divide-y divide-[#f0ece2] border-t border-[#eee9dc] lg:border-t-0">
+                {pageRows.map((row) => (
+                  <li key={row.id} className={`${COLUMNS} grid px-4 py-2 text-sm`}>
+                    {row.clientId ? (
+                      <Link href={`/customers/${encodeURIComponent(row.clientId)}`} className="truncate font-semibold hover:underline">
+                        {row.clientName}
+                      </Link>
+                    ) : (
+                      <span className="truncate font-semibold">{row.clientName}</span>
+                    )}
+                    {/* Phone: everything but the name and total on one line. */}
+                    <span className="order-3 col-span-2 text-xs text-[#6b705c] lg:hidden">
+                      {[
+                        formatDateOnly(row.date),
+                        row.invoiceNumber && `#${row.invoiceNumber}`,
+                        row.type !== "Payment" && row.type,
+                        row.method,
+                        row.tip !== 0 && `${formatCurrencyPrecise(row.tip)} tip`,
+                        row.fee !== 0 && `${formatCurrencyPrecise(row.fee)} fee`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="hidden truncate text-[#6b705c] lg:block">{row.invoiceNumber || "-"}</span>
+                    <span className="hidden text-[#6b705c] lg:block">{formatDateOnly(row.date)}</span>
+                    <span className="hidden lg:block">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${row.type === "Payment" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>{row.type}</span>
+                    </span>
+                    <span className="hidden truncate lg:block">{row.method}</span>
+                    <span className="hidden text-right tabular-nums text-green-700 lg:block">{row.tip !== 0 ? formatCurrencyPrecise(row.tip) : "-"}</span>
+                    <span className="hidden text-right tabular-nums text-red-700 lg:block">{row.fee !== 0 ? formatCurrencyPrecise(row.fee) : "-"}</span>
+                    <span className="order-2 text-right font-bold tabular-nums lg:order-none">{formatCurrencyPrecise(row.amount)}</span>
+                  </li>
+                ))}
+              </ul>
 
               {totalPages > 1 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eee9dc] px-5 py-4">

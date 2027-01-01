@@ -34,6 +34,8 @@ type NavItem = {
   name: string;
   href: string;
   icon: IconName;
+  // Where the link goes for someone who can't open `href`.
+  orElse?: string;
 };
 
 const topLevelItems: NavItem[] = [
@@ -85,6 +87,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     icon: "wallet",
     items: [
       { name: "Revenue", href: "/revenue", icon: "circle-dollar-sign" },
+      { name: "Invoices & Payments", href: "/invoices", icon: "credit-card", orElse: "/transactions" },
       { name: "Reports", href: "/reports", icon: "chart-column" },
       { name: "Expenses", href: "/expenses", icon: "banknote" },
       { name: "Year-End Books", href: "/revenue/year-end", icon: "notebook-pen" },
@@ -170,12 +173,14 @@ function isItemActive(pathname: string, href: string): boolean {
       pathname === "/revenue" ||
       (pathname.startsWith("/revenue/") &&
         !pathname.startsWith("/revenue/marketing-return") &&
+        !pathname.startsWith("/revenue/payouts") &&
         !pathname.startsWith("/revenue/year-end"))
     );
   }
 
   // The bank account pages open from Expenses.
   if (href === "/reports" && pathname.startsWith("/reports/reviews")) return false;
+  if ((href === "/invoices" || href === "/transactions") && (pathname.startsWith("/invoices") || pathname === "/transactions" || pathname === "/revenue/payouts")) return true;
   if (href === "/expenses" && pathname.startsWith("/reconciliation/")) return true;
 
   return pathname === href || pathname.startsWith(href + "/");
@@ -237,7 +242,7 @@ export default function Sidebar({
     return groups
       .map((group) => ({
         ...group,
-        items: group.items.filter((item) =>
+        items: group.items.map((item) => (item.orElse && !isPathAllowedForRole(item.href, role, permissions) ? { ...item, href: item.orElse } : item)).filter((item) =>
           // /reports has no section of its own in permissionRules.ts (its
           // cards are gated individually, against their real hrefs) --
           // without this special case the generic "no section means

@@ -94,7 +94,7 @@ export function filterTransactionRows(
   const query = search?.trim().toLowerCase();
   if (query) {
     result = result.filter((row) =>
-      row.clientName.toLowerCase().includes(query)
+      row.clientName.toLowerCase().includes(query) || (row.invoiceNumber ?? "").toLowerCase().includes(query.replace(/^#/, ""))
     );
   }
 

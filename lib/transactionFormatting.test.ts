@@ -90,6 +90,7 @@ describe("filterTransactionRows", () => {
   });
 
   it("filters by case-insensitive customer name substring", () => {
+    expect(filterTransactionRows([{ ...rows[0], invoiceNumber: "INV-2026-0042" }, rows[1]], { search: "#inv-2026-0042" })).toHaveLength(1);
     expect(filterTransactionRows(rows, { search: "alic" }).map((r) => r.id)).toEqual(["a", "c"]);
   });
 

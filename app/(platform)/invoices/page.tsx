@@ -17,8 +17,9 @@ import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { formatDateOnly } from "@/lib/format";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
-import { Badge, EmptyState, PageHeader, buttonClass } from "@/app/components/ui";
-import { ArrowLeftIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
+import { Badge, EmptyState, buttonClass } from "@/app/components/ui";
+import { ArrowLeftIcon, SearchIcon } from "@/app/components/icons";
+import MoneyTabs from "./MoneyTabs";
 
 type InvoicesPageProps = {
   searchParams: Promise<{ page?: string; q?: string; show?: string }>;
@@ -198,35 +199,7 @@ export default async function InvoicesPage({
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px] space-y-5">
-        {/* Look-and-feel pass (2026-12-21): header trimmed (old move-off-
-            Jobber pages under More), quick filters, compact rows. */}
-        <PageHeader
-          kicker="Financial"
-          title="Invoices"
-          actions={
-            <>
-              <Link href="/invoices/create" className={buttonClass("primary")}>
-                <PlusIcon size={16} /> Create Invoices
-              </Link>
-              <Link href="/job-costs" className={buttonClass("secondary")}>
-                Log Job Costs
-              </Link>
-              <details className="relative">
-                <summary className={`${buttonClass("secondary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-                  More <ChevronDownIcon size={16} />
-                </summary>
-                <div className="absolute right-0 z-20 mt-2 w-60 overflow-hidden rounded-xl border border-[#ece8dc] bg-white py-1 shadow-lg">
-                  <Link href="/job-costing-analytics" className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
-                    Job costing analytics
-                  </Link>
-                  <Link href="/invoices/migration" className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
-                    Ask for a saved card
-                  </Link>
-                </div>
-              </details>
-            </>
-          }
-        />
+        <MoneyTabs on="invoices" />
 
         <section className="space-y-3 rounded-2xl border border-[#ece8dc] bg-white p-4 shadow-sm">
           <form action="/invoices" method="GET" className="flex gap-2">
@@ -288,7 +261,6 @@ export default async function InvoicesPage({
           <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
             <ul className="divide-y divide-[#f0ece2]">
               {invoices.map((invoice) => {
-                const isNative = invoice.jobber_invoice_id.startsWith("native-");
                 const balance = balanceById.get(invoice.jobber_invoice_id) ?? 0;
                 const isOverdue =
                   balance > 0 && !!invoice.due_date && invoice.due_date.slice(0, 10) < todayPhoenix;

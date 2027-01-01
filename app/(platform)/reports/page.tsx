@@ -19,20 +19,6 @@ import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 
 const REPORT_CARDS: LinkTile[] = [
   {
-    title: "Transactions",
-    description:
-      "Every payment, with tips and processing fees broken out.",
-    href: "/transactions",
-    icon: "credit-card",
-  },
-  {
-    title: "Invoices",
-    description:
-      "Every invoice, its payment status, and a way to create new ones.",
-    href: "/invoices",
-    icon: "receipt",
-  },
-  {
     title: "Profit & Loss",
     description:
       "Revenue minus fixed overhead minus logged expenses, by month.",
@@ -114,12 +100,6 @@ const REPORT_CARDS: LinkTile[] = [
       "See what a new hire, truck or service does to monthly profit and cash.",
     href: "/revenue/what-if",
     icon: "calculator",
-  },
-  {
-    title: "Stripe Payouts",
-    description: "What's on the way to the bank, what's still clearing, and when it lands.",
-    href: "/revenue/payouts",
-    icon: "landmark",
   },
   {
     title: "How We're Showing Up",

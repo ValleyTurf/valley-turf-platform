@@ -1,9 +1,11 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Stripe Payouts (Ryan, 2026-12-21): when card and bank payments will
+// The Stripe Deposits tab of Invoices & Payments (Ryan, 2026-12-21): when card and bank payments will
 // reach the bank. Live from Stripe (lib/stripePayouts.ts).
-import { Badge, Card, EmptyState, PageShell, PageHeader, StatTile } from "@/app/components/ui";
+import { Badge, Card, EmptyState, PageShell, StatTile } from "@/app/components/ui";
+import MoneyTabs from "../../invoices/MoneyTabs";
+import DepositCard from "./DepositCard";
 import { loadPayoutsView } from "@/lib/stripePayouts";
 
 function money(value: number): string {
@@ -33,7 +35,7 @@ export default async function PayoutsPage() {
 
   return (
     <PageShell maxWidth="max-w-[1800px]">
-      <PageHeader kicker="Financial" title="Stripe Payouts" />
+      <MoneyTabs on="deposits" />
 
       {!view.ok ? (
         <EmptyState icon="banknote" title="Couldn't reach Stripe" body={view.error} />
@@ -96,21 +98,15 @@ export default async function PayoutsPage() {
               </p>
             </Card>
 
-            <Card title="Recent payouts" icon="banknote">
+            <Card title="Recent deposits" icon="banknote">
               {view.recent.length === 0 ? (
-                <p className="text-sm text-[#6b705c]">No payouts yet.</p>
+                <p className="text-sm text-[#6b705c]">No deposits yet.</p>
               ) : (
-                <ul className="divide-y divide-[#f0ece2]">
+                <div className="space-y-2">
                   {view.recent.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                      <span>
-                        {longDay(p.arrivalDate)}
-                        {p.status === "failed" && <span className="ml-2"><Badge tone="bad">Failed</Badge></span>}
-                      </span>
-                      <span className="font-semibold tabular-nums">{money(p.amount)}</span>
-                    </li>
+                    <DepositCard key={p.id} id={p.id} day={longDay(p.arrivalDate)} amount={money(p.amount)} failed={p.status === "failed"} />
                   ))}
-                </ul>
+                </div>
               )}
             </Card>
           </div>
