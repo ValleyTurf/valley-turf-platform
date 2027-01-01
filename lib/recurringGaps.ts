@@ -26,6 +26,7 @@
 // on its own.
 import "server-only";
 import { selectByIds } from "@/lib/selectByIds";
+import { startEarly } from "@/lib/startEarly";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 
@@ -56,6 +57,8 @@ type JobRow = {
 export async function findRecurringScheduleGaps(): Promise<{
   gaps: ScheduleGap[];
   errors: string[];
+  // Recurring jobs that do have visits, for the Jobs page.
+  scheduled?: string[];
 }> {
   const errors: string[] = [];
   const today = toPhoenixDateString(new Date().toISOString());
@@ -90,6 +93,16 @@ export async function findRecurringScheduleGaps(): Promise<{
   // Far enough back to always include the visit just before today, even
   // for the longest cadence at its widest allowed gap.
   const floor = new Date(Date.now() - 400 * 86400000).toISOString();
+  const skippedEarly = startEarly(
+    (async () =>
+      supabaseServer
+        .from("audit_log")
+        .select("changes")
+        .eq("entity_type", "visit")
+        .eq("entity_label", "Skip visit")
+        .gte("created_at", floor)
+        .limit(PAGE_SIZE))()
+  );
   const datesByJob = new Map<string, string[]>();
   const visits = await selectByIds<{ jobber_visit_id: string; jobber_job_id: string | null; start_at: string | null }>(
     "jobber_visits",
@@ -128,7 +141,8 @@ export async function findRecurringScheduleGaps(): Promise<{
     )
   );
 
-  if (found.length === 0) return { gaps: [], errors };
+  const scheduled = [...datesByJob.keys()];
+  if (found.length === 0) return { gaps: [], errors, scheduled };
 
   const [ackResult, skipResult] = await Promise.all([
     supabaseServer
@@ -139,13 +153,7 @@ export async function findRecurringScheduleGaps(): Promise<{
         "entity_id",
         found.map((gap) => gap.key)
       ),
-    supabaseServer
-      .from("audit_log")
-      .select("changes")
-      .eq("entity_type", "visit")
-      .eq("entity_label", "Skip visit")
-      .gte("created_at", floor)
-      .limit(PAGE_SIZE),
+    skippedEarly,
   ]);
 
   if (ackResult.error) errors.push(`Couldn't load acknowledged gaps: ${ackResult.error.message}`);
@@ -186,5 +194,5 @@ export async function findRecurringScheduleGaps(): Promise<{
 
   gaps.sort((a, b) => (a.to ?? a.from ?? "").localeCompare(b.to ?? b.from ?? ""));
 
-  return { gaps, errors };
+  return { gaps, errors, scheduled };
 }

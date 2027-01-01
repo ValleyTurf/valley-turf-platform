@@ -4,6 +4,7 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 import { buildJobLines, isFinished, jobDateRange, type JobDates, type JobLine, type JobRecord, type VisitRecord } from "@/lib/jobListLogic";
 import { describeGap, findRecurringScheduleGaps } from "@/lib/recurringGaps";
 import { selectByIds } from "@/lib/selectByIds";
+import { startEarly } from "@/lib/startEarly";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const PHOENIX = "-07:00";
@@ -14,13 +15,8 @@ export async function loadJobList(params: { dates: JobDates; start?: string; end
   endDate: string;
 }> {
   const range = jobDateRange(params.dates, params.today, params.start, params.end);
-  // Visits are read wider than the dates asked for, to tell a job that's
-  // never been scheduled from one that just isn't due.
-  const wide = jobDateRange("all", params.today);
-  const from = range.startDate < wide.startDate ? range.startDate : wide.startDate;
-  const to = range.endDate > wide.endDate ? range.endDate : wide.endDate;
 
-  const [jobs, visits, gaps] = await Promise.all([
+  const jobsEarly = startEarly(
     fetchAllRows<JobRecord>((a, b) =>
       supabaseServer
         .from("jobber_jobs")
@@ -30,6 +26,8 @@ export async function loadJobList(params: { dates: JobDates; start?: string; end
         .order("jobber_job_id")
         .range(a, b),
     ),
+  );
+  const visitsEarly = startEarly(
     fetchAllRows<VisitRecord>((a, b) =>
       supabaseServer
         .from("jobber_visits")
@@ -37,27 +35,37 @@ export async function loadJobList(params: { dates: JobDates; start?: string; end
         // The Schedule's own rule: a cancelled job's visits are left out
         // unless they were already done.
         .or("job_status.is.null,job_status.neq.archived,completed_at.not.is.null")
-        .gte("start_at", `${from}T00:00:00${PHOENIX}`)
-        .lte("start_at", `${to}T23:59:59${PHOENIX}`)
+        .gte("start_at", `${range.startDate}T00:00:00${PHOENIX}`)
+        .lte("start_at", `${range.endDate}T23:59:59${PHOENIX}`)
         .order("jobber_visit_id")
         .range(a, b),
     ),
-    // A failed check hides the marks rather than taking the page down.
-    findRecurringScheduleGaps().catch((error) => {
-      console.error("Schedule gap check failed:", error);
-      return { gaps: [], errors: [] };
-    }),
-  ]);
+  );
+  // A failed check hides the marks rather than taking the page down.
+  const gapsEarly: ReturnType<typeof findRecurringScheduleGaps> = findRecurringScheduleGaps().catch((error) => {
+    console.error("Schedule gap check failed:", error);
+    return { gaps: [], errors: [] };
+  });
+
+  const [jobs, visits] = await Promise.all([jobsEarly, visitsEarly]);
   const problem = jobs.error ?? visits.error;
   if (problem) throw new Error(problem.message);
 
+  // Telling a job that's never been scheduled from one that just isn't due:
+  // the gap check has already looked at every recurring job, so only ask
+  // about the others.
   const scheduled = new Set(visits.data.flatMap((visit) => visit.jobber_job_id ?? []));
-  const unseen = jobs.data.filter((job) => !isFinished(job.job_status) && !scheduled.has(job.jobber_job_id)).map((job) => job.jobber_job_id);
-  const older = await selectByIds<{ jobber_job_id: string }>("jobber_visits", "jobber_visit_id, jobber_job_id", "jobber_job_id", unseen, (query) =>
-    query.not("start_at", "is", null),
-  );
-  if (older.error) throw new Error(older.error);
-  for (const visit of older.rows) scheduled.add(visit.jobber_job_id);
+  const open = jobs.data.filter((job) => !isFinished(job.job_status));
+  const hasVisits = (ids: string[]) =>
+    selectByIds<{ jobber_job_id: string }>("jobber_visits", "jobber_visit_id, jobber_job_id", "jobber_job_id", ids, (query) =>
+      query.not("start_at", "is", null),
+    );
+  const unseen = (list: JobRecord[]) => list.map((job) => job.jobber_job_id).filter((id) => !scheduled.has(id));
+  const [oneTime, gaps] = await Promise.all([hasVisits(unseen(open.filter((job) => !job.recurrence_frequency))), gapsEarly]);
+  for (const id of gaps.scheduled ?? []) scheduled.add(id);
+  const older = await hasVisits(unseen(open.filter((job) => job.recurrence_frequency)));
+  if (oneTime.error || older.error) throw new Error(oneTime.error ?? older.error ?? "");
+  for (const visit of [...oneTime.rows, ...older.rows]) scheduled.add(visit.jobber_job_id);
 
   return {
     lines: buildJobLines({

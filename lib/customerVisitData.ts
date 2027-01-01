@@ -3,6 +3,7 @@
 // card fees), crew and time on site. Moved out of
 // app/(platform)/customers/[id]/page.tsx so both pages always agree on the
 // numbers.
+import { monthShares, scaleLines, type MonthShare } from "@/lib/visitOverhead";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isLaborMaterialName, parseLaborEmployeeName } from "@/lib/laborMaterialName";
@@ -529,6 +530,33 @@ export async function getOverheadSharePerInvoiceByMonth(
   return result;
 }
 
+// What this client's invoices were given of each month's overhead, and how
+// many visits that covers.
+async function getClientMonthShares(jobberClientId: string, months: string[]): Promise<Map<string, MonthShare>> {
+  const unique = Array.from(new Set(months));
+  if (unique.length === 0) return new Map();
+  const [invoices, visits] = await Promise.all([
+    supabaseServer.from("invoice_cost_breakdown").select("issue_date, overhead_allocated").eq("jobber_client_id", jobberClientId),
+    supabaseServer
+      .from("jobber_visits")
+      .select("start_at, visit_status, completed_at")
+      .eq("jobber_client_id", jobberClientId)
+      .not("start_at", "is", null)
+      .limit(1000),
+  ]);
+  if (invoices.error || visits.error) {
+    console.error("Overhead share query failed:", (invoices.error ?? visits.error)?.message);
+    return new Map();
+  }
+  return monthShares(
+    (invoices.data ?? []).map((row) => ({ issueDate: row.issue_date as string | null, overhead: toNumber(row.overhead_allocated as number | string) })),
+    (visits.data ?? [])
+      .filter((row) => row.completed_at || /completed/i.test((row.visit_status as string | null) ?? ""))
+      .map((row) => toPhoenixDateString(row.start_at as string) ?? ""),
+    unique
+  );
+}
+
 // This client's own share of card processing fees, per month (Ryan,
 // 2026-11-05 -- see VisitCostBreakdown.processingFeeTotal's comment).
 // Unlike getOverheadSharePerInvoiceByMonth above, this isn't a pool
@@ -781,6 +809,7 @@ export async function loadVisitFinancials(params: {
     overheadByMonth,
     // Processing fee share, same per-month keying (Ryan, 2026-11-05).
     processingFeeByMonth,
+    shares,
     durationMap,
     laborMap,
     assignedNamesMap,
@@ -796,6 +825,7 @@ export async function loadVisitFinancials(params: {
     })),
     getOverheadSharePerInvoiceByMonth(overheadMonths),
     getProcessingFeeShareByMonth(customerId, overheadMonths),
+    getClientMonthShares(customerId, overheadMonths),
     getVisitDurationMinutes(allVisitIds),
     getVisitLaborMinutes(allVisitIds),
     getVisitAssignedNames(allVisitIds),
@@ -806,7 +836,10 @@ export async function loadVisitFinancials(params: {
     const breakdown = breakdownMap.get(visit.jobber_visit_id);
     if (!breakdown || !month) continue;
 
-    const overheadLines: VisitCostLine[] = (overheadByMonth.get(month) ?? []).map(
+    const share = shares.get(month);
+    const pool = overheadByMonth.get(month) ?? [];
+    const own = share && share.overhead !== null ? scaleLines(pool, share.overhead / share.visits) : pool;
+    const overheadLines: VisitCostLine[] = own.map(
       (line) => ({
         label: line.label,
         quantity: 1,
@@ -816,7 +849,7 @@ export async function loadVisitFinancials(params: {
     );
     breakdown.overheadLines = overheadLines;
     breakdown.overheadTotal = overheadLines.reduce((sum, line) => sum + line.cost, 0);
-    breakdown.processingFeeTotal = processingFeeByMonth.get(month) ?? 0;
+    breakdown.processingFeeTotal = (processingFeeByMonth.get(month) ?? 0) / (share?.visits ?? 1);
   }
 
   // Collapsed total shown next to a visit must equal the expanded
