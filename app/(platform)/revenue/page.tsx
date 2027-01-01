@@ -941,7 +941,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         </section>
 
         <section className="mt-4 grid gap-4 xl:grid-cols-3">
-          <Panel title="Each Month vs. Year Before">
+          <Panel title="Each Month vs. Year Before" fill>
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
                 { label: yearPairs.length === 12 ? "Last 12" : `Last ${yearPairs.length}`, value: formatCurrency(last12), dot: "bg-[#174734]" },
@@ -953,12 +953,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                     {figure.dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${figure.dot}`} />}
                     {figure.label}
                   </p>
-                  <p className="mt-0.5 font-bold">{figure.value}</p>
+                  <p className="mt-0.5 font-bold sm:text-lg">{figure.value}</p>
                 </div>
               ))}
             </div>
             {yearPairs.length === 0 && <NothingYet />}
-            <div className="space-y-2.5 pt-2">
+            <div className="flex flex-1 flex-col justify-between gap-2.5 pt-2">
               {yearPairs.map((pair) => {
                 const change = calculatePercentChange(pair.thisYear, pair.lastYear);
                 return (

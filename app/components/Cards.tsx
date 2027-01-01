@@ -83,25 +83,28 @@ export function SectionTabs({ options }: { options: { label: string; href: strin
   );
 }
 
-// A white box with a heading and a column of cards.
+// A white box with a heading and a column of cards. `fill` lets what's inside
+// stretch when the box beside it is taller.
 export function Panel({
   title,
   actions,
   children,
   className = "",
+  fill = false,
 }: {
   title: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  fill?: boolean;
 }) {
   return (
-    <article className={`min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5 ${className}`}>
+    <article className={`min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5 ${fill ? "flex flex-col" : ""} ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 truncate text-lg font-bold">{title}</h2>
         {actions}
       </div>
-      <div className="mt-3 space-y-2">{children}</div>
+      <div className={`mt-3 space-y-2 ${fill ? "flex flex-1 flex-col" : ""}`}>{children}</div>
     </article>
   );
 }
