@@ -646,6 +646,7 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 8. Referral Sources into Marketing Analytics; Website Reviews setting into Reviews.
 9. ~~Customer page: Needs Attention lists problems only, not good margins.~~ **Done.** One line per kind of problem; the box is hidden when there are none.
 10. Every page listed in one place (menu, Reports or Settings).
+11. Clean up the Customers page. He asked to be reminded of this once the rest of the list is done (December 31, 2026).
 
 ## Already settled - read this before suggesting anything
 
