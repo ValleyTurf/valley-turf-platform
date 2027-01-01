@@ -514,7 +514,7 @@ export async function fetchVoidInvoiceIds(jobberClientId?: string): Promise<Set<
       query = query.eq("jobber_client_id", jobberClientId);
     }
 
-    const { data, error } = await query.range(from, from + pageSize - 1);
+    const { data, error } = await query.order("jobber_invoice_id").range(from, from + pageSize - 1);
 
     if (error) throw error;
 
@@ -536,6 +536,7 @@ export async function fetchAllInvoiceCosts(): Promise<InvoiceCostRow[]> {
       .select(
         "jobber_invoice_id, jobber_client_id, issue_date, revenue, direct_cost, overhead_allocated, estimated_profit, service_category"
       )
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

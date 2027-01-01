@@ -111,6 +111,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
         .from("leads")
         .select("how_heard, source, auto_channel")
         .gte("created_at", `${startDate}T00:00:00-07:00`)
+        .order("id")
         .range(from, to)
     );
   } catch {
@@ -121,6 +122,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
           .from("leads")
           .select("how_heard, source")
           .gte("created_at", `${startDate}T00:00:00-07:00`)
+          .order("id")
           .range(from, to)
       );
     } catch {
@@ -130,6 +132,7 @@ export async function loadMarketingReturn(days: number): Promise<MarketingReturn
         .from("leads")
         .select("source")
         .gte("created_at", `${startDate}T00:00:00-07:00`)
+        .order("id")
         .range(from, to)
     );
     }

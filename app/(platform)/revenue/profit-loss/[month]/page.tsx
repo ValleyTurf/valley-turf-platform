@@ -78,6 +78,7 @@ async function fetchInvoicesForRange(
       .lte("issue_date", endDate)
       .not("jobber_client_id", "is", null)
       .order("issue_date", { ascending: false })
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

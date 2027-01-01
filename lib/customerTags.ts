@@ -36,6 +36,7 @@ export async function listAllTags(
       .from("customers")
       .select("tags")
       .not("tags", "eq", "{}")
+      .order("id")
       .range(from, from + 999);
 
     if (error) break;

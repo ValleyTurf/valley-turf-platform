@@ -108,6 +108,7 @@ export async function loadMonthSnapshot(month: string): Promise<CloseSnapshot> {
           .lte("issue_date", end)
           .not("jobber_client_id", "is", null)
           .order("issue_date", { ascending: true })
+          .order("jobber_invoice_id")
           .range(from, to)
     ),
     readPages<{

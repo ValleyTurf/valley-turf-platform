@@ -228,6 +228,7 @@ async function fetchMonthVisits(monthStart: Date, monthEnd: Date): Promise<Month
       // auto-archived the job behind it.
       .or("job_status.is.null,job_status.neq.archived,completed_at.not.is.null")
       .order("start_at", { ascending: true })
+      .order("jobber_visit_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

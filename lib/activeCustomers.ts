@@ -20,6 +20,7 @@ export async function fetchRecurringClientIds(): Promise<Set<string>> {
       .select("jobber_client_id")
       .eq("is_recurring_service", true)
       .not("jobber_client_id", "is", null)
+      .order("jobber_job_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw new Error(`Failed reading job_service_category: ${error.message}`);

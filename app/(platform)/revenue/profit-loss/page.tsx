@@ -114,6 +114,7 @@ async function fetchInvoiceRevenue(
       .gte("issue_date", startDate)
       .lte("issue_date", endDate)
       .not("jobber_client_id", "is", null)
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -155,6 +156,7 @@ async function fetchExpenseRows(
       .gte("expense_date", startDate)
       .lte("expense_date", endDate)
       .is("ledger_type", null)
+      .order("id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

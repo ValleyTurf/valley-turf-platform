@@ -147,6 +147,7 @@ async function fetchJobsPage(params: {
       showArchived,
     })
       .order("updated_at", { ascending: false, nullsFirst: false })
+      .order("id")
       .range(nativeFrom, nativeTo);
 
     if (error) return { jobs: [], totalJobs: 0, error: error.message };
@@ -166,6 +167,7 @@ async function fetchJobsPage(params: {
       showArchived,
     })
       .order("end_at", { ascending: false, nullsFirst: false })
+      .order("id")
       .range(jobberFrom, jobberTo);
 
     if (error) return { jobs: rows, totalJobs, error: error.message };

@@ -103,6 +103,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
+    .order("id")
     .range(from, to);
 
   if (entityFilter) {

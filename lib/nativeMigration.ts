@@ -65,6 +65,7 @@ export async function listMigrationRows(): Promise<MigrationRow[]> {
         )
         .not("jobber_client_id", "is", null)
         .order("full_name", { ascending: true })
+        .order("id")
         .range(from, to)
     ),
     fetchAll<{ jobber_client_id: string; stripe_payment_method_id: string | null; card_last4: string | null }>(
@@ -73,6 +74,7 @@ export async function listMigrationRows(): Promise<MigrationRow[]> {
           .from("customer_payment_methods")
           .select("jobber_client_id, stripe_payment_method_id, card_last4")
           .not("stripe_payment_method_id", "is", null)
+          .order("id")
           .range(from, to)
     ),
     fetchAll<{ jobber_client_id: string; channel: string; sent_at: string }>((from, to) =>
@@ -80,6 +82,7 @@ export async function listMigrationRows(): Promise<MigrationRow[]> {
         .from("native_migration_invites")
         .select("jobber_client_id, channel, sent_at")
         .order("sent_at", { ascending: false })
+        .order("id")
         .range(from, to)
     ),
   ]);

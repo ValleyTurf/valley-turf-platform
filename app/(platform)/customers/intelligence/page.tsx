@@ -134,6 +134,7 @@ async function fetchCustomers(): Promise<Customer[]> {
         "id, jobber_client_id, full_name, company_name, city, phone, email, recurring_service, status, reactivation_status, reactivation_last_contacted_at, reactivation_next_follow_up_at, reactivation_contact_attempts, permanently_canceled_at, permanently_canceled_reason",
       )
       .not("jobber_client_id", "is", null)
+      .order("id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -157,6 +158,7 @@ async function fetchRecurringServiceRows(): Promise<RecurringServiceRow[]> {
       .select("jobber_client_id, is_recurring_service, service_category")
       .eq("is_recurring_service", true)
       .not("jobber_client_id", "is", null)
+      .order("jobber_job_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -219,6 +221,7 @@ async function fetchInvoices(): Promise<Invoice[]> {
       )
       .not("jobber_client_id", "is", null)
       .order("issue_date", { ascending: true })
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

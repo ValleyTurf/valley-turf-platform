@@ -117,6 +117,7 @@ export default async function CreateInvoicesPage({
     .is("jobber_invoice_id", null)
     .is("invoice_dismissed_at", null)
     .order("completed_at", { ascending: false })
+    .order("jobber_visit_id")
     .range(from, to);
 
   let dismissedQuery = supabaseServer
@@ -127,6 +128,7 @@ export default async function CreateInvoicesPage({
     )
     .not("invoice_dismissed_at", "is", null)
     .order("invoice_dismissed_at", { ascending: false })
+    .order("jobber_visit_id")
     .range(from, to);
 
   if (search) {

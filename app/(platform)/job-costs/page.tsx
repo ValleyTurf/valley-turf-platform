@@ -272,7 +272,8 @@ export default async function JobCostsPage({
     .not("start_at", "is", null)
     .lte("start_at", nowIso)
     .gte("start_at", `${HIDE_VISITS_BEFORE}T00:00:00-07:00`)
-    .order("start_at", { ascending: false });
+    .order("start_at", { ascending: false })
+    .order("jobber_visit_id");
 
   if (search) {
     const safeSearch = escapeSearchValue(search);

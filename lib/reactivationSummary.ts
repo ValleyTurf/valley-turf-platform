@@ -67,6 +67,7 @@ async function fetchAllCustomers(): Promise<CustomerRow[]> {
         "id, jobber_client_id, reactivation_status, reactivation_last_contacted_at, reactivation_next_follow_up_at"
       )
       .not("jobber_client_id", "is", null)
+      .order("id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -89,6 +90,7 @@ async function fetchAllInvoices(): Promise<InvoiceRow[]> {
       .from("invoice_financials")
       .select("jobber_client_id, issue_date")
       .not("jobber_client_id", "is", null)
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -112,6 +114,7 @@ async function fetchRecurringClientIds(): Promise<Set<string>> {
       .select("jobber_client_id, is_recurring_service")
       .eq("is_recurring_service", true)
       .not("jobber_client_id", "is", null)
+      .order("jobber_job_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;

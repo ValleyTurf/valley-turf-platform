@@ -94,6 +94,7 @@ async function loadRecentAmounts(today: string): Promise<number[]> {
       .select("amount")
       .gte("expense_date", from)
       .lt("expense_date", today)
+      .order("id")
       .range(start, start + 999);
 
     if (error) throw new Error(`Could not load recent spending: ${error.message}`);

@@ -48,7 +48,40 @@ function unboundedReads(source: string): string[] {
   return found;
 }
 
+// Pages are only whole if every request puts the rows in the same order, and
+// that takes a column no two rows share. Without one, some rows come back
+// twice and others never: Revenue's yearly chart had November 2026 at
+// $16,395 when it was $14,234 (2027-01-01).
+const ONE_PER_ROW = [
+  "id",
+  "jobber_client_id",
+  "jobber_invoice_id",
+  "jobber_job_id",
+  "jobber_payment_id",
+  "jobber_payment_record_id",
+  "jobber_visit_id",
+  "photo_path",
+];
+
+function unorderedPages(source: string): string[] {
+  return [...source.matchAll(/\.range\(/g)].flatMap((match) => {
+    const before = source.slice(0, match.index);
+    const from = [...before.matchAll(/\.from\(\s*"(\w+)"\s*\)/g)].pop();
+    if (!from) return [];
+    const ordered = [...before.slice(from.index).matchAll(/\.order\(\s*"(\w+)"/g)].some((order) => ONE_PER_ROW.includes(order[1]));
+    return ordered ? [] : [`${from[1]} (line ${before.split("\n").length})`];
+  });
+}
+
 describe("reads of big tables", () => {
+  it("puts every page in an order no two rows share", () => {
+    expect(unorderedPages('db.from("expenses").select("amount").range(a, b);')).toHaveLength(1);
+    expect(unorderedPages('db.from("expenses").select("amount").order("expense_date").range(a, b);')).toHaveLength(1);
+    expect(unorderedPages('db.from("expenses").select("amount").order("expense_date").order("id").range(a, b);')).toHaveLength(0);
+    const problems = ["app", "lib"].flatMap(sourceFiles).flatMap((file) => unorderedPages(readFileSync(file, "utf8")).map((hit) => `${file}: ${hit}`));
+    expect(problems).toEqual([]);
+  });
+
   it("spots a read with no limit, and accepts paged or narrowed ones", () => {
     expect(unboundedReads('await db.from("customers").select("id").not("phone", "is", null);')).toHaveLength(1);
     expect(unboundedReads('await db.from("customers").select("id").order("id").range(a, b);')).toHaveLength(0);

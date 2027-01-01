@@ -158,6 +158,7 @@ export default async function InvoicesPage({
       { count: "exact" }
     )
     .order("issue_date", { ascending: false, nullsFirst: false })
+    .order("jobber_invoice_id")
     .range(from, to);
 
   let noRowsForView = false;

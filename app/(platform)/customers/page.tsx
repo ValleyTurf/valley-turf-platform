@@ -261,7 +261,7 @@ export default async function CustomersPage({
     filter === "recurring" ||
     filter === "non-recurring" ||
     CATEGORY_FILTER_OPTIONS.some((option) => option.key === filter);
-  const pageQueryEarly = needsRecurringIds ? null : startEarly(query.range(from, to));
+  const pageQueryEarly = needsRecurringIds ? null : startEarly(query.order("id").range(from, to));
 
   const [recurringResult, profitResult] = await recurringAndProfitEarly;
 
@@ -317,7 +317,7 @@ export default async function CustomersPage({
 
   const { data, count, error } = noResultsForFilter
     ? { data: [], count: 0, error: null }
-    : await (pageQueryEarly ?? query.range(from, to));
+    : await (pageQueryEarly ?? query.order("id").range(from, to));
 
   const customers = (data ?? []) as Customer[];
   const holdToday = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);

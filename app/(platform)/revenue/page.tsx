@@ -346,6 +346,7 @@ async function fetchMarketInvoices(
       .gte("issue_date", startDate)
       .lte("issue_date", endDate)
       .not("jobber_client_id", "is", null)
+      .order("jobber_invoice_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -408,6 +409,7 @@ async function fetchDashboardPayments(
       .or("transaction_status.is.null,transaction_status.not.ilike.%refund%,amount.lt.0")
       .gte("payment_date", startDate)
       .lte("payment_date", endDate)
+      .order("jobber_payment_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -441,6 +443,7 @@ async function fetchDashboardPaymentFees(
       .select("fee_amount, surcharge_amount, entry_date")
       .gte("entry_date", startDate)
       .lte("entry_date", endDate)
+      .order("jobber_payment_record_id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -474,6 +477,7 @@ async function fetchNativeProcessingFees(
       .eq("status", "succeeded")
       .gte("paid_at", `${startDate}T00:00:00-07:00`)
       .lte("paid_at", `${endDate}T23:59:59-07:00`)
+      .order("id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -528,6 +532,7 @@ async function fetchMarketCustomers(): Promise<MarketCustomer[]> {
       .from("customers")
       .select("jobber_client_id, full_name, company_name, city, postal_code")
       .not("jobber_client_id", "is", null)
+      .order("id")
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -985,10 +990,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         </section>
 
         <section className="mt-4 grid gap-4 xl:grid-cols-3">
-          <Panel title="Last 12 Months vs. Year Before">
+          <Panel title="Each Month vs. Year Before">
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
-                { label: "Last 12", value: formatCurrency(last12), dot: "bg-[#174734]" },
+                { label: yearPairs.length === 12 ? "Last 12" : `Last ${yearPairs.length}`, value: formatCurrency(last12), dot: "bg-[#174734]" },
                 { label: "Year before", value: formatCurrency(before12), dot: "bg-[#a9bba8]" },
                 { label: "Change", value: formatComparison(calculatePercentChange(last12, before12)), dot: null },
               ].map((figure) => (
@@ -1001,6 +1006,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
                 </div>
               ))}
             </div>
+            {yearPairs.length === 0 && <NothingYet />}
             <div className="space-y-2.5 pt-2">
               {yearPairs.map((pair) => {
                 const change = calculatePercentChange(pair.thisYear, pair.lastYear);
