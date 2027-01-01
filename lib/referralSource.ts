@@ -6,8 +6,8 @@
 // the two server actions that write them
 // (app/(platform)/customers/new/actions.ts,
 // app/(platform)/customers/[id]/actions.ts), the referral report
-// (app/(platform)/reports/referrals/page.tsx), and the new
-// /settings/referral-sources page where Ryan manages the list himself.
+// (app/(platform)/revenue/marketing-return/FoundYou.tsx), and the new
+// Edit Choices list on Marketing Analytics where Ryan manages the list himself.
 //
 // Backed by the referral_sources table (migration
 // 099_referral_sources_table.sql) instead of a hardcoded union -- Ryan
@@ -55,7 +55,7 @@ export async function listActiveReferralSources(): Promise<
   return (data ?? []) as ReferralSourceOption[];
 }
 
-// Every option, active or not -- for the /settings/referral-sources
+// Every option, active or not -- for the Edit Choices on Marketing Analytics
 // management page (so Ryan can see and reactivate something he turned
 // off) and the referral report (so a deactivated source's historical
 // counts don't just vanish).

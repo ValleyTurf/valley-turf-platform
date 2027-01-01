@@ -9,7 +9,7 @@ export const revalidate = 0;
 // asked (2026-11-09) "We set colors for the different cleanings in the
 // schedule. Is there a menu where I can go and change these colors?" and
 // chose a Settings page over a one-off code change. Mirrors
-// settings/referral-sources/page.tsx's shell/inline-style convention;
+// settings/autopay/page.tsx's shell/inline-style convention;
 // the interactive rule list lives in ScheduleColorsManager.tsx.
 import Link from "@/app/components/Link";
 import { fetchServiceColorRules } from "@/lib/scheduleServiceColors";

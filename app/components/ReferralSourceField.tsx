@@ -19,7 +19,7 @@ export type ReferralQrCampaign = {
 // referral_sources table (migration 099) by whichever page renders this
 // field, and passed down as a prop instead of a static imported list --
 // that table is what makes the options Ryan-editable from
-// /settings/referral-sources without a code change.
+// Edit Choices on Marketing Analytics without a code change.
 export type ReferralSourceOption = {
   value: string;
   label: string;

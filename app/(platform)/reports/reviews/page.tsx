@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
 import { CARD, CardRow, Fold, OpenCard, Panel } from "@/app/components/Cards";
 import { ReviewAsk, UndoReview } from "@/app/components/ReviewAsk";
+import { getCurrentUser } from "@/lib/currentUser";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { formatDateOnly } from "@/lib/format";
 import { phoenixToday } from "@/lib/phoenixDate";
@@ -16,7 +17,9 @@ import { loadReadyToAsk, loadReviewStatuses, type ReadyToAsk } from "@/lib/revie
 import { reviewStanding, type ReviewStatus } from "@/lib/reviewAsksLogic";
 import { selectByIds } from "@/lib/selectByIds";
 import { supabaseServer } from "@/lib/supabase-server";
+import { listFeaturedReviews } from "@/lib/websiteReviews";
 import AddReviewers from "./AddReviewers";
+import OnTheWebsite from "./OnTheWebsite";
 
 type Rating = { id: string; jobber_client_id: string | null; customer_name: string | null; invoice_number: string | null; score: number; comment?: string | null; created_at: string };
 
@@ -48,8 +51,10 @@ function Column({ items, empty }: { items: ReactNode[]; empty: string }) {
 
 export default async function ReviewsPage() {
   const now = new Date();
-  const [{ rows: statuses, ready }, ratings] = await Promise.all([
+  const [{ rows: statuses, ready }, onSite, user, ratings] = await Promise.all([
     loadReviewStatuses(),
+    listFeaturedReviews(),
+    getCurrentUser(),
     fetchAllRows<Rating>((from, to) =>
       supabaseServer.from("invoice_ratings").select("*").order("created_at", { ascending: false }).order("id").range(from, to)
     ),
@@ -133,6 +138,14 @@ export default async function ReviewsPage() {
             <Column empty="Nobody added yet." items={left.map((status) => statusCard(status, status.reviewer_name ? `On Google as ${status.reviewer_name}` : "Google review"))} />
           </Panel>
         </div>
+
+        {user && user.role !== "staff" && (
+          <div className="mt-5">
+            <Fold title={`On the Website (${onSite.length})`} status={<span className="hidden text-[#6b705c] sm:inline">The homepage shows the first 3</span>}>
+              <OnTheWebsite reviews={onSite} />
+            </Fold>
+          </div>
+        )}
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
           <Fold title="Star Ratings From Customers" status={average === null ? "None yet" : `${average.toFixed(1)} of 5, ${ratings.data.length} total`}>

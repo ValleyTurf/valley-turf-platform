@@ -15,7 +15,7 @@ async function requireManager() {
 }
 
 function revalidateSite() {
-  revalidatePath("/settings/website-reviews");
+  revalidatePath("/reports/reviews");
   revalidatePath("/site");
   revalidatePath("/site/reviews");
 }

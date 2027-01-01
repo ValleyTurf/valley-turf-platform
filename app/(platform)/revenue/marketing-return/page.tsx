@@ -5,6 +5,7 @@ export const revalidate = 0;
 // taps on our links and QR codes. Used to be two pages, Marketing Return and
 // Analytics. Math in lib/marketingReturnLogic.ts, data in
 // lib/marketingReturn.ts.
+import { Suspense } from "react";
 import Link from "@/app/components/Link";
 import { CARD, CardRow, OpenCard, Panel } from "@/app/components/Cards";
 import { StatTile } from "@/app/components/ui";
@@ -16,6 +17,7 @@ import { isPhone, NOT_RECORDED, UNASSIGNED, type ChannelRow } from "@/lib/market
 import { listActiveReferralSources } from "@/lib/referralSource";
 import { supabaseServer } from "@/lib/supabase-server";
 import { NeedsSourceList, SpendMatching } from "./SourceFixes";
+import FoundYou from "./FoundYou";
 
 const RANGES = [
   { days: 30, label: "30 Days" },
@@ -192,6 +194,12 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
 
           <SpendMatching unmatched={data.unassignedVendors} rules={data.spendRules} options={sourceOptions} labels={data.labels} />
         </section>
+
+        <div className="mt-4">
+          <Suspense fallback={<div className="h-14 rounded-2xl bg-white shadow" />}>
+            <FoundYou />
+          </Suspense>
+        </div>
       </div>
     </main>
   );

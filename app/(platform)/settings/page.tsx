@@ -49,18 +49,6 @@ const settingsSections: SettingsSection[] = [
     icon: "credit-card",
   },
   {
-    title: "Referral Sources",
-    description: "The \"How did you hear about us?\" choices for new customers.",
-    href: "/settings/referral-sources",
-    icon: "megaphone",
-  },
-  {
-    title: "Website Reviews",
-    description: "Which Google reviews show on the website, and in what order.",
-    href: "/settings/website-reviews",
-    icon: "star",
-  },
-  {
     title: "Schedule Colors",
     description: "The color each service type shows as on the Schedule.",
     href: "/settings/schedule-colors",

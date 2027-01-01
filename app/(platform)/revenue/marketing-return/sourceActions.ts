@@ -1,7 +1,6 @@
 "use server";
 
-// Server actions for the /settings/referral-sources management page --
-// lets Ryan add, rename, and deactivate "how did you hear about us?"
+// Server actions behind Edit Choices on Marketing Analytics -- lets Ryan add, rename, and deactivate "how did you hear about us?"
 // options himself instead of asking for a code change + migration every
 // time (see migration 099_referral_sources_table.sql and
 // lib/referralSource.ts for the table/helpers this reads and writes).
@@ -23,9 +22,9 @@ import {
 const STRUCTURAL_VALUES = ["referral", "qr_code"];
 
 function revalidateReferralSourcePages() {
-  revalidatePath("/settings/referral-sources");
-  revalidatePath("/customers/new");
+  revalidatePath("/revenue/marketing-return");
   revalidatePath("/reports/referrals");
+  revalidatePath("/customers/new");
 }
 
 export async function addReferralSource(

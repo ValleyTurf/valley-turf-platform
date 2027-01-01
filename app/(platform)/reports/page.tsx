@@ -40,13 +40,6 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "repeat",
   },
   {
-    title: "Referral Sources",
-    description:
-      "Where customers say they heard about us, plus who's referring the most.",
-    href: "/reports/referrals",
-    icon: "gift",
-  },
-  {
     title: "Reviews",
     description:
       "Ask for Google reviews, and see who has left one.",
