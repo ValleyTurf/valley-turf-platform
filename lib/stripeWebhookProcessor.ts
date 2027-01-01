@@ -298,7 +298,7 @@ async function handlePaymentIntentSucceeded(
     (await findInvoiceIdByPaymentIntentId(paymentIntent.id));
 
   const amount = (paymentIntent.amount_received || paymentIntent.amount || 0) / 100;
-  const method = paymentIntent.payment_method_types?.[0] ?? null;
+  let method = paymentIntent.payment_method_types?.[0] ?? null;
   const chargeId =
     typeof paymentIntent.latest_charge === "string"
       ? paymentIntent.latest_charge
@@ -321,6 +321,9 @@ async function handlePaymentIntentSucceeded(
       const charge = await stripe.charges.retrieve(chargeId, {
         expand: ["balance_transaction"],
       });
+      // What the customer actually used; the list above is only what
+      // they could have used.
+      method = charge.payment_method_details?.type ?? method;
       const balanceTransaction =
         typeof charge.balance_transaction === "string"
           ? null

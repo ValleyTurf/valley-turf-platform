@@ -8,7 +8,10 @@ export const maxDuration = 60;
 import Link from "@/app/components/Link";
 import { buttonClass } from "@/app/components/ui";
 import MoneyTabs from "../invoices/MoneyTabs";
-import { formatCurrencyPrecise, formatDateOnly, formatNumber } from "@/lib/format";
+import PaidWith from "./PaidWith";
+import { formatCurrency, formatCurrencyPrecise, formatNumber } from "@/lib/format";
+import { phoenixToday } from "@/lib/phoenixDate";
+import { shortDay } from "@/lib/shortDay";
 import {
   getTransactionDateRange,
   isTransactionTimeframe,
@@ -40,14 +43,14 @@ type TransactionsPageProps = {
 // only the table body itself is paginated.
 const ROWS_PER_PAGE = 50;
 
-const FIELD = "mt-1 block rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm font-normal text-[#174734] outline-none focus:border-[#d4af37]";
-const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_120px_minmax(0,1fr)_90px_90px_110px]";
+const CHIP = "rounded-full border px-3 py-1.5 text-xs font-bold transition";
+const COLUMNS = "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 lg:grid-cols-[1.5fr_1fr_.8fr_1.2fr_.7fr_.7fr_.8fr]";
 
 const TIMEFRAME_OPTIONS: Array<{ value: TransactionTimeframe; label: string }> = [
   { value: "last-7-days", label: "Last 7 Days" },
   { value: "last-30-days", label: "Last 30 Days" },
-  { value: "last-month", label: "Last Month" },
   { value: "this-month", label: "This Month" },
+  { value: "last-month", label: "Last Month" },
   { value: "last-90-days", label: "Last 90 Days" },
   { value: "ytd", label: "YTD" },
   { value: "custom", label: "Custom" },
@@ -75,7 +78,7 @@ function getPhoenixToday(): Date {
 function ErrorState({ message }: { message: string }) {
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px] space-y-5">
+      <div className="mx-auto max-w-[1800px] space-y-3.5">
         <MoneyTabs on="payments" />
 
         <section className="rounded-2xl border border-red-200 bg-white p-4 shadow">
@@ -117,7 +120,6 @@ export default async function TransactionsPage({
   const sortDir: "asc" | "desc" = params.dir === "asc" ? "asc" : "desc";
 
   let rows: TransactionRow[];
-  let typeOptions: string[];
   let methodOptions: string[];
 
   try {
@@ -131,7 +133,6 @@ export default async function TransactionsPage({
       sortDir,
     });
     rows = result.rows;
-    typeOptions = result.typeOptions;
     methodOptions = result.methodOptions;
   } catch (error) {
     console.error("Transactions page failed to load:", error);
@@ -140,6 +141,7 @@ export default async function TransactionsPage({
     return <ErrorState message={message} />;
   }
 
+  const today = phoenixToday();
   const totals = rows.reduce(
     (acc, row) => {
       acc.amount += row.amount;
@@ -228,78 +230,52 @@ export default async function TransactionsPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px] space-y-5">
-        <MoneyTabs on="payments" />
+      <div className="mx-auto max-w-[1800px] space-y-3.5">
+        <MoneyTabs on="payments" exportHref={`/api/transactions/export?${exportParams.toString()}`} />
 
         <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
-          <form method="GET" className="flex flex-wrap items-end gap-2 p-4">
-            <input type="hidden" name="sort" value={sortField} />
-            <input type="hidden" name="dir" value={sortDir} />
-            <input type="hidden" name="timeframe" value={timeframe} />
-
-            <label className="min-w-[200px] flex-1 text-xs font-bold text-[#9c7a20]">
-              Search
-              <input type="text" name="q" defaultValue={search} placeholder="Customer or invoice #" className={`${FIELD} w-full`} />
-            </label>
-            {timeframe === "custom" && (
-              <>
-                <label className="text-xs font-bold text-[#9c7a20]">
-                  Start
-                  <input type="date" name="start" defaultValue={startDate} className={FIELD} />
-                </label>
-                <label className="text-xs font-bold text-[#9c7a20]">
-                  End
-                  <input type="date" name="end" defaultValue={endDate} className={FIELD} />
-                </label>
-              </>
-            )}
-            {[
-              { label: "Type", name: "type", value: type, options: typeOptions },
-              { label: "Paid With", name: "method", value: method, options: methodOptions },
-            ].map((field) => (
-              <label key={field.name} className="text-xs font-bold text-[#9c7a20]">
-                {field.label}
-                <select name={field.name} defaultValue={field.value} className={FIELD}>
-                  <option value="all">All</option>
-                  {field.options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <button type="submit" className={buttonClass("primary")}>
-              Filter
-            </button>
-            <a href={`/api/transactions/export?${exportParams.toString()}`} className={buttonClass("secondary")}>
-              Export CSV
-            </a>
-          </form>
-
-          <div className="flex flex-wrap gap-1.5 px-4 pb-4">
+          <div className="flex flex-wrap items-center gap-2 p-3.5">
+            <form method="GET" className="flex min-w-[260px] flex-1">
+              {Array.from(baseParams()).map(([name, value]) => name !== "q" && <input key={name} type="hidden" name={name} value={value} />)}
+              <input
+                type="search"
+                name="q"
+                defaultValue={search}
+                placeholder="Search customer or invoice #..."
+                aria-label="Search customer or invoice number"
+                className="w-full rounded-xl border border-[#d9d4c6] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+              />
+            </form>
             {TIMEFRAME_OPTIONS.map((option) => (
-              <Link
-                key={option.value}
-                href={timeframeHref(option.value)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  option.value === timeframe ? "bg-[#174734] text-white" : "border border-[#d9d4c6] bg-white hover:border-[#174734]"
-                }`}
-              >
+              <Link key={option.value} href={timeframeHref(option.value)} className={`${CHIP} ${option.value === timeframe ? "border-[#174734] bg-[#174734] text-white" : "border-[#d8d3c6] bg-white hover:border-[#174734]"}`}>
                 {option.label}
               </Link>
             ))}
+            <PaidWith value={method} options={methodOptions} />
           </div>
 
-          <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-2.5 text-sm text-[#6b705c]">
+          {timeframe === "custom" && (
+            <form method="GET" className="flex flex-wrap items-center gap-2 px-3.5 pb-3.5 text-sm">
+              {Array.from(baseParams()).map(([name, value]) => name !== "start" && name !== "end" && <input key={name} type="hidden" name={name} value={value} />)}
+              <input type="date" name="start" defaultValue={startDate} aria-label="From" className="rounded-xl border border-[#d9d4c6] px-3 py-2" />
+              to
+              <input type="date" name="end" defaultValue={endDate} aria-label="To" className="rounded-xl border border-[#d9d4c6] px-3 py-2" />
+              <button type="submit" className={buttonClass("primary")}>
+                Show
+              </button>
+            </form>
+          )}
+
+          <p className="flex flex-wrap gap-x-4 gap-y-0.5 border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-2.5 text-[13px] text-[#6b705c]">
             {[
-              [formatNumber(rows.length), rows.length === 1 ? "transaction" : "transactions"],
-              [formatCurrencyPrecise(totals.amount), "collected"],
-              [formatCurrencyPrecise(totals.tip), "in tips"],
-              [formatCurrencyPrecise(totals.fee), "in processing fees"],
-              [formatCurrencyPrecise(totals.amount - totals.fee), "after fees"],
+              [formatNumber(rows.length), rows.length === 1 ? "payment" : "payments"],
+              // The box above already says it for the usual 30 days.
+              ...(timeframe === "last-30-days" && !search && method === "all" && type === "all" ? [] : [[formatCurrency(totals.amount), "collected"]]),
+              [formatCurrency(totals.tip), "in tips"],
+              [formatCurrency(totals.fee), "in fees"],
+              [formatCurrency(totals.amount - totals.fee), "after fees"],
             ].map(([value, label]) => (
-              <span key={label}>
+              <span key={label} className="whitespace-nowrap">
                 <b className="text-[#174734]">{value}</b> {label}
               </span>
             ))}
@@ -311,55 +287,47 @@ export default async function TransactionsPage({
             </p>
           ) : (
             <>
-              <div className={`${COLUMNS} hidden border-y border-[#eee9dc] px-4 py-2 text-xs font-bold uppercase tracking-[0.06em] text-[#6b705c] lg:grid`}>
+              <div className={`${COLUMNS} hidden border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#6b705c] lg:grid`}>
                 {sortLink("client", "Customer")}
-                <span>Invoice #</span>
+                <span>Invoice</span>
                 {sortLink("date", "Date")}
                 <span>Paid With</span>
                 <span className="text-right">{sortLink("tip", "Tip")}</span>
                 <span className="text-right">{sortLink("fee", "Fee")}</span>
                 <span className="text-right">{sortLink("amount", "Total")}</span>
               </div>
-              <p className="flex flex-wrap gap-x-4 border-t border-[#eee9dc] px-4 py-2 text-xs font-bold text-[#6b705c] lg:hidden">
-                Sort: {sortLink("date", "Date")} {sortLink("client", "Customer")} {sortLink("amount", "Total")} {sortLink("tip", "Tip")} {sortLink("fee", "Fee")}
-              </p>
-              <ul className="divide-y divide-[#f0ece2] border-t border-[#eee9dc] lg:border-t-0">
-                {pageRows.map((row) => (
-                  <li key={row.id} className={`${COLUMNS} grid px-4 py-2 text-sm`}>
-                    {row.clientId ? (
-                      <Link href={`/customers/${encodeURIComponent(row.clientId)}`} className="truncate font-semibold hover:underline">
-                        {row.clientName}
-                      </Link>
-                    ) : (
-                      <span className="truncate font-semibold">{row.clientName}</span>
-                    )}
-                    {/* Phone: everything but the name and total on one line. */}
-                    <span className="order-3 col-span-2 text-xs text-[#6b705c] lg:hidden">
-                      {[
-                        formatDateOnly(row.date),
-                        row.invoiceNumber && `#${row.invoiceNumber}`,
-                        row.type !== "Payment" && row.type,
-                        row.method,
-                        row.tip !== 0 && `${formatCurrencyPrecise(row.tip)} tip`,
-                        row.fee !== 0 && `${formatCurrencyPrecise(row.fee)} fee`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    <span className="hidden truncate text-[#6b705c] lg:block">{row.invoiceNumber || "-"}</span>
-                    <span className="hidden text-[#6b705c] lg:block">{formatDateOnly(row.date)}</span>
-                    <span className="hidden truncate lg:block">{row.type === "Payment" ? row.method : `${row.type}, ${row.method}`}</span>
-                    <span className="hidden text-right tabular-nums text-green-700 lg:block">{row.tip !== 0 ? formatCurrencyPrecise(row.tip) : "-"}</span>
-                    <span className="hidden text-right tabular-nums text-red-700 lg:block">{row.fee !== 0 ? formatCurrencyPrecise(row.fee) : "-"}</span>
-                    <span className="order-2 text-right font-bold tabular-nums lg:order-none">{formatCurrencyPrecise(row.amount)}</span>
-                  </li>
-                ))}
+              <ul className="divide-y divide-[#eee9dc] border-t border-[#eee9dc]">
+                {pageRows.map((row) => {
+                  const paidWith = row.type === "Payment" ? row.method : `${row.type}, ${row.method}`;
+                  const day = shortDay(row.date, today);
+                  return (
+                    <li key={row.id} className={`${COLUMNS} grid px-4 py-2.5 text-sm`}>
+                      {row.clientId ? (
+                        <Link href={`/customers/${encodeURIComponent(row.clientId)}`} className="truncate font-bold hover:underline">
+                          {row.clientName}
+                        </Link>
+                      ) : (
+                        <span className="truncate font-bold">{row.clientName}</span>
+                      )}
+                      {/* Phone: everything but the name and total on one line. */}
+                      <span className="order-3 col-span-2 text-xs text-[#6b705c] lg:hidden">
+                        {[day, row.invoiceNumber, paidWith, row.tip !== 0 && `${formatCurrencyPrecise(row.tip)} tip`, row.fee !== 0 && `${formatCurrencyPrecise(row.fee)} fee`].filter(Boolean).join(", ")}
+                      </span>
+                      <span className="hidden truncate text-[13px] text-[#6b705c] lg:block">{row.invoiceNumber || "-"}</span>
+                      <span className="hidden text-[13px] text-[#6b705c] lg:block">{day}</span>
+                      <span className="hidden truncate lg:block">{paidWith}</span>
+                      <span className="hidden text-right font-bold tabular-nums text-[#166534] lg:block">{row.tip !== 0 ? formatCurrencyPrecise(row.tip) : "-"}</span>
+                      <span className="hidden text-right text-[13px] tabular-nums text-[#6b705c] lg:block">{row.fee !== 0 ? formatCurrencyPrecise(row.fee) : "-"}</span>
+                      <span className="order-2 text-right font-bold tabular-nums lg:order-none">{formatCurrencyPrecise(row.amount)}</span>
+                    </li>
+                  );
+                })}
               </ul>
 
               {totalPages > 1 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eee9dc] px-5 py-4">
                   <p className="text-sm text-[#6b705c]">
-                    Showing {formatNumber(pageStart + 1)}–
+                    Showing {formatNumber(pageStart + 1)} to{" "}
                     {formatNumber(Math.min(pageStart + ROWS_PER_PAGE, rows.length))} of{" "}
                     {formatNumber(rows.length)}
                   </p>

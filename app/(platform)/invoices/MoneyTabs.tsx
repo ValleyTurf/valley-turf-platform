@@ -21,8 +21,8 @@ const sum = (values: (number | string | null)[]) => values.reduce<number>((total
 function Figure({ value, note }: { value: string; note: string }) {
   return (
     <>
-      <span className="mt-0.5 block text-base font-bold sm:text-2xl">{value}</span>
-      <span className="mt-0.5 block text-[11px] text-[#6b705c] sm:text-xs">{note}</span>
+      <span className="mt-0.5 block text-base font-bold sm:text-2xl sm:leading-8">{value}</span>
+      <span className="mt-0.5 block text-[11px] opacity-80 sm:text-xs">{note}</span>
     </>
   );
 }
@@ -30,12 +30,15 @@ function Figure({ value, note }: { value: string; note: string }) {
 async function Unpaid() {
   const unpaid = await fetchOutstandingInvoices();
   const today = phoenixToday();
-  const overdue = unpaid.filter((invoice) => invoice.due_date && invoice.due_date.slice(0, 10) < today).length;
+  const late = unpaid.filter((invoice) => invoice.due_date && invoice.due_date.slice(0, 10) < today);
+  const owed = formatCurrency(sum(late.map((invoice) => invoice.outstanding_balance)));
+  const count = unpaid.length === 1 ? "1 invoice" : `${unpaid.length} invoices`;
+  const overdue = late.length === 0 ? "none overdue" : late.length < unpaid.length ? `${late.length} overdue (${owed})` : ["", "overdue", "both overdue"][late.length] ?? "all overdue";
   if (unpaid.length === 0) return <Figure value="All paid" note="Nothing outstanding" />;
   return (
     <Figure
       value={`${formatCurrency(sum(unpaid.map((invoice) => invoice.outstanding_balance)))} unpaid`}
-      note={`${unpaid.length} ${unpaid.length === 1 ? "invoice" : "invoices"}, ${overdue} overdue`}
+      note={`${count}, ${overdue}`}
     />
   );
 }
@@ -51,24 +54,27 @@ async function OnTheWay() {
   const view = await loadPayoutsView();
   if (!view.ok) return <Figure value="-" note="Couldn't reach Stripe" />;
   const day = view.nextArrival && new Date(`${view.nextArrival.arrivalDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-  return <Figure value={`${formatCurrency(view.onTheWay)} on the way`} note={day ? `Next lands ${day}` : `${formatCurrency(view.stillClearing)} still clearing`} />;
+  return <Figure value={`${formatCurrency(view.onTheWay)} on the way`} note={day ? `Should land ${day}` : view.stillClearing > 0 ? `${formatCurrency(view.stillClearing)} still clearing` : "Nothing waiting at Stripe"} />;
 }
 
-const TABS: { key: MoneyTab; label: string; href: string; figure: ReactNode }[] = [
-  { key: "invoices", label: "Invoices", href: "/invoices", figure: <Unpaid /> },
-  { key: "payments", label: "Payments", href: "/transactions", figure: <Collected /> },
-  { key: "deposits", label: "Stripe Deposits", href: "/revenue/payouts", figure: <OnTheWay /> },
+const TABS: { key: MoneyTab; label: string; href: string; inside: string; figure: ReactNode }[] = [
+  { key: "invoices", label: "Invoices", href: "/invoices", inside: "See who owes what", figure: <Unpaid /> },
+  { key: "payments", label: "Payments", href: "/transactions", inside: "See paid with, tips and fees", figure: <Collected /> },
+  { key: "deposits", label: "Stripe Deposits", href: "/revenue/payouts", inside: "See deposits to the bank", figure: <OnTheWay /> },
 ];
 
 export type MoneyTab = "invoices" | "payments" | "deposits";
 
-export default async function MoneyTabs({ on }: { on: MoneyTab }) {
+export default async function MoneyTabs({ on, exportHref }: { on: MoneyTab; exportHref?: string }) {
   const [user, permissions] = await Promise.all([getCurrentUser(), getRolePermissions()]);
   const allowed = (href: string) => Boolean(user && isPathAllowedForRole(href, user.role, permissions));
+  // The download follows whatever the Payments tab is showing; from the
+  // other tabs it's the last 30 days.
+  const last30 = getTransactionDateRange("last-30-days", new Date(`${phoenixToday()}T00:00:00Z`));
   const more = [
+    { label: "Log Job Costs", href: "/job-costs" },
     { label: "Ask for a Saved Card", href: "/invoices/migration" },
     { label: "Job Costing Analytics", href: "/job-costing-analytics" },
-    { label: "Match Bank Deposits", href: "/reconciliation/deposits" },
   ].filter((item) => allowed(item.href));
 
   return (
@@ -83,12 +89,7 @@ export default async function MoneyTabs({ on }: { on: MoneyTab }) {
                 <PlusIcon size={16} /> Create Invoices
               </Link>
             )}
-            {allowed("/job-costs") && (
-              <Link href="/job-costs" className={buttonClass("secondary")}>
-                Log Job Costs
-              </Link>
-            )}
-            {more.length > 0 && (
+            {(more.length > 0 || allowed("/transactions")) && (
               <details className="relative">
                 <summary className={`${buttonClass("secondary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                   More <ChevronDownIcon size={16} />
@@ -99,6 +100,11 @@ export default async function MoneyTabs({ on }: { on: MoneyTab }) {
                       {item.label}
                     </Link>
                   ))}
+                  {allowed("/transactions") && (
+                    <a href={exportHref ?? `/api/transactions/export?start=${last30.startDate}&end=${last30.endDate}`} className="block px-4 py-2.5 text-sm font-semibold hover:bg-[#faf9f4]">
+                      Export CSV
+                    </a>
+                  )}
                 </div>
               </details>
             )}
@@ -112,10 +118,20 @@ export default async function MoneyTabs({ on }: { on: MoneyTab }) {
             key={tab.key}
             href={tab.href}
             aria-current={tab.key === on ? "page" : undefined}
-            className={`min-w-0 rounded-2xl border-2 bg-white px-1.5 py-3 text-center shadow-sm transition sm:px-4 ${tab.key === on ? "border-[#174734]" : "border-transparent hover:border-[#d4af37]"}`}
+            className={`min-w-0 rounded-2xl border-2 px-1.5 py-3 text-center shadow-sm sm:py-3.5 transition sm:px-4 ${tab.key === on ? "border-[#174734] bg-[#174734] text-white" : "border-[#e3decf] bg-white hover:border-[#174734]"}`}
           >
-            <span className={`block text-[10px] font-bold uppercase tracking-wide sm:text-xs sm:tracking-[0.1em] ${tab.key === on ? "text-[#174734]" : "text-[#9c7a20]"}`}>{tab.label}</span>
+            <span className={`block text-[10px] font-bold uppercase tracking-wide sm:text-xs sm:tracking-[0.1em] ${tab.key === on ? "text-[#e9d28a]" : "text-[#9c7a20]"}`}>{tab.label}</span>
             <Suspense fallback={<Figure value="..." note="One moment" />}>{tab.figure}</Suspense>
+            <span className={`mt-1 block text-[11px] font-bold sm:text-xs ${tab.key === on ? "text-[#e9d28a]" : "underline underline-offset-2"}`}>
+              {tab.key === on ? (
+                "Showing below"
+              ) : (
+                <>
+                  <span className="sm:hidden">Open</span>
+                  <span className="hidden sm:inline">{tab.inside}</span>
+                </>
+              )}
+            </span>
           </Link>
         ))}
       </nav>

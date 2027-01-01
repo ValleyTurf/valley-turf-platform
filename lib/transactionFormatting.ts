@@ -44,6 +44,28 @@ export function deriveTransactionType(
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+// How a payment reads under Paid With: "Card", "Autopay, bank account",
+// "Zelle". Stripe's own list of allowed methods says "card" first even when
+// the customer picked their bank account, so the fee settles it: a card is
+// always near 3%, a bank account is under 1%.
+export function paidWithLabel(
+  method: string | null | undefined,
+  stripe: { method?: string | null; fee: number; amount: number; autopay: boolean } | null = null
+): string {
+  const raw = (method ?? "").trim();
+  if (!raw) return "Unknown";
+  if (/^stripe$/i.test(raw) && stripe) {
+    const bank = stripe.method === "us_bank_account" || (stripe.fee > 0 && stripe.amount > 0 && stripe.fee / stripe.amount < 0.02);
+    if (!bank && !stripe.method && stripe.fee <= 0) return raw;
+    const noun = bank ? "bank account" : "card";
+    return stripe.autopay ? `Autopay, ${noun}` : noun.charAt(0).toUpperCase() + noun.slice(1);
+  }
+  const words = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").toLowerCase();
+  if (words === "credit card" || words === "debit card" || words === "card") return "Card";
+  if (words === "bank account" || words === "us bank account" || words === "ach") return "Bank account";
+  return raw === raw.toUpperCase() && raw.length > 3 ? words.charAt(0).toUpperCase() + words.slice(1) : raw;
+}
+
 function compareRows(
   a: TransactionRow,
   b: TransactionRow,

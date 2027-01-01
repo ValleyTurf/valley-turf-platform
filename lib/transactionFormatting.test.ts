@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  paidWithLabel,
   deriveTransactionType,
   sortTransactionRows,
   filterTransactionRows,
@@ -164,5 +165,29 @@ describe("getTransactionDateRange", () => {
     );
     expect(startDate).toBe("2026-08-10");
     expect(endDate).toBe("2026-08-20");
+  });
+});
+
+describe("paidWithLabel", () => {
+  const stripe = { method: "card", fee: 4.65, amount: 150, autopay: false };
+
+  it("names a card, a bank account and autopay", () => {
+    expect(paidWithLabel("Stripe", stripe)).toBe("Card");
+    expect(paidWithLabel("Stripe", { ...stripe, autopay: true })).toBe("Autopay, card");
+    expect(paidWithLabel("Stripe", { ...stripe, method: "us_bank_account", autopay: true })).toBe("Autopay, bank account");
+  });
+
+  it("knows a bank payment by its small fee when Stripe only says card", () => {
+    expect(paidWithLabel("Stripe", { ...stripe, fee: 1.2 })).toBe("Bank account");
+    expect(paidWithLabel("Stripe", { ...stripe, amount: 900, fee: 5 })).toBe("Bank account");
+  });
+
+  it("tidies older names and leaves the rest alone", () => {
+    expect(paidWithLabel("CREDIT_CARD")).toBe("Card");
+    expect(paidWithLabel("BANK_ACCOUNT")).toBe("Bank account");
+    expect(paidWithLabel("Zelle")).toBe("Zelle");
+    expect(paidWithLabel("CASH")).toBe("Cash");
+    expect(paidWithLabel("Stripe", { method: null, fee: 0, amount: 100, autopay: false })).toBe("Stripe");
+    expect(paidWithLabel(null)).toBe("Unknown");
   });
 });

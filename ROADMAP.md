@@ -622,6 +622,13 @@ He's good with everything removed before January 1, 2027, so none of it comes ba
 (Command Center, Seasonal Trends, Profitability Alerts, the margin-by-month table),
 and with Payments having no Type column (refunds say so under Paid With).
 
+Build what the mockup shows, and check the finished page against it side by side
+before saying it's done (the first Invoices & Payments didn't match).
+
+Asking Stripe is free; the only limit is 10,000 reads a month, or 500 per payment
+if that's more. Landed deposits are remembered for 30 days and the rest for ten
+minutes (lib/payoutMatches.ts, lib/stripePayouts.ts).
+
 Ryan asked for ways to simplify what's already built. Checked on the live pages. Ryan is doing them in
 order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 

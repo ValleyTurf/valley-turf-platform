@@ -14,7 +14,7 @@ export const revalidate = 0;
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
-import { formatDateOnly } from "@/lib/format";
+import { shortDay } from "@/lib/shortDay";
 import { escapeSearchValue } from "@/lib/searchUtils";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { Badge, EmptyState, buttonClass } from "@/app/components/ui";
@@ -73,12 +73,7 @@ function statusClasses(status: string | null): string {
     return "bg-green-100 text-green-800";
   }
 
-  if (
-    normalized.includes("DRAFT") ||
-    normalized.includes("PENDING") ||
-    normalized.includes("AWAITING") ||
-    normalized === "SENT"
-  ) {
+  if (normalized.includes("DRAFT") || normalized.includes("PENDING") || normalized.includes("AWAITING") || normalized === "SENT") {
     return "bg-yellow-100 text-yellow-800";
   }
 
@@ -87,6 +82,13 @@ function statusClasses(status: string | null): string {
   }
 
   return "bg-[#f0f0ec] text-[#6b705c]";
+}
+
+// "Katie Ray - Full - Monthly" on Katie Ray's own row is just "Full, Monthly".
+function workOn(subject: string | null, name: string): string {
+  const text = (subject ?? "").trim();
+  const own = text.toLowerCase().startsWith(name.toLowerCase()) ? text.slice(name.length).replace(/^\s*[-\u2013\u2014:,]\s*/, "") : text;
+  return own.replace(/\s+[-\u2013\u2014]\s+/g, ", ");
 }
 
 type InvoiceView = "all" | "unpaid" | "overdue" | "paid" | "draft";
@@ -119,45 +121,38 @@ function buildInvoicesUrl(page: number, search: string, show: InvoiceView = "all
   return query ? `/invoices?${query}` : "/invoices";
 }
 
-export default async function InvoicesPage({
-  searchParams,
-}: InvoicesPageProps) {
+export default async function InvoicesPage({ searchParams }: InvoicesPageProps) {
   const params = await searchParams;
   const search = String(params.q ?? "").trim();
-  const show: InvoiceView = INVOICE_VIEWS.includes(params.show as InvoiceView)
-    ? (params.show as InvoiceView)
-    : "all";
+  const show: InvoiceView = INVOICE_VIEWS.includes(params.show as InvoiceView) ? (params.show as InvoiceView) : "all";
   const todayPhoenix = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
 
   // Unpaid/overdue come from the same list as the Dashboard's Outstanding
   // tile, so the numbers match.
-  const [outstandingRows, paidCountResult, draftCountResult] = await Promise.all([
+  const [outstandingRows, draftCountResult] = await Promise.all([
     fetchOutstandingInvoices(),
-    supabaseServer.from("jobber_invoices").select("jobber_invoice_id", { count: "exact", head: true }).ilike("status", "%paid%"),
     supabaseServer.from("jobber_invoices").select("jobber_invoice_id", { count: "exact", head: true }).ilike("status", "draft"),
   ]);
   const balanceById = new Map(outstandingRows.map((r) => [r.jobber_invoice_id, toNumber(r.outstanding_balance)]));
   const overdueRows = outstandingRows.filter((r) => r.due_date && r.due_date.slice(0, 10) < todayPhoenix);
   const viewSummary: Record<InvoiceView, string> = {
     all: "",
-    unpaid: `${outstandingRows.length} · ${formatCurrency(outstandingRows.reduce((t, r) => t + toNumber(r.outstanding_balance), 0))}`,
-    overdue: `${overdueRows.length} · ${formatCurrency(overdueRows.reduce((t, r) => t + toNumber(r.outstanding_balance), 0))}`,
-    paid: String(paidCountResult.count ?? 0),
+    unpaid: String(outstandingRows.length),
+    overdue: String(overdueRows.length),
+    paid: "",
     draft: String(draftCountResult.count ?? 0),
   };
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
-  const currentPage =
-    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const currentPage = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const from = (currentPage - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
   let invoicesQuery = supabaseServer
     .from("jobber_invoices")
-    .select(
-      "jobber_invoice_id, jobber_client_id, invoice_number, customer_name, subject, status, issue_date, due_date, total, jobber_web_uri",
-      { count: "exact" }
-    )
+    .select("jobber_invoice_id, jobber_client_id, invoice_number, customer_name, subject, status, issue_date, due_date, total, jobber_web_uri", {
+      count: "exact",
+    })
     .order("issue_date", { ascending: false, nullsFirst: false })
     .order("jobber_invoice_id")
     .range(from, to);
@@ -177,17 +172,11 @@ export default async function InvoicesPage({
     const safeSearch = escapeSearchValue(search);
 
     invoicesQuery = invoicesQuery.or(
-      [
-        `customer_name.ilike.%${safeSearch}%`,
-        `subject.ilike.%${safeSearch}%`,
-        `invoice_number.ilike.%${safeSearch}%`,
-      ].join(",")
+      [`customer_name.ilike.%${safeSearch}%`, `subject.ilike.%${safeSearch}%`, `invoice_number.ilike.%${safeSearch}%`].join(","),
     );
   }
 
-  const { data, count, error } = noRowsForView
-    ? { data: [], count: 0, error: null }
-    : await invoicesQuery;
+  const { data, count, error } = noRowsForView ? { data: [], count: 0, error: null } : await invoicesQuery;
 
   const invoices = (data ?? []) as InvoiceRow[];
   const totalInvoices = count ?? 0;
@@ -198,105 +187,106 @@ export default async function InvoicesPage({
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px] space-y-5">
+      <div className="mx-auto max-w-[1800px] space-y-3.5">
         <MoneyTabs on="invoices" />
 
-        <section className="space-y-3 rounded-2xl border border-[#ece8dc] bg-white p-4 shadow-sm">
-          <form action="/invoices" method="GET" className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <SearchIcon size={16} className="pointer-events-none absolute left-3 top-[13px] z-10 text-[#8b8d82]" />
-              <CustomerTypeahead
-                name="q"
-                defaultValue={search}
-                placeholder="Search customer, subject, or invoice #..."
-                navigateOnSelect={false}
-                inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+        <section className="rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 p-3.5">
+            <form action="/invoices" method="GET" className="flex min-w-[260px] flex-1 gap-2">
+              <div className="relative min-w-0 flex-1">
+                <SearchIcon size={16} className="pointer-events-none absolute left-3 top-[13px] z-10 text-[#8b8d82]" />
+                <CustomerTypeahead
+                  name="q"
+                  defaultValue={search}
+                  placeholder="Search customer or invoice #..."
+                  navigateOnSelect={false}
+                  inputClassName="w-full rounded-xl border border-[#d9d4c6] bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+                />
+              </div>
+              {show !== "all" && <input type="hidden" name="show" value={show} />}
+              <button type="submit" className="sr-only">
+                Search
+              </button>
+              {search && (
+                <Link href={buildInvoicesUrl(1, "", show)} className={buttonClass("secondary")}>
+                  Clear
+                </Link>
+              )}
+            </form>
+
+            <div className="flex flex-wrap gap-2">
+              {INVOICE_VIEWS.map((view) => (
+                <Link
+                  key={view}
+                  href={buildInvoicesUrl(1, search, view)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    show === view
+                      ? view === "overdue"
+                        ? "bg-red-700 text-white"
+                        : "bg-[#174734] text-white"
+                      : "border border-[#d9d4c6] bg-white text-[#174734] hover:border-[#174734]"
+                  }`}
+                >
+                  {VIEW_LABEL[view]}
+                  {viewSummary[view] && <span className={show === view ? "opacity-80" : "text-[#6b705c]"}>{viewSummary[view]}</span>}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {error ? (
+            <div className="border-t border-[#eee9dc] p-5">
+              <p className="font-bold text-red-700">Invoices could not be loaded</p>
+              <p className="mt-1 text-sm text-red-600">{error.message}</p>
+            </div>
+          ) : invoices.length === 0 ? (
+            <div className="border-t border-[#eee9dc] p-3.5">
+              <EmptyState
+                icon="receipt"
+                title={search ? "No invoices found for that search" : `No ${show === "all" ? "" : VIEW_LABEL[show].toLowerCase() + " "}invoices`}
+                body={show === "overdue" || show === "unpaid" ? "Everything is paid up." : undefined}
               />
             </div>
-            {show !== "all" && <input type="hidden" name="show" value={show} />}
-            <button type="submit" className={buttonClass("primary")}>
-              Search
-            </button>
-            {search && (
-              <Link href={buildInvoicesUrl(1, "", show)} className={buttonClass("secondary")}>
-                Clear
-              </Link>
-            )}
-          </form>
-
-          <div className="flex flex-wrap gap-1.5">
-            {INVOICE_VIEWS.map((view) => (
-              <Link
-                key={view}
-                href={buildInvoicesUrl(1, search, view)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  show === view
-                    ? view === "overdue"
-                      ? "bg-red-700 text-white"
-                      : "bg-[#174734] text-white"
-                    : "border border-[#d9d4c6] bg-white text-[#174734] hover:border-[#174734]"
-                }`}
-              >
-                {VIEW_LABEL[view]}
-                {viewSummary[view] && (
-                  <span className={show === view ? "opacity-80" : "text-[#6b705c]"}>{viewSummary[view]}</span>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {error ? (
-          <section className="rounded-2xl border border-red-200 bg-white p-5 shadow-sm">
-            <p className="font-bold text-red-700">Invoices could not be loaded</p>
-            <p className="mt-1 text-sm text-red-600">{error.message}</p>
-          </section>
-        ) : invoices.length === 0 ? (
-          <EmptyState
-            icon="receipt"
-            title={search ? "No invoices found for that search" : `No ${show === "all" ? "" : VIEW_LABEL[show].toLowerCase() + " "}invoices`}
-            body={show === "overdue" || show === "unpaid" ? "Everything is paid up." : undefined}
-          />
-        ) : (
-          <section className="overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm">
-            <ul className="divide-y divide-[#f0ece2]">
+          ) : (
+            <ul className="divide-y divide-[#eee9dc] border-t border-[#eee9dc]">
               {invoices.map((invoice) => {
                 const balance = balanceById.get(invoice.jobber_invoice_id) ?? 0;
-                const isOverdue =
-                  balance > 0 && !!invoice.due_date && invoice.due_date.slice(0, 10) < todayPhoenix;
+                const isOverdue = balance > 0 && !!invoice.due_date && invoice.due_date.slice(0, 10) < todayPhoenix;
                 const name = invoice.customer_name || "Unknown customer";
 
                 return (
                   <li
                     key={invoice.jobber_invoice_id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_170px_100px_190px]"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 py-2.5 lg:grid-cols-[1.3fr_1.6fr_.9fr_.9fr_.8fr]"
                   >
                     {invoice.jobber_client_id ? (
                       <Link
                         href={`/customers/${encodeURIComponent(invoice.jobber_client_id)}`}
-                        className="truncate text-sm font-semibold hover:underline"
+                        className="truncate text-sm font-bold hover:underline"
                       >
                         {name}
                       </Link>
                     ) : (
-                      <p className="truncate text-sm font-semibold">{name}</p>
+                      <p className="truncate text-sm font-bold">{name}</p>
                     )}
-                    <p className="order-3 truncate text-xs text-[#6b705c] lg:order-none lg:text-sm">
-                      #{invoice.invoice_number ?? "-"}
-                      {invoice.subject ? ` · ${invoice.subject}` : ""}
+                    <p className="order-3 truncate text-xs text-[#6b705c] lg:order-none lg:text-[13px]">
+                      {[invoice.invoice_number, workOn(invoice.subject, name)].filter(Boolean).join(", ")}
                     </p>
-                    <p className="order-5 text-xs text-[#6b705c] lg:order-none">
-                      {formatDateOnly(invoice.issue_date, "-")}
-                      {invoice.due_date && balance > 0 ? ` · Due ${formatDateOnly(invoice.due_date)}` : ""}
+                    <p className="order-5 text-xs text-[#6b705c] lg:order-none lg:text-[13px]">
+                      {shortDay(invoice.issue_date, todayPhoenix)}
+                      {balance > 0 && invoice.due_date && invoice.due_date.slice(0, 10) !== invoice.issue_date?.slice(0, 10)
+                        ? `, due ${shortDay(invoice.due_date, todayPhoenix)}`
+                        : ""}
                     </p>
-                    <p className="order-2 text-right text-sm font-semibold tabular-nums lg:order-none">
+                    <p className="order-2 text-right text-sm font-bold tabular-nums lg:order-none lg:text-left">
                       {formatCurrency(toNumber(invoice.total))}
                     </p>
                     <div className="order-4 text-right lg:order-none">
-                      {isOverdue ? (
-                        <Badge tone="bad">Overdue · {formatCurrency(balance)} due</Badge>
-                      ) : balance > 0 ? (
-                        <Badge tone="warn">{formatCurrency(balance)} due</Badge>
+                      {balance > 0 ? (
+                        <Badge tone={isOverdue ? "bad" : "warn"}>
+                          {isOverdue ? "Overdue" : "Unpaid"}
+                          {Math.abs(balance - toNumber(invoice.total)) > 0.005 ? `, ${formatCurrency(balance)} left` : ""}
+                        </Badge>
                       ) : (
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClasses(invoice.status)}`}>
                           {formatStatus(invoice.status)}
@@ -307,8 +297,8 @@ export default async function InvoicesPage({
                 );
               })}
             </ul>
-          </section>
-        )}
+          )}
+        </section>
 
         {totalInvoices > 0 && totalPages > 1 && (
           <nav className="flex items-center justify-between gap-3">

@@ -50,6 +50,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { selectByIds } from "@/lib/selectByIds";
 import {
   deriveTransactionType,
+  paidWithLabel,
   filterTransactionRows,
   sortTransactionRows,
   type SortDirection,
@@ -222,6 +223,36 @@ async function fetchNativeFeesByMirrorIds(
   return map;
 }
 
+type StripePayment = { stripe_payment_intent_id: string; invoice_id: string | null; method: string | null; fee_amount: number | string | null };
+
+// A payment taken through this app is named after its Stripe payment
+// ("native-payment-pi_..."), so its fee and method come from that exact
+// record, tips left later included.
+const stripeIdOf = (paymentId: string) => /^native-(?:payment|tip|refund)-(pi_\w+)$/.exec(paymentId)?.[1] ?? null;
+
+async function fetchStripePayments(paymentIds: string[]): Promise<{ byId: Map<string, StripePayment>; autopaid: Set<string> }> {
+  const { rows, error } = await selectByIds<StripePayment>(
+    "payments",
+    "stripe_payment_intent_id, invoice_id, method, fee_amount",
+    "stripe_payment_intent_id",
+    paymentIds.map(stripeIdOf).filter((id): id is string => Boolean(id))
+  );
+  if (error) throw new Error(error);
+
+  // "manual" is someone here pressing Charge Card on File, not autopay.
+  const attempts = await selectByIds<{ id: string; invoice_id: string }>(
+    "autopay_charge_attempts",
+    "id, invoice_id",
+    "invoice_id",
+    rows.map((row) => row.invoice_id).filter((id): id is string => Boolean(id)),
+    (query) => query.eq("succeeded", true).neq("triggered_by", "manual")
+  );
+  return {
+    byId: new Map(rows.map((row) => [row.stripe_payment_intent_id, row])),
+    autopaid: new Set(attempts.rows.map((row) => row.invoice_id)),
+  };
+}
+
 // Picks the fee record on this invoice whose own payment amount is
 // closest to the payment being matched, then removes it from the pool
 // (mutates `candidates`) so a second payment on the same invoice can't
@@ -300,12 +331,13 @@ export async function getTransactions(
     )
   );
 
-  const [jobberFeesByInvoice, nativeFeesByInvoice, invoiceMap, customerNameMap] =
+  const [jobberFeesByInvoice, nativeFeesByInvoice, invoiceMap, customerNameMap, stripePayments] =
     await Promise.all([
       fetchFeesByInvoiceIds(jobberInvoiceIds),
       fetchNativeFeesByMirrorIds(nativeInvoiceIds),
       fetchInvoicesByIds(invoiceIds),
       fetchCustomerNamesByIds(clientIds),
+      fetchStripePayments(payments.map((p) => p.jobber_payment_id)),
     ]);
 
   // Disjoint key sets (native- prefix vs. not), so a plain merge can't
@@ -328,6 +360,9 @@ export async function getTransactions(
 
       const amount = toNumber(payment.amount);
       const candidates = feesByInvoice.get(payment.jobber_invoice_id);
+      const stripe = stripePayments.byId.get(stripeIdOf(payment.jobber_payment_id) ?? "");
+      const isTip = payment.jobber_payment_id.startsWith("native-tip-");
+      const stripeFee = toNumber(stripe?.fee_amount);
 
       const row: TransactionRow = {
         id: payment.jobber_payment_id,
@@ -335,13 +370,16 @@ export async function getTransactions(
         clientId: payment.jobber_client_id,
         clientName,
         type: deriveTransactionType(payment.adjustment_type),
-        method: payment.payment_method || "Unknown",
+        method: paidWithLabel(
+          payment.payment_method,
+          stripe ? { method: stripe.method, fee: stripeFee, amount: Math.abs(amount), autopay: !isTip && stripePayments.autopaid.has(stripe.invoice_id ?? "") } : null
+        ),
         invoiceId: payment.jobber_invoice_id,
         invoiceNumber: invoice?.invoice_number ?? null,
         jobberWebUri: invoice?.jobber_web_uri ?? null,
         amount,
         tip: toNumber(payment.tip_amount),
-        fee: candidates ? claimClosestFee(candidates, amount) : 0,
+        fee: stripe ? (amount > 0 ? stripeFee : 0) : candidates ? claimClosestFee(candidates, amount) : 0,
       };
 
       // Jobber doesn't add a separate refund record; it flips the original

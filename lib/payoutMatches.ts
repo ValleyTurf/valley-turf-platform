@@ -7,6 +7,7 @@
 // ("Revenue (Already Recorded)", same as a deposit matched to an invoice)
 // and remembers which payout it was.
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getStripeClient } from "@/lib/stripe";
 import type { PayoutCandidate, PayoutSource } from "@/lib/payoutMatching";
@@ -65,6 +66,8 @@ export async function listMatchedPayoutIds(): Promise<{ available: boolean; ids:
 
 export type PayoutBreakdownLine = {
   label: string;
+  kind: string;
+  customer: string | null;
   // Positive for money in (a payment), negative for money out (a refund).
   amount: number;
   fee: number;
@@ -88,7 +91,7 @@ export async function getStripePayoutBreakdown(payoutId: string): Promise<Payout
 
     const chargeIds = items
       .map((tx) => (typeof tx.source === "string" ? tx.source : tx.source?.id ?? null))
-      .filter((id): id is string => Boolean(id && id.startsWith("ch_")));
+      .filter((id): id is string => Boolean(id && /^(ch|py)_/.test(id)));
 
     const { data: payments } = chargeIds.length
       ? await supabaseServer
@@ -124,7 +127,7 @@ export async function getStripePayoutBreakdown(payoutId: string): Promise<Payout
         ? `${kind}: ${(invoice.customer_name as string | null) ?? "Customer"}, invoice ${invoice.invoice_number as string}`
         : `${kind}${tx.description && kind !== tx.description ? `: ${tx.description}` : ""}`;
 
-      return { label, amount: tx.amount / 100, fee: tx.fee / 100 };
+      return { label, kind, customer: (invoice?.customer_name as string | null) ?? null, amount: tx.amount / 100, fee: tx.fee / 100 };
     });
 
     return {
@@ -141,6 +144,21 @@ export async function getStripePayoutBreakdown(payoutId: string): Promise<Payout
       error: error instanceof Error ? error.message : "Couldn't load this payout from Stripe.",
     };
   }
+}
+
+// A deposit that has landed never changes, so what's in it is kept for 30
+// days instead of asking Stripe each time.
+export async function getLandedPayoutBreakdown(payoutId: string): Promise<PayoutBreakdown> {
+  const read = unstable_cache(
+    async () => {
+      const found = await getStripePayoutBreakdown(payoutId);
+      if (found.lines.length === 0) throw new Error(found.error ?? "Stripe lists nothing in this one.");
+      return found;
+    },
+    ["stripe-payout", payoutId],
+    { revalidate: 30 * 86_400 }
+  );
+  return read().catch((error) => ({ lines: [], grossAmount: 0, feeAmount: 0, error: error instanceof Error ? error.message : String(error) }));
 }
 
 export type MatchPayoutResult = { ok: true; label: string } | { ok: false; error: string };

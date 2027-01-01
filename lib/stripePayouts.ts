@@ -2,6 +2,7 @@
 // way, funds still clearing and the day each becomes available, money
 // ready to pay out, and recent payouts. Read live from Stripe.
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { getStripeClient } from "@/lib/stripe";
 import { describeSchedule, groupClearingByDay } from "@/lib/stripePayoutsLogic";
 
@@ -33,8 +34,19 @@ function usd(list: { currency: string; amount: number }[] | undefined): number {
   return (list ?? []).filter((b) => b.currency === "usd").reduce((t, b) => t + b.amount, 0) / 100;
 }
 
+// Shown on the Dashboard and all of Invoices & Payments, so Stripe is asked
+// at most once every ten minutes. Errors are thrown past the cache so a bad
+// moment isn't remembered.
 export async function loadPayoutsView(): Promise<PayoutsView | { ok: false; error: string }> {
   try {
+    return await readPayouts();
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const readPayouts = unstable_cache(
+  async (): Promise<PayoutsView> => {
     const stripe = getStripeClient();
     const since = Math.floor(Date.now() / 1000) - 21 * 24 * 3600;
 
@@ -69,16 +81,11 @@ export async function loadPayoutsView(): Promise<PayoutsView | { ok: false; erro
       recent,
       clearingByDay: groupClearingByDay(
         txns.data.map((t) => ({ amountCents: t.net, availableOn: t.available_on, status: t.status })),
-        phoenixDay
+        phoenixDay,
       ),
-      schedule: describeSchedule(
-        schedule?.interval,
-        schedule?.delay_days,
-        schedule?.weekly_anchor ?? null,
-        schedule?.monthly_anchor ?? null
-      ),
+      schedule: describeSchedule(schedule?.interval, schedule?.delay_days, schedule?.weekly_anchor ?? null, schedule?.monthly_anchor ?? null),
     };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
-}
+  },
+  ["stripe-payouts"],
+  { revalidate: 600 },
+);
