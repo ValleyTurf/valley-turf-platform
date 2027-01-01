@@ -5,7 +5,7 @@ import { requireManager } from "@/lib/currentUser";
 import { recordAuditLog } from "@/lib/auditLog";
 import { SCHEDULE_GAP_ACK_ENTITY } from "@/lib/recurringGaps";
 
-// "This gap is intended" on the Schedule Gaps panel. Stored as an
+// "This gap is intended" on a job with a schedule gap. Stored as an
 // audit_log row keyed by the gap's own id (job + the two dates it sits
 // between) -- lib/recurringGaps.ts filters those out, so it stops
 // showing here and in the daily digest, and the row itself is the
@@ -27,5 +27,6 @@ export async function acknowledgeScheduleGap(formData: FormData): Promise<void> 
     after: { intended: true },
   });
 
+  revalidatePath("/jobs");
   revalidatePath("/recurring-services");
 }

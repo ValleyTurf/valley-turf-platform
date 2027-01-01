@@ -10,13 +10,9 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { rowsToCsv } from "@/lib/csv";
-import { formatPhoenixTime } from "@/lib/visitReportFormatting";
-import type { VisitSortField } from "@/lib/visitReportFormatting";
-import { getVisitReport } from "@/lib/visitReport";
-
-function isSortField(value: string | null): value is VisitSortField {
-  return ["date", "client", "jobNumber", "jobType", "status"].includes(value ?? "");
-}
+import { loadContacts } from "@/lib/jobList";
+import { visitTime } from "@/lib/jobListLogic";
+import { loadJobView } from "@/lib/jobListView";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -28,64 +24,45 @@ export async function GET(request: Request) {
   const permissions = await getRolePermissions();
 
   if (!isPathAllowedForRole("/visits", user.role, permissions)) {
-    return NextResponse.json(
-      { error: "You don't have access to Visits." },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: "You don't have access to Visits." }, { status: 403 });
   }
 
-  const { searchParams } = new URL(request.url);
-
-  // Same reasoning as the Transactions export route: the page always
-  // resolves its timeframe down to concrete start/end dates before
-  // building this export link, so this route only trusts those.
-  const startDate = searchParams.get("start");
-  const endDate = searchParams.get("end");
-
-  if (!startDate || !endDate) {
-    return NextResponse.json(
-      { error: "Missing start/end date." },
-      { status: 400 }
-    );
-  }
-
-  const jobType = searchParams.get("jobType") || "all";
-  const status = searchParams.get("status") || "all";
-  const search = searchParams.get("q") || "";
-  const sortParam = searchParams.get("sort");
-  const sortField: VisitSortField = isSortField(sortParam) ? sortParam : "date";
-  const sortDir = searchParams.get("dir") === "asc" ? "asc" : "desc";
-
-  const { rows } = await getVisitReport({
-    startDate,
-    endDate,
-    jobType,
-    status,
-    search,
-    sortField,
-    sortDir,
-  });
+  // The same address settings as the Jobs page, so the file has what was on
+  // screen: one row per visit, or the job alone when it has none.
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const view = await loadJobView(params);
+  const contacts = await loadContacts(view.lines.flatMap((line) => line.clientId ?? []));
+  const clock = (value: string | null) =>
+    value ? new Date(value).toLocaleTimeString("en-US", { timeZone: "America/Phoenix", hour: "numeric", minute: "2-digit" }) : "";
 
   const csv = rowsToCsv(
-    rows.map((row) => ({
-      job_number: row.jobNumber ?? "",
-      date: row.date ?? "",
-      start_time: formatPhoenixTime(row.startAt) ?? "",
-      end_time: formatPhoenixTime(row.endAt) ?? "",
-      visit_title: row.title ?? "",
-      client: row.clientName,
-      client_email: row.clientEmail ?? "",
-      client_phone: row.clientPhone ?? "",
-      status: row.status,
-      job_type: row.jobType,
-    }))
+    view.lines.flatMap((line) =>
+      (line.visits.length ? line.visits : [null]).map((visit) => ({
+        job_number: line.number ?? "",
+        date: visit?.day ?? "",
+        start_time: visit && visitTime(visit) ? clock(visit.startAt) : "",
+        end_time: visit && visitTime(visit) ? clock(visit.endAt) : "",
+        visit_title: visit?.title ?? line.work,
+        client: line.name,
+        client_email: (line.clientId && contacts.get(line.clientId)?.email) || "",
+        client_phone: (line.clientId && contacts.get(line.clientId)?.phone) || "",
+        status: visit
+          ? { completed: "Completed", late: "Not marked done", upcoming: "Upcoming" }[visit.state]
+          : line.state === "unscheduled"
+            ? "Not scheduled"
+            : "",
+        job_type: line.kind === "One-Time" ? "One Off" : "Recurring",
+        how_often: line.howOften,
+        price: line.price?.toFixed(2) ?? "",
+      })),
+    ),
   );
 
   return new NextResponse(csv, {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="visits-${startDate}-to-${endDate}.csv"`,
+      "Content-Disposition": `attachment; filename="jobs-${view.startDate}-to-${view.endDate}.csv"`,
     },
   });
 }

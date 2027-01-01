@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
     return [
       ...portal,
       { source: "/revenue/payouts", destination: "/transactions?deposit=open", permanent: false },
+      { source: "/visits", destination: "/jobs", permanent: false },
       { source: "/timecards", destination: "/crew-status", permanent: false },
       { source: "/reports/team-performance", destination: "/crew-status?period=last-90-days", permanent: false },
       { source: "/reactivation", destination: "/customers/intelligence", permanent: false },

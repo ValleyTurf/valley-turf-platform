@@ -40,13 +40,6 @@ const REPORT_CARDS: LinkTile[] = [
     icon: "repeat",
   },
   {
-    title: "Visits",
-    description:
-      "Every completed visit, with its revenue and service category.",
-    href: "/visits",
-    icon: "calendar-check",
-  },
-  {
     title: "Referral Sources",
     description:
       "Where customers say they heard about us, plus who's referring the most.",

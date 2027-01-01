@@ -368,8 +368,7 @@ export function resolveScheduleVisitPrice(
 // of visits is always correct: a job's several visits add back up to
 // exactly jobTotal, and a job with only one visit this month just adds
 // its whole total once. No per-job dedup needed here (unlike the
-// job-total-based summaries in lib/visitReportFormatting.ts and
-// recurring-services/page.tsx, which sum the undivided jobTotal and so
+// job-total-based summaries in lib/jobListLogic.ts, which sum the undivided jobTotal and so
 // dedupe by job instead).
 export function sumVisitPrices(visits: ScheduleVisit[]): number {
   return visits.reduce((sum, visit) => sum + (visit.visitPrice ?? 0), 0);

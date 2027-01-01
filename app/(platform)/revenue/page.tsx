@@ -1035,7 +1035,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
             <div className="flex items-center justify-between gap-3">
               <h2 className="min-w-0 truncate text-lg font-bold">Next 12 Months</h2>
               <Link
-                href="/recurring-services"
+                href="/jobs?timeframe=next-month"
                 className="-my-1 shrink-0 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
               >
                 Recurring Schedule

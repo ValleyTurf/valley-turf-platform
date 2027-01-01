@@ -4,6 +4,7 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { after } from "next/server";
 import { ArrowLeftIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
+import ChoiceMenu from "@/app/components/ChoiceMenu";
 import Link from "@/app/components/Link";
 import { Badge, PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { getCurrentUser } from "@/lib/currentUser";
@@ -16,7 +17,6 @@ import { getRolePermissions } from "@/lib/permissions";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { shortDay } from "@/lib/shortDay";
 import { getTransactionDateRange, isTransactionTimeframe } from "@/lib/transactionFormatting";
-import ChoiceMenu from "./ChoiceMenu";
 import Deposits from "./Deposits";
 
 export type MoneyParams = {

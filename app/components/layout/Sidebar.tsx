@@ -66,8 +66,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     items: [
       { name: "Leads", href: "/leads", icon: "target" },
       { name: "Quotes", href: "/quotes", icon: "file-text" },
-      { name: "Jobs", href: "/jobs", icon: "briefcase" },
-      { name: "Recurring Services", href: "/recurring-services", icon: "repeat" },
+      { name: "Jobs", href: "/jobs", icon: "briefcase", orElse: "/recurring-services" },
       { name: "Log Job Costs", href: "/job-costs", icon: "receipt" },
     ],
   },

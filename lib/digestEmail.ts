@@ -21,7 +21,7 @@ const NEEDS_YOU: Section[] = [
   { title: "Accepted quotes not on the schedule", key: "quotesApprovedNotScheduled", href: "/quotes?status=accepted" },
   { title: "Quotes never sent", key: "unsentQuotes", href: "/quotes?status=draft" },
   { title: "Started a quote online but didn't finish (call or email, don't text)", key: "unfinishedQuotes", href: "/leads" },
-  { title: "Recurring customers with a gap in their schedule", key: "scheduleGaps", href: "/recurring-services" },
+  { title: "Recurring customers with a gap in their schedule", key: "scheduleGaps", href: "/jobs?status=gap" },
   { title: "Visits with no costs logged", key: "unloggedJobCosts", href: "/job-costs" },
   { title: "Visits with no photos", key: "visitsMissingPhotos", href: "/schedule" },
   { title: "Still clocked in", key: "openShifts", href: "/crew-status" },
