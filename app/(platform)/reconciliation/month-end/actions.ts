@@ -39,10 +39,11 @@ export async function closeMonth(formData: FormData): Promise<void> {
 
   const open = openItemCount(items);
 
+  // The box is required on the page. This is for a month that gained an open
+  // item after the page loaded: show it again, with the box.
   if (open > 0 && !acknowledged) {
-    throw new Error(
-      `${open} checklist ${open === 1 ? "item is" : "items are"} still open. Tick the box to close anyway.`
-    );
+    revalidatePath("/reconciliation/month-end");
+    redirect(`/reconciliation/month-end?month=${month}`);
   }
 
   const { error } = await supabaseServer.from("month_closes").upsert(

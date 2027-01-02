@@ -261,7 +261,7 @@ export default async function MonthEndPage({ searchParams }: PageProps) {
             />
             {open > 0 ? (
               <label className="flex items-start gap-2 text-sm text-[#7a4a05]">
-                <input type="checkbox" name="acknowledge_open" className="mt-1" />
+                <input type="checkbox" name="acknowledge_open" required className="mt-1" />
                 <span>
                   {open} checklist {open === 1 ? "item is" : "items are"} still open.
                   Close the month anyway.
