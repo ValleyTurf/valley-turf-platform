@@ -95,7 +95,7 @@ function MaterialFields() {
             id="unit_cost"
             name="unit_cost"
             type="number"
-            step="0.01"
+            step="any"
             min="0"
             required
             className={inputClasses}

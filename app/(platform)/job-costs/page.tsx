@@ -717,7 +717,7 @@ export default async function JobCostsPage({
                                     ? "(h:mm)"
                                     : `(${material.unit_label}s)`}
                                 </span>
-                                {material.end_date && !(isTime && material.end_date >= dayOfVisit(visit)) && (
+                                {material.end_date && material.end_date < dayOfVisit(visit) && (
                                   <span className="ml-1 rounded bg-[#faf4e3] px-1.5 py-0.5 text-[9px] font-bold text-[#9c7a20]">
                                     ended {formatDateOnly(material.end_date)}
                                   </span>

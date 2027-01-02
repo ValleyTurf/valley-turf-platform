@@ -81,6 +81,8 @@ export default async function MaterialsPage() {
   const equipment = (equipmentResult.data ?? []) as Equipment[];
   const costs = (costsResult.data ?? []) as OverheadCost[];
   const isRetired = (item: Equipment) => item.retired_date !== null && item.retired_date <= today;
+  const isOld = (material: Material) => material.end_date !== null && material.end_date < today;
+  const oldMaterials = materials.filter(isOld).sort((a, b) => a.name.localeCompare(b.name) || b.end_date!.localeCompare(a.end_date!));
   const inUse = equipment.filter((item) => !isRetired(item));
   const retired = equipment.filter(isRetired);
 
@@ -103,10 +105,12 @@ export default async function MaterialsPage() {
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <section className={BOX}>
             <Heading>Materials</Heading>
-            {materials.length === 0 && <Nothing>No materials yet.</Nothing>}
-            {materials.map((material) => (
-              <MaterialLine key={material.id} material={material} today={today} />
-            ))}
+            {materials.every(isOld) && <Nothing>No materials yet.</Nothing>}
+            {materials
+              .filter((material) => !isOld(material))
+              .map((material) => (
+                <MaterialLine key={material.id} material={material} today={today} />
+              ))}
           </section>
 
           <section className={BOX}>
@@ -132,6 +136,16 @@ export default async function MaterialsPage() {
             <EquipmentHeadings last="Retired" />
             {retired.map((item) => (
               <EquipmentLine key={item.equipment_id} item={item} retired />
+            ))}
+          </Closed>
+        )}
+
+        {/* A new price ends one and starts the next. What was logged at the old
+            price keeps it. */}
+        {oldMaterials.length > 0 && (
+          <Closed title="Old Materials" count={oldMaterials.length}>
+            {oldMaterials.map((material) => (
+              <MaterialLine key={material.id} material={material} today={today} />
             ))}
           </Closed>
         )}
@@ -183,17 +197,25 @@ const Fields = ({ children }: { children: ReactNode }) => (
   <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">{children}</div>
 );
 
+// Fuel is $0.1885 a mile, not $0.19.
+const exact = (cost: number | string) => {
+  const places = String(toNumber(cost)).split(".")[1]?.length ?? 0;
+  return places > 2 ? `$${toNumber(cost).toFixed(Math.min(places, 4))}` : money(cost);
+};
+
 function Field({
   label,
   name,
   value,
   type = "text",
+  step = "0.01",
   required,
 }: {
   label: string;
   name: string;
   value: string | number;
   type?: "text" | "date" | "number";
+  step?: string;
   required?: boolean;
 }) {
   return (
@@ -204,7 +226,7 @@ function Field({
         type={type}
         defaultValue={value}
         required={required}
-        {...(type === "number" ? { step: "0.01", min: "0" } : {})}
+        {...(type === "number" ? { step, min: "0" } : {})}
         className={`${INPUT} font-normal`}
       />
     </label>
@@ -261,7 +283,9 @@ function EditForm({
 }
 
 function MaterialLine({ material, today }: { material: Material; today: string }) {
-  const ended = material.end_date !== null && material.end_date <= today;
+  const { start_date: from, end_date: to } = material;
+  const period =
+    to && to < today ? `, ${from ? `${date(from)} to` : "until"} ${date(to)}` : from ? `, ${from > today ? "starts" : "since"} ${date(from)}` : "";
   return (
     <Opens
       columns={THREE}
@@ -270,9 +294,9 @@ function MaterialLine({ material, today }: { material: Material; today: string }
           <b className="truncate">{material.name}</b>
           <span className="text-[13px] text-[#6b705c]">
             per {material.unit_label}
-            {ended ? `, ended ${date(material.end_date)}` : ""}
+            {period}
           </span>
-          <b className="text-right">{money(material.unit_cost)}</b>
+          <b className="text-right">{exact(material.unit_cost)}</b>
         </>
       }
     >
@@ -284,7 +308,7 @@ function MaterialLine({ material, today }: { material: Material; today: string }
       >
         <Field label="Name" name="name" value={material.name} required />
         <Field label="Unit" name="unit_label" value={material.unit_label} required />
-        <Field label="Cost per Unit ($)" name="unit_cost" type="number" value={toNumber(material.unit_cost)} required />
+        <Field label="Cost per Unit ($)" name="unit_cost" type="number" step="any" value={toNumber(material.unit_cost)} required />
         <Field label="Start Date" name="start_date" type="date" value={material.start_date ?? ""} />
         <Field label="End Date" name="end_date" type="date" value={material.end_date ?? ""} />
         <Field label="Notes" name="notes" value={material.notes ?? ""} />

@@ -36,6 +36,16 @@ describe("materialsForVisit", () => {
     expect(ids("2026-12-18")).toEqual(["fuel", "old", "other"]);
     expect(ids("2026-12-21")).toEqual(["fuel", "now", "other"]);
   });
+  it("lists a material once when its price has changed", () => {
+    const infill = [
+      { id: "new", name: "Infill", start_date: "2027-01-01", end_date: null },
+      { id: "was", name: "Infill", start_date: "2026-01-01", end_date: "2026-12-31" },
+    ];
+    const on = (day: string, saved: string[] = []) => materialsForVisit([fuel, ...infill], day, (id) => saved.includes(id)).map((row) => row.id);
+    expect(on("2026-12-31")).toEqual(["fuel", "was"]);
+    expect(on("2027-01-01")).toEqual(["fuel", "new"]);
+    expect(on("2027-01-03", ["was"])).toEqual(["fuel", "was"]);
+  });
   it("keeps the row that already has time on it", () => {
     expect(ids("2026-12-21", ["old"])).toEqual(["fuel", "old", "other"]);
   });

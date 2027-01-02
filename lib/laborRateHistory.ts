@@ -30,15 +30,21 @@ export function laborRowsByName<T extends { name: string | null }>(materials: T[
   return byName;
 }
 
-// What to list for a visit: each person once, at the rate for that day, or
-// on the row their time is already saved to.
+// What to list for a visit: each person and each material once, at the price
+// for that day, or on the row that already has an amount saved to it. A new
+// price for infill is a second row called Infill, the same as a raise.
 export function materialsForVisit<T extends Dated & { id: string; name: string }>(
   materials: T[],
   day: string,
   isSaved: (materialId: string) => boolean
 ): T[] {
   const hidden = new Set<string>();
-  for (const rows of laborRowsByName(materials).values()) {
+  const byName = new Map<string, T[]>();
+  for (const row of materials) {
+    const name = (parseLaborEmployeeName(row.name) ?? row.name).trim().toLowerCase();
+    byName.set(name, [...(byName.get(name) ?? []), row]);
+  }
+  for (const rows of byName.values()) {
     if (rows.length < 2) continue;
     const saved = rows.filter((row) => isSaved(row.id));
     const keep = saved.length > 0 ? saved : [laborRowOn(rows, day)];
