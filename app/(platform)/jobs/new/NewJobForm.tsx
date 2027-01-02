@@ -1,5 +1,7 @@
 "use client";
 
+import ServicePick from "@/app/components/ServicePick";
+import { serviceFrequency } from "@/lib/serviceTitles";
 import { FREQUENCY_OPTIONS } from "@/lib/planNames";
 import { useActionState, useMemo, useState } from "react";
 import { createJob } from "../actions";
@@ -119,25 +121,7 @@ export default function NewJobForm({
         )}
       </div>
 
-      <div>
-        <label htmlFor="title" className="text-xs font-bold text-[#9c7a20]">
-          Job Title
-        </label>
-        <input
-          id="title"
-          name="title"
-          type="text"
-          required
-          placeholder="e.g. Turf Installation"
-          className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-        />
-        <p className="mt-1 text-xs text-[#6b705c]">
-          For the Schedule&apos;s color-coding to match, format as
-          &ldquo;Customer Name - Service&rdquo; and include the frequency
-          word (Quarterly, Bimonthly, Monthly, Weekly, Semi-Annual, Spray
-          Only) — e.g. &ldquo;Tina Aghassi - Quarterly Turf Cleaning&rdquo;.
-        </p>
-      </div>
+      <ServicePick id="title" onPick={(service) => setFrequency(serviceFrequency(service) ?? "one_time")} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-[#eee9dc] p-4">
@@ -208,7 +192,7 @@ export default function NewJobForm({
           <p className="text-xs text-[#6b705c]">
             {hasAddOns
               ? "The job's total is the sum of every line item above."
-              : "Added as a single line item using the job title."}
+              : "Added as a single line item using the service name."}
           </p>
 
           {hasAddOns && (

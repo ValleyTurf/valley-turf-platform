@@ -181,6 +181,7 @@ const RECURRING_CATEGORIES = new Set([
   "Monthly Maintenance",
   "Quarterly Cleaning",
   "Bimonthly Cleaning",
+  "Triannual Cleaning",
   "Semi-Annual Cleaning",
   "Weekly Maintenance",
   "Spray Only",

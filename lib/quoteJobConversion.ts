@@ -18,6 +18,7 @@
 // lead-based quote could get a customer here, so a quote typed in for a
 // new person could never become a job).
 import "server-only";
+import { serviceTitle } from "@/lib/serviceTitles";
 import { supabaseServer } from "@/lib/supabase-server";
 import { createNativeJob } from "@/lib/nativeJobs";
 import { ensureCustomerForQuote } from "@/lib/quoteCustomer";
@@ -98,11 +99,8 @@ export async function attemptQuoteJobConversion(
         .eq("id", typedQuote.lead_id);
     }
 
-    // Matches the "{Customer} - {Service}" title convention the whole
-    // schedule page's service-coloring logic already expects (see
-    // visitServiceLabel in app/(platform)/schedule/page.tsx), so once
-    // this job's visit lands on the schedule it shows up correctly
-    // colored automatically. The quote's own price and description
+    // Titled with just the service (lib/serviceTitles.ts), which is what the
+    // Schedule's colors go by. The quote's own price and description
     // transfer too — the customer already agreed to this price, no
     // reason to leave the job blank and make staff retype it. No
     // scheduling/recurrence here: quotes are one-off sales documents, not
@@ -117,7 +115,7 @@ export async function attemptQuoteJobConversion(
     const jobResult = await createNativeJob({
       jobberClientId: clientId,
       customerName: typedQuote.recipient_name,
-      title: `${typedQuote.recipient_name} - ${typedQuote.service_category || "Service"}`,
+      title: serviceTitle(typedQuote.service_category),
       instructions: typedQuote.description,
       price: Number.isFinite(quotePrice) ? quotePrice : null,
     });

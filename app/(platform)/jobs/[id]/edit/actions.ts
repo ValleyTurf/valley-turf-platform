@@ -16,6 +16,7 @@ import {
   removeVisitOneTimeCharge,
 } from "@/lib/visitCharges";
 import { isChurnReason } from "@/lib/deactivation";
+import { supabaseServer } from "@/lib/supabase-server";
 // Reused rather than re-implemented -- this already logs a reason
 // against a customer (customer_intelligence_exclusions, exclusion_type
 // "deactivation") for the Deactivation queue on /customers/intelligence,
@@ -145,12 +146,13 @@ export async function updateJob(
     }
   }
 
+  const { data: job } = await supabaseServer.from("jobber_jobs").select("customer_name").eq("jobber_job_id", jobId).maybeSingle();
   await recordAuditLog({
     actor,
     action: "update",
     entityType: "job",
     entityId: jobId,
-    entityLabel: title,
+    entityLabel: [title ?? "Job", job?.customer_name].filter(Boolean).join(" for "),
     after: {
       title,
       instructions,

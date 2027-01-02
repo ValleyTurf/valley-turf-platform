@@ -36,4 +36,4 @@ export const FREQUENCY_OPTIONS: { value: string; label: string }[] = [
 // A service name the color rules in Settings, Schedule Colors read, so a plan
 // has the color its visits have. Monthly plans switch between maintenance and
 // full cleanings; they keep the maintenance color.
-export const planService = (plan: RecurrenceFrequency): string => (plan === "monthly" ? "Maintenance - Monthly" : `${PLAN_NAMES[plan]} Turf Cleaning`);
+export const planService = (plan: RecurrenceFrequency): string => `${PLAN_NAMES[plan]} ${plan === "monthly" ? "Maintenance" : "Full Cleaning"}`;

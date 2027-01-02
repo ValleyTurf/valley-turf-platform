@@ -41,14 +41,14 @@ const MAX_VISITS_SHOWN = 60;
 // query shape for every job, not just this cancel flow -- so this is a
 // small, separate, always-available lookup straight off the row every
 // job (native or Jobber-sourced) already has in this same table.
-async function fetchJobberClientId(jobId: string): Promise<string | null> {
+async function fetchCustomer(jobId: string): Promise<{ id: string | null; name: string | null }> {
   const { data } = await supabaseServer
     .from("jobber_jobs")
-    .select("jobber_client_id")
+    .select("jobber_client_id, customer_name")
     .eq("jobber_job_id", jobId)
     .maybeSingle();
 
-  return (data?.jobber_client_id as string | null | undefined) ?? null;
+  return { id: data?.jobber_client_id ?? null, name: data?.customer_name ?? null };
 }
 
 async function fetchVisitsForCharges(jobId: string): Promise<VisitWithCharges[]> {
@@ -89,10 +89,10 @@ export default async function JobEditPage({
   const jobId = decodeURIComponent(id);
   const search = await searchParams;
 
-  const [job, visits, jobberClientId] = await Promise.all([
+  const [job, visits, customer] = await Promise.all([
     fetchJobDetails(jobId),
     fetchVisitsForCharges(jobId),
-    fetchJobberClientId(jobId),
+    fetchCustomer(jobId),
   ]);
 
   return (
@@ -106,6 +106,7 @@ export default async function JobEditPage({
 
         {job?.jobNumber && (
           <p className="mt-1 text-sm text-[#6b705c]">
+            {customer.name && <b className="text-[#174734]">{customer.name}, </b>}
             Job #{job.jobNumber}
             {job.jobStatus ? ` · ${job.jobStatus}` : ""}
           </p>
@@ -131,7 +132,7 @@ export default async function JobEditPage({
             </p>
           </section>
         ) : (
-          <ManageJobForm job={job} visits={visits} jobberClientId={jobberClientId} />
+          <ManageJobForm job={job} visits={visits} jobberClientId={customer.id} />
         )}
 
         <Link

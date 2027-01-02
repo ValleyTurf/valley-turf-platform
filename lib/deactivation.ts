@@ -8,6 +8,7 @@ export type CadenceCategory =
   | "monthly"
   | "quarterly"
   | "bimonthly"
+  | "triannual"
   | "semiannual"
   | "annual"
   | "other";
@@ -22,6 +23,7 @@ export const CADENCE_INTERVAL_DAYS: Record<CadenceCategory, number> = {
   monthly: 30,
   quarterly: 90,
   bimonthly: 60,
+  triannual: 120,
   semiannual: 180,
   annual: 365,
   other: 90,
@@ -42,6 +44,8 @@ export function cadenceCategoryFor(
       return "quarterly";
     case "Bimonthly Cleaning":
       return "bimonthly";
+    case "Triannual Cleaning":
+      return "triannual";
     case "Semi-Annual Cleaning":
       return "semiannual";
     default:

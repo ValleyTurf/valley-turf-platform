@@ -158,7 +158,7 @@ export async function createJob(
   }
 
   if (!title) {
-    return { error: "Enter a job title." };
+    return { error: "Pick a service." };
   }
 
   const isRecurring = frequencyRaw !== null && frequencyRaw !== "one_time";

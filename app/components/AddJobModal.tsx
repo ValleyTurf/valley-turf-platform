@@ -18,6 +18,8 @@
 // schedule/VisitDetailModal.tsx: backdrop click + an inner stopPropagation
 // click close it) rather than a second page, since both of Ryan's asks
 // were specifically phrased as "pop up the screen."
+import ServicePick from "@/app/components/ServicePick";
+import { serviceFrequency } from "@/lib/serviceTitles";
 import { FREQUENCY_OPTIONS } from "@/lib/planNames";
 import { useActionState, useState } from "react";
 import { createJob } from "@/app/(platform)/jobs/actions";
@@ -250,25 +252,7 @@ export default function AddJobModal({
             </div>
           )}
 
-          <div>
-            <label htmlFor="add-job-title" className="text-xs font-bold text-[#9c7a20]">
-              Job Title
-            </label>
-            <input
-              id="add-job-title"
-              name="title"
-              type="text"
-              required
-              placeholder="e.g. Turf Installation"
-              className={fieldClass}
-            />
-            <p className="mt-1 text-xs text-[#6b705c]">
-              For the Schedule&apos;s color-coding to match, format as
-              &ldquo;Customer Name - Service&rdquo; and include the
-              frequency word (Quarterly, Bimonthly, Monthly, Weekly,
-              Semi-Annual, Spray Only).
-            </p>
-          </div>
+          <ServicePick id="add-job-title" onPick={(service) => setFrequency(serviceFrequency(service) ?? "one_time")} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-[#eee9dc] p-3">

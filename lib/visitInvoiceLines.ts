@@ -5,6 +5,7 @@
 // automatic invoicing (lib/autoInvoice.ts).
 import "server-only";
 import { fetchJobDetails } from "@/lib/jobberJob";
+import { serviceLabel } from "@/lib/serviceLabel";
 import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";
 
 export type SuggestedLineItem = {
@@ -14,13 +15,7 @@ export type SuggestedLineItem = {
   details: string | null;
 };
 
-// "Smith - Quarterly Turf Cleaning" -> "Quarterly Turf Cleaning".
-export function serviceLabelFromTitle(title: string | null): string {
-  const trimmed = (title ?? "").trim();
-  if (!trimmed) return "Service";
-  const index = trimmed.indexOf(" - ");
-  return index === -1 ? trimmed : trimmed.slice(index + 3).trim() || trimmed;
-}
+export const serviceLabelFromTitle = (title: string | null): string => serviceLabel(title) ?? "Service";
 
 export async function suggestedLineItemsForVisit(visit: {
   jobber_visit_id: string;

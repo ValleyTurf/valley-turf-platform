@@ -1,5 +1,6 @@
 "use client";
 
+import ServicePick from "@/app/components/ServicePick";
 import { FREQUENCY_OPTIONS } from "@/lib/planNames";
 import { useActionState, useState, type FormEvent } from "react";
 import {
@@ -158,26 +159,7 @@ export default function ManageJobForm({
       <form action={formAction} className="space-y-6 rounded-2xl bg-white p-5 shadow">
         <input type="hidden" name="job_id" value={job.id} />
 
-        <div>
-          <label htmlFor="title" className="text-xs font-bold text-[#9c7a20]">
-            Job Title
-          </label>
-          <input
-            id="title"
-            name="title"
-            type="text"
-            defaultValue={job.title ?? ""}
-            className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-          />
-          <p className="mt-1 text-xs text-[#6b705c]">
-            For the Schedule&apos;s color-coding to match, format as
-            &ldquo;Customer Name - Service&rdquo; and include the frequency
-            word (Quarterly, Bimonthly, Monthly, Weekly, Semi-Annual, Spray
-            Only) — e.g. &ldquo;Tina Aghassi - Quarterly Turf
-            Cleaning&rdquo;. Saving here updates this job&apos;s upcoming
-            visits on the schedule too.
-          </p>
-        </div>
+        <ServicePick id="title" start={job.title ?? ""} note="Saving here updates this job's upcoming visits on the schedule too." />
 
         <div>
           <label

@@ -668,6 +668,13 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   Triannual, Semi-Annual, Annual everywhere staff look (`lib/planNames.ts`),
   in the color Settings > Schedule Colors gives their visits. Monthly is
   always the maintenance color. Quotes and the portal keep plain words.
+- Service names (2027-01-02, his pick): a job or visit title is just the
+  service ("Initial Full Cleaning", "Monthly Maintenance"), never the customer's
+  name. The list, and the Service menu on the job forms, is
+  `lib/serviceTitles.ts`. Migration 179 renamed what was on file and kept every
+  old name in `old_title`; old invoice subjects weren't touched. How work is
+  sorted into services is one database function, `service_kind`. Only monthly
+  plans switch between Maintenance and Full Cleaning by month (`visitTitle`).
 - Cash, Next 9 Weeks (2027-01-01): a box on Profit & Loss, not a page
   (/revenue/cash-flow redirects; What-If Planner is a button on Profit &
   Loss). Spending was about double: paying the card counted again on top of

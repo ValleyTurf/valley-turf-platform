@@ -13,6 +13,7 @@
 // them) — every id this file generates is prefixed "native-", which
 // Jobber's own opaque base64 ids can never collide with, so branching on
 // the prefix and branching on the `source` column agree by construction.
+import { visitTitle } from "@/lib/serviceTitles";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { phoenixToday } from "@/lib/phoenixDate";
@@ -159,40 +160,10 @@ type VisitInsertRow = {
   updated_at: string;
 };
 
-// Full vs. Maintenance monthly titling (roadmap item 19; Ryan,
-// 2026-09-27, re Ludeman: "You flipped all of these customers in our
-// CRM to have the right jobs in the right months. Don't know why you
-// changed it back"). The one-off flip-*-full-months routes
-// (2026-09-22) retitled the visit ROWS that existed at the time, but
-// never taught the GENERATOR itself about Full/Maintenance months --
-// so any later regeneration of a job's future visits (the routine
-// top-up cron, or "Update recurring schedule" wiping and recreating
-// them) reverted straight back to the job's one flat title, since
-// that's all buildVisitRow ever knew how to stamp. This is the
-// permanent fix roadmap item 19 called for: every path that generates
-// a monthly visit's title now consults the customer's own
-// full_cleaning_months (set by the flip routes, read here, never
-// written here) and picks Full or Maintenance per occurrence -- so a
-// customer who's already been flipped stays correctly labeled no
-// matter how their schedule gets regenerated afterward. A customer
-// with full_cleaning_months left null (the vast majority -- one-off,
-// quarterly, bimonthly, etc. jobs that were never part of this
-// convention) is completely unaffected: falls straight through to the
-// existing flat-title behavior.
-function resolveMonthlyVisitTitle(
-  date: string,
-  fallbackTitle: string,
-  fullCleaningMonths: number[] | null,
-  lastName: string | null
-): string {
-  if (fullCleaningMonths == null || !lastName) return fallbackTitle;
-
-  const month = Number(date.slice(5, 7));
-  return fullCleaningMonths.includes(month)
-    ? `${lastName} - Full - Monthly`
-    : `${lastName} - Maintenance - Monthly`;
-}
-
+// A monthly visit's title is the customer's own pick of Full or Maintenance
+// for that month (customers.full_cleaning_months), everywhere visits are made
+// or renamed. Only monthly plans: a customer's bimonthly plan was being
+// renamed monthly (Ryan, 2027-01-02). See visitTitle in lib/serviceTitles.ts.
 // Regression found 2026-09-28 (Ryan, re: Alexis Lytle's brand-new job
 // getting a visit titled "Lytle - Maintenance - Monthly" despite never
 // being part of this convention): the header comment above claimed "a
@@ -210,7 +181,7 @@ function resolveMonthlyVisitTitle(
 // zero Full months" for a customer the flip route actually processed
 // (Tillawi/Kamal/Kuszka/Cox/Haynes/Hensley and similar), but means
 // "never touched, this is just the column's default" for everyone
-// else -- and resolveMonthlyVisitTitle's `== null` check couldn't tell
+// else -- and visitTitle's null check couldn't tell
 // the two apart, so it treated every never-flipped customer as if they
 // were a Maintenance-Only opt-in, mislabeling their visits on every
 // job create/edit or cron regeneration.
@@ -229,10 +200,10 @@ function hasFullCleaningSignal(serviceInstructions: string | null): boolean {
 
 async function fetchCustomerFullCleaningInfo(
   jobberClientId: string
-): Promise<{ fullCleaningMonths: number[] | null; lastName: string | null }> {
+): Promise<{ fullCleaningMonths: number[] | null }> {
   const { data } = await supabaseServer
     .from("customers")
-    .select("last_name, full_cleaning_months, service_instructions")
+    .select("full_cleaning_months, service_instructions")
     .eq("jobber_client_id", jobberClientId)
     .maybeSingle();
 
@@ -243,7 +214,6 @@ async function fetchCustomerFullCleaningInfo(
 
   return {
     fullCleaningMonths: trusted ? rawMonths : null,
-    lastName: data?.last_name?.trim() || null,
   };
 }
 
@@ -445,7 +415,7 @@ export async function createNativeJob(
   }
 
   if (dates.length > 0) {
-    const { fullCleaningMonths, lastName } =
+    const { fullCleaningMonths } =
       await fetchCustomerFullCleaningInfo(jobberClientId);
 
     const visitRows = dates.map((date, index) =>
@@ -454,7 +424,7 @@ export async function createNativeJob(
         jobberClientId,
         customerName,
         jobNumber,
-        title: resolveMonthlyVisitTitle(date, title, fullCleaningMonths, lastName),
+        title: visitTitle(date, title, isRecurring ? recurrence : null, fullCleaningMonths),
         date,
         isLast: !isRecurring && index === dates.length - 1,
       })
@@ -577,12 +547,11 @@ export async function generateUpcomingNativeVisits(): Promise<{
     clientIds.length > 0
       ? await supabaseServer
           .from("customers")
-          .select("jobber_client_id, last_name, full_cleaning_months, service_instructions")
+          .select("jobber_client_id, full_cleaning_months, service_instructions")
           .in("jobber_client_id", clientIds)
       : {
           data: [] as {
             jobber_client_id: string;
-            last_name: string | null;
             full_cleaning_months: number[] | null;
             service_instructions: string | null;
           }[],
@@ -590,7 +559,7 @@ export async function generateUpcomingNativeVisits(): Promise<{
 
   const fullCleaningInfoByClientId = new Map<
     string,
-    { fullCleaningMonths: number[] | null; lastName: string | null }
+    { fullCleaningMonths: number[] | null }
   >();
   for (const row of customerRows ?? []) {
     const rawMonths = row.full_cleaning_months ?? null;
@@ -600,7 +569,6 @@ export async function generateUpcomingNativeVisits(): Promise<{
 
     fullCleaningInfoByClientId.set(row.jobber_client_id, {
       fullCleaningMonths: trusted ? rawMonths : null,
-      lastName: row.last_name?.trim() || null,
     });
   }
 
@@ -660,7 +628,6 @@ export async function generateUpcomingNativeVisits(): Promise<{
 
     const fullCleaningInfo = fullCleaningInfoByClientId.get(job.jobber_client_id) ?? {
       fullCleaningMonths: null,
-      lastName: null,
     };
 
     const visitRows = newDates.map((date) =>
@@ -669,12 +636,7 @@ export async function generateUpcomingNativeVisits(): Promise<{
         jobberClientId: job.jobber_client_id,
         customerName: job.customer_name,
         jobNumber: job.job_number ?? "",
-        title: resolveMonthlyVisitTitle(
-          date,
-          job.title ?? "Service",
-          fullCleaningInfo.fullCleaningMonths,
-          fullCleaningInfo.lastName
-        ),
+        title: visitTitle(date, job.title ?? "Service", job.recurrence_frequency, fullCleaningInfo.fullCleaningMonths),
         date,
         isLast: false,
         durationMinutes: durationByJobId.get(job.jobber_job_id) ?? null,
@@ -794,12 +756,7 @@ export async function restoreRecurringVisits(
           jobberClientId,
           customerName: job.customerName,
           jobNumber: job.jobNumber ?? "",
-          title: resolveMonthlyVisitTitle(
-            date,
-            job.title ?? "Service",
-            fullCleaningInfo.fullCleaningMonths,
-            fullCleaningInfo.lastName
-          ),
+          title: visitTitle(date, job.title ?? "Service", job.frequency, fullCleaningInfo.fullCleaningMonths),
           date,
           isLast: false,
           durationMinutes: durationByJobId.get(job.jobId) ?? null,
@@ -962,9 +919,7 @@ export async function editNativeJob(params: {
 
   // Visit titles are snapshotted onto jobber_visits at generation time
   // (buildVisitRow) rather than read live from jobber_jobs.title, so a
-  // plain title edit here — the common case: fixing a typo, or matching
-  // the schedule's "{Customer} - {Service}" color-coding convention (see
-  // app/(platform)/schedule/page.tsx's classifyService) — would
+  // plain title edit here (picking another service) would
   // otherwise never reach the visits actually shown on the schedule.
   // Ryan's report (2026-09-15): renamed a job's title expecting the
   // schedule color to update, and it didn't, for exactly this reason.
@@ -991,7 +946,7 @@ export async function editNativeJob(params: {
   if (title) {
     const { data: jobForTitleSync } = await supabaseServer
       .from("jobber_jobs")
-      .select("jobber_client_id")
+      .select("jobber_client_id, recurrence_frequency")
       .eq("jobber_job_id", jobId)
       .maybeSingle();
 
@@ -1002,18 +957,13 @@ export async function editNativeJob(params: {
       .eq("source", "native")
       .is("completed_at", null);
 
-    const { fullCleaningMonths, lastName } = jobForTitleSync?.jobber_client_id
+    const { fullCleaningMonths } = jobForTitleSync?.jobber_client_id
       ? await fetchCustomerFullCleaningInfo(jobForTitleSync.jobber_client_id)
-      : { fullCleaningMonths: null, lastName: null };
+      : { fullCleaningMonths: null };
 
     const visitIdsByResolvedTitle = new Map<string, string[]>();
     for (const v of visitsToRetitle ?? []) {
-      const resolvedTitle = resolveMonthlyVisitTitle(
-        v.start_at ?? "",
-        title,
-        fullCleaningMonths,
-        lastName
-      );
+      const resolvedTitle = visitTitle(v.start_at ?? "", title, jobForTitleSync?.recurrence_frequency, fullCleaningMonths);
       const ids = visitIdsByResolvedTitle.get(resolvedTitle) ?? [];
       ids.push(v.jobber_visit_id);
       visitIdsByResolvedTitle.set(resolvedTitle, ids);
@@ -1062,7 +1012,7 @@ export async function editNativeJob(params: {
       // wipes every future visit and rebuilds them from scratch, so it
       // needs the same Full/Maintenance resolution as the other two
       // generation paths above, not just the job's bare title.
-      const { fullCleaningMonths, lastName } = await fetchCustomerFullCleaningInfo(
+      const { fullCleaningMonths } = await fetchCustomerFullCleaningInfo(
         jobRow.jobber_client_id
       );
       const baseTitle = jobRow.title ?? title ?? "Service";
@@ -1074,7 +1024,7 @@ export async function editNativeJob(params: {
           jobberClientId: jobRow.jobber_client_id,
           customerName: jobRow.customer_name,
           jobNumber: jobRow.job_number ?? "",
-          title: resolveMonthlyVisitTitle(date, baseTitle, fullCleaningMonths, lastName),
+          title: visitTitle(date, baseTitle, isRecurring ? recurrence : null, fullCleaningMonths),
           date,
           isLast: !isRecurring && index === newDates.length - 1,
           durationMinutes: jobDuration,
