@@ -35,9 +35,9 @@ export type MoneyParams = {
 
 const PER_PAGE = 50;
 const PERIODS = [
+  { value: "this-month", label: "This Month" },
   { value: "last-7-days", label: "Last 7 Days" },
   { value: "last-30-days", label: "Last 30 Days" },
-  { value: "this-month", label: "This Month" },
   { value: "last-month", label: "Last Month" },
   { value: "last-90-days", label: "Last 90 Days" },
   { value: "ytd", label: "This Year" },
@@ -74,7 +74,7 @@ export default async function MoneyPage({ base, params }: { base: "/invoices" | 
   const today = phoenixToday();
   const search = String(params.q ?? "").trim();
   // A search looks through everything unless dates were picked too.
-  const timeframe = isTransactionTimeframe(params.timeframe) ? params.timeframe : search ? "all" : "last-30-days";
+  const timeframe = isTransactionTimeframe(params.timeframe) ? params.timeframe : search ? "all" : "this-month";
   const { startDate, endDate } = getTransactionDateRange(timeframe, new Date(`${today}T00:00:00Z`), params.start, params.end);
   const view = VIEWS.find((option) => option.value === params.show) ?? VIEWS[0];
   const method = (money && params.method) || "all";
@@ -259,7 +259,7 @@ export default async function MoneyPage({ base, params }: { base: "/invoices" | 
               </Link>
             );
           })}
-          <ChoiceMenu label="Dates" value={timeframe} on={timeframe !== "last-30-days"} options={dates} />
+          <ChoiceMenu label="Dates" value={timeframe} on={timeframe !== "this-month"} options={dates} />
           {money && <ChoiceMenu label="Paid With" value={method} on={method !== "all"} options={ways} />}
         </div>
 
