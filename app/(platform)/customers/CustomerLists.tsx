@@ -12,10 +12,11 @@ import { tagClass } from "@/lib/customerTagsLogic";
 import { churnReasonLabel } from "@/lib/deactivation";
 import { formatCurrency } from "@/lib/format";
 import { PLANS, PLAN_NAMES } from "@/lib/planNames";
+import { monthlyValue, planPrice } from "@/lib/recurringRevenueLogic";
 import { shortDay } from "@/lib/shortDay";
 
 type Section = CustomerLine["stage"];
-type SortKey = "name" | "city" | "plan" | "next" | "last" | "added" | "revenue" | "profit";
+type SortKey = "name" | "city" | "plan" | "next" | "last" | "added" | "revenue" | "price";
 type Sort = { key: SortKey; down: boolean };
 
 const SECTIONS: { key: Section; title: string; sort: Sort }[] = [
@@ -27,7 +28,10 @@ const SECTIONS: { key: Section; title: string; sort: Sort }[] = [
 ];
 const AT_A_TIME = 20;
 const COLUMNS = {
-  "--cols": "minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.7fr) minmax(0,.7fr)",
+  "--cols": "minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.7fr)",
+} as CSSProperties;
+const WITH_PRICE = {
+  "--cols": "minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.7fr)",
 } as CSSProperties;
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 tabular-nums lg:[grid-template-columns:var(--cols)]";
 const WIDE = "hidden lg:block";
@@ -39,12 +43,13 @@ const digitsOf = (text: string) => text.replace(/\D/g, "");
 const VALUE: Record<SortKey, (line: CustomerLine) => string | number | null> = {
   name: (line) => line.name.toLowerCase(),
   city: (line) => line.city,
-  plan: (line) => (line.plans.length ? PLANS.indexOf(line.plans[0]) : null),
+  plan: (line) => (line.plans.length ? PLANS.indexOf(line.plans[0].plan) : null),
   next: (line) => line.next,
   last: (line) => line.last,
   added: (line) => line.added,
   revenue: (line) => line.revenue || null,
-  profit: (line) => line.profit,
+  // By what it comes to a month, so $500 a month is above $562.50 every 6.
+  price: (line) => line.plans.reduce((sum, { plan, price }) => sum + monthlyValue(price, plan), 0) || null,
 };
 
 // Blanks go last whichever way it's sorted.
@@ -97,13 +102,13 @@ export default function CustomerLists({
         .filter(
           ({ line, text, phone }) =>
             (!needle || text.includes(needle) || (phoneSearch && phone.includes(digits))) &&
-            (!plan || line.plans.some((name) => name === plan)) &&
+            (!plan || line.plans.some((mine) => mine.plan === plan)) &&
             (!tag || line.tags.includes(tag)),
         )
         .map(({ line }) => line),
     [withText, needle, phoneSearch, digits, plan, tag],
   );
-  const onPlan = (name: string) => customers.filter((line) => line.stage === "plan" && line.plans.some((mine) => mine === name)).length;
+  const onPlan = (name: string) => customers.filter((line) => line.stage === "plan" && line.plans.some((mine) => mine.plan === name)).length;
 
   return (
     <div className="space-y-3">
@@ -179,6 +184,7 @@ function SectionBox({
   const inOrder = useMemo(() => (isOpen ? sorted(lines, sort) : []), [isOpen, lines, sort]);
   const never = section.key === "never";
   const canceled = section.key === "canceled";
+  const onPlan = section.key === "plan";
 
   const heading = (key: SortKey, label: string, right = false) => (
     <button
@@ -193,7 +199,7 @@ function SectionBox({
   );
 
   return (
-    <section className={BOX} style={COLUMNS}>
+    <section className={BOX} style={onPlan ? WITH_PRICE : COLUMNS}>
       <h2>
         <button
           type="button"
@@ -214,10 +220,10 @@ function SectionBox({
             {heading("city", "City")}
             <span className="font-bold uppercase tracking-[0.06em]">Phone</span>
             {canceled ? <span className="font-bold uppercase tracking-[0.06em]">Why</span> : heading("plan", "Plan")}
+            {onPlan && heading("price", "Plan Price")}
             {heading("next", "Next Visit")}
             {never ? heading("added", "Added") : heading("last", "Last Visit")}
             {heading("revenue", "Revenue", true)}
-            {heading("profit", "Profit", true)}
           </div>
           {(all ? inOrder : inOrder.slice(0, AT_A_TIME)).map((line) => (
             <Line key={line.id} line={line} today={today} colors={colors} />
@@ -237,7 +243,9 @@ function SectionBox({
 }
 
 function Line({ line, today, colors }: { line: CustomerLine; today: string; colors: Record<string, string> }) {
-  const plans = line.plans.map((plan) => PLAN_NAMES[plan]);
+  const plans = line.plans.map(({ plan, price }) =>
+    price > 0 && line.stage === "plan" ? `${PLAN_NAMES[plan]} ${planPrice(price, plan)}` : PLAN_NAMES[plan],
+  );
   const never = line.stage === "never";
   const dash: ReactNode = <span className="text-[#b5b2a5]">-</span>;
   const date = never ? line.added : line.last;
@@ -279,19 +287,25 @@ function Line({ line, today, colors }: { line: CustomerLine; today: string; colo
         {line.stage === "canceled"
           ? (why ?? dash)
           : line.plans.length > 0
-            ? line.plans.map((plan) => (
+            ? line.plans.map(({ plan }) => (
                 <span key={plan} className={`mr-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${colors[plan]}`}>
                   {PLAN_NAMES[plan]}
                 </span>
               ))
             : dash}
       </span>
+      {line.stage === "plan" && (
+        <span className={WIDE}>
+          {line.plans.map(({ plan, price }) => (
+            <span key={plan} className="block truncate">
+              {price > 0 ? planPrice(price, plan) : dash}
+            </span>
+          ))}
+        </span>
+      )}
       <span className={WIDE}>{line.next ? shortDay(line.next, today) : dash}</span>
       <span className={WIDE}>{date ? shortDay(date, today) : dash}</span>
       <b className="text-right">{line.revenue > 0 ? formatCurrency(line.revenue) : dash}</b>
-      <span className={`${WIDE} text-right font-semibold ${line.profit === null ? "" : line.profit >= 0 ? "text-green-700" : "text-red-600"}`}>
-        {line.profit === null ? dash : formatCurrency(line.profit)}
-      </span>
     </Link>
   );
 }

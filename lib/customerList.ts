@@ -1,11 +1,10 @@
 // Everyone on Customers, in one read: it searches as he types, so the whole
 // list goes to the page.
 import "server-only";
-import { loadCustomerActivity } from "@/lib/customerStages";
+import { loadCustomerActivity, type PlanPrice } from "@/lib/customerStages";
 import { customerStage, type Stage } from "@/lib/customerStage";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { cityName } from "@/lib/marketSummary";
-import type { RecurrenceFrequency } from "@/lib/nativeRecurrence";
 import { formatPhone } from "@/lib/phoneFormat";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -21,11 +20,10 @@ export type CustomerLine = {
   email: string | null;
   street: string | null;
   city: string | null;
-  plans: RecurrenceFrequency[];
+  plans: PlanPrice[];
   next: string | null;
   last: string | null;
   revenue: number;
-  profit: number | null;
   tags: string[];
   hold: string | null;
   added: string;
@@ -50,7 +48,7 @@ type Row = {
 
 export async function loadCustomerList(): Promise<{ customers: CustomerLine[]; today: string }> {
   const today = phoenixToday();
-  const [people, activity, money, profits, holds] = await Promise.all([
+  const [people, activity, money, holds] = await Promise.all([
     fetchAllRows<Row>((from, to) =>
       supabaseServer
         .from("customers")
@@ -64,23 +62,19 @@ export async function loadCustomerList(): Promise<{ customers: CustomerLine[]; t
     fetchAllRows<{ jobber_client_id: string; lifetime_collected: number | string | null }>((from, to) =>
       supabaseServer.from("customer_financials").select("jobber_client_id, lifetime_collected").order("jobber_client_id").range(from, to),
     ),
-    fetchAllRows<{ jobber_client_id: string; total_estimated_profit: number | string | null }>((from, to) =>
-      supabaseServer.from("customer_profit_summary").select("jobber_client_id, total_estimated_profit").order("jobber_client_id").range(from, to),
-    ),
     fetchHoldsByClient(today),
   ]);
   const problem = people.error ?? money.error;
   if (problem) throw new Error(problem.message);
 
   const paid = new Map(money.data.map((row) => [row.jobber_client_id, Number(row.lifetime_collected ?? 0)]));
-  const profit = new Map(profits.data.map((row) => [row.jobber_client_id, Number(row.total_estimated_profit ?? 0)]));
 
   return {
     today,
     customers: people.data
       .map((row): CustomerLine => {
         const id = row.jobber_client_id;
-        const { plans, lastVisit, nextVisit } = activity.get(id) ?? { plans: [], lastVisit: null, nextVisit: null };
+        const { prices: plans, lastVisit, nextVisit } = activity.get(id) ?? { prices: [], lastVisit: null, nextVisit: null };
         const revenue = paid.get(id) ?? 0;
         const name = row.full_name || [row.first_name, row.last_name].filter(Boolean).join(" ") || row.company_name || "Unnamed Customer";
         const hold = (holds.get(id) ?? []).find((window) => holdStatus(window, today) === "active");
@@ -97,7 +91,6 @@ export async function loadCustomerList(): Promise<{ customers: CustomerLine[]; t
           next: nextVisit,
           last: lastVisit,
           revenue,
-          profit: profit.get(id) ?? null,
           tags: row.tags ?? [],
           hold: hold ? `On hold ${formatHoldRange(hold, today)}` : null,
           added: phoenixDayOf(row.created_at),

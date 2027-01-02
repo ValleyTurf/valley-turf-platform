@@ -34,7 +34,9 @@ const HOW_OFTEN: Record<RecurrenceFrequency, string> = {
 
 export const isFrequency = (value: string | null): value is RecurrenceFrequency => value !== null && value in PER_YEAR;
 export const monthlyValue = (price: number, frequency: RecurrenceFrequency) => (price * PER_YEAR[frequency]) / 12;
-export const howOftenPaid = (frequency: RecurrenceFrequency) => HOW_OFTEN[frequency];
+// "$562.50 every 6 months", the real price, not a monthly average.
+export const planPrice = (price: number, frequency: RecurrenceFrequency): string =>
+  `$${price.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(price) ? 0 : 2 })} ${HOW_OFTEN[frequency]}`;
 
 // What a plan's specially priced visits add over the next 12 months: some
 // customers pay more for a full cleaning four times a year (Raquel Mariscal,

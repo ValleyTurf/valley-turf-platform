@@ -663,7 +663,8 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   sections (`lib/customerStage.ts`), and search covers everyone. The Customer
   Map and Campaigns use the same plans, read from jobs
   (`lib/customerStages.ts`), not the recurring_customers view, which missed
-  six people.
+  six people. Plan Price took the place of Profit (his call): costs are only
+  tracked since August 2026, so lifetime profit read as everything they paid.
 - Plan names (2027-01-02): Weekly, Biweekly, Monthly, Bimonthly, Quarterly,
   Triannual, Semi-Annual, Annual everywhere staff look (`lib/planNames.ts`),
   in the color Settings > Schedule Colors gives their visits. Monthly is

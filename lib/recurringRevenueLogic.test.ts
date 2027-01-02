@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frequencyFromTitle, howOftenPaid, monthlyValue, movesByMonth, planStart, specialPrices, type Plan } from "@/lib/recurringRevenueLogic";
+import { frequencyFromTitle, planPrice, monthlyValue, movesByMonth, planStart, specialPrices, type Plan } from "@/lib/recurringRevenueLogic";
 
 const plan = (changes: Partial<Plan>): Plan => ({
   clientId: "a",
@@ -20,7 +20,7 @@ describe("monthlyValue", () => {
   it("spreads the rest over the year", () => {
     expect(monthlyValue(562.5, "semiannual")).toBe(93.75);
     expect(monthlyValue(300, "quarterly")).toBe(100);
-    expect(howOftenPaid("semiannual")).toBe("every 6 months");
+    expect(planPrice(562.5, "semiannual")).toBe("$562.50 every 6 months");
   });
 });
 

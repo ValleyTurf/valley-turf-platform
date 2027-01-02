@@ -14,6 +14,7 @@ type JobRow = {
   jobber_job_id: string;
   jobber_client_id: string | null;
   title: string | null;
+  total: number | string | null;
   job_type: string | null;
   job_status: string | null;
   recurrence_frequency: string | null;
@@ -24,7 +25,7 @@ async function loadJobs(): Promise<JobRow[]> {
   const { data, error } = await fetchAllRows<JobRow>((from, to) =>
     supabaseServer
       .from("jobber_jobs")
-      .select("jobber_job_id, jobber_client_id, title, job_type, job_status, recurrence_frequency, recurrence_cancelled_at")
+      .select("jobber_job_id, jobber_client_id, title, total, job_type, job_status, recurrence_frequency, recurrence_cancelled_at")
       .order("jobber_job_id")
       .range(from, to),
   );
@@ -32,24 +33,30 @@ async function loadJobs(): Promise<JobRow[]> {
   return data;
 }
 
-function plansFrom(jobs: JobRow[]): Map<string, RecurrenceFrequency[]> {
-  const plans = new Map<string, RecurrenceFrequency[]>();
+// Two jobs on the same plan are one price.
+export type PlanPrice = { plan: RecurrenceFrequency; price: number };
+
+function plansFrom(jobs: JobRow[]): Map<string, PlanPrice[]> {
+  const plans = new Map<string, PlanPrice[]>();
   for (const job of jobs) {
     if (!job.jobber_client_id || isFinished(job.job_status) || job.recurrence_cancelled_at) continue;
     if (!job.recurrence_frequency && !/recur/i.test(job.job_type ?? "")) continue;
     const plan = isFrequency(job.recurrence_frequency) ? job.recurrence_frequency : (frequencyFromTitle(job.title) ?? "monthly");
     const list = plans.get(job.jobber_client_id) ?? [];
-    if (!list.includes(plan)) list.push(plan);
+    const same = list.find((mine) => mine.plan === plan);
+    if (same) same.price += Number(job.total ?? 0);
+    else list.push({ plan, price: Number(job.total ?? 0) });
     plans.set(job.jobber_client_id, list);
   }
-  for (const list of plans.values()) list.sort((a, b) => PLANS.indexOf(a) - PLANS.indexOf(b));
+  for (const list of plans.values()) list.sort((a, b) => PLANS.indexOf(a.plan) - PLANS.indexOf(b.plan));
   return plans;
 }
 
 // Who is on a plan right now, and which.
-export const loadActivePlans = async () => plansFrom(await loadJobs());
+export const loadActivePlans = async (): Promise<Map<string, RecurrenceFrequency[]>> =>
+  new Map(Array.from(plansFrom(await loadJobs()), ([id, plans]) => [id, plans.map(({ plan }) => plan)]));
 
-export type CustomerActivity = { plans: RecurrenceFrequency[]; lastVisit: string | null; nextVisit: string | null };
+export type CustomerActivity = { plans: RecurrenceFrequency[]; prices: PlanPrice[]; lastVisit: string | null; nextVisit: string | null };
 
 export async function loadCustomerActivity(): Promise<Map<string, CustomerActivity>> {
   const today = phoenixToday();
@@ -75,11 +82,11 @@ export async function loadCustomerActivity(): Promise<Map<string, CustomerActivi
   const closed = new Set(jobs.filter((job) => isFinished(job.job_status)).map((job) => job.jobber_job_id));
   const people = new Map<string, CustomerActivity>();
   const person = (id: string) => {
-    const found = people.get(id) ?? { plans: [], lastVisit: null, nextVisit: null };
+    const found = people.get(id) ?? { plans: [], prices: [], lastVisit: null, nextVisit: null };
     people.set(id, found);
     return found;
   };
-  for (const [id, plans] of plansFrom(jobs)) person(id).plans = plans;
+  for (const [id, prices] of plansFrom(jobs)) Object.assign(person(id), { prices, plans: prices.map(({ plan }) => plan) });
   for (const visit of visits.data) {
     if (!visit.jobber_client_id) continue;
     const when = visit.start_at ?? visit.completed_at;

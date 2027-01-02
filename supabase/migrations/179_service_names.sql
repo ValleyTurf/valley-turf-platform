@@ -28,12 +28,6 @@ language sql immutable as $$
   end
 $$;
 
--- What invoices and jobs are sorted as now, to compare at the end.
-create temp table before_invoices on commit drop as
-  select jobber_invoice_id, service_category, total from invoice_service_category;
-create temp table before_jobs on commit drop as
-  select jobber_job_id, service_category from job_service_category;
-
 -- "January 2027 Invoice - Lehi Cove" and "Service for January 2027 (paid
 -- ahead)" don't say what the work was, so those go by the visit they're for.
 create or replace view invoice_service_category as
@@ -117,26 +111,7 @@ update schedule_service_colors set label = case label
   else 'Monthly Full Cleaning' end
 where label in ('Full Cleaning - Returning', 'Maintenance Monthly', 'Full Monthly');
 
--- What changed. Only invoices titled by month (Other to their plan), the
--- every-4-months plan and the every-2-months job that said Monthly should
--- have moved.
-drop table if exists pg_temp.what_changed;
-create temp table what_changed as
-select 1 as line, 'Visits renamed' as what, count(*)::text as how_many from jobber_visits where old_title is not null
-union all select 2, 'Jobs renamed', count(*)::text from jobber_jobs where old_title is not null
-union all select 3, 'Different names now on visits', count(distinct title)::text from jobber_visits
-union all
-select 4, 'Invoices moved: ' || b.service_category || ' to ' || a.service_category, count(*) || ', $' || sum(a.total)
-from before_invoices b join invoice_service_category a using (jobber_invoice_id)
-where a.service_category <> b.service_category group by b.service_category, a.service_category
-union all
-select 5, 'Jobs moved: ' || b.service_category || ' to ' || a.service_category, count(*)::text
-from before_jobs b join job_service_category a using (jobber_job_id)
-where a.service_category <> b.service_category group by b.service_category, a.service_category;
-
 commit;
-
-select what, how_many from what_changed order by line, what;
 
 -- To undo the names:
 --   update jobber_visits set title = old_title, old_title = null where old_title is not null;

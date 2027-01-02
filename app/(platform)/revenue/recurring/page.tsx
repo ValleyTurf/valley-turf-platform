@@ -7,14 +7,13 @@ import { OpenCard, Panel } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
 import { formatCurrency, formatDateOnly } from "@/lib/format";
 import { getRecurringRevenueSummary } from "@/lib/recurringRevenue";
-import { howOftenPaid, type Mover } from "@/lib/recurringRevenueLogic";
+import { planPrice, type Mover } from "@/lib/recurringRevenueLogic";
 
 function formatMonthLabel(monthKey: string): string {
   const [year, month] = monthKey.split("-").map(Number);
   return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-const exactPrice = (price: number) => `$${price.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(price) ? 0 : 2 })}`;
 // Each month is shown by the year: only monthly plans charge monthly, so a
 // monthly average was hard to follow (Ryan, 2027-01-01).
 const signed = (amount: number) => `${amount > 0 ? "+" : amount < 0 ? "-" : ""}${formatCurrency(Math.abs(amount))}`;
@@ -41,7 +40,7 @@ function Movers({ title, movers }: { title: string; movers: (Mover & { reason?: 
           <span className="shrink-0 text-right font-bold">
             {mover.prices.map(({ price, frequency }, i) => (
               <span key={i} className="block">
-                {exactPrice(price)} {howOftenPaid(frequency)}
+                {planPrice(price, frequency)}
               </span>
             ))}
           </span>
