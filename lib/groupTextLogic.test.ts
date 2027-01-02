@@ -13,12 +13,15 @@ const person = (x: Partial<GroupPerson> = {}): GroupPerson => ({
   lastTexted: null,
   waiting: false,
   canceled: false,
+  no: null,
+  askAgain: null,
   ...x,
 });
 
 describe("text a group", () => {
   it("finds who is due for a check-in", () => {
     expect(dueForCheckIn(person(), today)).toBe(true);
+    expect(dueForCheckIn(person({ askAgain: "2026-12-30" }), today)).toBe(true);
     for (const not of [
       { plan: "Monthly" },
       { nextVisit: "2027-01-09" },
@@ -26,6 +29,8 @@ describe("text a group", () => {
       { lastVisit: null },
       { lastVisit: "2026-11-01" },
       { lastVisit: "2025-01-01" },
+      { no: "moved" },
+      { askAgain: "2027-02-01" },
     ])
       expect(dueForCheckIn(person(not), today)).toBe(false);
   });
@@ -33,6 +38,7 @@ describe("text a group", () => {
     expect(leaveOut(person(), today)).toBeNull();
     expect(leaveOut(person({ lastTexted: "2026-12-28" }), today)).toBe("texted lately");
     expect(leaveOut(person({ lastTexted: "2026-12-01" }), today)).toBeNull();
+    expect(leaveOut(person({ no: "not interested" }), today)).toBe("not interested");
     expect(leaveOut(person({ waiting: true }), today)).toBe("waiting on a reply");
   });
   it("writes each name in", () => {

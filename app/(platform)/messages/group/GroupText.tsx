@@ -29,8 +29,8 @@ export default function GroupText({ people, savedReplies, today }: { people: Gro
   const pickable = (list: GroupPerson[]) => list.filter((person) => !leaveOut(person, today)).map((person) => person.id);
 
   const [group, setGroup] = useState<Group>(DUE);
-  // People due for a check-in start picked. Any other group is theirs to pick.
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(pickable(inGroup(DUE))));
+  // Nobody starts picked: these lists run to over a hundred people.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   // Found by name, so they stay at the top whatever group is showing.
   const [added, setAdded] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -53,7 +53,7 @@ export default function GroupText({ people, savedReplies, today }: { people: Gro
   function show(next: Group) {
     setGroup(next);
     setSearch("");
-    setPicked(new Set([...added.filter((id) => picked.has(id)), ...(next.kind === "due" ? pickable(inGroup(next)) : [])]));
+    setPicked(new Set(added.filter((id) => picked.has(id))));
   }
 
   function toggle(person: GroupPerson) {
@@ -180,7 +180,7 @@ export default function GroupText({ people, savedReplies, today }: { people: Gro
                 </span>
                 {reason ? (
                   <span className="shrink-0 rounded-full bg-[#f0ece2] px-2 py-0.5 text-xs font-semibold text-[#5b5f4f]">
-                    {person.waiting ? reason : `texted ${shortDay(person.lastTexted, today)}`}
+                    {reason === "texted lately" ? `texted ${shortDay(person.lastTexted, today)}` : reason}
                   </span>
                 ) : (
                   !person.plan && person.lastVisit && <span className="shrink-0 text-xs text-[#6b705c]">{ago(person.lastVisit, today)}</span>
@@ -229,7 +229,8 @@ export default function GroupText({ people, savedReplies, today }: { people: Gro
             </>
           )}
           <p className="mt-4 text-xs text-[#6b705c]">
-            Anyone who opted out of messages isn&apos;t listed. Anyone texted in the last two weeks, or waiting on a reply, starts unchecked.
+            Anyone who opted out or is marked Do Not Contact isn&apos;t listed. Pick all skips anyone texted in the last two weeks, waiting on a
+            reply, or marked as done with us.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2 pb-2">
             {error && <p className="min-w-0 flex-1 text-sm font-semibold text-red-700">{error}</p>}

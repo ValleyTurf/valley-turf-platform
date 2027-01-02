@@ -680,8 +680,9 @@ Declined the same day: a next step for each cancellation, earnings per crew hour
   as the visit's booking confirmation.
 - Send Later and Text a Group (2027-01-02, `lib/scheduledMessages.ts`): one table,
   checked every 5 minutes. One they answered first, or that's 3 hours late, is held
-  and shown in Needs You instead of sent. Group texts leave out anyone opted out;
-  anyone texted in 14 days starts unchecked. Mockups use made-up people only: he
+  and shown in Needs You instead of sent. Group texts leave out anyone opted out
+  or marked Do Not Contact. Nobody starts picked (over 100 are due for a check-in),
+  and Pick All skips anyone texted in 14 days or marked as done with us. Mockups use made-up people only: he
   took example replies for real ones.
 - Monthly invoices (2027-01-02, `lib/monthlyInvoices.ts`): for customers on a
   plan who aren't on autopay, a box under Jobs & Billing makes their invoice on

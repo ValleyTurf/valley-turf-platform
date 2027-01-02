@@ -7,6 +7,7 @@ import { bookVisit, loadDay, type Booking } from "@/lib/bookFromText";
 import { BOOKED_BY_TEXT } from "@/lib/bookingConfirmation";
 import type { DayVisit } from "@/lib/bookingText";
 import { getCurrentUser } from "@/lib/currentUser";
+import { loadNoTexts } from "@/lib/groupText";
 import { fillName } from "@/lib/groupTextLogic";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { formatPhone } from "@/lib/phoneFormat";
@@ -129,17 +130,20 @@ export async function textGroup(
   if (wanted.length === 0) return { error: "Pick someone to text.", ...none };
   if (wanted.length > MOST_PEOPLE) return { error: `That's more than ${MOST_PEOPLE} people. Pick fewer.`, ...none };
 
-  const { rows, error } = await selectByIds<{
-    jobber_client_id: string;
-    full_name: string | null;
-    phone: string | null;
-    notifications_opted_out: boolean | null;
-  }>("customers", "jobber_client_id, full_name, phone, notifications_opted_out", "jobber_client_id", wanted);
+  const [{ rows, error }, { never }] = await Promise.all([
+    selectByIds<{ jobber_client_id: string; full_name: string | null; phone: string | null }>(
+      "customers",
+      "jobber_client_id, full_name, phone",
+      "jobber_client_id",
+      wanted,
+    ),
+    loadNoTexts(),
+  ]);
   if (error) return { error, ...none };
   const numbers = new Set<string>();
   const people = rows.filter((row) => {
     const digits = (row.phone ?? "").replace(/\D/g, "").slice(-10);
-    if (row.notifications_opted_out || digits.length < 10 || numbers.has(digits)) return false;
+    if (never.has(row.jobber_client_id) || digits.length < 10 || numbers.has(digits)) return false;
     return Boolean(numbers.add(digits));
   });
   if (people.length === 0) return { error: "None of them can get texts.", ...none };

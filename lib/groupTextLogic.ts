@@ -16,6 +16,10 @@ export type GroupPerson = {
   // They wrote last and nobody has answered.
   waiting: boolean;
   canceled: boolean;
+  // Why they're done with us, as marked on Customer Intelligence.
+  no: string | null;
+  // The day we said we'd reach out again.
+  askAgain: string | null;
 };
 
 const days = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -23,13 +27,15 @@ const days = (from: string, to: string): number => Math.round((Date.parse(to) - 
 // Cleaned 5 and a half months to a year and a half ago, and nothing since:
 // not on a plan, nothing booked, and they didn't ask us to stop.
 export function dueForCheckIn(person: GroupPerson, today: string): boolean {
-  if (person.plan || person.nextVisit || person.canceled || !person.lastVisit) return false;
+  if (person.plan || person.nextVisit || person.canceled || person.no || !person.lastVisit) return false;
+  if (person.askAgain && person.askAgain > today) return false;
   const since = days(person.lastVisit, today);
   return since >= 165 && since <= 550;
 }
 
 // Why someone starts unchecked, or null.
 export function leaveOut(person: GroupPerson, today: string): string | null {
+  if (person.no) return person.no;
   if (person.waiting) return "waiting on a reply";
   if (person.lastTexted && days(person.lastTexted, today) < 14) return "texted lately";
   return null;

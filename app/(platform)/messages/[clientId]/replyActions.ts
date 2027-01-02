@@ -7,9 +7,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 // "No reply needed" -- clears a conversation from Needs Reply when the
 // customer's last message doesn't call for an answer ("thanks!"). A newer
 // customer message brings it back.
-export async function markThreadHandled(
-  jobberClientId: string
-): Promise<{ error: string | null }> {
+export async function markThreadHandled(jobberClientId: string): Promise<{ error: string | null }> {
   const user = await getCurrentUser();
 
   if (!user) return { error: "You must be signed in." };
@@ -20,7 +18,7 @@ export async function markThreadHandled(
       handled_at: new Date().toISOString(),
       handled_by_name: user.name ?? null,
     },
-    { onConflict: "jobber_client_id" }
+    { onConflict: "jobber_client_id" },
   );
 
   if (error) return { error: error.message };
@@ -30,10 +28,7 @@ export async function markThreadHandled(
   return { error: null };
 }
 
-export async function createSavedReply(
-  title: string,
-  body: string
-): Promise<{ error: string | null }> {
+export async function createSavedReply(title: string, body: string): Promise<{ error: string | null }> {
   const user = await getCurrentUser();
 
   if (!user) return { error: "You must be signed in." };
