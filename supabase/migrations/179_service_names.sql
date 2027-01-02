@@ -57,7 +57,7 @@ from (
 create or replace function pg_temp.new_name(old text, frequency text) returns text
 language plpgsql immutable as $$
 declare
-  t text := regexp_replace(regexp_replace(btrim(old), '\s+[–—]\s+', ' - ', 'g'), '\s-(?=[A-Za-z])', ' - ', 'g');
+  t text := regexp_replace(regexp_replace(btrim(old), '\s+[\u2013\u2014]\s+', ' - ', 'g'), '\s-(?=[A-Za-z])', ' - ', 'g');
   front text;
 begin
   -- The name in front: no service word in it, and no number ("Project 5").
