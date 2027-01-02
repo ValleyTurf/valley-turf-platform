@@ -41,6 +41,9 @@ export function overdueWording(input: {
   dueDateLabel: string;
   payUrl: string;
   daysAfter: number;
+  // "February 2027 Invoice - Lehi Cove", so someone who looks after several
+  // communities can tell which one it is.
+  title?: string | null;
 }): OverdueWording {
   const hi = greetingFor(input.name);
   const invoice = `invoice ${input.invoiceNumber} for ${money(input.total)}`;
@@ -50,7 +53,9 @@ export function overdueWording(input: {
     const reminder = `a quick reminder from ${input.business} that ${invoice} was due ${due}.`;
     return {
       text: `${hi} ${reminder} You can pay here: ${input.payUrl} Already paid? Just let us know.`,
-      subject: `A reminder about invoice ${input.invoiceNumber} from ${input.business}`,
+      subject: input.title
+        ? `Reminder: ${input.title} (${input.invoiceNumber})`
+        : `A reminder about invoice ${input.invoiceNumber} from ${input.business}`,
       intro: `This is ${reminder}`,
       closing: "Already paid? Just reply and let us know.",
     };
@@ -59,7 +64,9 @@ export function overdueWording(input: {
   const unpaid = `I${invoice.slice(1)} is still unpaid.`;
   return {
     text: `${hi} this is ${input.business}. ${unpaid} Please pay here when you can: ${input.payUrl} If something isn't right, reply and we'll sort it out.`,
-    subject: `Invoice ${input.invoiceNumber} from ${input.business} is still unpaid`,
+    subject: input.title
+      ? `Still unpaid: ${input.title} (${input.invoiceNumber})`
+      : `Invoice ${input.invoiceNumber} from ${input.business} is still unpaid`,
     intro: `This is ${input.business}. ${unpaid} Please pay when you can.`,
     closing: "If something isn't right, reply and we'll sort it out.",
   };

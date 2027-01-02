@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { overdueWording } from "@/lib/customerMessages";
 import { canBillMonthly, firstOfNextMonth, inWindow, monthlyStep, monthlyTitle } from "@/lib/monthlyInvoiceLogic";
 
 describe("monthly invoices", () => {
@@ -24,5 +25,14 @@ describe("monthly invoices", () => {
   it("sends only when told to", () => {
     expect(monthlyStep("send", 500, [])).toEqual({ do: "make", send: true });
     expect(monthlyStep("hold", 500, [])).toEqual({ do: "make", send: false });
+  });
+});
+
+describe("reminders for someone with several communities", () => {
+  const input = { name: "Lehi Cove", business: "Valley Turf Revival", invoiceNumber: "INV-1", total: 500, dueDateLabel: "Feb 1, 2027", payUrl: "x", title: "February 2027 Invoice - Lehi Cove" };
+  it("say which one in the subject", () => {
+    expect(overdueWording({ ...input, daysAfter: 2 }).subject).toBe("Reminder: February 2027 Invoice - Lehi Cove (INV-1)");
+    expect(overdueWording({ ...input, daysAfter: 5 }).subject).toBe("Still unpaid: February 2027 Invoice - Lehi Cove (INV-1)");
+    expect(overdueWording({ ...input, title: null, daysAfter: 2 }).subject).toBe("A reminder about invoice INV-1 from Valley Turf Revival");
   });
 });

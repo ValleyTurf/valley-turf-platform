@@ -859,13 +859,17 @@ export type OverdueInvoiceEmail = {
   daysAfter: number;
   payUrl: string;
   jobberClientId: string | null;
+  title?: string | null;
+  // Ryan asked for these for customers billed monthly, whose other automatic
+  // messages are off (lib/monthlyInvoices.ts).
+  evenIfOptedOut?: boolean;
 };
 
 export async function sendOverdueInvoiceEmail(
   request: OverdueInvoiceEmail
 ): Promise<boolean> {
   const biz = await getBusiness();
-  if (await isOptedOutOfNotifications(request.jobberClientId)) {
+  if (!request.evenIfOptedOut && (await isOptedOutOfNotifications(request.jobberClientId))) {
     return false;
   }
 

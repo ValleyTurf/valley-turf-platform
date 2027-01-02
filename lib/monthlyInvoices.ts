@@ -212,6 +212,12 @@ export async function makeMonthlyInvoices(today: string = phoenixToday()): Promi
   return result;
 }
 
+// Customers billed this way have their own reminders (lib/invoiceReminders.ts).
+export async function monthlyInvoiceClients(): Promise<Set<string>> {
+  const { data } = await supabaseServer.from("monthly_invoice_settings").select("jobber_client_id");
+  return new Set((data ?? []).map((row) => row.jobber_client_id as string));
+}
+
 // For the customer's page. Null when a monthly invoice isn't for them.
 export async function loadMonthlyInvoice(
   clientId: string,

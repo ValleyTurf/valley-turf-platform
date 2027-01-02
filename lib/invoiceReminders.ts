@@ -44,6 +44,8 @@
 // every reminder, fixed-day or daily tail, until a given date, then lets
 // it resume on its own. Both are checked once, centrally, in
 // processReminderBatch below, so neither phase can forget about them.
+// Customers billed once a month (lib/monthlyInvoices.ts, the HOAs) are left out
+// of all of that and get an email 2 and 5 days past due, then no more.
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
@@ -53,6 +55,9 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import { getInvoiceById } from "@/lib/invoices";
 import { sendInvoiceCopy } from "@/lib/invoiceDelivery";
 import { findInvoicesAwaitingScheduledCharge } from "@/lib/autopaySchedule";
+import { communityInvoiceTitle } from "@/lib/invoiceSubject";
+import { MONTHLY_REMINDER_DAYS } from "@/lib/monthlyInvoiceLogic";
+import { monthlyInvoiceClients } from "@/lib/monthlyInvoices";
 
 const NATIVE_PREFIX = "native-";
 
@@ -257,7 +262,9 @@ async function processReminderBatch(
   baseUrl: string,
   result: SendInvoiceRemindersResult,
   describeRule: (daysAfter: number) => string,
-  todayPhoenix: string
+  todayPhoenix: string,
+  // Email only, and even with their automatic messages off.
+  monthly = false
 ): Promise<void> {
   if (pending.length === 0) return;
 
@@ -395,11 +402,13 @@ async function processReminderBatch(
         daysAfter,
         payUrl,
         jobberClientId: invoice.jobber_client_id,
+        title: monthly ? communityInvoiceTitle(invoice.customer_name, invoice.due_date) : null,
+        evenIfOptedOut: monthly,
       });
       delivered = delivered || sent;
     }
 
-    for (const toPhone of recipients.phones) {
+    for (const toPhone of monthly ? [] : recipients.phones) {
       const sent = await sendOverdueInvoiceSms(
         toPhone,
         invoice.customer_name,
@@ -445,6 +454,7 @@ async function processReminderBatch(
 async function resendOverdueInvoices(
   todayPhoenix: string,
   baseUrl: string,
+  monthlyClients: Set<string>,
   result: SendInvoiceRemindersResult
 ): Promise<void> {
   const { data: snoozeRows } = await supabaseServer
@@ -477,7 +487,9 @@ async function resendOverdueInvoices(
 
     const sendable = ((invoicesData ?? []) as ReminderInvoice[]).filter(
       (invoice) =>
-        isUnpaidAndSendable(invoice.status) && !snoozedIds.has(invoice.jobber_invoice_id)
+        isUnpaidAndSendable(invoice.status) &&
+        !snoozedIds.has(invoice.jobber_invoice_id) &&
+        !monthlyClients.has(invoice.jobber_client_id ?? "")
     );
 
     const awaitingCharge = await awaitingScheduledCharge(sendable);
@@ -576,7 +588,36 @@ export async function sendDueInvoiceReminders(): Promise<SendInvoiceRemindersRes
 
   const baseUrl = await getBaseUrl();
 
-  await resendOverdueInvoices(todayPhoenix, baseUrl, result);
+  const monthlyClients = await monthlyInvoiceClients();
+  const isMonthly = (invoice: ReminderInvoice) => monthlyClients.has(invoice.jobber_client_id ?? "");
+
+  await resendOverdueInvoices(todayPhoenix, baseUrl, monthlyClients, result);
+
+  for (const daysAfter of monthlyClients.size > 0 ? MONTHLY_REMINDER_DAYS : []) {
+    const { data, error } = await supabaseServer
+      .from("jobber_invoices")
+      .select(
+        "jobber_invoice_id, jobber_client_id, customer_name, invoice_number, status, total, due_date, jobber_web_uri"
+      )
+      .eq("due_date", addDaysToPhoenixDate(todayPhoenix, -daysAfter))
+      .in("jobber_client_id", [...monthlyClients]);
+
+    if (error) {
+      result.errors.push(`Couldn't load monthly invoices ${daysAfter} days overdue: ${error.message}`);
+      continue;
+    }
+
+    const unpaid = ((data ?? []) as ReminderInvoice[]).filter((invoice) => isUnpaidAndSendable(invoice.status));
+    result.invoicesConsidered += unpaid.length;
+    await processReminderBatch(
+      unpaid.map((invoice) => ({ invoice, daysAfter })),
+      baseUrl,
+      result,
+      (days) => `${days} days overdue, monthly invoice`,
+      todayPhoenix,
+      true
+    );
+  }
 
   // Phase 1: the fixed-day rules (Settings > Notifications), each firing
   // on the one exact calendar day an invoice's due_date lands that many
@@ -601,8 +642,8 @@ export async function sendDueInvoiceReminders(): Promise<SendInvoiceRemindersRes
       continue;
     }
 
-    const invoices = ((invoicesData ?? []) as ReminderInvoice[]).filter((invoice) =>
-      isUnpaidAndSendable(invoice.status)
+    const invoices = ((invoicesData ?? []) as ReminderInvoice[]).filter(
+      (invoice) => isUnpaidAndSendable(invoice.status) && !isMonthly(invoice)
     );
     result.invoicesConsidered += invoices.length;
 
@@ -706,7 +747,7 @@ export async function sendDueInvoiceReminders(): Promise<SendInvoiceRemindersRes
     }
 
     const pendingTail: PendingReminder[] = tailInvoices
-      .filter((invoice) => invoice.due_date && isUnpaidAndSendable(invoice.status))
+      .filter((invoice) => invoice.due_date && isUnpaidAndSendable(invoice.status) && !isMonthly(invoice))
       .map((invoice) => ({
         invoice,
         daysAfter: daysBetweenPhoenixDates(invoice.due_date as string, todayPhoenix),

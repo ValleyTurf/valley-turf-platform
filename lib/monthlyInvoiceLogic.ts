@@ -10,6 +10,10 @@ export const isMonthlyMode = (value: unknown): value is MonthlyMode => value ===
 // person, not sent weeks late out of the blue.
 export const LAST_DAY = 5;
 
+// Days past due an unpaid one is asked about, by email. Then it stops: a
+// property manager isn't emailed every day like everyone else (Ryan, 2027-01-02).
+export const MONTHLY_REMINDER_DAYS = [2, 5];
+
 // Plans with at least one visit every month.
 const MONTHLY_OR_MORE = new Set(["weekly", "biweekly", "monthly"]);
 export const canBillMonthly = (frequency: string | null | undefined): boolean => MONTHLY_OR_MORE.has(frequency ?? "");

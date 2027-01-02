@@ -679,6 +679,8 @@ Declined the same day: a next step for each cancellation, earnings per crew hour
   counts as that month's, and any other invoice that month makes it wait. Runs
   with the morning autopay job, and attaches the month's visits so they don't
   show up as still to invoice.
+  Lehi Cove and Hampton Villas send on their own (his call). Unpaid ones get an
+  email 2 and 5 days past due, then no more, even with automatic messages off.
 - Speed pass (2027-01-01, he asked that moving things around never costs
   speed): what slows a page is reads that wait on each other, about 0.1
   second each. Ask for everything that doesn't depend on something else
