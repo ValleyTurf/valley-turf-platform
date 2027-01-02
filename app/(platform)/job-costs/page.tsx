@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { PageHeader, buttonClass } from "@/app/components/ui";
 import CustomerTypeahead from "@/app/components/CustomerTypeahead";
 import { saveVisitCosts } from "../materials/actions";
 import { laborRowsByName, materialsForVisit } from "@/lib/laborRateHistory";
@@ -530,60 +531,20 @@ export default async function JobCostsPage({
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Jobs
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Log Job Costs
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/schedule"
-              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Schedule
-            </Link>
-
-            <Link
-              href="/materials"
-              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Materials &amp; Costs
-            </Link>
-
-            <Link
-              href="/invoices"
-              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Create Invoices
-            </Link>
-
-            <Link
-              href="/job-costing-analytics"
-              className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-            >
-              Job Costing Analytics
-            </Link>
-
-            <Link
-              href={toggleShowUrl}
-              className={`rounded-xl px-4 py-2 text-center text-sm font-bold transition ${
-                showAll
-                  ? "bg-[#174734] text-white"
-                  : "border border-[#d4af37] bg-[#faf4e3] text-[#9c7a20] hover:bg-[#f5ecd3]"
-              }`}
-            >
-              {showAll ? "Show Unlogged Only" : "Show All Visits"}
-            </Link>
-
-          </div>
-
-        </header>
+        <PageHeader
+          kicker="Jobs"
+          title="Log Job Costs"
+          actions={
+            <>
+              <Link href={toggleShowUrl} className={buttonClass("secondary")}>
+                {showAll ? "Show Unlogged Only" : "Show All Visits"}
+              </Link>
+              <Link href="/job-costing-analytics" className={buttonClass("secondary")}>
+                Job Costing Analytics
+              </Link>
+            </>
+          }
+        />
 
         {materials.length === 0 ? (
           <section className="mt-4 rounded-2xl bg-white p-5 shadow">
