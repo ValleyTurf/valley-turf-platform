@@ -65,7 +65,7 @@ export default async function CustomerEmailsPage({ searchParams }: PageProps) {
               <Card
                 key={mailbox}
                 title={mailbox}
-                actions={state?.last_error ? <Badge tone="bad">Not working</Badge> : state ? <Badge tone="good">Checked daily</Badge> : undefined}
+                actions={state?.last_error ? <Badge tone="bad">Not working</Badge> : state ? <Badge tone="good">Checked every 10 minutes</Badge> : undefined}
               >
                 {state && (
                   <p className="mb-4 text-sm">

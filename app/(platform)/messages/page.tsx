@@ -13,6 +13,7 @@ import { countNeedingCallback } from "@/lib/callLogLogic";
 import UnknownContactsPanel from "./UnknownContactsPanel";
 import { listNewUnknownContacts } from "@/lib/unknownContacts";
 import { loadNeedsReply } from "@/lib/needsReply";
+import { loadRecentGmail } from "@/lib/recentGmail";
 import { formatWaiting } from "@/lib/needsReplyLogic";
 
 const INBOX_FIRST = 50;
@@ -125,10 +126,11 @@ export default async function MessagesInboxPage({
     // (this list was dropped from the page by accident in September).
     listNewUnknownContacts(),
     loadCallLog(40),
+    loadRecentGmail(),
   ]);
 
   const [
-    [waitingThreads, unknownContacts, callLog],
+    [waitingThreads, unknownContacts, callLog, gmail],
     [messagesResult, requestsResult, inboundMessagesResult, outboundResult],
   ] = await Promise.all([
     sideListsEarly,
@@ -282,6 +284,16 @@ export default async function MessagesInboxPage({
       row.lastMessagePreview = preview;
       row.lastMessageChannel = channel;
     }
+  }
+
+  // Straight to or from Gmail, the last 30 days. Never counted as unread: it
+  // has been sitting in Gmail the whole time.
+  for (const email of gmail) {
+    const row = getOrCreate(email.clientId);
+    if (email.sentAt <= new Date(row.lastActivityAt).toISOString()) continue;
+    row.lastActivityAt = email.sentAt;
+    row.lastMessagePreview = (email.direction === "inbound" && email.body?.trim()) || email.subject || "Email";
+    row.lastMessageChannel = "email";
   }
 
   for (const thread of waitingThreads) {

@@ -30,8 +30,11 @@ describe("maxGapHours", () => {
   it("hourly is 1", () => {
     expect(maxGapHours(["25 * * * *"])).toBe(1);
   });
+  it("every 10 minutes is a sixth of an hour", () => {
+    expect(maxGapHours(["*/10 * * * *"])).toBeCloseTo(1 / 6);
+  });
   it("returns null for forms it does not understand", () => {
-    expect(maxGapHours(["*/5 * * * *"]) === null).toBe(true);
+    expect(maxGapHours(["*/5 9 * * *"]) === null).toBe(true);
     expect(maxGapHours(["0 9 1 * *"]) === null).toBe(true);
   });
 });

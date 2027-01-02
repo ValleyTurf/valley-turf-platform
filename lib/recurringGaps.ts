@@ -27,6 +27,7 @@
 import "server-only";
 import { selectByIds } from "@/lib/selectByIds";
 import { startEarly } from "@/lib/startEarly";
+import type { JobRow as WholeJob, VisitRow as WholeVisit } from "@/lib/wholeTables";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 
@@ -54,7 +55,14 @@ type JobRow = {
   end_at: string | null;
 };
 
-export async function findRecurringScheduleGaps(): Promise<{
+const visitsOf = (visits: WholeVisit[], jobs: JobRow[], floor: string) => {
+  const ids = new Set(jobs.map((job) => job.jobber_job_id));
+  const from = Date.parse(floor);
+  return visits.filter((visit) => visit.jobber_job_id && ids.has(visit.jobber_job_id) && visit.start_at && Date.parse(visit.start_at) >= from);
+};
+
+// The Jobs page already has every job and visit, so it hands them over.
+export async function findRecurringScheduleGaps(had?: { jobs: WholeJob[]; visits: WholeVisit[] }): Promise<{
   gaps: ScheduleGap[];
   errors: string[];
   // Recurring jobs that do have visits, for the Jobs page.
@@ -69,7 +77,9 @@ export async function findRecurringScheduleGaps(): Promise<{
 
   // Same "active recurring job" definition the visit generator uses
   // (lib/nativeJobs.ts's generateUpcomingNativeVisits).
-  const { data: jobsData, error: jobsError } = await supabaseServer
+  const { data: jobsData, error: jobsError } = had
+    ? { error: null, data: had.jobs.filter((job) => job.source === "native" && !/^(archived|completed)$/.test(job.job_status ?? "archived") && job.recurrence_frequency !== null) }
+    : await supabaseServer
     .from("jobber_jobs")
     .select(
       "jobber_job_id, jobber_client_id, customer_name, title, job_number, recurrence_frequency, end_at"
@@ -104,7 +114,9 @@ export async function findRecurringScheduleGaps(): Promise<{
         .limit(PAGE_SIZE))()
   );
   const datesByJob = new Map<string, string[]>();
-  const visits = await selectByIds<{ jobber_visit_id: string; jobber_job_id: string | null; start_at: string | null }>(
+  const visits = had
+    ? { error: null, rows: visitsOf(had.visits, jobs, floor) }
+    : await selectByIds<{ jobber_visit_id: string; jobber_job_id: string | null; start_at: string | null }>(
     "jobber_visits",
     "jobber_visit_id, jobber_job_id, start_at",
     "jobber_job_id",

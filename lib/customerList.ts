@@ -10,6 +10,7 @@ import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchHoldsByClient } from "@/lib/vacationHoldData";
 import { formatHoldRange, holdStatus } from "@/lib/vacationHoldLogic";
+import { allCustomers } from "@/lib/wholeTables";
 
 export type CustomerLine = {
   id: string;
@@ -30,48 +31,23 @@ export type CustomerLine = {
   why: string | null;
 };
 
-type Row = {
-  jobber_client_id: string;
-  full_name: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  company_name: string | null;
-  email: string | null;
-  phone: string | null;
-  address_line_1: string | null;
-  city: string | null;
-  tags: string[] | null;
-  created_at: string;
-  permanently_canceled_at: string | null;
-  permanently_canceled_reason: string | null;
-};
-
 export async function loadCustomerList(): Promise<{ customers: CustomerLine[]; today: string }> {
   const today = phoenixToday();
   const [people, activity, money, holds] = await Promise.all([
-    fetchAllRows<Row>((from, to) =>
-      supabaseServer
-        .from("customers")
-        .select(
-          "jobber_client_id, full_name, first_name, last_name, company_name, email, phone, address_line_1, city, tags, created_at, permanently_canceled_at, permanently_canceled_reason",
-        )
-        .order("jobber_client_id")
-        .range(from, to),
-    ),
+    allCustomers(),
     loadCustomerActivity(),
     fetchAllRows<{ jobber_client_id: string; lifetime_collected: number | string | null }>((from, to) =>
-      supabaseServer.from("customer_financials").select("jobber_client_id, lifetime_collected").order("jobber_client_id").range(from, to),
+      supabaseServer.from("customer_financials").select("jobber_client_id, lifetime_collected").gt("lifetime_collected", 0).order("jobber_client_id").range(from, to),
     ),
     fetchHoldsByClient(today),
   ]);
-  const problem = people.error ?? money.error;
-  if (problem) throw new Error(problem.message);
+  if (money.error) throw new Error(money.error.message);
 
   const paid = new Map(money.data.map((row) => [row.jobber_client_id, Number(row.lifetime_collected ?? 0)]));
 
   return {
     today,
-    customers: people.data
+    customers: people
       .map((row): CustomerLine => {
         const id = row.jobber_client_id;
         const { prices: plans, lastVisit, nextVisit } = activity.get(id) ?? { prices: [], lastVisit: null, nextVisit: null };

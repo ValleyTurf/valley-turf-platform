@@ -8,16 +8,17 @@
 // before slicing off the date. Phoenix is UTC-7, so anything that
 // happened after 5pm Phoenix time lands on "tomorrow" once converted to
 // UTC (confirmed live: an invoice issued 2026-08-01T01:26:22Z — 6:26pm
-// Phoenix on July 31st — synced in showing August 1st). Extracting the
-// Y/M/D via Intl.DateTimeFormat with an explicit America/Phoenix
-// timeZone, instead of round-tripping through toISOString(), gives the
-// calendar day the event actually happened on for this business,
-// regardless of what the UTC offset happens to do to it.
+// Phoenix on July 31st — synced in showing August 1st). Phoenix has been
+// seven hours behind UTC all year since 1968, so taking those off first gives
+// the day it really happened here. (A date formatter does the same, but one
+// was being built for every visit on a page, 70 times slower; 2027-01-02.)
 //
 // Safe to use even on values that already happen to be anchored at
 // Phoenix midnight (e.g. Jobber's dueDate, consistently returned as
 // T07:00:00Z) — this produces the identical correct date for those too,
 // it just isn't relying on that coincidence.
+const PHOENIX_BEHIND_UTC = 7 * 3_600_000;
+
 export function toPhoenixDateString(
   value: string | null | undefined
 ): string | null {
@@ -31,22 +32,7 @@ export function toPhoenixDateString(
     return null;
   }
 
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  const day = parts.find((part) => part.type === "day")?.value;
-
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  return `${year}-${month}-${day}`;
+  return new Date(date.getTime() - PHOENIX_BEHIND_UTC).toISOString().slice(0, 10);
 }
 
 // Date columns (issue_date, due_date, payment_date) are stored as plain

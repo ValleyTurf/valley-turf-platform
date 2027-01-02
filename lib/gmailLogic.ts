@@ -44,10 +44,12 @@ export function customerAddresses(
   return found;
 }
 
-// Everything to or from these people, and nothing else.
-export function gmailQuery(addresses: string[], newerThanDays?: number): string {
+// Everything to or from these people, and nothing else. `since` is a number of
+// days, or the moment to start from.
+export function gmailQuery(addresses: string[], since?: number | Date): string {
+  const when = since instanceof Date ? ` after:${Math.floor(since.getTime() / 1000)}` : since ? ` newer_than:${since}d` : "";
   const terms = addresses.flatMap((a) => [`from:"${a}"`, `to:"${a}"`, `cc:"${a}"`]);
-  return `{${terms.join(" ")}} -in:drafts -in:chats${newerThanDays ? ` newer_than:${newerThanDays}d` : ""}`;
+  return `{${terms.join(" ")}} -in:drafts -in:chats${when}`;
 }
 
 function addressesIn(header: string): string[] {
@@ -111,4 +113,16 @@ export function toEmailRow(message: GmailMessage, mailbox: string, ours: (string
     attachments,
     sent_at: new Date(Number(message.internalDate)).toISOString(),
   };
+}
+
+// An out-of-office or a calendar answer isn't somebody waiting on us.
+export const isAutomaticReply = (subject: string | null) =>
+  /^\s*(re:\s*)?(automatic reply|auto(matic)?[- ]?(reply|response)|out of (the )?office|accepted:|declined:|tentative(ly accepted)?:)/i.test(subject ?? "");
+
+// How far back a check has to look: a few days on the first one of the day, so
+// a missed stretch is always made up, then only since the last one, with an
+// hour's overlap for mail that came in slowly.
+export function lookBack(lastChecked: string | null, now: Date, dayOf: (iso: string) => string): number | Date {
+  if (!lastChecked || dayOf(lastChecked) !== dayOf(now.toISOString())) return 4;
+  return new Date(Date.parse(lastChecked) - 3_600_000);
 }

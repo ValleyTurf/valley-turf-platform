@@ -45,7 +45,9 @@ export default async function GalleryPage({
     return photo.hidden ? "hidden" : "review";
   };
 
-  const view = VIEWS.find((v) => v.key === params.view) ?? VIEWS[0];
+  // With nothing left to go through, open on what's on the website.
+  const allDone = !photos.some((photo) => viewOf(photo) === "review");
+  const view = VIEWS.find((v) => v.key === params.view) ?? VIEWS[allDone ? 1 : 0];
   const known = params.city === "other" || PAGE_AREAS.some((a) => a.slug === params.city);
   const city = known && params.city ? params.city : "all";
 
@@ -54,7 +56,7 @@ export default async function GalleryPage({
     const toCity = to.city ?? city;
     const toView = to.view ?? view.key;
     if (toCity !== "all") query.set("city", toCity);
-    if (toView !== "review") query.set("view", toView);
+    if (toView !== "review" || allDone) query.set("view", toView);
     if (to.page && to.page > 1) query.set("page", String(to.page));
     const text = query.toString();
     return text ? `/gallery?${text}` : "/gallery";
@@ -77,10 +79,10 @@ export default async function GalleryPage({
   });
   const options: CityOption[] = [
     option("all", "All cities", inView.length),
-    ...PAGE_AREAS.filter((a) => (totals.get(a.slug) ?? 0) > 0 || a.slug === city)
+    ...PAGE_AREAS.filter((a) => (counts.get(a.slug) ?? 0) > 0 || a.slug === city)
       .sort((a, b) => (totals.get(b.slug) ?? 0) - (totals.get(a.slug) ?? 0))
       .map((a) => option(a.slug, a.name, counts.get(a.slug) ?? 0)),
-    ...((totals.get("other") ?? 0) > 0 || city === "other"
+    ...((counts.get("other") ?? 0) > 0 || city === "other"
       ? [option("other", "Cities without a page", counts.get("other") ?? 0)]
       : []),
   ];
@@ -106,9 +108,9 @@ export default async function GalleryPage({
 
       <Card padded={false}>
         <div className="flex flex-col gap-3 border-b border-[#f0ece2] px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-          <CityPicker options={options} value={city} />
+          {options.length > 1 && <CityPicker options={options} value={city} />}
           <nav className="flex flex-wrap gap-2">
-            {VIEWS.map((v) => (
+            {VIEWS.filter((v) => v.key === view.key || countIn(v.key) > 0).map((v) => (
               <Link
                 key={v.key}
                 href={href({ view: v.key })}

@@ -44,7 +44,7 @@ export async function saveEmails(mailbox: string, ids: string[]): Promise<Result
   return attempt(mailbox, async () => ({ saved: await saveCustomerEmails(mailbox, ids.slice(0, MOST)) }));
 }
 
-// The daily check only starts once the history is all in.
+// The regular check only starts once the history is all in.
 export async function finishMailbox(mailbox: string): Promise<Result<object>> {
   return attempt(mailbox, async () => {
     const { error } = await supabaseServer

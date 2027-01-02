@@ -238,7 +238,8 @@ export async function updateEquipment(
     total_cost: cleanNumber(formData.get("total_cost")),
     in_service_date: cleanDate(formData.get("in_service_date")),
     retired_date: cleanDate(formData.get("retired_date")),
-    notes: cleanText(formData.get("notes")),
+    // The form has no notes box; leave what's saved alone.
+    ...(formData.has("notes") ? { notes: cleanText(formData.get("notes")) } : {}),
   };
 
   const { error } = await supabaseServer

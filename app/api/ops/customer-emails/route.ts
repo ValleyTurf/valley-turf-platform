@@ -1,7 +1,8 @@
-// Customer emails from Gmail (lib/gmail.ts). Runs daily for every mailbox
-// brought in at Settings > Customer Emails.
+// Customer emails from Gmail (lib/gmail.ts). Runs every 10 minutes for every
+// mailbox brought in at Settings > Customer Emails.
 import { NextResponse } from "next/server";
 import { checkMailboxes } from "@/lib/gmail";
+import { supabaseServer } from "@/lib/supabase-server";
 import {
   checkNotAlreadyRunning,
   completeSyncRun,
@@ -25,6 +26,12 @@ export async function GET() {
 
     syncRunId = await startSyncRun(SYNC_TYPE);
     const result = await checkMailboxes();
+    // 144 runs a day: a week of them is plenty to look back on.
+    await supabaseServer
+      .from("jobber_sync_runs")
+      .delete()
+      .eq("sync_type", SYNC_TYPE)
+      .lt("started_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
 
     await completeSyncRun(SYNC_TYPE, syncRunId, {
       recordsReceived: result.saved + result.errors.length,

@@ -3,7 +3,6 @@
 // Planner. The rules are in lib/recurringRevenueLogic.ts.
 import "server-only";
 import { churnReasonLabel } from "@/lib/deactivation";
-import { fetchAllRows } from "@/lib/fetchAllRows";
 import { toNumber } from "@/lib/format";
 import { isFinished } from "@/lib/jobListLogic";
 import { phoenixToday } from "@/lib/phoenixDate";
@@ -18,28 +17,8 @@ import {
   type Plan,
 } from "@/lib/recurringRevenueLogic";
 import { selectByIds } from "@/lib/selectByIds";
-import { supabaseServer } from "@/lib/supabase-server";
+import { allJobs, allVisits } from "@/lib/wholeTables";
 
-type JobRow = {
-  jobber_job_id: string;
-  jobber_client_id: string | null;
-  customer_name: string | null;
-  title: string | null;
-  total: number | string | null;
-  job_type: string | null;
-  job_status: string | null;
-  recurrence_frequency: string | null;
-  recurrence_anchor_date: string | null;
-  recurrence_cancelled_at: string | null;
-};
-type VisitRow = {
-  jobber_visit_id: string;
-  jobber_job_id: string | null;
-  start_at: string | null;
-  visit_status: string | null;
-  completed_at: string | null;
-  price_override: number | string | null;
-};
 type VisitDay = { day: string; done: boolean; priceOverride: number | null };
 
 export type Leaver = Mover & { reason: string | null };
@@ -65,31 +44,12 @@ function lastNMonthKeys(n: number): string[] {
 const phoenixDay = (timestamp: string) => phoenixToday(new Date(timestamp));
 
 export async function getRecurringRevenueSummary(monthsBack = 12): Promise<RecurringRevenueSummary> {
-  const [jobs, visits] = await Promise.all([
-    fetchAllRows<JobRow>((from, to) =>
-      supabaseServer
-        .from("jobber_jobs")
-        .select(
-          "jobber_job_id, jobber_client_id, customer_name, title, total, job_type, job_status, recurrence_frequency, recurrence_anchor_date, recurrence_cancelled_at",
-        )
-        .order("jobber_job_id")
-        .range(from, to),
-    ),
-    fetchAllRows<VisitRow>((from, to) =>
-      supabaseServer
-        .from("jobber_visits")
-        .select("jobber_visit_id, jobber_job_id, start_at, visit_status, completed_at, price_override")
-        .order("jobber_visit_id")
-        .range(from, to),
-    ),
-  ]);
-  const problem = jobs.error ?? visits.error;
-  if (problem) throw new Error(`Couldn't load recurring plans: ${problem.message}`);
+  const [jobs, visits] = await Promise.all([allJobs(), allVisits()]);
 
-  const clientOf = new Map(jobs.data.map((job) => [job.jobber_job_id, job.jobber_client_id]));
+  const clientOf = new Map(jobs.map((job) => [job.jobber_job_id, job.jobber_client_id]));
   const visitsOf = new Map<string, VisitDay[]>();
   const cleanings = new Map<string, string[]>();
-  for (const visit of visits.data) {
+  for (const visit of visits) {
     if (!visit.start_at || !visit.jobber_job_id) continue;
     const day = phoenixDay(visit.start_at);
     const done = Boolean(visit.completed_at) || /completed/i.test(visit.visit_status ?? "");
@@ -104,7 +64,7 @@ export async function getRecurringRevenueSummary(monthsBack = 12): Promise<Recur
   const today = phoenixToday();
   let currentMrr = 0;
   let activeRecurringJobs = 0;
-  const plans = jobs.data.flatMap((job): Plan[] => {
+  const plans = jobs.flatMap((job): Plan[] => {
     if (!job.recurrence_frequency && !/recur/i.test(job.job_type ?? "")) return [];
     const frequency = isFrequency(job.recurrence_frequency) ? job.recurrence_frequency : frequencyFromTitle(job.title);
     if (!frequency) return [];

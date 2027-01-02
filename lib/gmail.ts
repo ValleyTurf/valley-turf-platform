@@ -5,16 +5,16 @@
 import "server-only";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { parseAddressList } from "@/lib/gmailForwardLogic";
-import { customerAddresses, gmailQuery, toEmailRow, type EmailRow, type GmailMessage } from "@/lib/gmailLogic";
+import { customerAddresses, gmailQuery, lookBack, toEmailRow, type EmailRow, type GmailMessage } from "@/lib/gmailLogic";
 import { SAVE_EVERY_MS, SAVE_SIZE, SEARCH_SIZE, SLOW_DOWN } from "@/lib/gmailPace";
 import { accessTokenFromRefresh, getGoogleConnection, listGmailMailboxes } from "@/lib/googleOAuth";
 import { inBatches } from "@/lib/inBatches";
+import { phoenixDayOf } from "@/lib/phoenixDate";
+import { startEarly } from "@/lib/startEarly";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me/";
 const AT_ONCE = 8;
-// The daily check looks back a few days, so one missed run loses nothing.
-const DAILY_DAYS = 4;
 const SHOWN = 300;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -133,36 +133,51 @@ export async function saveCustomerEmails(mailbox: string, ids: string[]): Promis
   return saveMessages(get, mailbox, ids, people);
 }
 
-// Once a day, for every mailbox whose history has been brought in.
+type Mailbox = { email: string; last_checked_at: string | null; last_error: string | null; history_id?: string | null };
+
+// Every 10 minutes, for every mailbox whose history has been brought in.
+// Gmail's own marker moves when anything in the mailbox does, so most checks
+// are one question: nothing changed, done.
 export async function checkMailboxes(): Promise<{ saved: number; errors: string[] }> {
-  const { data, error } = await supabaseServer.from("gmail_mailboxes").select("email");
+  const { data, error } = await supabaseServer.from("gmail_mailboxes").select("*");
   // Nothing set up yet (or migration 167 not run) isn't a failure.
   if (error || !data?.length) return { saved: 0, errors: [] };
   const connected = new Set(await listGmailMailboxes());
+  let everyone: Promise<People> | null = null;
   let saved = 0;
   const errors: string[] = [];
-  for (const { email } of data as { email: string }[]) {
+  for (const mailbox of data as Mailbox[]) {
+    const { email } = mailbox;
     if (!connected.has(email)) continue;
+    const now = new Date();
     let problem: string | null = null;
+    let marker: string | null = null;
     try {
-      const [get, people] = await Promise.all([gmailFor(email), loadPeople()]);
-      const ids = (
-        await inBatches([...people.customers.keys()], 15, AT_ONCE, (batch) => listIds(get, gmailQuery(batch, DAILY_DAYS)))
-      ).flat();
-      const wanted = [...new Set(ids)];
-      for (let at = 0; at < wanted.length; at += SAVE_SIZE) {
-        if (at > 0) await wait(SAVE_EVERY_MS);
-        saved += await saveMessages(get, email, wanted.slice(at, at + SAVE_SIZE), people);
+      const get = await gmailFor(email);
+      marker = (await get<{ historyId?: string }>("profile")).historyId ?? null;
+      const since = lookBack(mailbox.last_checked_at, now, phoenixDayOf);
+      const unchanged = marker !== null && marker === mailbox.history_id && !mailbox.last_error && since instanceof Date;
+      if (!unchanged) {
+        const people = await (everyone ??= startEarly(loadPeople()));
+        const ids = (await inBatches([...people.customers.keys()], 15, AT_ONCE, (batch) => listIds(get, gmailQuery(batch, since)))).flat();
+        const wanted = [...new Set(ids)];
+        for (let at = 0; at < wanted.length; at += SAVE_SIZE) {
+          if (at > 0) await wait(SAVE_EVERY_MS);
+          saved += await saveMessages(get, email, wanted.slice(at, at + SAVE_SIZE), people);
+        }
       }
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e);
-      // Tomorrow's check covers the same days again.
-      if (problem === SLOW_DOWN) problem = "Google was busy. It will catch up tomorrow.";
+      // The next check starts from the last good one.
+      if (problem === SLOW_DOWN) problem = "Google was busy. It will catch up on the next check.";
       errors.push(`${email}: ${problem}`);
     }
     await supabaseServer
       .from("gmail_mailboxes")
-      .update({ last_error: problem, ...(problem ? {} : { last_checked_at: new Date().toISOString() }) })
+      .update({
+        last_error: problem,
+        ...(problem ? {} : { last_checked_at: now.toISOString(), ...("history_id" in mailbox ? { history_id: marker } : {}) }),
+      })
       .eq("email", email);
   }
   return { saved, errors };

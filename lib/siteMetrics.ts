@@ -1,6 +1,7 @@
 // Website visits and page speed for Reports > Website & Speed (Ryan,
 // 2026-12-21). Reads site_pageviews and web_vitals (migration 146), which
 // the app fills itself, plus website quote requests from leads.
+import { phoenixDayOf } from "@/lib/phoenixDate";
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { countableReadings, p75, rateVital, VITAL_METRICS, type TapDetail, type VitalMetric } from "@/lib/metricsLogic";
@@ -60,10 +61,6 @@ async function fetchAll<T>(table: string, columns: string, sinceIso: string): Pr
     out.push(...((data ?? []) as T[]));
   }
   return out;
-}
-
-function phoenixDay(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date(iso));
 }
 
 function topCounts(values: (string | null)[], limit: number): { key: string; count: number }[] {
@@ -154,11 +151,11 @@ export async function loadVisitsSummary(days: number): Promise<VisitsSummary> {
 
   const dayMap = new Map<string, { pageviews: number; visitors: Set<string> }>();
   for (let i = days - 1; i >= 0; i--) {
-    const d = phoenixDay(new Date(Date.now() - i * 24 * 3600 * 1000).toISOString());
+    const d = phoenixDayOf(new Date(Date.now() - i * 24 * 3600 * 1000).toISOString());
     dayMap.set(d, { pageviews: 0, visitors: new Set() });
   }
   for (const r of rows) {
-    const entry = dayMap.get(phoenixDay(r.created_at));
+    const entry = dayMap.get(phoenixDayOf(r.created_at));
     if (!entry) continue;
     entry.pageviews += 1;
     entry.visitors.add(r.visitor_id ?? r.session_id ?? r.created_at);

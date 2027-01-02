@@ -12,6 +12,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { selectByIds } from "@/lib/selectByIds";
 import { phoenixToday } from "@/lib/phoenixDate";
+import { startEarly } from "@/lib/startEarly";
+import { allCustomers } from "@/lib/wholeTables";
 import { yearOverYear, yearOverYearRange } from "@/lib/yearOverYear";
 import {
   cityName,
@@ -59,14 +61,6 @@ type DashboardPaymentFee = {
 // just has one fee figure per charge.
 type NativeProcessingFee = {
   fee_amount: number | string | null;
-};
-
-type MarketCustomer = {
-  jobber_client_id: string;
-  full_name: string | null;
-  company_name: string | null;
-  city: string | null;
-  postal_code: string | null;
 };
 
 const TOP = 10;
@@ -311,23 +305,18 @@ function viewHref(view: View, changes: Partial<View>): string {
 // fetchServiceCategoryRevenue below already selects it successfully)
 // against jobber_invoices.status directly, same source of truth
 // dashboard/page.tsx's fix already trusts.
-async function fetchVoidJobberInvoiceIds(
-  invoiceIds: string[],
-): Promise<Set<string>> {
-  const { rows, error } = await selectByIds<{ jobber_invoice_id: string; status: string | null }>(
-    "jobber_invoices",
-    "jobber_invoice_id, status",
-    "jobber_invoice_id",
-    invoiceIds,
+async function fetchVoidInvoiceIds(): Promise<Set<string>> {
+  const { data, error } = await fetchAllRows<{ jobber_invoice_id: string }>((from, to) =>
+    supabaseServer.from("jobber_invoices").select("jobber_invoice_id").eq("status", "void").order("jobber_invoice_id").range(from, to),
   );
-  if (error) throw new Error(error);
-
-  return new Set(rows.filter((row) => row.status === "void").map((row) => row.jobber_invoice_id));
+  if (error) throw error;
+  return new Set(data.map((row) => row.jobber_invoice_id));
 }
 
 async function fetchMarketInvoices(
   startDate: string,
   endDate: string,
+  voided: Promise<Set<string>>,
 ): Promise<MarketInvoice[]> {
   const { data: rows, error } = await fetchAllRows<MarketInvoice>((from, to) =>
     supabaseServer
@@ -343,9 +332,7 @@ async function fetchMarketInvoices(
   );
   if (error) throw error;
 
-  const voidIds = await fetchVoidJobberInvoiceIds(
-    rows.map((row) => row.jobber_invoice_id),
-  );
+  const voidIds = await voided;
 
   return rows.filter((row) => !voidIds.has(row.jobber_invoice_id));
 }
@@ -482,20 +469,6 @@ async function fetchExpenseTotal(
   return total;
 }
 
-async function fetchMarketCustomers(): Promise<MarketCustomer[]> {
-  const { data: rows, error } = await fetchAllRows<MarketCustomer>((from, to) =>
-    supabaseServer
-      .from("customers")
-      .select("jobber_client_id, full_name, company_name, city, postal_code")
-      .not("jobber_client_id", "is", null)
-      .order("id")
-      .range(from, to),
-  );
-  if (error) throw error;
-
-  return rows;
-}
-
 function toNumber(value: number | string | null | undefined): number {
   const parsed = Number(value ?? 0);
 
@@ -555,6 +528,13 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
   } = getPreviousDateRange(timeframe, startDate, endDate);
   const today = phoenixToday();
   const compared = yearOverYearRange(today);
+  // Everything that only needs the dates starts now; a service is looked up as
+  // soon as its own invoices are in, not after the whole page's reads.
+  const voided = startEarly(fetchVoidInvoiceIds());
+  const invoicesNow = startEarly(fetchMarketInvoices(startDate, endDate, voided));
+  const invoicesBefore = startEarly(fetchMarketInvoices(previousStartDate, previousEndDate, voided));
+  const servicesNow = startEarly(invoicesNow.then(fetchServiceCategories));
+  const servicesBefore = startEarly(invoicesBefore.then(fetchServiceCategories));
   const [
     topCustomersResult,
     outstanding,
@@ -585,15 +565,15 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
 
     fetchOverheadCosts(),
 
-    fetchMarketInvoices(startDate, endDate),
-    fetchMarketInvoices(previousStartDate, previousEndDate),
-    fetchMarketCustomers(),
+    invoicesNow,
+    invoicesBefore,
+    allCustomers(),
     fetchDashboardPayments(startDate, endDate),
     fetchDashboardPaymentFees(startDate, endDate),
     fetchNativeProcessingFees(startDate, endDate),
     fetchExpenseTotal(startDate, endDate),
     countCompletedVisits(startDate, endDate),
-    fetchMarketInvoices(compared.start, compared.end),
+    fetchMarketInvoices(compared.start, compared.end, voided),
   ]);
 
   const queryErrors = [
@@ -692,8 +672,8 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
     dashboardPaymentFees.length + nativeProcessingFees.length;
 
   const [serviceByInvoice, previousServiceByInvoice] = await Promise.all([
-    fetchServiceCategories(marketInvoices),
-    fetchServiceCategories(previousMarketInvoices),
+    servicesNow,
+    servicesBefore,
   ]);
 
   const customerById = new Map(marketCustomers.map((customer) => [customer.jobber_client_id, customer]));

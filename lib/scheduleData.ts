@@ -3,6 +3,7 @@
 // loads further months as you scroll (schedule/actions.ts's
 // loadScheduleMonth). Phoenix is UTC-7 all year, so dates are
 // Phoenix-local calendar days.
+import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { serviceLabel } from "@/lib/serviceLabel";
 import "server-only";
 import { fetchTagsByClient } from "@/lib/customerTags";
@@ -98,28 +99,8 @@ export function toNumberOrNull(value: number | string | null | undefined): numbe
 
 // Same idea as getPhoenixToday, but for an arbitrary visit timestamp — used
 // to bucket visits into the correct Phoenix-local calendar day for the
-// week/month grids. Arizona doesn't observe DST, so this is always -07:00,
-// but going through Intl (rather than hardcoding the offset) keeps it
-// correct even if that ever changes.
-export function phoenixDateKey(iso: string | null): string | null {
-  if (!iso) return null;
-
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-
-  const year = parts.find((p) => p.type === "year")?.value ?? "0000";
-  const month = parts.find((p) => p.type === "month")?.value ?? "01";
-  const day = parts.find((p) => p.type === "day")?.value ?? "01";
-
-  return `${year}-${month}-${day}`;
-}
+// week/month grids. Arizona doesn't observe DST, so this is always -07:00.
+export const phoenixDateKey = (iso: string | null): string | null => toPhoenixDateString(iso);
 
 // Same as phoenixDateKey but truncated to "YYYY-MM" — the bucket
 // visitCountByJobMonth groups by, since a job's total is treated as a
@@ -129,23 +110,17 @@ export function phoenixMonthKey(iso: string | null): string | null {
   return dateKey ? dateKey.slice(0, 7) : null;
 }
 
+// Made once, not for every visit on the page.
+const HEADING = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const SHORT = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", hour: "numeric", minute: "2-digit" });
+
 export function formatDateHeading(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return HEADING.format(date);
 }
 
 export function formatShortDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return SHORT.format(date);
 }
 
 export function formatTime(value: string | null): string {
@@ -159,11 +134,7 @@ export function formatTime(value: string | null): string {
     return "Unscheduled";
   }
 
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return TIME.format(date);
 }
 
 export function statusMeta(status: string | null): {

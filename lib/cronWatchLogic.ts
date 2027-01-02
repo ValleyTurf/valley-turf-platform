@@ -7,7 +7,7 @@ import { phoenixHour } from "@/lib/nativeMigrationLogic";
 
 // Longest gap, in hours, between consecutive scheduled runs of one job
 // across the week. Handles the forms vercel.json uses: "m h * * *",
-// "m h * * d" and "m * * * *".
+// "m h * * d", "m * * * *" and "*/10 * * * *".
 export function maxGapHours(cronExpressions: string[]): number | null {
   const minutes = new Set<number>();
 
@@ -16,6 +16,8 @@ export function maxGapHours(cronExpressions: string[]): number | null {
     if (parts.length !== 5) return null;
     const [min, hour, dom, month, dow] = parts;
     if (dom !== "*" || month !== "*") return null;
+    const every = min.match(/^\*\/(\d+)$/);
+    if (every && hour === "*" && dow === "*") return Math.max(1, Number(every[1])) / 60;
     if (!/^\d+$/.test(min)) return null;
 
     const hours = hour === "*" ? Array.from({ length: 24 }, (_, i) => i) : /^\d+$/.test(hour) ? [Number(hour)] : null;

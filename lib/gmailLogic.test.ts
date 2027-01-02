@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stripHtml } from "./emailText";
-import { customerAddresses, gmailQuery, toEmailRow, type GmailMessage } from "./gmailLogic";
+import { customerAddresses, gmailQuery, isAutomaticReply, lookBack, toEmailRow, type GmailMessage } from "./gmailLogic";
 
 const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64url");
 const customers = new Map([["pat@example.com", "c-pat"]]);
@@ -73,5 +73,20 @@ describe("customer emails", () => {
     );
     expect(row).toMatchObject({ body: "Gate code is 12 & dog's inside", attachments: ["hoa.pdf"] });
     expect(stripHtml("a &amp;lt; b")).toBe("a &lt; b");
+  });
+});
+
+describe("checking every 10 minutes", () => {
+  const day = (iso: string) => iso.slice(0, 10);
+  it("looks back a few days on the first check of the day, then an hour past the last one", () => {
+    const now = new Date("2027-01-02T20:00:00Z");
+    expect(lookBack(null, now, day)).toBe(4);
+    expect(lookBack("2027-01-01T23:50:00Z", now, day)).toBe(4);
+    expect(lookBack("2027-01-02T19:50:00Z", now, day)).toEqual(new Date("2027-01-02T18:50:00Z"));
+    expect(gmailQuery(["a@b.co"], new Date("2027-01-02T18:50:00Z"))).toContain(`after:${Date.parse("2027-01-02T18:50:00Z") / 1000}`);
+  });
+  it("knows an automatic reply from a person", () => {
+    expect(["Automatic reply: Invoice", "Out of office", "Accepted: Turf cleaning"].map(isAutomaticReply)).toEqual([true, true, true]);
+    expect(["Re: Automatic billing question", "Reply needed", null].map(isAutomaticReply)).toEqual([false, false, false]);
   });
 });

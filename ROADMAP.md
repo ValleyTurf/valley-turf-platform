@@ -669,6 +669,21 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   Triannual, Semi-Annual, Annual everywhere staff look (`lib/planNames.ts`),
   in the color Settings > Schedule Colors gives their visits. Monthly is
   always the maintenance color. Quotes and the portal keep plain words.
+- Dashboard (2027-01-02, his mockup): five tiles, then Needs You and Coming Up,
+  then the month. Needs You (`lib/needsYouLogic.ts`) has a line only for what has
+  something in it: disputes, replies, leads and quotes, overdue invoices, visits
+  to invoice, costs to log, past visits nobody marked done, tasks.
+- Materials & Costs (2027-01-02, his mockup): one line a person, with old rates
+  behind it (`lib/payRateList.ts`); retired equipment is its own closed list.
+- Customer emails (2027-01-02): Gmail is checked every 10 minutes now that
+  Vercel is on Pro (a schedule more often than daily fails to deploy on the free
+  plan), and customers' emails count in Needs Reply, from that day on
+  (`lib/recentGmail.ts`). Still never counted as unread.
+- Faster lists (2027-01-02): pages that go through every job, visit or customer
+  use `lib/wholeTables.ts` (one answer from the database, migration 180). Never
+  build an `Intl` formatter inside a loop or a helper called for every row: make
+  it once at the top of the file. A day in Phoenix is `phoenixDayOf`, plain
+  arithmetic.
 - Service names (2027-01-02, his pick): a job or visit title is just the
   service ("Initial Full Cleaning", "Monthly Maintenance"), never the customer's
   name. The list, and the Service menu on the job forms, is

@@ -1,34 +1,23 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import Link from "@/app/components/Link";
-import { Fold } from "@/app/components/Cards";
-import { phoenixToday } from "@/lib/phoenixDate";
-import { supabaseServer } from "@/lib/supabase-server";
-import {
-  updateMaterial,
-  deleteMaterial,
-  updateEmployee,
-  deleteEmployee,
-  updateEquipment,
-  deleteEquipment,
-} from "./actions";
-import { updateOverheadCost, deleteOverheadCost } from "../costs/actions";
-import { OVERHEAD_CATEGORY_OPTIONS } from "./constants";
-import AddCostInputForm from "./AddCostInputForm";
+// Everything a job's cost is worked out from: what materials, hours and
+// equipment are worth. One line each that opens to edit (redone 2027-01-02 to
+// his mockup): an old pay rate is under the person it was for, and retired
+// equipment is in its own list.
+import type { ReactNode } from "react";
+import { Chevron } from "@/app/components/Cards";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
-import {
-  toNumber,
-  formatCurrencyPrecise as formatCurrency,
-  formatDateOnly as formatDate,
-} from "@/lib/format";
-
-// Materials, Labor Rates, Equipment, and Overhead Costs used to be four
-// separate pages, each with its own always-expanded "Add" form and its
-// own flat list. Consolidated onto one page: a single "Add a Cost" form (closed until opened) whose
-// fields change based on a Type dropdown (AddCostInputForm.tsx), and one
-// "Current X" box per kind below it — so there's one place to manage
-// every job-cost input instead of four.
+import Link from "@/app/components/Link";
+import { PageShell, buttonClass } from "@/app/components/ui";
+import { formatCurrencyPrecise as money, formatDateOnly as date, formatNumber, toNumber } from "@/lib/format";
+import { phoenixToday } from "@/lib/phoenixDate";
+import { currentRate, groupRates, type PayRate } from "@/lib/payRateList";
+import { supabaseServer } from "@/lib/supabase-server";
+import { deleteOverheadCost, updateOverheadCost } from "../costs/actions";
+import AddCost from "./AddCost";
+import { deleteEmployee, deleteEquipment, deleteMaterial, updateEmployee, updateEquipment, updateMaterial } from "./actions";
+import { OVERHEAD_CATEGORY_OPTIONS } from "./constants";
 
 type Material = {
   id: string;
@@ -39,16 +28,7 @@ type Material = {
   start_date: string | null;
   end_date: string | null;
 };
-
-type EmployeeRow = {
-  id: string;
-  name: string;
-  unit_cost: number | string;
-  start_date: string | null;
-  end_date: string | null;
-};
-
-type EquipmentSummary = {
+type Equipment = {
   equipment_id: string;
   name: string;
   total_cost: number | string;
@@ -57,7 +37,6 @@ type EquipmentSummary = {
   uses_logged: number | string;
   next_use_cost: number | string;
 };
-
 type OverheadCost = {
   id: string;
   name: string;
@@ -69,744 +48,424 @@ type OverheadCost = {
   notes: string | null;
 };
 
-function employeeDisplayName(rawName: string): string {
-  return rawName.replace(/^Labor\s*[—-]\s*/i, "").trim();
-}
-
-function isRetired(retiredDate: string | null): boolean {
-  if (!retiredDate) {
-    return false;
-  }
-
-  return retiredDate <= phoenixToday();
-}
-
-// Same "is this date in the past" check as isRetired above, named
-// generically since it's shared by Materials and Labor Rates — neither
-// is "retired" exactly, but an end_date works the same way: once it's
-// passed, the row is inactive and drops out of the job-costs logging
-// selector (see job-costs/page.tsx's materials query).
-function isEnded(endDate: string | null): boolean {
-  return isRetired(endDate);
-}
+const BOX = "min-w-0 overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm";
+const LINE = "grid items-center gap-x-3 px-4 py-2.5 text-sm tabular-nums";
+const THREE = `${LINE} grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_84px_16px]`;
+const EQUIPMENT = `${LINE} grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_16px] lg:gap-x-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,.7fr)_minmax(0,1fr)_minmax(0,.6fr)_minmax(0,1fr)_minmax(0,1fr)_16px]`;
+const WIDE = "hidden lg:block";
+const INPUT =
+  "mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
 
 export default async function MaterialsPage() {
-  const [materialsResult, employeesResult, equipmentResult, costsResult] =
-    await Promise.all([
-      supabaseServer
-        .from("materials")
-        .select("id, name, unit_label, unit_cost, notes, start_date, end_date")
-        .neq("unit_label", "hour")
-        .order("name", { ascending: true }),
-
-      supabaseServer
-        .from("materials")
-        .select("id, name, unit_cost, start_date, end_date")
-        .eq("unit_label", "hour")
-        .order("name", { ascending: true }),
-
-      supabaseServer
-        .from("equipment_usage_summary")
-        .select(
-          "equipment_id, name, total_cost, in_service_date, retired_date, uses_logged, next_use_cost"
-        )
-        .order("name", { ascending: true }),
-
-      supabaseServer
-        .from("overhead_costs")
-        .select(
-          "id, name, category, cost_type, amount, start_date, end_date, notes"
-        )
-        .order("cost_type", { ascending: true })
-        .order("name", { ascending: true }),
-    ]);
+  const today = phoenixToday();
+  const [materialsResult, ratesResult, equipmentResult, costsResult] = await Promise.all([
+    supabaseServer
+      .from("materials")
+      .select("id, name, unit_label, unit_cost, notes, start_date, end_date")
+      .neq("unit_label", "hour")
+      .order("name", { ascending: true }),
+    supabaseServer.from("materials").select("id, name, unit_cost, start_date, end_date").eq("unit_label", "hour").order("name", { ascending: true }),
+    supabaseServer
+      .from("equipment_usage_summary")
+      .select("equipment_id, name, total_cost, in_service_date, retired_date, uses_logged, next_use_cost")
+      .order("name", { ascending: true }),
+    supabaseServer
+      .from("overhead_costs")
+      .select("id, name, category, cost_type, amount, start_date, end_date, notes")
+      .order("cost_type", { ascending: true })
+      .order("name", { ascending: true }),
+  ]);
 
   const materials = (materialsResult.data ?? []) as Material[];
-  const employees = (employeesResult.data ?? []) as EmployeeRow[];
-  const equipment = (equipmentResult.data ?? []) as EquipmentSummary[];
+  const people = groupRates((ratesResult.data ?? []) as PayRate[], today);
+  const equipment = (equipmentResult.data ?? []) as Equipment[];
   const costs = (costsResult.data ?? []) as OverheadCost[];
+  const isRetired = (item: Equipment) => item.retired_date !== null && item.retired_date <= today;
+  const inUse = equipment.filter((item) => !isRetired(item));
+  const retired = equipment.filter(isRetired);
 
-  const loadErrors = [
+  const problems = [
     materialsResult.error && "materials",
-    employeesResult.error && "labor rates",
+    ratesResult.error && "pay rates",
     equipmentResult.error && "equipment",
     costsResult.error && "overhead costs",
-  ].filter(Boolean) as string[];
+  ].filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Equipment
-            </p>
+    <PageShell>
+      <AddCost />
 
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Materials &amp; Costs
-            </h1>
-          </div>
+      {problems.length > 0 && (
+        <p className="rounded-2xl border border-red-200 bg-white p-4 text-sm font-bold text-red-700">Couldn&apos;t load {problems.join(", ")}</p>
+      )}
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/job-costs"
-              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1f5a42]"
-            >
-              Log Job Costs
-            </Link>
-
-            <Link
-              href="/revenue"
-              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Back to Financial Dashboard
-            </Link>
-          </div>
-        </header>
-
-        {loadErrors.length > 0 && (
-          <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 shadow">
-            <p className="font-bold text-red-700">
-              Couldn&apos;t load {loadErrors.join(", ")}
-            </p>
+      <div className="space-y-3">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <section className={BOX}>
+            <Heading>Materials</Heading>
+            {materials.length === 0 && <Nothing>No materials yet.</Nothing>}
+            {materials.map((material) => (
+              <MaterialLine key={material.id} material={material} today={today} />
+            ))}
           </section>
+
+          <section className={BOX}>
+            <Heading>Pay Rates</Heading>
+            {people.length === 0 && <Nothing>No pay rates yet.</Nothing>}
+            {people.map((person) => (
+              <PersonLine key={person.name} person={person} today={today} />
+            ))}
+          </section>
+        </div>
+
+        <section className={BOX}>
+          <Heading>Equipment</Heading>
+          <EquipmentHeadings last="Charged per Use" />
+          {inUse.length === 0 && <Nothing>No equipment yet.</Nothing>}
+          {inUse.map((item) => (
+            <EquipmentLine key={item.equipment_id} item={item} retired={false} />
+          ))}
+        </section>
+
+        {retired.length > 0 && (
+          <Closed title="Retired Equipment" count={retired.length}>
+            <EquipmentHeadings last="Retired" />
+            {retired.map((item) => (
+              <EquipmentLine key={item.equipment_id} item={item} retired />
+            ))}
+          </Closed>
         )}
-
-        <div className="mt-4">
-          <Fold title="Add a Cost">
-            <AddCostInputForm />
-          </Fold>
-        </div>
-
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow">
-            <h2 className="text-lg font-bold">Current Materials</h2>
-
-            <div className="mt-4 space-y-3">
-              {materials.length === 0 ? (
-                <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                  No materials yet.
-                </p>
-              ) : (
-                materials.map((material) => (
-                  <MaterialRow key={material.id} material={material} />
-                ))
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-2xl bg-white p-5 shadow">
-            <h2 className="text-lg font-bold">Current Labor Rates</h2>
-            <p className="mt-1 text-xs text-[#6b705c]">
-              Pay rate for an employee on Team is now the one place to set
-              this — saving it there adds the dated row here automatically.
-              Add/edit here directly only for a contractor without a Team
-              login, or to correct history.
-            </p>
-
-            <div className="mt-4 space-y-3">
-              {employees.length === 0 ? (
-                <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                  No labor rates added yet.
-                </p>
-              ) : (
-                employees.map((employee) => (
-                  <EmployeeRowItem key={employee.id} employee={employee} />
-                ))
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-2xl bg-white p-5 shadow lg:col-span-2">
-            <h2 className="text-lg font-bold">Current Equipment</h2>
-
-            <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
-              {equipment.length === 0 ? (
-                <p className="rounded-xl bg-[#f7f6f1] px-3 py-2 text-sm text-[#6b705c]">
-                  No equipment yet.
-                </p>
-              ) : (
-                equipment.map((item) => (
-                  <EquipmentRow key={item.equipment_id} item={item} />
-                ))
-              )}
-            </div>
-          </section>
-        </div>
 
         {/* Overhead comes from Expenses now. These only matter to the months
             they covered. */}
         {costs.length > 0 && (
-          <div className="mt-6">
-            <Fold title="Old Overhead Costs" status={costs.length}>
-              <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
-                {costs.map((cost) => (
-                  <CostRow key={cost.id} cost={cost} />
-                ))}
-              </div>
-            </Fold>
-          </div>
+          <Closed title="Old Overhead Costs" count={costs.length}>
+            {costs.map((cost) => (
+              <OverheadLine key={cost.id} cost={cost} />
+            ))}
+          </Closed>
         )}
       </div>
-    </main>
+    </PageShell>
   );
 }
 
-function MaterialRow({ material }: { material: Material }) {
-  const ended = isEnded(material.end_date);
+const Heading = ({ children }: { children: ReactNode }) => <h2 className="px-4 py-3 text-[17px] font-bold">{children}</h2>;
+const Nothing = ({ children }: { children: ReactNode }) => <p className="border-t border-[#eee9dc] px-4 py-4 text-sm text-[#6b705c]">{children}</p>;
 
+function Closed({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
-    <details className="rounded-xl border border-[#e7e2d5] px-3 py-2">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold">{material.name}</p>
-            {ended && (
-              <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                Ended {formatDate(material.end_date)}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[#6b705c]">
+    <details className={`group/fold ${BOX}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 hover:bg-[#fbfaf6] [&::-webkit-details-marker]:hidden">
+        <h2 className="text-base font-bold">{title}</h2>
+        <span className="text-[13px] text-[#6b705c]">{count}</span>
+        <Chevron className="ml-auto group-open/fold:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+// A line that opens to what's behind it.
+function Opens({ columns, line, children }: { columns: string; line: ReactNode; children: ReactNode }) {
+  return (
+    <details className="group/line border-t border-[#eee9dc]">
+      <summary className={`${columns} cursor-pointer list-none hover:bg-[#fbfaf6] [&::-webkit-details-marker]:hidden`}>
+        {line}
+        <Chevron className="group-open/line:rotate-180" />
+      </summary>
+      <div className="border-t border-[#eee9dc] bg-[#f7f6f1] px-4 py-3">{children}</div>
+    </details>
+  );
+}
+
+const Fields = ({ children }: { children: ReactNode }) => (
+  <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">{children}</div>
+);
+
+function Field({
+  label,
+  name,
+  value,
+  type = "text",
+  required,
+}: {
+  label: string;
+  name: string;
+  value: string | number;
+  type?: "text" | "date" | "number";
+  required?: boolean;
+}) {
+  return (
+    <label className="text-xs font-bold text-[#9c7a20]">
+      {label}
+      <input
+        name={name}
+        type={type}
+        defaultValue={value}
+        required={required}
+        {...(type === "number" ? { step: "0.01", min: "0" } : {})}
+        className={`${INPUT} font-normal`}
+      />
+    </label>
+  );
+}
+
+function Choice({ label, name, value, options }: { label: string; name: string; value: string; options: { value: string; label: string }[] }) {
+  return (
+    <label className="text-xs font-bold text-[#9c7a20]">
+      {label}
+      <select name={name} defaultValue={value} className={`${INPUT} font-normal`}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+type Action = (formData: FormData) => Promise<void>;
+
+function EditForm({
+  save,
+  remove,
+  removeLabel,
+  confirm,
+  children,
+}: {
+  save: Action;
+  remove: Action;
+  removeLabel: string;
+  confirm: string;
+  children: ReactNode;
+}) {
+  return (
+    <form action={save} className="space-y-3">
+      <Fields>{children}</Fields>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={buttonClass("primary", "sm")}>
+          Save Changes
+        </button>
+        <ConfirmSubmitButton
+          formAction={remove}
+          confirmMessage={confirm}
+          className="rounded-xl border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+        >
+          {removeLabel}
+        </ConfirmSubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function MaterialLine({ material, today }: { material: Material; today: string }) {
+  const ended = material.end_date !== null && material.end_date <= today;
+  return (
+    <Opens
+      columns={THREE}
+      line={
+        <>
+          <b className="truncate">{material.name}</b>
+          <span className="text-[13px] text-[#6b705c]">
             per {material.unit_label}
-            {material.start_date ? ` · since ${formatDate(material.start_date)}` : ""}
-          </p>
-        </div>
-
-        <p className="shrink-0 text-sm font-bold">
-          {formatCurrency(material.unit_cost)}
-        </p>
-      </summary>
-
-      <div className="mt-4 border-t border-[#e7e2d5] pt-4">
-        <form
-          action={updateMaterial.bind(null, material.id)}
-          className="space-y-3"
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Name
-              </label>
-              <input
-                name="name"
-                type="text"
-                defaultValue={material.name}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Unit
-              </label>
-              <input
-                name="unit_label"
-                type="text"
-                defaultValue={material.unit_label}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Cost per Unit ($)
-              </label>
-              <input
-                name="unit_cost"
-                type="number"
-                step="0.01"
-                min="0"
-                defaultValue={toNumber(material.unit_cost)}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Start Date
-              </label>
-              <input
-                name="start_date"
-                type="date"
-                defaultValue={material.start_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                End Date
-              </label>
-              <input
-                name="end_date"
-                type="date"
-                defaultValue={material.end_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-bold text-[#9c7a20]">Notes</label>
-            <input
-              name="notes"
-              type="text"
-              defaultValue={material.notes ?? ""}
-              className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-            />
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
-
-        <form action={deleteMaterial.bind(null, material.id)} className="mt-3">
-          <ConfirmSubmitButton
-            confirmMessage={`Delete ${material.name}? This can't be undone.`}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
-          >
-            Delete Material
-          </ConfirmSubmitButton>
-        </form>
-      </div>
-    </details>
-  );
-}
-
-function EmployeeRowItem({ employee }: { employee: EmployeeRow }) {
-  const name = employeeDisplayName(employee.name);
-  const ended = isEnded(employee.end_date);
-
-  return (
-    <details className="rounded-xl border border-[#e7e2d5] px-3 py-2">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold">{name}</p>
-            {ended && (
-              <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                Ended {formatDate(employee.end_date)}
-              </span>
-            )}
-          </div>
-          {employee.start_date && (
-            <p className="text-xs text-[#6b705c]">
-              since {formatDate(employee.start_date)}
-            </p>
-          )}
-        </div>
-
-        <p className="shrink-0 text-sm font-bold">
-          {formatCurrency(employee.unit_cost)}
-          <span className="ml-1 text-xs font-normal text-[#6b705c]">
-            /hr
+            {ended ? `, ended ${date(material.end_date)}` : ""}
           </span>
-        </p>
-      </summary>
-
-      <div className="mt-4 border-t border-[#e7e2d5] pt-4">
-        <form
-          action={updateEmployee.bind(null, employee.id)}
-          className="space-y-3"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Employee Name
-              </label>
-              <input
-                name="employee_name"
-                type="text"
-                defaultValue={name}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Hourly Rate ($)
-              </label>
-              <input
-                name="hourly_rate"
-                type="number"
-                step="0.01"
-                min="0"
-                defaultValue={toNumber(employee.unit_cost)}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Start Date
-              </label>
-              <input
-                name="start_date"
-                type="date"
-                defaultValue={employee.start_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                End Date
-              </label>
-              <input
-                name="end_date"
-                type="date"
-                defaultValue={employee.end_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
-          >
-            Save Changes
-          </button>
-        </form>
-
-        <form action={deleteEmployee.bind(null, employee.id)} className="mt-3">
-          <ConfirmSubmitButton
-            confirmMessage={`Remove ${name}'s labor rate? This can't be undone.`}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
-          >
-            Remove Employee
-          </ConfirmSubmitButton>
-        </form>
-      </div>
-    </details>
+          <b className="text-right">{money(material.unit_cost)}</b>
+        </>
+      }
+    >
+      <EditForm
+        save={updateMaterial.bind(null, material.id)}
+        remove={deleteMaterial.bind(null, material.id)}
+        removeLabel="Delete Material"
+        confirm={`Delete ${material.name}? This can't be undone.`}
+      >
+        <Field label="Name" name="name" value={material.name} required />
+        <Field label="Unit" name="unit_label" value={material.unit_label} required />
+        <Field label="Cost per Unit ($)" name="unit_cost" type="number" value={toNumber(material.unit_cost)} required />
+        <Field label="Start Date" name="start_date" type="date" value={material.start_date ?? ""} />
+        <Field label="End Date" name="end_date" type="date" value={material.end_date ?? ""} />
+        <Field label="Notes" name="notes" value={material.notes ?? ""} />
+      </EditForm>
+    </Opens>
   );
 }
 
-function EquipmentRow({ item }: { item: EquipmentSummary }) {
-  const retired = isRetired(item.retired_date);
-
+function RateForm({ name, rate }: { name: string; rate: PayRate }) {
   return (
-    <details className="rounded-xl border border-[#e7e2d5] px-3 py-2">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold">{item.name}</p>
-            {retired && (
-              <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                Retired {formatDate(item.retired_date)}
+    <EditForm
+      save={updateEmployee.bind(null, rate.id)}
+      remove={deleteEmployee.bind(null, rate.id)}
+      removeLabel="Remove This Rate"
+      confirm={`Remove ${name}'s ${money(rate.unit_cost)} rate? This can't be undone.`}
+    >
+      <Field label="Name" name="employee_name" value={name} required />
+      <Field label="Hourly Rate ($)" name="hourly_rate" type="number" value={toNumber(rate.unit_cost)} required />
+      <Field label="Start Date" name="start_date" type="date" value={rate.start_date ?? ""} />
+      <Field label="End Date" name="end_date" type="date" value={rate.end_date ?? ""} />
+    </EditForm>
+  );
+}
+
+const ratePeriod = (rate: PayRate, today: string): string => {
+  const { start_date: from, end_date: to } = rate;
+  if (from && from > today) return `starts ${date(from)}`;
+  if (from) return to ? `${date(from)} to ${date(to)}` : `since ${date(from)}`;
+  return to ? `until ${date(to)}` : "always";
+};
+
+// Every rate someone has had. Pay is set on Team, which adds the dated rate
+// here; editing one here is for a helper with no login, or fixing history.
+function PersonLine({ person, today }: { person: { name: string; rates: PayRate[] }; today: string }) {
+  const now = currentRate(person.rates, today);
+  const shown = now ?? person.rates[0];
+  return (
+    <Opens
+      columns={THREE}
+      line={
+        <>
+          <b className="truncate">{person.name}</b>
+          <span className="text-[13px] text-[#6b705c]">
+            {now
+              ? now.start_date
+                ? `since ${date(now.start_date)}`
+                : ""
+              : shown.end_date && shown.end_date < today
+                ? `ended ${date(shown.end_date)}`
+                : ratePeriod(shown, today)}
+          </span>
+          <b className="text-right">{money(shown.unit_cost)}/hr</b>
+        </>
+      }
+    >
+      <Link href="/team" className={buttonClass("primary", "sm")}>
+        Change Pay on Team
+      </Link>
+      <div className="mt-2">
+        {person.rates.map((rate) => (
+          <details key={rate.id} className="group/rate border-t border-[#e9e4d6] first:border-0">
+            <summary className="flex cursor-pointer list-none items-center gap-3 py-2 text-[13.5px] [&::-webkit-details-marker]:hidden">
+              <span>
+                {ratePeriod(rate, today)}
+                {rate.id === now?.id && <span className="text-[#6b705c]"> (now)</span>}
               </span>
-            )}
-          </div>
-          <p className="text-xs text-[#6b705c]">
-            {formatCurrency(item.total_cost)} · in service{" "}
-            {formatDate(item.in_service_date)} ·{" "}
-            {toNumber(item.uses_logged)} use
-            {toNumber(item.uses_logged) === 1 ? "" : "s"} logged
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-4">
-          {/* What the equipment has actually cost per use so far --
-              purchase price divided by uses logged. Separate from
-              next_use_cost (the flat $1 billed to the job for using it):
-              that's a fixed billing amount Ryan wants kept at $1
-              regardless, this is just visibility into the real
-              per-use cost as uses_logged climbs. Blank (no uses
-              logged yet) rather than dividing by zero. */}
-          <div className="text-right">
-            <p className="text-sm font-bold text-[#9c7a20]">
-              {toNumber(item.uses_logged) > 0
-                ? formatCurrency(
-                    toNumber(item.total_cost) / toNumber(item.uses_logged)
-                  )
-                : "—"}
-            </p>
-            <p className="text-xs text-[#6b705c]">actual cost/use</p>
-          </div>
-
-          <div className="text-right">
-            {!retired && (
-              <>
-                <p className="text-sm font-bold">
-                  {formatCurrency(item.next_use_cost)}
-                </p>
-                <p className="text-xs text-[#6b705c]">next use</p>
-              </>
-            )}
-          </div>
-        </div>
-      </summary>
-
-      <div className="mt-4 border-t border-[#e7e2d5] pt-4">
-        <form
-          action={updateEquipment.bind(null, item.equipment_id)}
-          className="space-y-3"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Name
-              </label>
-              <input
-                name="name"
-                type="text"
-                defaultValue={item.name}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
+              <b className="ml-auto">{money(rate.unit_cost)}/hr</b>
+              <span className={`${buttonClass("secondary", "sm")} group-open/rate:hidden`}>Edit</span>
+            </summary>
+            <div className="pb-3 pt-1">
+              <RateForm name={person.name} rate={rate} />
             </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Purchase Price ($)
-              </label>
-              <input
-                name="total_cost"
-                type="number"
-                step="0.01"
-                min="0"
-                defaultValue={toNumber(item.total_cost)}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                In Service Date
-              </label>
-              <input
-                name="in_service_date"
-                type="date"
-                defaultValue={item.in_service_date}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Retirement Date{" "}
-                <span className="font-normal text-[#6b705c]">
-                  (optional)
-                </span>
-              </label>
-              <input
-                name="retired_date"
-                type="date"
-                defaultValue={item.retired_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
-
-        <form
-          action={deleteEquipment.bind(null, item.equipment_id)}
-          className="mt-3"
-        >
-          <ConfirmSubmitButton
-            confirmMessage={`Delete ${item.name}? This can't be undone.`}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
-          >
-            Delete Equipment
-          </ConfirmSubmitButton>
-        </form>
+          </details>
+        ))}
       </div>
-    </details>
+    </Opens>
   );
 }
 
-function CostRow({ cost }: { cost: OverheadCost }) {
-  const monthsSpan =
-    cost.cost_type === "amortized" && cost.end_date
-      ? Math.max(
-          1,
-          (new Date(cost.end_date).getFullYear() -
-            new Date(cost.start_date).getFullYear()) *
-            12 +
-            (new Date(cost.end_date).getMonth() -
-              new Date(cost.start_date).getMonth()) +
-            1
-        )
-      : null;
-
-  const monthlyEquivalent = monthsSpan
-    ? toNumber(cost.amount) / monthsSpan
-    : null;
-
+function EquipmentHeadings({ last }: { last: string }) {
   return (
-    <details className="rounded-xl border border-[#e7e2d5] px-3 py-2">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{cost.name}</p>
-          <p className="text-xs text-[#6b705c]">
-            {cost.category || "Uncategorized"} · {formatDate(cost.start_date)}
-            {cost.end_date ? ` – ${formatDate(cost.end_date)}` : " – ongoing"}
-          </p>
-        </div>
+    <div className={`${EQUIPMENT} border-t border-[#eee9dc] bg-[#f7f6f1] !py-2 !text-[11px] font-bold uppercase tracking-[0.06em] text-[#6b705c]`}>
+      <span>Name</span>
+      <span className={`${WIDE} text-right`}>Bought For</span>
+      <span className={WIDE}>In Service</span>
+      <span className={`${WIDE} text-right`}>Uses</span>
+      <span className="text-right">Cost per Use</span>
+      <span className="text-right">{last}</span>
+      <span />
+    </div>
+  );
+}
 
-        <div className="shrink-0 text-right">
-          <p className="text-sm font-bold">{formatCurrency(cost.amount)}</p>
-          {monthlyEquivalent !== null && (
-            <p className="text-xs text-[#6b705c]">
-              {formatCurrency(monthlyEquivalent)}/mo
-            </p>
-          )}
-        </div>
-      </summary>
+// Cost per use is what it has really cost so far: the price over the uses
+// logged. What a job is charged is a flat $1, whatever that comes to (his
+// call), so the two sit side by side.
+function EquipmentLine({ item, retired }: { item: Equipment; retired: boolean }) {
+  const uses = toNumber(item.uses_logged);
+  return (
+    <Opens
+      columns={EQUIPMENT}
+      line={
+        <>
+          <b className="min-w-0 lg:truncate">{item.name}</b>
+          <span className={`${WIDE} text-right`}>{money(item.total_cost)}</span>
+          <span className={WIDE}>{date(item.in_service_date)}</span>
+          <span className={`${WIDE} text-right`}>{formatNumber(uses)}</span>
+          <b className="text-right text-[#9c7a20]">{uses > 0 ? money(toNumber(item.total_cost) / uses) : "-"}</b>
+          <span className="text-right">{retired ? date(item.retired_date) : money(item.next_use_cost)}</span>
+        </>
+      }
+    >
+      <p className="mb-3 text-[13px] text-[#6b705c] lg:hidden">
+        {money(item.total_cost)}, in service {date(item.in_service_date)}, {formatNumber(uses)} {uses === 1 ? "use" : "uses"}
+      </p>
+      <EditForm
+        save={updateEquipment.bind(null, item.equipment_id)}
+        remove={deleteEquipment.bind(null, item.equipment_id)}
+        removeLabel="Delete Equipment"
+        confirm={`Delete ${item.name}? This can't be undone.`}
+      >
+        <Field label="Name" name="name" value={item.name} required />
+        <Field label="Purchase Price ($)" name="total_cost" type="number" value={toNumber(item.total_cost)} required />
+        <Field label="In Service Date" name="in_service_date" type="date" value={item.in_service_date} required />
+        <Field label="Retirement Date" name="retired_date" type="date" value={item.retired_date ?? ""} />
+      </EditForm>
+    </Opens>
+  );
+}
 
-      <div className="mt-4 border-t border-[#e7e2d5] pt-4">
-        <form
-          action={updateOverheadCost.bind(null, cost.id)}
-          className="space-y-3"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Name
-              </label>
-              <input
-                name="name"
-                type="text"
-                defaultValue={cost.name}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
+function monthsCovered(cost: OverheadCost): number | null {
+  if (cost.cost_type !== "amortized" || !cost.end_date) return null;
+  const [from, to] = [cost.start_date, cost.end_date].map((day) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)));
+  return Math.max(1, to - from + 1);
+}
 
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Category
-              </label>
-              <select
-                name="category"
-                defaultValue={cost.category ?? "Other"}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              >
-                {OVERHEAD_CATEGORY_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Type
-              </label>
-              <select
-                name="cost_type"
-                defaultValue={cost.cost_type}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              >
-                <option value="recurring">Recurring monthly</option>
-                <option value="amortized">Amortized over a date range</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Amount ($)
-              </label>
-              <input
-                name="amount"
-                type="number"
-                step="0.01"
-                min="0"
-                defaultValue={toNumber(cost.amount)}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                Start Date
-              </label>
-              <input
-                name="start_date"
-                type="date"
-                defaultValue={cost.start_date}
-                required
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#9c7a20]">
-                End Date
-              </label>
-              <input
-                name="end_date"
-                type="date"
-                defaultValue={cost.end_date ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-bold text-[#9c7a20]">Notes</label>
-            <input
-              name="notes"
-              type="text"
-              defaultValue={cost.notes ?? ""}
-              className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
-            />
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              className="rounded-lg bg-[#174734] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
-
-        <form action={deleteOverheadCost.bind(null, cost.id)} className="mt-3">
-          <ConfirmSubmitButton
-            confirmMessage={`Delete ${cost.name}? This can't be undone.`}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
-          >
-            Delete Cost
-          </ConfirmSubmitButton>
-        </form>
-      </div>
-    </details>
+function OverheadLine({ cost }: { cost: OverheadCost }) {
+  const months = monthsCovered(cost);
+  return (
+    <Opens
+      columns={THREE}
+      line={
+        <>
+          <b className="truncate">{cost.name}</b>
+          <span className="text-[13px] text-[#6b705c]">
+            {cost.category || "Uncategorized"}, {date(cost.start_date)} {cost.end_date ? `to ${date(cost.end_date)}` : "on"}
+          </span>
+          <span className="text-right">
+            <b>{money(cost.amount)}</b>
+            {months && <span className="block text-xs text-[#6b705c]">{money(toNumber(cost.amount) / months)}/mo</span>}
+          </span>
+        </>
+      }
+    >
+      <EditForm
+        save={updateOverheadCost.bind(null, cost.id)}
+        remove={deleteOverheadCost.bind(null, cost.id)}
+        removeLabel="Delete Cost"
+        confirm={`Delete ${cost.name}? This can't be undone.`}
+      >
+        <Field label="Name" name="name" value={cost.name} required />
+        <Choice
+          label="Category"
+          name="category"
+          value={cost.category ?? "Other"}
+          options={OVERHEAD_CATEGORY_OPTIONS.map((option) => ({ value: option, label: option }))}
+        />
+        <Choice
+          label="Type"
+          name="cost_type"
+          value={cost.cost_type}
+          options={[
+            { value: "recurring", label: "Recurring monthly" },
+            { value: "amortized", label: "Amortized over a date range" },
+          ]}
+        />
+        <Field label="Amount ($)" name="amount" type="number" value={toNumber(cost.amount)} required />
+        <Field label="Start Date" name="start_date" type="date" value={cost.start_date} required />
+        <Field label="End Date" name="end_date" type="date" value={cost.end_date ?? ""} />
+        <Field label="Notes" name="notes" value={cost.notes ?? ""} />
+      </EditForm>
+    </Opens>
   );
 }
