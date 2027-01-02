@@ -9,6 +9,7 @@ import { buildRevenueForecast, monthsFrom, type Forecast } from "@/lib/revenueFo
 import { supabaseServer } from "@/lib/supabase-server";
 
 type JobRow = {
+  jobber_client_id: string | null;
   jobber_job_id: string;
   total: number | string | null;
   job_type: string | null;
@@ -33,7 +34,7 @@ export async function loadRevenueForecast(): Promise<Forecast> {
     fetchAllRows<JobRow>((a, b) =>
       supabaseServer
         .from("jobber_jobs")
-        .select("jobber_job_id, total, job_type, job_status, recurrence_frequency")
+        .select("jobber_job_id, jobber_client_id, total, job_type, job_status, recurrence_frequency")
         .order("jobber_job_id")
         .range(a, b),
     ),
@@ -56,6 +57,7 @@ export async function loadRevenueForecast(): Promise<Forecast> {
       jobs.data.map((job) => [
         job.jobber_job_id,
         {
+          clientId: job.jobber_client_id,
           price: toNumber(job.total),
           recurring: Boolean(job.recurrence_frequency) || /recur/i.test(job.job_type ?? ""),
           frequency: job.recurrence_frequency,

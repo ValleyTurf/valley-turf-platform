@@ -1,6 +1,10 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { Suspense } from "react";
+import { PageHeader, buttonClass } from "@/app/components/ui";
+import { getCurrentUser } from "@/lib/currentUser";
+import CashBox from "./CashBox";
 import { SectionTabs } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
 import { phoenixToday } from "@/lib/phoenixDate";
@@ -187,7 +191,8 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
   const rangeStart = months[0].start;
   const rangeEnd = months[months.length - 1].end;
 
-  const [overheadCosts, invoiceRows, expenseRows] = await Promise.all([
+  const [user, overheadCosts, invoiceRows, expenseRows] = await Promise.all([
+    getCurrentUser(),
     fetchOverheadCosts(),
     fetchInvoiceRevenue(rangeStart, rangeEnd),
     fetchExpenseRows(rangeStart, rangeEnd),
@@ -262,48 +267,39 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f6f1] px-4 py-8 sm:px-8">
+    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[1800px]">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-[#174734]">
-              Profit &amp; Loss
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            {/* Needs the Anthropic key to write anything; hidden until it's
-                set (Ryan, 2026-12-31). */}
-            {process.env.ANTHROPIC_API_KEY && (
-              <Link
-                href="/revenue/cfo-memo"
-                className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
-              >
-                CFO Memo
+        <PageHeader
+          kicker="Financial"
+          title="Profit & Loss"
+          actions={
+            <>
+              {/* Needs the Anthropic key to write anything; hidden until it's
+                  set (Ryan, 2026-12-31). */}
+              {process.env.ANTHROPIC_API_KEY && (
+                <Link href="/revenue/cfo-memo" className={buttonClass("secondary")}>
+                  CFO Memo
+                </Link>
+              )}
+              <Link href="/revenue/year-end" className={buttonClass("secondary")}>
+                Year-End Books
               </Link>
-            )}
-            <Link
-              href="/revenue/year-end"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
-            >
-              Year-End Books
-            </Link>
-            <Link
-              href="/revenue/tax-package"
-              className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold text-[#174734] transition hover:bg-white"
-            >
-              Tax Package
-            </Link>
-            <Link
-              href="/expenses"
-              className="rounded-xl bg-[#174734] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-            >
-              Log an Expense
-            </Link>
-          </div>
-        </header>
+              <Link href="/revenue/tax-package" className={buttonClass("secondary")}>
+                Tax Package
+              </Link>
+              {user?.role !== "staff" && (
+                <Link href="/revenue/what-if" className={buttonClass("secondary")}>
+                  What-If Planner
+                </Link>
+              )}
+              <Link href="/expenses" className={buttonClass("primary")}>
+                Log an Expense
+              </Link>
+            </>
+          }
+        />
 
-        <section className="mt-4 overflow-x-auto rounded-2xl bg-white p-5 shadow">
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">{year} Month by Month</h2>
             {years.length > 1 && (
@@ -311,20 +307,20 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
             )}
           </div>
 
-          <table className="mt-4 w-full min-w-[640px] text-sm">
+          <table className="mt-3 w-full text-[13px] tabular-nums sm:text-sm">
             <thead>
-              <tr className="border-b border-[#e7e2d5] text-left text-xs font-bold text-[#9c7a20]">
-                <th className="py-2 pr-4">Month</th>
-                <th className="py-2 pr-4 text-right">Revenue</th>
-                {hasOverhead && <th className="py-2 pr-4 text-right">Fixed Overhead</th>}
-                <th className="py-2 pr-4 text-right">Expenses</th>
-                <th className="py-2 pr-4 text-right">Net Profit</th>
+              <tr className="bg-[#f7f6f1] text-left text-[10px] font-bold uppercase tracking-[0.06em] text-[#6b705c] sm:text-[11px]">
+                <th className="px-1.5 py-2 sm:px-2.5">Month</th>
+                <th className="px-1.5 py-2 sm:px-2.5 text-right">Revenue</th>
+                {hasOverhead && <th className="px-1.5 py-2 sm:px-2.5 text-right">Fixed Overhead</th>}
+                <th className="px-1.5 py-2 sm:px-2.5 text-right">Expenses</th>
+                <th className="px-1.5 py-2 sm:px-2.5 text-right">Net Profit</th>
               </tr>
             </thead>
             <tbody>
               {monthRows.map((row) => (
                 <tr key={row.key} className="border-b border-[#f0eee4]">
-                  <td className="py-2 pr-4 font-semibold">
+                  <td className="px-1.5 py-2 sm:px-2.5 font-semibold">
                     <Link
                       href={`/revenue/profit-loss/${row.key}`}
                       className="text-[#174734] underline decoration-[#d4af37] decoration-2 underline-offset-2 hover:text-[#226246]"
@@ -332,19 +328,19 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
                       {row.label}
                     </Link>
                   </td>
-                  <td className="py-2 pr-4 text-right">
+                  <td className="px-1.5 py-2 sm:px-2.5 text-right">
                     {formatCurrency(row.revenue)}
                   </td>
                   {hasOverhead && (
-                    <td className="py-2 pr-4 text-right text-[#6b705c]">
+                    <td className="px-1.5 py-2 sm:px-2.5 text-right text-[#6b705c]">
                       {formatCurrency(row.overhead)}
                     </td>
                   )}
-                  <td className="py-2 pr-4 text-right text-[#6b705c]">
+                  <td className="px-1.5 py-2 sm:px-2.5 text-right text-[#6b705c]">
                     {formatCurrency(row.totalLoggedExpenses)}
                   </td>
                   <td
-                    className={`py-2 pr-4 text-right font-bold ${
+                    className={`px-1.5 py-2 sm:px-2.5 text-right font-bold ${
                       row.netProfit < 0 ? "text-red-700" : "text-[#174734]"
                     }`}
                   >
@@ -355,22 +351,22 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-[#174734]/20 bg-[#f7f6f1] text-sm font-bold">
-                <td className="py-3 pr-4 text-[#174734]">
+                <td className="px-1.5 py-2.5 sm:px-2.5 text-[#174734]">
                   {year === currentYear ? `${year} So Far` : `${year} Total`}
                 </td>
-                <td className="py-3 pr-4 text-right text-[#174734]">
+                <td className="px-1.5 py-2.5 sm:px-2.5 text-right text-[#174734]">
                   {formatCurrency(yearToDate.revenue)}
                 </td>
                 {hasOverhead && (
-                  <td className="py-3 pr-4 text-right text-[#6b705c]">
+                  <td className="px-1.5 py-2.5 sm:px-2.5 text-right text-[#6b705c]">
                     {formatCurrency(yearToDate.overhead)}
                   </td>
                 )}
-                <td className="py-3 pr-4 text-right text-[#6b705c]">
+                <td className="px-1.5 py-2.5 sm:px-2.5 text-right text-[#6b705c]">
                   {formatCurrency(yearToDate.totalLoggedExpenses)}
                 </td>
                 <td
-                  className={`py-3 pr-4 text-right ${
+                  className={`px-1.5 py-2.5 sm:px-2.5 text-right ${
                     yearToDate.netProfit < 0 ? "text-red-700" : "text-[#174734]"
                   }`}
                 >
@@ -381,7 +377,11 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
           </table>
         </section>
 
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
+        <Suspense fallback={<div className="mt-4 h-96 rounded-2xl bg-white shadow" />}>
+          <CashBox />
+        </Suspense>
+
+        <section className="mt-4 rounded-2xl bg-white p-4 shadow sm:p-5">
           <h2 className="text-lg font-bold">
             {months[months.length - 1].label} Expenses by Category
           </h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRevenueForecast, monthsFrom, type ForecastJob, type ForecastVisit } from "@/lib/revenueForecastLogic";
+import { buildRevenueForecast, withoutInvoiced, monthsFrom, type ForecastJob, type ForecastVisit } from "@/lib/revenueForecastLogic";
 
 const TODAY = "2027-01-05";
 const job = (changes: Partial<ForecastJob>): ForecastJob => ({ price: 100, recurring: true, frequency: "monthly", open: true, ...changes });
@@ -54,5 +54,17 @@ describe("buildRevenueForecast", () => {
       visit("o", "2027-01-20"),
     ]);
     expect(recurringDays).toEqual([{ day: "2027-02-02", amount: 100 }]);
+  });
+});
+
+describe("withoutInvoiced", () => {
+  const days = [
+    { day: "2027-01-08", amount: 500, flatFor: "a" },
+    { day: "2027-02-05", amount: 500, flatFor: "a" },
+    { day: "2027-01-09", amount: 500 },
+  ];
+  it("drops only the month that's already billed", () => {
+    expect(withoutInvoiced(days, "2027-01", [{ clientId: "a", total: 500 }])).toEqual(days.slice(1));
+    expect(withoutInvoiced(days, "2027-01", [{ clientId: "a", total: 90 }, { clientId: "b", total: 500 }])).toEqual(days);
   });
 });

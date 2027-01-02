@@ -28,10 +28,10 @@ export default async function WhatIfPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">What-If Planner</h1>
           </div>
           <Link
-            href="/revenue/cash-flow"
+            href="/revenue/profit-loss"
             className="rounded-xl border border-[#174734] px-5 py-3 text-center text-sm font-bold transition hover:bg-white"
           >
-            Back to Cash Flow
+            Back to Profit & Loss
           </Link>
         </header>
 

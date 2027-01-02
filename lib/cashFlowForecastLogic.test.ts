@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
-  averageWeeklyOutflow,
+  averageWeeklyCosts,
   buildCashFlowForecast,
   daysBetween,
   planInvoiceCollection,
@@ -47,7 +47,7 @@ describe("buildCashFlowForecast", () => {
       openInvoices: [{ amount: 1000, dueDate: "2026-12-05", issueDate: null }],
       months: [],
       recurringDays: [],
-      weeklyOutflow: 500,
+      weeklyCosts: 500,
     });
 
     expect(result.weeks).toHaveLength(9);
@@ -73,7 +73,7 @@ describe("buildCashFlowForecast", () => {
         { day: "2026-12-01", amount: 150 },
         { day: "2026-12-12", amount: 75 },
       ],
-      weeklyOutflow: 0,
+      weeklyCosts: 0,
       collectionLagDays: 10,
     });
 
@@ -95,7 +95,7 @@ describe("buildCashFlowForecast", () => {
       ],
       months: [],
       recurringDays: [],
-      weeklyOutflow: 300,
+      weeklyCosts: 300,
     });
 
     expect(result.atRiskInvoices).toBe(1);
@@ -105,16 +105,28 @@ describe("buildCashFlowForecast", () => {
 
   it("leaves cash lines empty when there is no starting balance", () => {
     const result = buildCashFlowForecast({
-      today: TODAY, startingCash: null, openInvoices: [], months: [], recurringDays: [], weeklyOutflow: 100,
+      today: TODAY, startingCash: null, openInvoices: [], months: [], recurringDays: [], weeklyCosts: 100,
     });
     expect(result.weeks[0].conservativeEnd).toBeNull();
     expect(result.lowWeek).toBeNull();
   });
 });
 
-describe("averageWeeklyOutflow", () => {
-  it("counts only money going out", () => {
-    expect(averageWeeklyOutflow([700, -300, 0], 7)).toBe(700);
-    expect(averageWeeklyOutflow([1300], 91)).toBe(100);
+describe("loan payments", () => {
+  it("come out every week beside the business costs", () => {
+    const { weeks } = buildCashFlowForecast({
+      today: TODAY, startingCash: 1000, openInvoices: [], months: [], recurringDays: [], weeklyCosts: 100, weeklyLoan: 50,
+    });
+    expect(weeks[0]).toMatchObject({ costsOut: 100, loanOut: 50, expectedEnd: 850 });
+  });
+});
+
+describe("averageWeeklyCosts", () => {
+  const row = (amount: number, ledgerType: string | null = null, isLoanInterest = false) => ({ amount, ledgerType, isLoanInterest });
+  it("counts a card purchase once, and takes refunds off", () => {
+    expect(averageWeeklyCosts([row(700), row(-100), row(700, "internal_transfer"), row(-700, "internal_transfer")], 7)).toBe(600);
+  });
+  it("leaves the loan to its own column", () => {
+    expect(averageWeeklyCosts([row(1300), row(2253.33, "loan_payment"), row(140, null, true)], 91)).toBe(100);
   });
 });

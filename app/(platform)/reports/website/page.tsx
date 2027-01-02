@@ -11,6 +11,7 @@ import { loadSpeedSummary, loadVisitsSummary, type SpeedSummary, type VitalSumma
 import { formatVital, rateVital, VITAL_LABEL } from "@/lib/metricsLogic";
 import { loadSearchConsole, type SearchConsoleView } from "@/lib/searchConsole";
 import { listSkippedCities } from "@/lib/skippedSearchCities";
+import SeoLinks from "../SeoLinks";
 import SearchExplorer from "./SearchExplorer";
 import { getGoogleConnection, googleOAuthConfigured } from "@/lib/googleOAuth";
 
@@ -286,12 +287,15 @@ export default async function WebsiteAndSpeedPage({
       <PageHeader
         kicker="Marketing"
         title="Website & Speed"
-        actions={RANGES.map((r) => (
+        actions={<SeoLinks on="Website & Speed" />}
+      />
+      <div className="flex flex-wrap gap-2 sm:justify-end">
+        {RANGES.map((r) => (
           <Link key={r} href={`/reports/website?days=${r}`} className={buttonClass(r === days ? "primary" : "secondary", "sm")}>
             {r} days
           </Link>
         ))}
-      />
+      </div>
 
       {loadError ? (
         <EmptyState

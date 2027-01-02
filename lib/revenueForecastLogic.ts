@@ -9,14 +9,16 @@
 //  * One-off: what one-off jobs came to in the same month a year earlier,
 //    or what's already booked if that's more.
 
-export type ForecastJob = { price: number; recurring: boolean; frequency: string | null; open: boolean };
+export type ForecastJob = { clientId?: string | null; price: number; recurring: boolean; frequency: string | null; open: boolean };
 export type ForecastVisit = { jobId: string; day: string; done: boolean; priceOverride: number | null };
 export type RevenueMonth = { month: string; recurring: number; oneOff: number };
 export type Forecast = {
   months: RevenueMonth[];
   // Recurring work still to do, on the day it's scheduled.
-  recurringDays: { day: string; amount: number }[];
+  recurringDays: RecurringDay[];
 };
+// `flatFor` is the customer, on plans billed one flat price a month.
+export type RecurringDay = { day: string; amount: number; flatFor?: string };
 
 export function monthsFrom(today: string, from: number, count: number): string[] {
   const [year, month] = today.split("-").map(Number);
@@ -44,7 +46,10 @@ export function buildRevenueForecast(today: string, jobs: Map<string, ForecastJo
 
     const amount = visit.priceOverride ?? job.price;
     add(job.recurring ? recurring : oneOff, month, amount);
-    if (job.recurring && !visit.done && visit.day >= today) recurringDays.push({ day: visit.day, amount });
+    if (job.recurring && !visit.done && visit.day >= today) {
+      const flat = FLAT_MONTHLY.has(job.frequency ?? "") && job.clientId;
+      recurringDays.push({ day: visit.day, amount, ...(flat ? { flatFor: job.clientId! } : {}) });
+    }
   }
 
   const ahead = monthsFrom(today, 0, 12);
@@ -57,4 +62,17 @@ export function buildRevenueForecast(today: string, jobs: Map<string, ForecastJo
     })),
     recurringDays,
   };
+}
+
+// A flat monthly plan is invoiced at the start of the month, so once that
+// invoice is out, this month's visits aren't more money on the way.
+export function withoutInvoiced(days: RecurringDay[], month: string, invoiced: { clientId: string | null; total: number }[]): RecurringDay[] {
+  return days.filter(
+    (row) =>
+      !(
+        row.flatFor &&
+        row.day.startsWith(month) &&
+        invoiced.some((invoice) => invoice.clientId === row.flatFor && Math.abs(invoice.total - row.amount) < 0.01)
+      ),
+  );
 }

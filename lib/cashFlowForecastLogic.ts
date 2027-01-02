@@ -10,15 +10,20 @@
 //  * Money in, part 2: work not billed yet. Recurring visits count on the day
 //    they're scheduled; the monthly estimate for one-off work is spread
 //    across the days. Both are collected a typical number of days later.
-//  * Money out: your usual weekly spending (average of recent weeks).
+//  * Money out: what the business usually costs in a week (average of recent
+//    weeks), and the regular loan payment.
 //
 // Two lines are produced: "conservative" (unpaid invoices + recurring
 // customers only) and "expected" (also counts the estimate for one-off
 // and seasonal jobs).
 
 export const HORIZON_WEEKS = 9;
-// Typical days from finishing a visit to cash landing in the account.
-export const DEFAULT_COLLECTION_LAG_DAYS = 12;
+// Typical days from finishing a visit to cash landing in the account. Most
+// people pay within a day and Stripe takes about 4 (October to December 2026).
+export const DEFAULT_COLLECTION_LAG_DAYS = 5;
+// What he has to pay on the loan each month (Ryan, 2027-01-01). He often pays
+// more; the extra is his choice, so it isn't in the forecast.
+export const REGULAR_LOAN_PAYMENT = 2253.33;
 // Days past due after which an invoice is treated as unlikely to be paid
 // in this window and left out of the forecast.
 export const AT_RISK_DAYS_PAST_DUE = 60;
@@ -40,7 +45,8 @@ export type ForecastWeek = {
   invoicesIn: number;
   recurringIn: number;
   oneOffIn: number;
-  outflow: number;
+  costsOut: number;
+  loanOut: number;
   conservativeEnd: number | null;
   expectedEnd: number | null;
 };
@@ -99,12 +105,14 @@ export function buildCashFlowForecast(input: {
   openInvoices: OpenInvoice[];
   months: ForecastMonthInput[];
   recurringDays: { day: string; amount: number }[];
-  weeklyOutflow: number;
+  weeklyCosts: number;
+  weeklyLoan?: number;
   collectionLagDays?: number;
   weeks?: number;
 }): ForecastResult {
   const weekCount = input.weeks ?? HORIZON_WEEKS;
   const horizonDays = weekCount * 7;
+  const loan = input.weeklyLoan ?? 0;
   const lag = input.collectionLagDays ?? DEFAULT_COLLECTION_LAG_DAYS;
 
   const invoicesIn = new Array<number>(weekCount).fill(0);
@@ -161,8 +169,8 @@ export function buildCashFlowForecast(input: {
     const baseIn = invoicesIn[i] + recurringIn[i];
 
     if (conservative !== null && expected !== null) {
-      conservative += baseIn - input.weeklyOutflow;
-      expected += baseIn + oneOffIn[i] - input.weeklyOutflow;
+      conservative += baseIn - input.weeklyCosts - loan;
+      expected += baseIn + oneOffIn[i] - input.weeklyCosts - loan;
     }
 
     weeks.push({
@@ -171,7 +179,8 @@ export function buildCashFlowForecast(input: {
       invoicesIn: round(invoicesIn[i]),
       recurringIn: round(recurringIn[i]),
       oneOffIn: round(oneOffIn[i]),
-      outflow: round(input.weeklyOutflow),
+      costsOut: round(input.weeklyCosts),
+      loanOut: round(loan),
       conservativeEnd: conservative === null ? null : round(conservative),
       expectedEnd: expected === null ? null : round(expected),
     });
@@ -180,8 +189,8 @@ export function buildCashFlowForecast(input: {
   let lowWeek: ForecastWeek | null = null;
 
   for (const week of weeks) {
-    if (week.conservativeEnd === null) continue;
-    if (lowWeek === null || week.conservativeEnd < (lowWeek.conservativeEnd ?? Infinity)) {
+    if (week.expectedEnd === null) continue;
+    if (lowWeek === null || week.expectedEnd < (lowWeek.expectedEnd ?? Infinity)) {
       lowWeek = week;
     }
   }
@@ -193,9 +202,14 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-// Average weekly money out from a trailing window. Only money going out
-// counts (positive amounts; the bank feed stores deposits as negative).
-export function averageWeeklyOutflow(amounts: number[], windowDays: number): number {
-  const out = amounts.filter((a) => a > 0).reduce((sum, a) => sum + a, 0);
-  return windowDays > 0 ? (out / windowDays) * 7 : 0;
+export type SpendingRow = { amount: number; ledgerType: string | null; isLoanInterest: boolean };
+
+// What the business costs in an average week, refunds taken off. Left out:
+//  * money that only moved (paying off the card, transfers, loan payments):
+//    what was bought on the card is already its own row;
+//  * loan interest, which is part of the loan payment.
+// Both were counted twice before 2027-01-01.
+export function averageWeeklyCosts(rows: SpendingRow[], windowDays: number): number {
+  const total = rows.filter((row) => !row.ledgerType && !row.isLoanInterest).reduce((sum, row) => sum + row.amount, 0);
+  return windowDays > 0 ? (Math.max(0, total) / windowDays) * 7 : 0;
 }

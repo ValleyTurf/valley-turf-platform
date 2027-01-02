@@ -71,8 +71,8 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
   {
     // There's no Reports page (Ryan, 2027-01-01): each report is here or a
     // button on the page it goes with. Recurring Revenue is on Revenue,
-    // Year-End Books on Profit & Loss, What-If Planner on Cash Flow, and Job
-    // Costing Analytics on Log Job Costs.
+    // Year-End Books and What-If Planner on Profit & Loss (cash flow is a box
+    // there), and Job Costing Analytics on Log Job Costs.
     title: "Financial",
     icon: "wallet",
     items: [
@@ -80,7 +80,6 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
       { name: "Invoices & Payments", href: "/invoices", icon: "credit-card", orElse: "/transactions" },
       { name: "Expenses", href: "/expenses", icon: "banknote" },
       { name: "Profit & Loss", href: "/revenue/profit-loss", icon: "notebook-pen" },
-      { name: "Cash Flow", href: "/revenue/cash-flow", icon: "chart-column" },
     ],
   },
   {
@@ -142,8 +141,7 @@ function isItemActive(pathname: string, href: string): boolean {
   // Pages opened from a button light up the page the button is on.
   const openedFrom: Record<string, string[]> = {
     "/settings": ["/team", "/audit"],
-    "/revenue/profit-loss": ["/revenue/year-end", "/revenue/tax-package", "/revenue/cfo-memo"],
-    "/revenue/cash-flow": ["/revenue/what-if"],
+    "/revenue/profit-loss": ["/revenue/year-end", "/revenue/tax-package", "/revenue/cfo-memo", "/revenue/what-if"],
     "/reports/showing-up": ["/reports/website", "/reports/map-rankings"],
     "/job-costs": ["/job-costing-analytics"],
     "/revenue/marketing-return": ["/campaigns"],
@@ -152,7 +150,7 @@ function isItemActive(pathname: string, href: string): boolean {
   if (openedFrom[href]?.some(under)) return true;
   // These sit under /revenue but have links of their own.
   if (href === "/revenue") {
-    const own = ["/revenue/marketing-return", ...["/revenue/profit-loss", "/revenue/cash-flow"].flatMap((path) => [path, ...openedFrom[path]])];
+    const own = ["/revenue/marketing-return", ...["/revenue/profit-loss"].flatMap((path) => [path, ...openedFrom[path]])];
     return under(href) && !own.some(under);
   }
 

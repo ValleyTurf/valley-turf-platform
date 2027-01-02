@@ -5,11 +5,12 @@ export const revalidate = 0;
 // find the business, the last four weeks against the four before, with a
 // bar for each month. Details live on the page each tile opens.
 import Link from "@/app/components/Link";
-import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
+import { PageHeader, PageShell } from "@/app/components/ui";
 import { ICONS, type IconName } from "@/app/components/icons";
 import { direction, formatSpot } from "@/lib/mapRankingsLogic";
 import { loadShowingUp, type Gauge } from "@/lib/showingUp";
 import { judge, type MapTrend, type MonthValue, type Verdict } from "@/lib/showingUpLogic";
+import SeoLinks from "../SeoLinks";
 import ReviewRace from "./ReviewRace";
 
 const LOOK: Record<Verdict, { mark: string; color: string }> = {
@@ -141,16 +142,7 @@ export default async function ShowingUpPage() {
       <PageHeader
         kicker="Marketing"
         title="Website & SEO"
-        actions={
-          <>
-            <Link href="/reports/website" className={buttonClass("secondary")}>
-              Website & Speed
-            </Link>
-            <Link href="/reports/map-rankings" className={buttonClass("secondary")}>
-              Map Rankings
-            </Link>
-          </>
-        }
+        actions={<SeoLinks on="Website & SEO" />}
       />
 
       <section className="rounded-2xl border border-[#ece8dc] bg-white p-6 text-center shadow-sm">

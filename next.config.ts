@@ -48,6 +48,7 @@ const nextConfig: NextConfig = {
       { source: "/reactivation", destination: "/customers/intelligence", permanent: false },
       { source: "/reconciliation", destination: "/expenses", permanent: false },
       { source: "/analytics", destination: "/revenue/marketing-return", permanent: false },
+      { source: "/revenue/cash-flow", destination: "/revenue/profit-loss#cash", permanent: false },
       { source: "/codes", destination: "/revenue/marketing-return", permanent: false },
     ];
   },

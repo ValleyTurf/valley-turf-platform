@@ -659,6 +659,12 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   (later pages are asked for together, so build the query inside the
   callback), and on a page with tabs only read what the open tab shows. The
   server runs in Oregon (pdx1).
+- Cash, Next 9 Weeks (2027-01-01): a box on Profit & Loss, not a page
+  (/revenue/cash-flow redirects; What-If Planner is a button on Profit &
+  Loss). Spending was about double: paying the card counted again on top of
+  what was bought on it, and loan interest counted twice. The loan is its
+  regular $2,253.33 a month (`REGULAR_LOAN_PAYMENT`); what he pays extra isn't
+  in the forecast.
 - Next 12 Months and Cash Flow (2027-01-01): both come from the schedule
   (`lib/revenueForecastLogic.ts`), one-off work from the same month a year
   earlier. The old database views (forecast_next_12_months_final and what it
