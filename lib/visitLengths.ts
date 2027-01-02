@@ -12,16 +12,17 @@ import {
   worthChanging,
   type TimerSegment,
 } from "@/lib/visitLengthLogic";
+import { hasSetTime } from "@/lib/visitTime";
 
 const HISTORY_DAYS = 365;
-const DEFAULT_MINUTES = 60;
 
 export type VisitLengthSuggestion = {
   jobId: string;
   jobberClientId: string | null;
   customerName: string;
   title: string;
-  scheduledMinutes: number;
+  // Null when none of its visits has a time set.
+  scheduledMinutes: number | null;
   learnedMinutes: number;
   sampleCount: number;
   samples: number[];
@@ -116,7 +117,8 @@ export async function loadVisitLengthSuggestions(): Promise<{
   const nextByJob = new Map<string, (typeof futureVisits)[number]>();
   const futureCountByJob = new Map<string, number>();
   for (const visit of futureVisits) {
-    if (!nextByJob.has(visit.jobber_job_id)) nextByJob.set(visit.jobber_job_id, visit);
+    // One with no time set runs midnight to midnight, which isn't its length.
+    if (!nextByJob.has(visit.jobber_job_id) && hasSetTime(visit.start_at)) nextByJob.set(visit.jobber_job_id, visit);
     futureCountByJob.set(visit.jobber_job_id, (futureCountByJob.get(visit.jobber_job_id) ?? 0) + 1);
   }
 
@@ -133,9 +135,9 @@ export async function loadVisitLengthSuggestions(): Promise<{
       next && next.end_at
         ? Math.round((new Date(next.end_at).getTime() - new Date(next.start_at).getTime()) / 60_000)
         : next?.duration_minutes ?? null;
-    const scheduledMinutes = nextMinutes ?? savedDurations.get(jobId) ?? DEFAULT_MINUTES;
+    const scheduledMinutes = nextMinutes ?? savedDurations.get(jobId) ?? null;
 
-    if (!worthChanging(scheduledMinutes, learned.minutes)) continue;
+    if (scheduledMinutes !== null && !worthChanging(scheduledMinutes, learned.minutes)) continue;
 
     suggestions.push({
       jobId,
@@ -150,9 +152,10 @@ export async function loadVisitLengthSuggestions(): Promise<{
     });
   }
 
+  const off = (s: VisitLengthSuggestion) => (s.scheduledMinutes === null ? 0 : Math.abs(s.learnedMinutes - s.scheduledMinutes));
   suggestions.sort(
     (a, b) =>
-      Math.abs(b.learnedMinutes - b.scheduledMinutes) - Math.abs(a.learnedMinutes - a.scheduledMinutes) ||
+      off(b) - off(a) ||
       a.customerName.localeCompare(b.customerName)
   );
 
@@ -197,7 +200,8 @@ export async function applyVisitLength(
     const { error } = await supabaseServer
       .from("jobber_visits")
       .update({
-        end_at: new Date(start + minutes * 60_000).toISOString(),
+        // Visits with no time set stay that way.
+        ...(hasSetTime(visit.start_at as string) ? { end_at: new Date(start + minutes * 60_000).toISOString() } : {}),
         duration_minutes: minutes,
         updated_at: new Date().toISOString(),
       })

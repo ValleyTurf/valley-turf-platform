@@ -62,6 +62,7 @@ import CustomerContactsSection from "./CustomerContactsSection";
 import { listContactsForCustomer } from "@/lib/customerContacts";
 import { listAddressesForCustomer } from "@/lib/customerAddresses";
 import AutopayScheduleForm from "./AutopayScheduleForm";
+import MonthlyInvoiceForm from "./MonthlyInvoiceForm";
 import CustomerTagsEditor from "./CustomerTagsEditor";
 import { fetchTagsByClient, listAllTags } from "@/lib/customerTags";
 import EmailAutopayLinkButton from "./EmailAutopayLinkButton";
@@ -102,6 +103,9 @@ import {
 import { isCollectedPayment, nextReminder } from "@/lib/visitDetailLogic";
 import { netCollectedAmount } from "@/lib/refundLogic";
 import { describeAutopaySchedule } from "@/lib/autopayTiming";
+import { addDaysTo } from "@/lib/vacationHoldLogic";
+import { firstOfNextMonth, inWindow } from "@/lib/monthlyInvoiceLogic";
+import { loadMonthlyInvoice } from "@/lib/monthlyInvoices";
 import {
   buildVisitRows,
   filterRows,
@@ -1867,6 +1871,7 @@ export default async function CustomerDetailPage({
     jobberJobNotes,
     payments,
     autopayPaymentMethod,
+    monthlyInvoice,
     contactHistory,
     additionalContacts,
     additionalAddresses,
@@ -1890,6 +1895,7 @@ export default async function CustomerDetailPage({
     onMessages ? getJobberJobNotesForClient(decodedId) : [],
     getCustomerPayments(decodedId),
     getPaymentMethodByClientId(decodedId),
+    onBilling ? loadMonthlyInvoice(decodedId) : null,
     getContactHistoryForCustomer(decodedId),
     listContactsForCustomer(decodedId),
     onOverview ? listAddressesForCustomer(decodedId) : [],
@@ -3801,6 +3807,33 @@ export default async function CustomerDetailPage({
                       </div>
                     )}
                   </section>
+
+                  {/* Autopay already bills the month for anyone on it. */}
+                  {monthlyInvoice && !autopayOn && (
+                    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-lg font-bold">Monthly Invoice</h2>
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${monthlyInvoice.mode === "off" ? "bg-[#eeece4] text-[#6b705c]" : "bg-green-100 text-green-800"}`}>
+                          {monthlyInvoice.mode === "off" ? "Off" : "On"}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <Fact name={monthlyInvoice.work || "Recurring job"}>{formatCurrencyPrecise(monthlyInvoice.total)}</Fact>
+                        <Fact name="Goes to">{email || "No email on file"}</Fact>
+                        {monthlyInvoice.mode !== "off" && (
+                          <Fact name="Next one">
+                            {shortDay(
+                              inWindow(todayPhoenix) && !monthlyInvoice.madeThisMonth && !billingLines.some((line) => line.sent?.startsWith(todayPhoenix.slice(0, 7)))
+                                ? addDaysTo(todayPhoenix, 1)
+                                : firstOfNextMonth(todayPhoenix),
+                              todayPhoenix
+                            )}
+                          </Fact>
+                        )}
+                      </div>
+                      <MonthlyInvoiceForm clientId={decodedId} mode={monthlyInvoice.mode} />
+                    </section>
+                  )}
 
                   <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-3">

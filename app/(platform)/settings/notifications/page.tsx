@@ -108,12 +108,7 @@ export default async function NotificationsSettingsPage() {
 
         <div className="mt-4 gap-4 lg:columns-2 [&>section]:mb-4 [&>section]:break-inside-avoid">
         <section className="rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-bold">Pre-Visit Reminders</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Sent automatically once a day for every rule below that&apos;s
-            turned on. Each rule fires once per visit — a customer with
-            both rules enabled gets two separate reminders.
-          </p>
+          <h2 className="text-lg font-bold">Visit Reminders</h2>
 
           <div className="mt-4 space-y-3">
             {rules.length === 0 ? (
@@ -163,10 +158,6 @@ export default async function NotificationsSettingsPage() {
 
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Overdue Invoice Reminders</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Sent automatically once a day for every rule below that&apos;s
-            turned on, to any unpaid invoice past its due date. Each rule fires once per invoice.
-          </p>
 
           <div className="mt-4 space-y-3">
             {invoiceRules.length === 0 ? (
@@ -216,11 +207,6 @@ export default async function NotificationsSettingsPage() {
 
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Quote Follow-Ups</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            Sent automatically once a day for every rule below that&apos;s
-            turned on, to any quote still sitting in &ldquo;Sent&rdquo;
-            with no response. Each rule fires once per quote.
-          </p>
 
           <div className="mt-4 space-y-3">
             {quoteRules.length === 0 ? (
@@ -313,11 +299,6 @@ export default async function NotificationsSettingsPage() {
 
         <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Review Requests</h2>
-          <p className="mt-1 text-sm text-[#6b705c]">
-            You send these yourself from Marketing, Reviews. Turned on, up to 5
-            go out each morning to customers on that list, skipping anyone with
-            an overdue invoice, a low rating or a message since the visit.
-          </p>
 
           <form
             action={updateReviewRequestSettings}
@@ -336,7 +317,7 @@ export default async function NotificationsSettingsPage() {
             <div>
               <label
                 htmlFor="days_after_visit"
-                className="text-xs font-bold text-[#9c7a20]"
+                className="block text-xs font-bold text-[#9c7a20]"
               >
                 Days after visit completion
               </label>
@@ -365,10 +346,6 @@ export default async function NotificationsSettingsPage() {
                 defaultValue={reviewSettings?.google_review_url ?? ""}
                 className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
               />
-              <p className="mt-1 text-xs text-[#6b705c]">
-                From your Google Business Profile &ldquo;Ask for
-                reviews&rdquo; link.
-              </p>
             </div>
 
             <button

@@ -8,6 +8,7 @@ const nothing: NeedsInput = {
   replies: [],
   leads: [],
   unpaid: [],
+  toSend: [],
   toInvoice: [],
   noCosts: [],
   notDone: [],
@@ -45,6 +46,16 @@ describe("buildNeeds", () => {
       ["tasks", 1, "Task with no date", "Look at turf"],
     ]);
     expect(needs[1].lines[0].value).toBe("4h");
+  });
+
+  it("lists monthly invoices waiting to go out", () => {
+    const toSend = [
+      { clientId: "a/b=", name: "Lehi Cove", amount: 500 },
+      { clientId: "c", name: "Hampton Villas", amount: 200 },
+    ];
+    const [need] = buildNeeds({ ...nothing, toSend });
+    expect([need.title, need.sub, need.href]).toEqual(["Monthly invoices ready to send, $700", "Lehi Cove, Hampton Villas", "/invoices?show=draft"]);
+    expect(buildNeeds({ ...nothing, toSend: toSend.slice(0, 1) })[0].href).toBe("/customers/a%2Fb%3D?tab=billing");
   });
 
   it("names each person once and says when", () => {

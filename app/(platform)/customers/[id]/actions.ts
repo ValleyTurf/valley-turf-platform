@@ -1,5 +1,6 @@
 "use server";
 
+import { isMonthlyMode } from "@/lib/monthlyInvoiceLogic";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser, requireAdmin } from "@/lib/currentUser";
@@ -511,6 +512,34 @@ export async function toggleAutopay(
   });
 
   revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+}
+
+// One invoice a month, made on the 1st (lib/monthlyInvoices.ts, migration 182).
+export async function setMonthlyInvoice(jobberClientId: string, mode: string): Promise<{ error: string | null }> {
+  const actor = await getCurrentUser();
+  if (!actor) return { error: "You must be signed in." };
+  if (mode !== "off" && !isMonthlyMode(mode)) return { error: "Pick one of the choices." };
+
+  const table = supabaseServer.from("monthly_invoice_settings");
+  const { error } =
+    mode === "off"
+      ? await table.delete().eq("jobber_client_id", jobberClientId)
+      : await table.upsert(
+          { jobber_client_id: jobberClientId, mode, updated_at: new Date().toISOString(), updated_by_name: actor.name ?? null },
+          { onConflict: "jobber_client_id" }
+        );
+  if (error) return { error: error.message };
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "monthly_invoice",
+    entityId: jobberClientId,
+    entityLabel: jobberClientId,
+    after: { monthly_invoice: mode },
+  });
+  revalidatePath(`/customers/${encodeURIComponent(jobberClientId)}`);
+  return { error: null };
 }
 
 // "When to charge" for a customer's autopay (migration 105) -- as soon

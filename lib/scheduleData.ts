@@ -18,7 +18,7 @@ import {
   type ServiceColorRule,
 } from "@/lib/scheduleServiceColors";
 import type { AssignableUser, ScheduleVisit } from "@/app/(platform)/schedule/types";
-import { ANY_TIME, hasSetTime } from "@/lib/visitTime";
+import { ANY_TIME, hasSetTime, usualMinutes } from "@/lib/visitTime";
 
 function formatDateInput(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -263,6 +263,7 @@ export function buildScheduleVisit(
     endTimeLabel: visit.end_at && timed ? formatTime(visit.end_at) : null,
     // With no time set, start to end is the whole day, not the work.
     durationMinutes: timed ? computedDurationMinutes : 0,
+    usualMinutes: usualMinutes(timed ? computedDurationMinutes : toNumber(visit.duration_minutes)),
     service: visit.title,
     serviceLabel: label,
     serviceChipClass: chip,

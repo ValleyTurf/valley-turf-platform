@@ -7,6 +7,7 @@ import Link from "@/app/components/Link";
 import { useState, useTransition } from "react";
 import type { AssignableUser, ScheduleVisit } from "./types";
 import { phoenixDateTimeParts } from "./timeHelpers";
+import { timePlus } from "@/lib/visitTime";
 import { rescheduleVisit, skipVisit, setVisitAssignees } from "./actions";
 import { formatCurrency } from "@/lib/format";
 
@@ -371,7 +372,10 @@ export default function VisitDetailModal({
                   <input
                     type="time"
                     value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
+                    onChange={(e) => {
+                      setStartTime(e.target.value);
+                      if (e.target.value) setEndTime(timePlus(e.target.value, visit.usualMinutes));
+                    }}
                     className="mt-1 w-full rounded-lg border border-[#d9d4c6] px-2 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                   />
                 </label>

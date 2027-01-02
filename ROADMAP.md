@@ -650,8 +650,35 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 10. ~~Every page listed in one place.~~ **Done.** The Reports page is gone (/reports goes to Revenue): Profit & Loss and Cash Flow are in the Financial menu; Recurring Revenue is a button on Revenue, Year-End Books on Profit & Loss, What-If Planner on Cash Flow, Job Costing Analytics on Log Job Costs. Marketing > Website & SEO is How We're Showing Up, with buttons to Website & Speed and Map Rankings. Team and Permissions are only in Settings.
 11. ~~Clean up the Customers page.~~ **Done.** Four tabs instead of seven: Overview (property, contacts and, closed at the bottom, settings), Visits, Jobs & Billing (one invoice list with autopay, jobs and quotes beside it), Messages & Notes side by side. Old tab links still work. Each card saves only its own fields (`saveCustomerProfile`).
 
+## Twenty-first list (January 2, 2027)
+
+He likes all of it except 5 for now. Built in his order, mockup first for the
+Messages screen.
+
+1. One text to a group he picks, each with their own first name. In the Messages mockup.
+2. Send Later on texts and emails. In the Messages mockup.
+3. Booking from the text itself: "We will see you on Saturday the 9th at 8 AM"
+   offers to book it as it's sent (his idea, instead of a separate button). Most
+   customers already have a visit with no time set, so it moves that one. In the
+   Messages mockup.
+4. ~~HOA invoices made on the 1st.~~ **Done** (migration 182).
+5. Suggest bank payments to people on autopay. **Not now**: he just got them to
+   set up cards. He'll say when.
+6. Messages on one screen. In the Messages mockup.
+7. ~~Visit Lengths said 24 hours for visits with no time set.~~ **Done.**
+8. ~~Long descriptions off the Settings pages.~~ **Done.**
+
+Declined the same day: a next step for each cancellation, earnings per crew hour.
+
 ## Already settled - read this before suggesting anything
 
+- Monthly invoices (2027-01-02, `lib/monthlyInvoices.ts`): for customers on a
+  plan who aren't on autopay, a box under Jobs & Billing makes their invoice on
+  the 1st, and either waits for him (Needs You lists it) or sends it. The price is
+  the recurring job's. One a month, ever: a same-amount invoice made by hand
+  counts as that month's, and any other invoice that month makes it wait. Runs
+  with the morning autopay job, and attaches the month's visits so they don't
+  show up as still to invoice.
 - Speed pass (2027-01-01, he asked that moving things around never costs
   speed): what slows a page is reads that wait on each other, about 0.1
   second each. Ask for everything that doesn't depend on something else

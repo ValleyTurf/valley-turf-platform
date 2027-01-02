@@ -11,9 +11,12 @@ import { resendCustomerInvoice } from "./actions";
 export default function ResendInvoiceButton({
   jobberClientId,
   invoiceId,
+  draft = false,
 }: {
   jobberClientId: string;
   invoiceId: string;
+  // Never sent yet, so this is the first time it goes out.
+  draft?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export default function ResendInvoiceButton({
 
   if (resent) {
     return (
-      <span className="text-xs font-bold text-green-700">✓ Resent</span>
+      <span className="text-xs font-bold text-green-700">✓ {draft ? "Sent" : "Resent"}</span>
     );
   }
 
@@ -45,9 +48,9 @@ export default function ResendInvoiceButton({
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className={buttonClass("secondary", "sm")}
+        className={buttonClass(draft ? "primary" : "secondary", "sm")}
       >
-        {isPending ? "Sending…" : "Resend"}
+        {isPending ? "Sending…" : draft ? "Send" : "Resend"}
       </button>
       {error && (
         <p className="max-w-[200px] text-[11px] font-semibold text-red-600">

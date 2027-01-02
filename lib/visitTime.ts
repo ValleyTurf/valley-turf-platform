@@ -17,3 +17,14 @@ export function hasSetTime(startAt: string | null | undefined): boolean {
 export function timeParts(startAt: string | null | undefined): Intl.DateTimeFormatOptions {
   return hasSetTime(startAt) ? { hour: "numeric", minute: "2-digit" } : {};
 }
+
+// A length read off a visit, or an hour when it can't be a real one (some old
+// visits say 24 hours).
+export const usualMinutes = (minutes: number): number => (minutes >= 10 && minutes <= 600 ? minutes : 60);
+
+// "14:30" plus 45 is "15:15". Stops at the end of the day.
+export function timePlus(time: string, minutes: number): string {
+  const [hour, minute] = time.split(":").map(Number);
+  const total = Math.min(hour * 60 + minute + minutes, 23 * 60 + 59);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}

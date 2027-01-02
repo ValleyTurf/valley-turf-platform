@@ -611,9 +611,7 @@ export default function ScheduleColorsManager({
         </div>
 
         <p style={{ margin: "0 0 8px", color: "#6b705c", fontSize: "13px" }}>
-          Checked top to bottom -- the first rule whose match words are all
-          found in a visit&apos;s service title wins. Reorder with ↑/↓ if two
-          rules could both match the same title.
+          The first rule that matches a service is the one used.
         </p>
 
         {adding && (

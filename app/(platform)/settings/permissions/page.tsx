@@ -45,12 +45,6 @@ export default async function PermissionsPage() {
 
         <section className="mt-4 rounded-2xl bg-white p-5 shadow">
           <PermissionsForm sections={SECTIONS} permissions={permissions} />
-
-          <p className="mt-5 border-t border-[#f0ead9] pt-4 text-xs text-[#6b705c]">
-            Team and Data Backup are always admin-only and aren&apos;t
-            listed here — that&apos;s enforced in code, not configurable.
-            Changes here take effect for everyone within about 15 seconds.
-          </p>
         </section>
       </div>
     </main>

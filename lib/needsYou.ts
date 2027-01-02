@@ -8,6 +8,7 @@ import { toNumber } from "@/lib/format";
 import { isFinished } from "@/lib/jobListLogic";
 import { loadLeadsAndQuotes } from "@/lib/leadsAndQuotes";
 import { loadNeedsReply } from "@/lib/needsReply";
+import { listMonthlyToSend } from "@/lib/monthlyInvoices";
 import { buildNeeds, type Need } from "@/lib/needsYouLogic";
 import type { OutstandingInvoice } from "@/lib/outstandingInvoices";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
@@ -100,11 +101,12 @@ export async function loadNeeds(unpaid: Promise<OutstandingInvoice[]>): Promise<
   const now = new Date();
   const since = new Date(now.getTime() - LOOK_BACK_DAYS * 86_400_000).toISOString();
 
-  const [disputes, replies, leads, owed, toInvoice, noCosts, notDone, tasks] = await Promise.all([
+  const [disputes, replies, leads, owed, toSend, toInvoice, noCosts, notDone, tasks] = await Promise.all([
     quietly("disputes", listDisputesToAnswer),
     quietly("replies", loadReplies),
     quietly("leads", async () => (await loadLeadsAndQuotes({ leads: true, quotes: true })).people.filter((person) => person.needsYou)),
     quietly("unpaid invoices", () => unpaid),
+    quietly("monthly invoices to send", listMonthlyToSend),
     quietly("visits to invoice", () => loadToInvoice(since)),
     quietly("job costs", loadNoCosts),
     quietly("past visits", () => loadNotDone(since, today)),
@@ -129,6 +131,7 @@ export async function loadNeeds(unpaid: Promise<OutstandingInvoice[]>): Promise<
       amount: toNumber(invoice.outstanding_balance),
       due: invoice.due_date,
     })),
+    toSend,
     toInvoice: toInvoice.map(asVisit),
     noCosts: noCosts.map(asVisit),
     notDone: notDone.map(asVisit),

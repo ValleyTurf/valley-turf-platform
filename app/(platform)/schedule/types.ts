@@ -16,6 +16,8 @@ export type ScheduleVisit = {
   startTimeLabel: string;
   endTimeLabel: string | null;
   durationMinutes: number;
+  // How long to give it when a start time is picked.
+  usualMinutes: number;
   service: string | null;
   serviceLabel: string;
   serviceChipClass: string;

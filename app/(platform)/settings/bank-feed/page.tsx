@@ -191,12 +191,6 @@ export default async function BankFeedSettingsPage() {
             <h1 style={{ margin: "12px 0 6px", fontSize: "32px", color: "#174734" }}>
               Bank Feed
             </h1>
-
-            <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
-              Connect a bank account to pull in expenses automatically,
-              starting 10/1/2026 forward. Everything before that date came
-              from the QuickBooks import.
-            </p>
           </div>
 
           <div
@@ -227,12 +221,6 @@ export default async function BankFeedSettingsPage() {
             <h2 style={{ margin: "0 0 10px", color: "#174734", fontSize: "20px" }}>
               No bank account connected yet
             </h2>
-
-            <p style={{ margin: "0 0 20px", color: "#6b705c", fontSize: "14px" }}>
-              Connecting lets expenses post automatically instead of being
-              typed in by hand. Transactions only start importing from
-              10/1/2026 forward.
-            </p>
 
             <ConnectBankButton />
           </section>
@@ -479,10 +467,7 @@ export default async function BankFeedSettingsPage() {
           </h2>
 
           <p style={{ margin: "0 0 18px", color: "#6b705c", fontSize: "14px" }}>
-            Each sync categorizes matching transactions for you. To add one,
-            open any expense, set it the way you want, and check
-            &quot;Remember this for future bank transactions&quot; before
-            saving.
+            To add one, check &quot;Remember this for future bank transactions&quot; on any expense.
           </p>
 
           {categoryRules.length === 0 ? (

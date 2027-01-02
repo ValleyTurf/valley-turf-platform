@@ -45,12 +45,6 @@ export default async function ScheduleColorsSettingsPage() {
           >
             Schedule Colors
           </h1>
-
-          <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
-            Which color each service type shows as on the Schedule&apos;s
-            grid, map pins, and visit cards. Add, recolor, reorder, or
-            remove a rule any time -- no code change needed.
-          </p>
         </div>
 
         <ScheduleColorsManager rules={rules} />

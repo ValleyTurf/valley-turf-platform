@@ -26,6 +26,8 @@ export type NeedsInput = {
   leads: { name: string; status: string }[];
   // Largest first.
   unpaid: { name: string; clientId: string | null; amount: number; due: string | null }[];
+  // Monthly invoices made on the 1st, waiting for someone to press Send.
+  toSend: { clientId: string; name: string; amount: number }[];
   toInvoice: Visit[];
   noCosts: Visit[];
   notDone: Visit[];
@@ -41,6 +43,8 @@ function names(list: string[]): string {
 }
 
 const person = (id: string | null) => (id ? `/customers/${encodeURIComponent(id)}` : undefined);
+
+const billing = (id: string) => `/customers/${encodeURIComponent(id)}?tab=billing`;
 
 export function buildNeeds(input: NeedsInput): Need[] {
   const { today, now } = input;
@@ -105,6 +109,16 @@ export function buildNeeds(input: NeedsInput): Need[] {
         value: formatCurrency(invoice.amount),
         href: person(invoice.clientId),
       })),
+    },
+    input.toSend.length > 0 && {
+      key: "to-send",
+      count: input.toSend.length,
+      tone: "gold",
+      title: `Monthly invoice${s(input.toSend.length)} ready to send, ${formatCurrency(input.toSend.reduce((sum, invoice) => sum + invoice.amount, 0))}`,
+      sub: names(input.toSend.map((invoice) => invoice.name)),
+      action: "Send",
+      href: input.toSend.length === 1 ? billing(input.toSend[0].clientId) : "/invoices?show=draft",
+      lines: input.toSend.map((invoice) => ({ text: invoice.name, value: formatCurrency(invoice.amount), href: billing(invoice.clientId) })),
     },
     input.toInvoice.length > 0 && {
       key: "to-invoice",

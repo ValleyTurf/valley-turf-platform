@@ -153,6 +153,8 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "role_permissions" },
   { table: "business_settings" },
   { table: "auto_invoice_settings" },
+  { table: "monthly_invoice_settings", orderBy: "jobber_client_id" },
+  { table: "monthly_invoices_made", orderBy: "created_at" },
   { table: "daily_digest_settings" },
   { table: "review_request_settings" },
   { table: "quickbooks_settings" },

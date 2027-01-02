@@ -82,12 +82,6 @@ export default async function BusinessSettingsPage({ searchParams }: PageProps) 
             Save
           </button>
         </form>
-
-        <p className="mt-4 text-xs text-[#6b705c]">
-          The public website pages, privacy policy and terms still carry their
-          own copy of these details, and the Phoenix time zone is built into
-          scheduling, so those are not changed here.
-        </p>
       </div>
     </main>
   );

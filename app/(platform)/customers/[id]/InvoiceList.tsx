@@ -151,7 +151,7 @@ export default function InvoiceList({
                       <a href={`/api/invoices/${nativeId}/pdf`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
                         View PDF
                       </a>
-                      <ResendInvoiceButton jobberClientId={clientId} invoiceId={nativeId} />
+                      <ResendInvoiceButton jobberClientId={clientId} invoiceId={nativeId} draft={line.state === "draft"} />
                       {payable && autopay && (
                         <ChargeCardButton
                           jobberClientId={clientId}

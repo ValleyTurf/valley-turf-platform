@@ -1,21 +1,13 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Settings page listing every customer's autopay/card-on-file status --
-// previously only answerable via the admin-gated debug route
-// app/api/jobs/debug-autopay-status/route.ts (Ryan, 2026-09-27: "Has
-// anyone set up auto pay yet in our system?"), which stayed raw JSON
-// behind a URL you had to remember. Same three-bucket logic, now a real
-// page. Mirrors settings/bank-feed/page.tsx's shell/inline-style
-// convention (direct sibling within Settings).
+// Who is on autopay and who could be, and the switch for invoicing as soon as
+// a visit is done.
 import Link from "@/app/components/Link";
+import { Badge, buttonClass, Card, PageHeader, PageShell } from "@/app/components/ui";
 import { supabaseServer } from "@/lib/supabase-server";
 import { setAutoInvoice } from "./actions";
-import {
-  DEFAULT_AUTOPAY_SCHEDULE,
-  describeAutopaySchedule,
-  isAutopayTiming,
-} from "@/lib/autopayTiming";
+import { DEFAULT_AUTOPAY_SCHEDULE, describeAutopaySchedule, isAutopayTiming } from "@/lib/autopayTiming";
 
 type PaymentMethodRow = {
   jobber_client_id: string;
@@ -72,113 +64,34 @@ function cardLabel(brand: string | null, last4: string | null): string {
   return last4 ? `${brandLabel} ending in ${last4}` : brandLabel;
 }
 
-function AutopaySection({
-  title,
-  description,
-  pillBackground,
-  pillColor,
-  rows,
-}: {
-  title: string;
-  description: string;
-  pillBackground: string;
-  pillColor: string;
-  rows: DisplayRow[];
-}) {
+function Group({ title, tone, rows }: { title: string; tone: "good" | "warn" | "neutral"; rows: DisplayRow[] }) {
+  if (rows.length === 0) return null;
   return (
-    <div
-      style={{
-        background: "#ffffff",
-        border: "1px solid #ece8dc",
-        borderRadius: "16px",
-        padding: "24px",
-        marginBottom: "24px",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "12px",
-          marginBottom: "4px",
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
-          {title}
-        </h2>
-
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "999px",
-            background: pillBackground,
-            color: pillColor,
-            fontSize: "12px",
-            fontWeight: 700,
-          }}
-        >
-          {rows.length}
-        </span>
-      </div>
-
-      <p style={{ margin: "0 0 8px", color: "#6b705c", fontSize: "13px" }}>
-        {description}
-      </p>
-
-      {rows.length === 0 ? (
-        <p style={{ margin: 0, color: "#9c9887", fontSize: "14px" }}>
-          No customers in this group.
-        </p>
-      ) : (
-        rows.map((row) => (
-          <div
-            key={row.jobberClientId}
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-              padding: "12px 0",
-              borderTop: "1px solid #f5f4ef",
-            }}
-          >
+    <Card title={title} actions={<Badge tone={tone}>{rows.length}</Badge>}>
+      <ul className={rows.some((row) => row.cardLast4) ? undefined : "gap-x-8 sm:columns-2"}>
+        {rows.map((row) => (
+          <li key={row.jobberClientId} className="flex items-center justify-between gap-4 border-t border-[#eee9dc] py-2 text-sm">
             <Link
-              href={`/customers/${encodeURIComponent(row.jobberClientId)}`}
-              style={{
-                color: "#174734",
-                fontWeight: 600,
-                fontSize: "14px",
-                textDecoration: "none",
-              }}
+              href={`/customers/${encodeURIComponent(row.jobberClientId)}?tab=billing`}
+              className="min-w-0 truncate font-semibold hover:underline"
             >
               {row.name}
             </Link>
-
-            <span style={{ color: "#6b705c", fontSize: "13px", textAlign: "right" }}>
-              {row.createdAt
-                ? `${cardLabel(row.cardBrand, row.cardLast4)} since ${formatDate(row.createdAt)}`
-                : cardLabel(row.cardBrand, row.cardLast4)}
-              {row.scheduleLabel ? (
-                <>
-                  <br />
-                  Charged {row.scheduleLabel}
-                </>
-              ) : null}
-            </span>
-          </div>
-        ))
-      )}
-    </div>
+            {(row.cardLast4 || row.cardBrand) && (
+              <span className="text-right text-[#6b705c]">
+                {cardLabel(row.cardBrand, row.cardLast4)}
+                {row.createdAt && ` since ${formatDate(row.createdAt)}`}
+                {row.scheduleLabel && <span className="block text-xs">Charged {row.scheduleLabel}</span>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
-export default async function AutopaySettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default async function AutopaySettingsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: pageError } = await searchParams;
 
   // Automatic invoicing (lib/autoInvoice.ts, migration 137).
@@ -193,12 +106,8 @@ export default async function AutopaySettingsPage({
     "jobber_client_id, stripe_payment_method_id, card_brand, card_last4, autopay_enabled, enrollment_token, created_at, autopay_timing, autopay_day_of_month, autopay_delay_days";
 
   // card_saved_at is migration 134; read without it until that has been run.
-  const withDate = await supabaseServer
-    .from("customer_payment_methods")
-    .select(`${baseColumns}, card_saved_at`);
-  const rows = withDate.error
-    ? (await supabaseServer.from("customer_payment_methods").select(baseColumns)).data
-    : withDate.data;
+  const withDate = await supabaseServer.from("customer_payment_methods").select(`${baseColumns}, card_saved_at`);
+  const rows = withDate.error ? (await supabaseServer.from("customer_payment_methods").select(baseColumns)).data : withDate.data;
 
   const paymentRows = (rows as unknown as PaymentMethodRow[] | null) ?? [];
 
@@ -213,26 +122,19 @@ export default async function AutopaySettingsPage({
     .not("recurrence_frequency", "is", null)
     .not("jobber_client_id", "is", null);
 
-  const recurringClientIds = Array.from(
-    new Set((recurringJobRows ?? []).map((r) => r.jobber_client_id as string))
-  );
+  const recurringClientIds = Array.from(new Set((recurringJobRows ?? []).map((r) => r.jobber_client_id as string)));
 
-  const clientIds = Array.from(
-    new Set([...paymentRows.map((r) => r.jobber_client_id), ...recurringClientIds])
-  );
+  const clientIds = Array.from(new Set([...paymentRows.map((r) => r.jobber_client_id), ...recurringClientIds]));
 
   const { data: customerRows } = clientIds.length
-    ? await supabaseServer
-        .from("customers")
-        .select("jobber_client_id, first_name, last_name")
-        .in("jobber_client_id", clientIds)
+    ? await supabaseServer.from("customers").select("jobber_client_id, first_name, last_name").in("jobber_client_id", clientIds)
     : { data: [] as CustomerRow[] };
 
   const nameByClientId = new Map(
     ((customerRows as CustomerRow[] | null) ?? []).map((c) => [
       c.jobber_client_id,
       `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || "(unnamed customer)",
-    ])
+    ]),
   );
 
   const toDisplayRow = (r: PaymentMethodRow): DisplayRow => ({
@@ -249,16 +151,12 @@ export default async function AutopaySettingsPage({
                 dayOfMonth: r.autopay_day_of_month,
                 delayDays: r.autopay_delay_days,
               }
-            : DEFAULT_AUTOPAY_SCHEDULE
+            : DEFAULT_AUTOPAY_SCHEDULE,
         )
       : null,
   });
 
-  const onAutopayIds = new Set(
-    paymentRows
-      .filter((r) => r.stripe_payment_method_id && r.autopay_enabled)
-      .map((r) => r.jobber_client_id)
-  );
+  const onAutopayIds = new Set(paymentRows.filter((r) => r.stripe_payment_method_id && r.autopay_enabled).map((r) => r.jobber_client_id));
 
   const paymentRowByClientId = new Map(paymentRows.map((r) => [r.jobber_client_id, r]));
 
@@ -298,125 +196,41 @@ export default async function AutopaySettingsPage({
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || a.name.localeCompare(b.name));
 
   return (
-    <main
-      className="px-4 py-6 sm:p-8"
-      style={{ minHeight: "100vh", background: "#faf9f4" }}
-    >
-      <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-        <div style={{ marginBottom: "24px" }}>
-          <Link
-            href="/settings"
-            style={{
-              color: "#6b705c",
-              fontSize: "13px",
-              textDecoration: "none",
-            }}
-          >
-            ← Settings
+    <PageShell>
+      <PageHeader
+        kicker="Settings"
+        title="Autopay"
+        actions={
+          <Link href="/settings" className={buttonClass("secondary")}>
+            Back to Settings
           </Link>
+        }
+      />
 
-          <h1
-            style={{
-              margin: "8px 0 8px",
-              fontSize: "32px",
-              color: "#174734",
-            }}
-          >
-            Autopay
-          </h1>
-
-          <p style={{ margin: 0, color: "#6b705c", fontSize: "16px" }}>
-            Every customer who has started, finished, or turned off native
-            autopay enrollment through this app.
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-bold">
+            Invoice as soon as a visit is marked done <Badge tone={autoInvoiceOn ? "good" : "neutral"}>{autoInvoiceOn ? "On" : "Off"}</Badge>
           </p>
+          <form action={setAutoInvoice}>
+            <input type="hidden" name="enabled" value={autoInvoiceOn ? "false" : "true"} />
+            <button type="submit" className={buttonClass("secondary")}>
+              {autoInvoiceOn ? "Turn Off" : "Turn On"}
+            </button>
+          </form>
         </div>
+        {autoInvoiceError && <p className="mt-2 text-sm font-bold text-[#9c7a20]">Run migration 137 in Supabase to use this.</p>}
+        {pageError && <p className="mt-2 text-sm font-bold text-red-700">{pageError}</p>}
+      </Card>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #ece8dc",
-            borderRadius: "16px",
-            padding: "24px",
-            marginBottom: "24px",
-          }}
-        >
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-            <div style={{ maxWidth: "560px" }}>
-              <h2 style={{ margin: 0, fontSize: "18px", color: "#174734" }}>
-                Invoice automatically when a visit is completed{" "}
-                <span style={{ color: autoInvoiceOn ? "#166534" : "#6b705c", fontSize: "14px" }}>
-                  ({autoInvoiceOn ? "on" : "off"})
-                </span>
-              </h2>
-              <p style={{ margin: "6px 0 0", color: "#6b705c", fontSize: "13px" }}>
-                For customers billed natively: the moment a visit is marked complete, its invoice is created
-                from the job&apos;s price (plus any one-time charges) and either charged to the card or bank
-                account on file or sent, same as pressing Create &amp; Send. A visit with no price, no email or
-                phone, or an invoice already paid that month stays on Ready to Invoice. The daily email lists
-                what was invoiced and what wasn&apos;t.
-              </p>
-              {autoInvoiceError && (
-                <p style={{ margin: "6px 0 0", color: "#b45309", fontSize: "13px", fontWeight: 700 }}>
-                  Run migration 137 in Supabase to use this.
-                </p>
-              )}
-              {pageError && (
-                <p style={{ margin: "6px 0 0", color: "#b91c1c", fontSize: "13px", fontWeight: 700 }}>{pageError}</p>
-              )}
-            </div>
-            <form action={setAutoInvoice}>
-              <input type="hidden" name="enabled" value={autoInvoiceOn ? "false" : "true"} />
-              <button
-                type="submit"
-                style={{
-                  border: "1px solid #174734",
-                  background: autoInvoiceOn ? "#ffffff" : "#174734",
-                  color: autoInvoiceOn ? "#174734" : "#ffffff",
-                  padding: "10px 16px",
-                  borderRadius: "10px",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
-                {autoInvoiceOn ? "Turn off" : "Turn on"}
-              </button>
-            </form>
-          </div>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Group title="On Autopay" tone="good" rows={autopayOn} />
+        <div className="space-y-5">
+          <Group title="Card Saved, Autopay Off" tone="warn" rows={cardOnFileAutopayOff} />
+          <Group title="Started Signing Up, Didn't Finish" tone="warn" rows={enrollmentStartedNotCompleted} />
+          <Group title="On a Plan, Not on Autopay" tone="neutral" rows={recurringNotOnAutopay} />
         </div>
-
-        <AutopaySection
-          title="Autopay On"
-          description="Card or bank account on file, autopay actually enabled -- invoices for these customers get charged automatically. Newest sign-ups first."
-          pillBackground="#dcfce7"
-          pillColor="#166534"
-          rows={autopayOn}
-        />
-
-        <AutopaySection
-          title="Card on File, Autopay Off"
-          description="Saved a card at some point but autopay is currently toggled off -- they still pay manually."
-          pillBackground="#fef9c3"
-          pillColor="#854d0e"
-          rows={cardOnFileAutopayOff}
-        />
-
-        <AutopaySection
-          title="Enrollment Started, Not Finished"
-          description="Sent an autopay link but never completed the Stripe card-save step."
-          pillBackground="#f3f4f6"
-          pillColor="#4b5563"
-          rows={enrollmentStartedNotCompleted}
-        />
-
-        <AutopaySection
-          title="Recurring Customers Not on Autopay"
-          description="Have an active recurring service but aren't being charged automatically. Open a customer to get their autopay link."
-          pillBackground="#e0f2fe"
-          pillColor="#075985"
-          rows={recurringNotOnAutopay}
-        />
       </div>
-    </main>
+    </PageShell>
   );
 }

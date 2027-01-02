@@ -1,5 +1,6 @@
 // Scheduled autopay charges -- daily cron entry point (migration 105).
-// Two jobs, each documented in its own file: pay-ahead customers'
+// Three jobs, each documented in its own file: monthly invoices for
+// customers who pay by hand (lib/monthlyInvoices.ts), pay-ahead customers'
 // month-ahead invoices (lib/autopayPrepay.ts), then invoices held for N
 // days after sending (lib/autopaySchedule.ts). This route just wraps
 // them with the same run-tracking shape every other cron route in this
@@ -9,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { chargeDueScheduledInvoices } from "@/lib/autopaySchedule";
 import { chargeMonthAheadCustomers } from "@/lib/autopayPrepay";
+import { makeMonthlyInvoices } from "@/lib/monthlyInvoices";
 import {
   checkNotAlreadyRunning,
   completeSyncRun,
@@ -48,6 +50,8 @@ export async function GET() {
 
     syncRunId = await startSyncRun(SYNC_TYPE);
 
+    // Customers billed once a month who pay by hand, like the HOAs.
+    const monthly = await makeMonthlyInvoices();
     const monthAhead = await chargeMonthAheadCustomers();
     const held = await chargeDueScheduledInvoices();
 
@@ -58,11 +62,13 @@ export async function GET() {
       throttleRetries: 0,
       metadata: {
         failed: monthAhead.failed + held.failed,
-        errors: [...monthAhead.errors, ...held.errors],
+        errors: [...monthly.errors, ...monthAhead.errors, ...held.errors],
+        monthlyInvoicesMade: monthly.made,
+        monthlyInvoicesSent: monthly.sent,
       },
     });
 
-    return NextResponse.json({ success: true, monthAhead, held });
+    return NextResponse.json({ success: true, monthly, monthAhead, held });
   } catch (error) {
     console.error("Scheduled autopay charging failed:", error);
 

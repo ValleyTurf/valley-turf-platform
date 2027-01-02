@@ -81,7 +81,7 @@ export default async function VisitLengthsPage({
                   <div className="text-right text-sm">
                     <p>
                       <span className="text-[#6b705c]">Scheduled</span>{" "}
-                      <span className="font-semibold">{formatMinutes(s.scheduledMinutes)}</span>
+                      <span className="font-semibold">{s.scheduledMinutes === null ? "no time set" : formatMinutes(s.scheduledMinutes)}</span>
                     </p>
                     <p>
                       <span className="text-[#6b705c]">Really takes</span>{" "}
