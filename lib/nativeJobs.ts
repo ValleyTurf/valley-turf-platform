@@ -1210,6 +1210,16 @@ export async function cancelNativeJob(
     return { ok: false, error: visitError.message };
   }
 
+  // Ones from before today that nobody marked done go with the job. They kept
+  // showing as still to do (Brooke Vumbaco's old plan, 2027-01-02). Today's
+  // stays, in case the crew is there now.
+  await supabaseServer
+    .from("jobber_visits")
+    .update({ job_status: "archived" })
+    .eq("jobber_job_id", jobId)
+    .is("completed_at", null)
+    .lt("start_at", `${phoenixToday()}T00:00:00-07:00`);
+
   if (invoicedVisits && invoicedVisits.length > 0) {
     const { error: auditError } = await supabaseServer.from("audit_log").insert(
       invoicedVisits.map((visit) => ({
@@ -1262,6 +1272,9 @@ export async function reopenNativeJob(
   if (error) {
     return { ok: false, error: error.message };
   }
+
+  // Closing it marked its visits closed too.
+  await supabaseServer.from("jobber_visits").update({ job_status: "upcoming" }).eq("jobber_job_id", jobId).eq("job_status", "archived");
 
   return { ok: true, value: null };
 }
