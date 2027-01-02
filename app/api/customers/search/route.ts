@@ -10,6 +10,8 @@
 // surface.
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
+import { getAccess } from "@/lib/access";
+import { theirCustomerIds } from "@/lib/theirCustomers";
 import { addressPattern, escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +48,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [] });
   }
 
+  // Everyone, for a login that can look everyone up or needs to pick anyone to
+  // do its work; otherwise only the customers on their own visits.
+  const { user, can } = await getAccess();
+  const everyone = (["customers_all", "jobs_edit", "messages_send", "quotes_edit", "job_costs", "invoices"] as const).some(can);
+  const theirs = everyone ? null : user && can("customers") ? await theirCustomerIds(user.id) : new Set<string>();
+  const mine = (row: CustomerRow) => theirs === null || (row.jobber_client_id !== null && theirs.has(row.jobber_client_id));
+  const readLimit = theirs === null ? RESULT_LIMIT : 1000;
+
   const safeQuery = escapeSearchValue(query);
 
   const { data, error } = await supabaseServer
@@ -64,7 +74,7 @@ export async function GET(request: NextRequest) {
       ].join(",")
     )
     .order("full_name", { ascending: true })
-    .limit(RESULT_LIMIT);
+    .limit(readLimit);
 
   if (error) {
     console.error("Customer search failed:", error.message);
@@ -72,7 +82,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Names come first; whatever room is left goes to matching addresses.
-  const named = (data ?? []) as CustomerRow[];
+  const named = ((data ?? []) as CustomerRow[]).filter(mine);
   const pattern = named.length < RESULT_LIMIT ? addressPattern(query) : null;
   const { data: atAddress } = pattern
     ? await supabaseServer
@@ -81,10 +91,10 @@ export async function GET(request: NextRequest) {
         .not("jobber_client_id", "is", null)
         .ilike("address_line_1", pattern)
         .order("address_line_1", { ascending: true })
-        .limit(RESULT_LIMIT)
+        .limit(readLimit)
     : { data: [] };
   const already = new Set(named.map((row) => row.jobber_client_id));
-  const byAddress = ((atAddress ?? []) as CustomerRow[]).filter((row) => !already.has(row.jobber_client_id));
+  const byAddress = ((atAddress ?? []) as CustomerRow[]).filter((row) => mine(row) && !already.has(row.jobber_client_id));
 
   const results: CustomerSearchResult[] = [...named, ...byAddress]
     .slice(0, RESULT_LIMIT)
@@ -96,7 +106,7 @@ export async function GET(request: NextRequest) {
       name: row.full_name || row.company_name || "Unnamed Customer",
       detail:
         (byAddress.includes(row) && [row.address_line_1, row.city].filter(Boolean).join(", ")) ||
-        [row.email, row.phone].filter(Boolean).join(" · ") ||
+        (can("show_contact") && [row.email, row.phone].filter(Boolean).join(" · ")) ||
         [row.city, row.state].filter(Boolean).join(", "),
     }));
 

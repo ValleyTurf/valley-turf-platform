@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 // AI Copilot (Tier 1: ask-it-things, read-only). Manager+ only -- see
-// lib/permissionRules.ts's MANAGER_PLUS_PREFIXES -- since it can surface
+// lib/accessRules.ts -- since it can surface
 // financial and job-costing numbers a plain staff account wouldn't
 // otherwise see on their own (Crew Status and Timecards are gated the
 // same way, for the same reason). Enforced at the route level via

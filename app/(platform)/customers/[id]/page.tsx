@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import BusinessCallButton from "@/app/components/BusinessCallButton";
 import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import type { ReactNode } from "react";
@@ -18,12 +19,16 @@ import Reveal from "./Reveal";
 import SettingsForm from "./SettingsForm";
 import ShowMore from "./ShowMore";
 import RemindMe from "@/app/components/RemindMe";
+import { redirect } from "next/navigation";
 import Link from "@/app/components/Link";
 import { isNativeId } from "@/lib/nativeJobs";
 import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllCustomers } from "@/lib/allCustomers";
 import { normalizeEmail, normalizePhone } from "@/lib/matching";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
+import { isLeftOut } from "@/lib/moneyMessages";
+import MessageButton from "@/app/(platform)/my-day/MessageButton";
+import { canSeeCustomer } from "@/lib/theirCustomers";
 import {
   updateGeneralNotes,
   removeVisitPhoto,
@@ -1784,7 +1789,13 @@ export default async function CustomerDetailPage({
     tab: tabParam,
     show: showParam,
   } = await searchParams;
-  const tab: CustomerTab = isCustomerTab(tabParam) ? tabParam : (OLD_TABS[tabParam ?? ""] ?? "overview");
+  const { user: currentUser, can: sees } = await getAccess();
+  if (!(await canSeeCustomer(decodedId))) redirect("/customers");
+  const tabs = CUSTOMER_TABS.filter((item) => (item.key === "visits" ? sees("show_past") : item.key === "billing" ? sees("show_billing") : true)).map((item) =>
+    item.key === "messages" && !sees("messages") ? { ...item, label: "Notes" } : item
+  );
+  const asked: CustomerTab = isCustomerTab(tabParam) ? tabParam : (OLD_TABS[tabParam ?? ""] ?? "overview");
+  const tab: CustomerTab = tabs.some((item) => item.key === asked) ? asked : "overview";
   const visitFilter: VisitFilter = isVisitFilter(showParam) ? showParam : "all";
   const profitTimeframe: ProfitTimeframe = isProfitTimeframe(profitRange)
     ? profitRange
@@ -1916,9 +1927,8 @@ export default async function CustomerDetailPage({
   // explicit "at the admin level" request) -- a manager or staff member
   // can still add notes/photos via AddVisitNoteForm above, just not
   // rewrite or remove one after the fact.
-  const currentUser = await getCurrentUser();
   const isAdmin = currentUser?.role === "admin";
-  const canRefund = currentUser?.role === "admin" || currentUser?.role === "manager";
+  const canRefund = sees("invoices_refund");
 
   if (!client) {
     return (
@@ -2067,7 +2077,7 @@ export default async function CustomerDetailPage({
   // is formatted here (server-side) rather than handed to the client
   // component as raw start_at + a formatter function — functions can't
   // cross the Server-to-Client Component boundary.
-  const noteableVisits = [...(nextVisit ? [nextVisit] : []), ...pastVisits].map(
+  const noteableVisits = [...(nextVisit ? [nextVisit] : []), ...(sees("show_past") ? pastVisits : [])].map(
     (visit) => ({
       jobber_visit_id: visit.jobber_visit_id,
       label: `${formatVisitDateTime(visit.start_at)}${
@@ -2206,7 +2216,7 @@ export default async function CustomerDetailPage({
     .filter(Boolean)
     .join(" ");
   const headerAddress = [streetLine, cityLine].filter(Boolean).join(", ");
-  const headerLine = [headerAddress, phone, email].filter(Boolean).join(" | ");
+  const headerLine = [headerAddress, ...(sees("show_contact") ? [phone, email] : [])].filter(Boolean).join(" | ");
 
   const [[{ data: reminderRuleRows }, { data: ratingRows }], sentReminderDays] =
     await Promise.all([reminderRulesAndRatingsEarly, sentReminderDaysEarly]);
@@ -2402,19 +2412,22 @@ export default async function CustomerDetailPage({
   if (cancellationStatus.permanentlyCanceledAt) {
     statusChips.push({ label: "Permanently canceled", className: "bg-red-100 text-red-800" });
   }
-  if (emailBounce) {
+  if (emailBounce && sees("show_contact")) {
     statusChips.push({ label: "Email bounced - fix the address", className: "bg-red-100 text-red-800" });
   }
   if (activeHold) {
     statusChips.push({ label: `On vacation hold (${activeHold.range})`, className: "bg-amber-100 text-amber-800" });
   }
-  if (profile?.subscription_plan?.trim()) {
+  // Typed by hand, and often with the price in it.
+  const planText = profile?.subscription_plan?.trim() ?? "";
+  const plan = sees("show_prices") ? planText : planText.replace(/[,(]?\s*\$\s?[\d,.]+\)?/g, "").trim();
+  if (plan) {
     statusChips.push({
-      label: profile.subscription_plan.trim(),
+      label: plan,
       className: "bg-green-100 text-green-800",
     });
   }
-  statusChips.push(
+  if (sees("show_billing")) statusChips.push(
     autopayOn && cardLabel
       ? { label: `Autopay on (${cardLabel})`, className: "bg-green-100 text-green-800" }
       : cardLabel
@@ -2456,7 +2469,7 @@ export default async function CustomerDetailPage({
     "No invoice linked": "No invoice is dated in this visit's month.",
   };
   const alerts: AttentionItem[] = [];
-  for (const entry of openInvoices
+  for (const entry of (sees("show_billing") ? openInvoices : [])
     .filter((entry) => {
       const day = toDateOnly(entry.invoice.due_date ?? entry.invoice.issue_date) ?? "";
       return day >= PROFIT_TRACKING_START_DATE && day <= todayPhoenix;
@@ -2473,6 +2486,8 @@ export default async function CustomerDetailPage({
   const trackedRows = visitTableRows.filter((row) => isProfitTracked(row.startAt));
   for (const { flag, visits } of groupVisitFlags(trackedRows)) {
     if (flag === "Unpaid") continue;
+    const shown = { "Low margin": sees("show_costs"), "No costs logged": sees("job_costs"), "No invoice linked": sees("show_billing") }[flag as string] ?? true;
+    if (!shown || !sees("show_past")) continue;
     const low = flag === "Low margin";
     const [latest] = visits;
     const one = visits.length === 1;
@@ -2515,7 +2530,7 @@ export default async function CustomerDetailPage({
     const parts = [
       row.minutes ? `${formatMinutesShort(row.minutes)} on site` : null,
       row.crew.length > 0 ? row.crew.join(", ") : null,
-      row.profit !== null ? `Profit ${formatCurrencyPrecise(row.profit)}` : null,
+      row.profit !== null && sees("show_costs") ? `Profit ${formatCurrencyPrecise(row.profit)}` : null,
     ].filter(Boolean);
     activity.push({
       at: row.startAt,
@@ -2554,7 +2569,8 @@ export default async function CustomerDetailPage({
       tag: "Payment",
     });
   }
-  for (const entry of contactHistory.slice(0, 4)) {
+  const messages = contactHistory.filter((entry) => !isLeftOut(sees, entry.subject, entry.summary));
+  for (const entry of messages.slice(0, 4)) {
     const inbound = entry.direction === "inbound";
     const channel = contactChannelLabel(entry.channel);
     const text = (entry.subject ?? entry.summary ?? "").slice(0, 110);
@@ -2574,7 +2590,14 @@ export default async function CustomerDetailPage({
     });
   }
   activity.sort((a, b) => b.at.localeCompare(a.at));
-  const recentActivity = activity.slice(0, 6);
+  const SHOWN: Record<ActivityItem["tag"], boolean> = {
+    Visit: sees("show_past"),
+    Payment: sees("show_billing"),
+    Invoice: sees("show_billing"),
+    Rating: sees("show_billing"),
+    Message: sees("messages"),
+  };
+  const recentActivity = activity.filter((item) => SHOWN[item.tag]).slice(0, 6);
   const ACTIVITY_TAG_CLASS: Record<ActivityItem["tag"], string> = {
     Visit: "bg-green-100 text-green-800",
     Payment: "bg-green-100 text-green-800",
@@ -2616,18 +2639,18 @@ export default async function CustomerDetailPage({
                   {chip.label}
                 </span>
               ))}
-              <ReviewChip
+              {(sees("reviews") || sees("customers_edit")) && <ReviewChip
                 clientId={decodedId}
                 standing={reviewStanding(review, new Date())}
                 askedOn={review?.last_asked_at ? formatDate(review.last_asked_at) : null}
                 reviewerName={review?.reviewer_name ?? null}
                 message={reviewAskMessage({ name: client.name, business: business.name, owner: business.ownerFirstName, url: reviewUrl })}
-              />
+              />}
               <CustomerTagsEditor
                 jobberClientId={decodedId}
                 initialTags={customerTags}
                 suggestions={allTags}
-                canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+                canEdit={sees("customers_edit")}
               />
               <span className="text-xs text-[#6b705c]">
                 Customer since {formatDate(customerSince)}
@@ -2649,12 +2672,26 @@ export default async function CustomerDetailPage({
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
               buttonLabel={<><MailIcon size={16} /><span>Email</span></>}
             />
-            <LogCallForm
+            {sees("show_contact") && (sees("messages_send") || sees("customers_edit")) && <LogCallForm
               jobberClientId={decodedId}
               numbers={callNumbers}
               buttonClassName="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white sm:px-4"
               buttonLabel={<><PhoneCallIcon size={16} /><span>Call</span></>}
-            />
+            />}
+            {!sees("messages_send") && phone && (
+              <MessageButton
+                clientId={decodedId}
+                className="flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] sm:px-4"
+              />
+            )}
+            {!(sees("show_contact") && (sees("messages_send") || sees("customers_edit"))) && phone && (
+              <BusinessCallButton
+                jobberClientId={decodedId}
+                className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-[#174734] bg-white px-3 py-2 text-sm font-bold text-[#174734] sm:px-4"
+              >
+                Call
+              </BusinessCallButton>
+            )}
             <RemindMe
               clientId={decodedId}
               text="Follow up"
@@ -2671,16 +2708,16 @@ export default async function CustomerDetailPage({
 
         <section
           aria-label="Customer summary"
-          className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6"
+          className="mb-6 grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
         >
-          <KpiCard
+          {sees("show_billing") && <KpiCard
             label="Lifetime Revenue"
             value={formatCurrency(lifetimeCollected)}
             sub={
               visitTotals.visitCount === 1 ? "1 visit" : `${visitTotals.visitCount} visits`
             }
-          />
-          <KpiCard
+          />}
+          {sees("show_costs") && <><KpiCard
             label="Profit"
             value={trackingSummary.invoiceCount > 0 ? formatCurrency(trackingSummary.profit) : "-"}
             sub={
@@ -2701,13 +2738,13 @@ export default async function CustomerDetailPage({
                     ? "warn"
                     : undefined
             }
-          />
-          <KpiCard
+          /></>}
+          {sees("show_billing") && <KpiCard
             label="Balance Due"
             value={formatCurrencyPrecise(balanceDue)}
             sub={balanceDue > 0 ? "Open on invoices" : "Nothing owed"}
             tone={balanceDue > 0 ? "warn" : undefined}
-          />
+          />}
           <KpiCard
             label="Next Visit"
             value={
@@ -2729,7 +2766,7 @@ export default async function CustomerDetailPage({
                 : undefined
             }
           />
-          <KpiCard
+          {sees("messages") && <KpiCard
             label="Last Contact"
             value={
               latestContact
@@ -2748,14 +2785,14 @@ export default async function CustomerDetailPage({
                     .join(" · ")
                 : undefined
             }
-          />
+          />}
         </section>
 
         <nav
           aria-label="Customer sections"
           className="mb-6 flex flex-wrap gap-1 border-b-2 border-[#e4dfd0]"
         >
-          {CUSTOMER_TABS.map((item) => {
+          {tabs.map((item) => {
             const active = item.key === tab;
             return (
               <Link
@@ -2831,8 +2868,8 @@ export default async function CustomerDetailPage({
                           </Fact>
                           <Fact name="Service">{visitServiceLabel(nextVisit.title)}</Fact>
                           <Fact name="Crew">{nextVisitCrew.length > 0 ? nextVisitCrew.join(", ") : "Not assigned yet"}</Fact>
-                          <Fact name="Expected price">{visitPrice !== null ? formatCurrencyPrecise(visitPrice) : "-"}</Fact>
-                          <Fact name="Expected profit">
+                          {sees("show_prices") && <Fact name="Expected price">{visitPrice !== null ? formatCurrencyPrecise(visitPrice) : "-"}</Fact>}
+                          {sees("show_costs") && <Fact name="Expected profit">
                             {expectedProfit !== null ? (
                               <span className={expectedProfit >= 0 ? "text-green-700" : "text-red-700"}>
                                 {formatCurrency(expectedProfit)}
@@ -2841,7 +2878,7 @@ export default async function CustomerDetailPage({
                             ) : (
                               "-"
                             )}
-                          </Fact>
+                          </Fact>}
                           <Fact name="Reminder">{reminderText}</Fact>
                           <BookingConfirmationButton visitId={nextVisit.jobber_visit_id} className="mt-3" />
                         </div>
@@ -2913,7 +2950,7 @@ export default async function CustomerDetailPage({
                       </EditCard>
                     )}
 
-                    <CustomerContactsSection
+                    {sees("show_contact") && <CustomerContactsSection
                       jobberClientId={decodedId}
                       firstName={client.firstName ?? null}
                       lastName={client.lastName ?? null}
@@ -2925,7 +2962,7 @@ export default async function CustomerDetailPage({
                       currentPropertyId={profile?.current_property_id ?? null}
                       contacts={additionalContacts}
                       addresses={additionalAddresses}
-                    />
+                    />}
                   </div>
 
                   <div className="grid min-w-0 gap-5">
@@ -2942,8 +2979,8 @@ export default async function CustomerDetailPage({
                         }
                       >
                         <Fact name="Service">{nextVisit?.title || pastVisits[0]?.title ? visitServiceLabel(nextVisit?.title ?? pastVisits[0]?.title ?? null) : "Not set"}</Fact>
-                        <Fact name="Plan">{profile.subscription_plan?.trim() || "Not set"}</Fact>
-                        <Fact name="Price">{flatPlan && jobPrice !== null ? `${formatCurrencyPrecise(jobPrice)} a month` : visitPrice !== null ? `${formatCurrencyPrecise(visitPrice)} a visit` : "Not set"}</Fact>
+                        <Fact name="Plan">{plan || "Not set"}</Fact>
+                        {sees("show_prices") && <Fact name="Price">{flatPlan && jobPrice !== null ? `${formatCurrencyPrecise(jobPrice)} a month` : visitPrice !== null ? `${formatCurrencyPrecise(visitPrice)} a visit` : "Not set"}</Fact>}
                         <div className="mt-3 grid grid-cols-6 gap-1.5">
                           {serviceMonths.map((month) => {
                             const total = month.done + month.scheduled;
@@ -2970,13 +3007,13 @@ export default async function CustomerDetailPage({
                           jobberClientId={decodedId}
                           holds={holdViews}
                           today={holdToday}
-                          canEdit={currentUser?.role === "admin" || currentUser?.role === "manager"}
+                          canEdit={sees("customers_edit")}
                           hasRecurringJob={recurringJobsForHold.ok && recurringJobsForHold.value.length > 0}
                         />
                       </EditCard>
                     )}
 
-                    <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                    {sees("show_costs") && <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
                       <h2 className="text-lg font-bold">Profit Margin by Visit</h2>
                       {marginChartRows.length === 0 ? (
                         <p className="mt-2 text-sm text-[#6b705c]">No visits with costs and an invoice yet.</p>
@@ -3004,11 +3041,11 @@ export default async function CustomerDetailPage({
                           })}
                         </div>
                       )}
-                    </section>
+                    </section>}
                   </div>
                 </div>
 
-                <Fold
+                {sees("customers_edit") && <Fold
                   title="Settings"
                   status={
                     <span className={`hidden sm:inline ${cancellationStatus.permanentlyCanceledAt ? "font-bold text-red-700" : "text-[#6b705c]"}`}>{settingsLine}</span>
@@ -3059,25 +3096,25 @@ export default async function CustomerDetailPage({
                       />
                     </div>
                   </div>
-                </Fold>
+                </Fold>}
               </>
             )}
 
             {tab === "messages" && (
               <div className="grid items-start gap-5 lg:grid-cols-2">
-                <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                {sees("messages") && <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-bold">Messages</h2>
                     <div className="flex flex-wrap gap-2">
                       <ComposeSmsForm jobberClientId={decodedId} buttonClassName={buttonClass("primary", "sm")} buttonLabel="Text" />
                       <ComposeEmailForm jobberClientId={decodedId} buttonClassName={buttonClass("secondary", "sm")} buttonLabel="Email" />
-                      <LogCallForm jobberClientId={decodedId} numbers={callNumbers} buttonClassName={buttonClass("secondary", "sm")} buttonLabel="Call" />
+                      {sees("show_contact") && <LogCallForm jobberClientId={decodedId} numbers={callNumbers} buttonClassName={buttonClass("secondary", "sm")} buttonLabel="Call" />}
                     </div>
                   </div>
 
-                  {contactHistory.length === 0 && <p className="text-sm text-[#6b705c]">No messages yet.</p>}
+                  {messages.length === 0 && <p className="text-sm text-[#6b705c]">No messages yet.</p>}
                   <ShowMore first={12} label="Show # Older Messages">
-                    {contactHistory.map((entry: ContactHistoryEntry) => {
+                    {messages.map((entry: ContactHistoryEntry) => {
                       const inbound = entry.direction === "inbound";
                       const delivery = entry.channel === "sms" ? deliveryBadge(entry.deliveryStatus, entry.deliveryErrorCode) : null;
                       const transcript = entry.relatedType === "voicemail" && entry.relatedId ? voicemailTranscripts.get(entry.relatedId) : null;
@@ -3110,7 +3147,7 @@ export default async function CustomerDetailPage({
                       );
                     })}
                   </ShowMore>
-                </section>
+                </section>}
 
                 <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -3118,7 +3155,12 @@ export default async function CustomerDetailPage({
                     <AddVisitNoteForm jobberClientId={decodedId} noteableVisits={noteableVisits} />
                   </div>
 
-                  {profile ? (
+                  {profile && !sees("customers_edit") ? (
+                    <div className="mb-3 text-sm">
+                      <p className="text-xs font-bold text-[#9c7a20]">About this customer</p>
+                      <p className="mt-0.5 whitespace-pre-wrap">{profile.notes?.trim() || "Nothing written yet."}</p>
+                    </div>
+                  ) : profile ? (
                     <form action={updateGeneralNotes.bind(null, decodedId)} className="mb-3">
                       <label htmlFor="notes" className="text-xs font-bold text-[#9c7a20]">
                         About this customer
@@ -3139,7 +3181,7 @@ export default async function CustomerDetailPage({
                     <p className="mb-3 text-sm font-semibold text-red-700">The notes about this customer couldn&apos;t load. Nothing was changed. Refresh the page.</p>
                   )}
 
-                  {visitNoteGroups.length === 0 && <p className="border-t border-[#eee9dc] py-3 text-sm text-[#6b705c]">No visit notes yet.</p>}
+                  {sees("show_past") && <>{visitNoteGroups.length === 0 && <p className="border-t border-[#eee9dc] py-3 text-sm text-[#6b705c]">No visit notes yet.</p>}
                   <ShowMore first={6} label="Show # Older Visits">
                     {visitNoteGroups.map((group: VisitNoteGroup) => (
                       <div key={group.jobberVisitId} className="border-t border-[#eee9dc] py-3">
@@ -3202,11 +3244,7 @@ export default async function CustomerDetailPage({
                             url,
                             path: note.photoPaths[i],
                           }))}
-                          onRemove={removeImportedJobNotePhoto.bind(
-                            null,
-                            decodedId,
-                            note.id
-                          )}
+                          onRemove={sees("customers_edit") ? removeImportedJobNotePhoto.bind(null, decodedId, note.id) : undefined}
                         />
 
                         <p className="mt-1 text-[10px] text-[#9c7a20]">
@@ -3220,7 +3258,7 @@ export default async function CustomerDetailPage({
                     ))}
                   </div>
                     </details>
-                  )}
+                  )}</>}
                 </section>
               </div>
             )}
@@ -3228,7 +3266,7 @@ export default async function CustomerDetailPage({
           </>
 
           <>
-            {tab === "visits" && (
+            {tab === "visits" && sees("show_costs") && (
               <div>
           <div className="w-full rounded-2xl bg-white p-4 shadow sm:p-5 lg:flex-1">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -3357,7 +3395,8 @@ export default async function CustomerDetailPage({
                         ["unpaid", "Unpaid"],
                         ["low-margin", "Low margin"],
                       ] as const
-                    ).map(([key, label]) => {
+                    ).filter(([key]) => key === "all" || (key === "low-margin" ? sees("show_costs") : key === "unpaid" ? sees("show_billing") : sees("show_costs") || sees("show_billing"))).map(([key, label], _, shown) => {
+                      if (shown.length === 1) return null;
                       const base = customerTabHref(decodedId, currentSearchParams, "visits");
                       const href = key === "all" ? base : `${base}&show=${key}`;
                       return (
@@ -3388,12 +3427,16 @@ export default async function CustomerDetailPage({
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">Service</th>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">Crew</th>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">On site</th>
+                          {sees("show_billing") && <>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">Invoice</th>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">Payment</th>
-                          <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2 text-right">Billed</th>
+                          </>}
+                          {sees("show_prices") && <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2 text-right">Billed</th>}
+                          {sees("show_costs") && <>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2 text-right">Cost</th>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2 text-right">Profit</th>
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2 text-right">Margin</th>
+                          </>}
                           <th className="border-b-2 border-[#e4dfd0] px-2.5 py-2">Flags</th>
                         </tr>
                       </thead>
@@ -3444,7 +3487,7 @@ export default async function CustomerDetailPage({
                               <td className="whitespace-nowrap px-2.5 py-3">
                                 {formatMinutesShort(row.minutes)}
                               </td>
-                              <td className="whitespace-nowrap px-2.5 py-3">
+                              {sees("show_billing") && <><td className="whitespace-nowrap px-2.5 py-3">
                                 {row.invoiceNumber ?? (row.hasInvoice ? "Linked" : "None this month")}
                                 {row.shared && (
                                   <span className="ml-1 text-[11px] text-[#6b705c]">(split)</span>
@@ -3458,11 +3501,11 @@ export default async function CustomerDetailPage({
                                 ) : (
                                   "-"
                                 )}
-                              </td>
-                              <td className="px-2.5 py-3 text-right">
+                              </td></>}
+                              {sees("show_prices") && <td className="px-2.5 py-3 text-right">
                                 {row.billed !== null ? formatCurrencyPrecise(row.billed) : "-"}
-                              </td>
-                              <td className="px-2.5 py-3 text-right">
+                              </td>}
+                              {sees("show_costs") && <><td className="px-2.5 py-3 text-right">
                                 {row.cost !== null && row.cost > 0
                                   ? formatCurrencyPrecise(row.cost)
                                   : row.tracked
@@ -3480,14 +3523,15 @@ export default async function CustomerDetailPage({
                                   </span>
                                 )}
                               </td>
+                              </>}
                               <td className="px-2.5 py-3 text-xs text-amber-800">
-                                {row.flags.join(", ")}
+                                {row.flags.filter((flag) => (flag === "No photos" ? true : /invoice|unpaid/i.test(flag) ? sees("show_billing") : sees("show_costs"))).join(", ")}
                               </td>
                             </tr>
                           );
                         })}
                       </tbody>
-                      {visitFilter === "all" && (
+                      {visitFilter === "all" && sees("show_billing") && sees("show_prices") && sees("show_costs") && (
                         <tfoot>
                           <tr className="bg-[#f7f6f1] font-extrabold">
                             <td className="px-2.5 py-3" colSpan={6}>
@@ -3515,7 +3559,7 @@ export default async function CustomerDetailPage({
                   </div>
                 )}
 
-            {tab === "visits" && (
+            {tab === "visits" && sees("job_costs") && (
             <section className="rounded-2xl bg-white p-5 shadow">
               <h2 className="text-lg font-bold">Next Visit</h2>
 
@@ -3538,11 +3582,11 @@ export default async function CustomerDetailPage({
                         {nextVisit.visit_status || "Unknown"}
                       </span>
 
-                      <p className="text-sm font-bold">
+                      {sees("show_costs") && <p className="text-sm font-bold">
                         {formatCurrencyPrecise(
                           visitDisplayTotalMap.get(nextVisit.jobber_visit_id) ?? 0
                         )}
-                      </p>
+                      </p>}
                     </div>
                   </summary>
 
@@ -3565,17 +3609,17 @@ export default async function CustomerDetailPage({
             </section>
             )}
 
-                <p className="mt-3 text-sm text-[#6b705c]">
+                {sees("show_costs") && <p className="mt-3 text-sm text-[#6b705c]">
                   Cost and profit tracking started in {PROFIT_TRACKING_START_LABEL}, so earlier
                   visits show billing only. Visits with no costs logged are left out of profit
                   and margin. Click a date to open that visit with its invoice, payment, costs,
                   crew, photos and messages in one place. Edit materials and equipment in the
                   list below.
-                </p>
+                </p>}
               </section>
             )}
 
-            {tab === "visits" && (
+            {tab === "visits" && sees("job_costs") && (
             <section className="rounded-2xl bg-white p-5 shadow">
               <h2 className="text-lg font-bold">Past Visits</h2>
 
@@ -3635,21 +3679,21 @@ export default async function CustomerDetailPage({
                             {visit.visit_status || "Unknown"}
                           </span>
 
-                          <p className="text-sm font-bold">
+                          {sees("show_costs") && <p className="text-sm font-bold">
                             {formatCurrencyPrecise(
                               visitDisplayTotalMap.get(visit.jobber_visit_id) ?? 0
                             )}
-                          </p>
+                          </p>}
                         </div>
                       </summary>
 
-                      <div className="mt-4 border-t border-[#f0eee6] pt-4">
+                      {sees("show_costs") && <div className="mt-4 border-t border-[#f0eee6] pt-4">
                         <VisitCostBreakdownSection
                           breakdown={visitCostBreakdownMap.get(
                             visit.jobber_visit_id
                           )}
                         />
-                      </div>
+                      </div>}
 
                       <div className="mt-4 border-t border-[#f0eee6] pt-4">
                         <VisitCostForm
@@ -3735,7 +3779,7 @@ export default async function CustomerDetailPage({
                   lines={billingLines}
                   payments={payments}
                   items={new Map(nativeInvoices.map((invoice) => [invoice.invoiceId, invoice.lineItems]))}
-                  costs={trackingSummary.byInvoice}
+                  costs={sees("show_costs") ? trackingSummary.byInvoice : new Map()}
                   today={todayPhoenix}
                   canRefund={canRefund}
                   autopay={
@@ -3759,7 +3803,7 @@ export default async function CustomerDetailPage({
                       <Fact name="Paid this year">{formatCurrencyPrecise(paidThisYear)}</Fact>
                     </div>
 
-                    {autopayPaymentMethod?.stripePaymentMethodId ? (
+                    {!sees("invoices_charge") ? null : autopayPaymentMethod?.stripePaymentMethodId ? (
                       <Reveal
                         panels={[
                           {
@@ -3852,7 +3896,8 @@ export default async function CustomerDetailPage({
                           <div key={job.id} className="flex items-center justify-between gap-3 border-t border-[#eee9dc] py-2 text-sm">
                             <div className="min-w-0">
                               <p>
-                                <b>{job.jobNumber ?? "Job"}</b> {visitServiceLabel(job.title)}, {formatCurrency(job.total)}
+                                <b>{job.jobNumber ?? "Job"}</b> {visitServiceLabel(job.title)}
+                                {sees("show_prices") && `, ${formatCurrency(job.total)}`}
                               </p>
                               <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${closed ? "bg-[#eeece4] text-[#6b705c]" : "bg-green-100 text-green-800"}`}>
                                 {closed ? "Closed" : /recur/i.test(job.jobType ?? "") ? "Active" : formatStatus(job.jobStatus)}
@@ -3867,7 +3912,7 @@ export default async function CustomerDetailPage({
                     </ShowMore>
                   </section>
 
-                  <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
+                  {sees("show_prices") && <section className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-5">
                     <h2 className="mb-2 text-lg font-bold">Quotes</h2>
                     {quotes.length + earlierQuotes.length === 0 && <p className="text-sm text-[#6b705c]">No quotes yet.</p>}
                     <ShowMore first={5} label="Show # More Quotes">
@@ -3923,7 +3968,7 @@ export default async function CustomerDetailPage({
                         </details>
                       ))}
                     </ShowMore>
-                  </section>
+                  </section>}
                 </div>
               </div>
             )}

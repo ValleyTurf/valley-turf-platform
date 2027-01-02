@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { matchDepositToInvoices } from "@/lib/depositMatches";
 import { matchDepositToPayout } from "@/lib/payoutMatches";
@@ -13,7 +13,7 @@ import { matchDepositToPayout } from "@/lib/payoutMatches";
 // back to the page in the URL -- same pattern the portal pages use --
 // so it shows as a banner there.
 export async function matchDeposit(formData: FormData): Promise<void> {
-  const actor = await requireAdmin();
+  const actor = await requireCan("expenses");
 
   const expenseId = String(formData.get("expense_id") ?? "");
   const invoiceIds = String(formData.get("invoice_ids") ?? "")
@@ -50,7 +50,7 @@ export async function matchDeposit(formData: FormData): Promise<void> {
 // Jobber payout (lib/payoutMatches.ts). Nothing is marked paid; those
 // payments were recorded when each customer paid.
 export async function matchPayout(formData: FormData): Promise<void> {
-  const actor = await requireAdmin();
+  const actor = await requireCan("expenses");
 
   const expenseId = String(formData.get("expense_id") ?? "");
   const source = String(formData.get("source") ?? "") === "jobber" ? "jobber" : "stripe";

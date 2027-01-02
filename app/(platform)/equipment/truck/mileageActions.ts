@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireAdmin } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { generateMileageForDate } from "@/lib/mileageLog";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 
@@ -19,7 +19,7 @@ export async function addExtraTrip(
   _previous: MileageActionResult,
   formData: FormData
 ): Promise<MileageActionResult> {
-  const user = await requireAdmin();
+  const user = await requireCan("truck_mileage");
 
   const date = String(formData.get("trip_date") ?? "");
   const miles = Number(formData.get("miles"));
@@ -46,7 +46,7 @@ export async function addExtraTrip(
 }
 
 export async function deleteMileageEntry(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireCan("truck_mileage");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -61,7 +61,7 @@ export async function recalculateMileage(
   _previous: MileageActionResult,
   formData: FormData
 ): Promise<MileageActionResult> {
-  await requireAdmin();
+  await requireCan("truck_mileage");
 
   const from = String(formData.get("from") ?? "");
   const to = String(formData.get("to") ?? "") || from;

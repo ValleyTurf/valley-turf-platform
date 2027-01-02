@@ -8,7 +8,6 @@ export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { rowsToCsv } from "@/lib/csv";
 import { loadContacts } from "@/lib/jobList";
 import { visitTime } from "@/lib/jobListLogic";
@@ -21,11 +20,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
-  const permissions = await getRolePermissions();
-
-  if (!isPathAllowedForRole("/visits", user.role, permissions)) {
-    return NextResponse.json({ error: "You don't have access to Visits." }, { status: 403 });
-  }
 
   // The same address settings as the Jobs page, so the file has what was on
   // screen: one row per visit, or the job alone when it has none.

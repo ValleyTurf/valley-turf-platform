@@ -16,7 +16,7 @@
 // email prop.
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { sendManualEmail } from "@/lib/notifications";
 
@@ -24,7 +24,7 @@ export async function sendManualEmailToCustomer(
   jobberClientId: string,
   formData: FormData
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_send");
 
   if (!actor) {
     return { error: "You must be signed in." };

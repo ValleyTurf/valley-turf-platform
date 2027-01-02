@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { sendMigrationInvites, type InviteResult } from "@/lib/nativeMigration";
 import { cancelBatch, listPendingBatches, scheduleBatch } from "@/lib/nativeMigrationSchedule";
@@ -21,14 +21,10 @@ export async function sendInvitesAction(
   jobberClientIds: string[],
   template: string
 ): Promise<SendInvitesResult> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_group");
 
   if (!actor) {
     return { error: "You must be signed in.", results: [] };
-  }
-
-  if (actor.role === "staff") {
-    return { error: "Only an admin or manager can send migration invites.", results: [] };
   }
 
   const templateError = validateInviteTemplate(template);
@@ -88,13 +84,9 @@ export async function scheduleInvitesAction(
   jobberClientIds: string[],
   template: string
 ): Promise<ScheduleInvitesResult> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_group");
 
   if (!actor) return { error: "You must be signed in.", message: null };
-
-  if (actor.role === "staff") {
-    return { error: "Only an admin or manager can schedule migration invites.", message: null };
-  }
 
   const templateError = validateInviteTemplate(template);
   if (templateError) return { error: templateError, message: null };
@@ -146,10 +138,9 @@ export async function scheduleInvitesAction(
 }
 
 export async function cancelScheduledBatchAction(batchId: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_group");
 
   if (!actor) return { error: "You must be signed in." };
-  if (actor.role === "staff") return { error: "Only an admin or manager can cancel a scheduled send." };
 
   const error = await cancelBatch(batchId);
   if (error) return { error };

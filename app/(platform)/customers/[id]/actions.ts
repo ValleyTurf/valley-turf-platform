@@ -2,8 +2,10 @@
 
 import { isMonthlyMode } from "@/lib/monthlyInvoiceLogic";
 import { revalidatePath } from "next/cache";
+import { canSeeCustomer } from "@/lib/theirCustomers";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser, requireAdmin } from "@/lib/currentUser";
+import { requireAdmin } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { createVacationHold, endVacationHold } from "@/lib/vacationHolds";
 import { issueRefund } from "@/lib/refunds";
@@ -78,7 +80,7 @@ export async function saveCustomerProfile(
   section: ProfileSection,
   formData: FormData
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   if (!actor) return { error: "Please log in again." };
 
   const { data: before, error: readError } = await supabaseServer
@@ -152,7 +154,7 @@ export async function updateGeneralNotes(
   jobberClientId: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const notes = cleanText(formData.get("notes"));
 
   const { data: before } = await supabaseServer
@@ -195,7 +197,7 @@ export async function logPhoneCall(
   jobberClientId: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_send", "customers_edit");
 
   if (!actor) {
     throw new Error("You must be signed in.");
@@ -250,7 +252,8 @@ export async function addVisitNote(
   jobberClientId: string,
   formData: FormData
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers");
+  if (!(await canSeeCustomer(jobberClientId))) return { error: "Your login can't open this customer." };
   const jobberVisitId = cleanText(formData.get("jobber_visit_id"));
   const note = cleanText(formData.get("note"));
   const photoPaths = parsePhotoPathsField(formData);
@@ -295,7 +298,7 @@ export async function removeVisitPhoto(
   noteId: string,
   photoPath: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await removeVisitNotePhoto(noteId, photoPath);
 
   if (result.error) {
@@ -407,7 +410,7 @@ export async function setCurrentProperty(
   jobberClientId: string,
   propertyId: string | null
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
   const { data: before } = await supabaseServer
     .from("customers")
@@ -444,7 +447,7 @@ export async function setCurrentProperty(
 // reach this customer (text, email, read it over the phone). Doesn't
 // itself save a card -- the customer does that by opening the link.
 export async function generateAutopayLink(jobberClientId: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
   const result = await getOrCreateEnrollmentToken(jobberClientId);
 
   if (!result.ok) {
@@ -467,7 +470,7 @@ export async function generateAutopayLink(jobberClientId: string): Promise<void>
 export async function emailAutopayLinkToCustomer(
   jobberClientId: string
 ): Promise<{ error: string | null; email?: string }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
 
   if (!actor) return { error: "You must be signed in." };
 
@@ -495,7 +498,7 @@ export async function toggleAutopay(
   jobberClientId: string,
   enabled: boolean
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
   const result = await setAutopayEnabled(jobberClientId, enabled);
 
   if (!result.ok) {
@@ -516,7 +519,7 @@ export async function toggleAutopay(
 
 // One invoice a month, made on the 1st (lib/monthlyInvoices.ts, migration 182).
 export async function setMonthlyInvoice(jobberClientId: string, mode: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
   if (!actor) return { error: "You must be signed in." };
   if (mode !== "off" && !isMonthlyMode(mode)) return { error: "Pick one of the choices." };
 
@@ -551,7 +554,7 @@ export async function updateAutopaySchedule(
   jobberClientId: string,
   input: { timing: string; dayOfMonth: number | null; delayDays: number | null }
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -703,7 +706,7 @@ export async function addCustomerContact(
     receivesNotifications: boolean;
   }
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await addContact({ jobberClientId, ...params });
 
   if (!result.ok) {
@@ -739,7 +742,7 @@ export async function toggleCustomerContactNotifications(
   },
   receivesNotifications: boolean
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await updateContact(contactId, {
     ...current,
     receivesNotifications,
@@ -767,7 +770,7 @@ export async function deleteCustomerContact(
   jobberClientId: string,
   contactId: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await deleteContact(contactId);
 
   if (!result.ok) {
@@ -801,7 +804,7 @@ export async function addCustomerAddress(
     postalCode: string | null;
   }
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await addAddress({ jobberClientId, ...params });
 
   if (!result.ok) {
@@ -826,7 +829,7 @@ export async function deleteCustomerAddress(
   jobberClientId: string,
   addressId: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await deleteAddress(addressId);
 
   if (!result.ok) {
@@ -878,7 +881,7 @@ export async function updateCustomerPrimaryAddress(
     return { error: "Enter a street address." };
   }
 
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
   const validation = await validateAddress({
     addressLine: params.addressLine1,
@@ -933,7 +936,7 @@ export async function removeImportedJobNotePhoto(
   noteId: string,
   photoPath: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
   const result = await removeJobberJobNotePhoto(noteId, photoPath);
 
   if (result.error) {
@@ -1025,14 +1028,10 @@ export async function refundCustomerPayment(
   reason: RefundReason,
   note: string
 ): Promise<RefundCustomerPaymentResult> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_refund");
 
   if (!actor) {
     return { error: "You must be signed in." };
-  }
-
-  if (actor.role !== "admin" && actor.role !== "manager") {
-    return { error: "Only an admin or manager can issue refunds." };
   }
 
   if (!paymentRecordId.startsWith("native-payment-")) {
@@ -1096,10 +1095,10 @@ export async function updateCustomerTags(
   jobberClientId: string,
   tags: string[]
 ): Promise<{ error: string | null; tags: string[] }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
-  if (!actor || actor.role === "staff") {
-    return { error: "Only an admin or manager can change tags.", tags };
+  if (!actor) {
+    return { error: "Your login can't change tags.", tags };
   }
 
   const result = await saveCustomerTags(jobberClientId, tags);
@@ -1127,10 +1126,10 @@ export async function addVacationHold(
   jobberClientId: string,
   input: { startDate: string; endDate: string; reason: string }
 ): Promise<{ error: string | null; message: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
-  if (!actor || actor.role === "staff") {
-    return { error: "Only an admin or manager can put a customer on hold.", message: null };
+  if (!actor) {
+    return { error: "Your login can't put a customer on hold.", message: null };
   }
 
   const result = await createVacationHold({
@@ -1171,10 +1170,10 @@ export async function endVacationHoldAction(
   jobberClientId: string,
   holdId: string
 ): Promise<{ error: string | null; message: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
-  if (!actor || actor.role === "staff") {
-    return { error: "Only an admin or manager can end a hold.", message: null };
+  if (!actor) {
+    return { error: "Your login can't end a hold.", message: null };
   }
 
   const result = await endVacationHold(holdId);
@@ -1220,7 +1219,7 @@ export async function updateCustomerContactBasics(
     phone: string | null;
   }
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -1304,7 +1303,7 @@ export async function sendUpdateCardLinkToCustomer(
   jobberClientId: string,
   channel: "email" | "text" | "both"
 ): Promise<{ error: string | null; sentTo?: string[] }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("invoices_charge");
 
   if (!actor) return { error: "You must be signed in." };
 

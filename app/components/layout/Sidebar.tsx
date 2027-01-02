@@ -4,15 +4,7 @@ import Link from "@/app/components/Link";
 import UnreadBadge from "@/app/components/UnreadBadge";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-// Deliberately from lib/permissionRules, NOT lib/permissions — this is a
-// "use client" component, and lib/permissions.ts pulls in
-// lib/supabase-server.ts (which calls createClient() at module scope).
-// That would ship a Supabase client construction into the browser
-// bundle with SUPABASE_SERVICE_ROLE_KEY undefined, crashing on load.
-import {
-  isPathAllowedForRole,
-  type RolePermissionsMap,
-} from "@/lib/permissionRules";
+import { canOpen, type AccessKey } from "@/lib/accessRules";
 import type { SessionUser } from "@/lib/auth";
 import {
   ChevronDownIcon,
@@ -33,8 +25,6 @@ type NavItem = {
   name: string;
   href: string;
   icon: IconName;
-  // Where the link goes for someone who can't open `href`.
-  orElse?: string;
 };
 
 const topLevelItems: NavItem[] = [
@@ -63,8 +53,8 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     title: "Jobs",
     icon: "clipboard-list",
     items: [
-      { name: "Leads & Quotes", href: "/leads", icon: "target", orElse: "/quotes" },
-      { name: "Jobs", href: "/jobs", icon: "briefcase", orElse: "/recurring-services" },
+      { name: "Leads & Quotes", href: "/leads", icon: "target" },
+      { name: "Jobs", href: "/jobs", icon: "briefcase" },
       { name: "Log Job Costs", href: "/job-costs", icon: "receipt" },
     ],
   },
@@ -77,7 +67,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     icon: "wallet",
     items: [
       { name: "Revenue", href: "/revenue", icon: "circle-dollar-sign" },
-      { name: "Invoices & Payments", href: "/invoices", icon: "credit-card", orElse: "/transactions" },
+      { name: "Invoices & Payments", href: "/invoices", icon: "credit-card" },
       { name: "Expenses", href: "/expenses", icon: "banknote" },
       { name: "Profit & Loss", href: "/revenue/profit-loss", icon: "notebook-pen" },
     ],
@@ -122,7 +112,7 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
       // AI Copilot nav link intentionally removed — Ryan decided against
       // the ongoing Anthropic API cost for now. The page, API route, and
       // lib/copilotTools.ts are all still in the codebase and still work
-      // (gated to manager+ in lib/permissionRules.ts); turning it back on
+      // (admins only, lib/accessRules.ts); turning it back on
       // later is just re-adding this line plus setting ANTHROPIC_API_KEY.
       { name: "Settings", href: "/settings", icon: "settings" },
     ],
@@ -172,59 +162,28 @@ function groupContainsActiveItem(
 
 export default function Sidebar({
   user,
-  permissions,
+  access,
   unreadCount,
 }: {
   user: SessionUser | null;
-  permissions: RolePermissionsMap;
+  access: AccessKey[];
   unreadCount: Promise<number>;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  // Manager/staff never see nav links to pages their role can't reach —
-  // keeps the sidebar honest about what they can actually use (the proxy
-  // enforces the real gate; this just avoids dead-end links). Uses the
-  // same section-permission logic as the server-side gate so the two
-  // never drift.
-  //
-  // Applies to topLevelItems too, not just the collapsible groups below:
-  // Dashboard/Schedule are gated by general_access same as anything else
-  // now (see lib/permissionRules.ts) — My Day and Timeclock aren't in
-  // any gated prefix list, so they pass this filter unconditionally and
-  // stay visible to every role. Knowledge Base is rendered separately,
-  // below the groups (see knowledgeBaseItem), and is likewise never
-  // gated for viewing — only /knowledge-base/new (creating an article)
-  // is manager+ only, via MANAGER_PLUS_PREFIXES.
-  const visibleTopLevelItems = useMemo(() => {
-    if (user?.role === "admin") {
-      return topLevelItems;
-    }
-
-    const role = user?.role ?? "staff";
-
-    return topLevelItems.filter((item) =>
-      isPathAllowedForRole(item.href, role, permissions)
-    );
-  }, [user?.role, permissions]);
-
-  const visibleGroups = useMemo(() => {
-    if (user?.role === "admin") {
-      return groups;
-    }
-
-    const role = user?.role ?? "staff";
-
-    return groups
-      .map((group) => ({
-        ...group,
-        items: group.items
-          .map((item) => (item.orElse && !isPathAllowedForRole(item.href, role, permissions) ? { ...item, href: item.orElse } : item))
-          .filter((item) => isPathAllowedForRole(item.href, role, permissions)),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [user?.role, permissions]);
+  // No links to pages they can't open. proxy.ts is what actually keeps them
+  // closed, by the same rules.
+  const allowed = useMemo(() => {
+    const on = new Set(access);
+    return (item: NavItem) => user !== null && canOpen(item.href, user.role, on);
+  }, [user, access]);
+  const visibleTopLevelItems = useMemo(() => topLevelItems.filter(allowed), [allowed]);
+  const visibleGroups = useMemo(
+    () => groups.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter((group) => group.items.length > 0),
+    [allowed]
+  );
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(

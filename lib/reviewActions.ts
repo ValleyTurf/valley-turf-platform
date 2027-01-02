@@ -3,7 +3,7 @@
 // Buttons for Google reviews, on Marketing > Reviews and the customer page.
 // Rules and sending in lib/reviewAsks.ts.
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -18,7 +18,7 @@ function refresh(clientId?: string) {
 }
 
 export async function sendReviewAsk(clientId: string, message: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("reviews", "customers_edit");
   if (!actor) return { error: "You must be signed in." };
   if (!message.trim()) return { error: "Write a message first." };
 
@@ -32,7 +32,7 @@ export async function sendReviewAsk(clientId: string, message: string): Promise<
 export type ReviewMark = "left" | "never" | "clear" | { skipVisit: string };
 
 export async function markReview(clientId: string, mark: ReviewMark): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("reviews", "customers_edit");
   if (!actor) return { error: "You must be signed in." };
 
   const changes =
@@ -53,7 +53,7 @@ export async function markReview(clientId: string, mark: ReviewMark): Promise<{ 
 export type FoundReview = ReviewMatch & { text: string | null; known: string | null };
 
 export async function findReviewers(pasted: string): Promise<{ found: FoundReview[]; error: string | null }> {
-  if (!(await getCurrentUser())) return { found: [], error: "You must be signed in." };
+  if (!(await userWhoCan("reviews", "customers_edit"))) return { found: [], error: "You must be signed in." };
 
   const reviews = pastedReviews(pasted.slice(0, 200_000));
   if (reviews.length === 0) return { found: [], error: "No names found in that." };
@@ -92,7 +92,7 @@ export async function findReviewers(pasted: string): Promise<{ found: FoundRevie
 }
 
 export async function saveReviewers(picked: { clientId: string; reviewer: string; text: string | null }[]): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("reviews", "customers_edit");
   if (!actor) return { error: "You must be signed in." };
 
   for (const { clientId, reviewer, text } of picked.slice(0, 500)) {

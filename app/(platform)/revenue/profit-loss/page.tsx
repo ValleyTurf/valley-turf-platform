@@ -287,7 +287,7 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
               <Link href="/revenue/tax-package" className={buttonClass("secondary")}>
                 Tax Package
               </Link>
-              {user?.role !== "staff" && (
+              {user && (
                 <Link href="/revenue/what-if" className={buttonClass("secondary")}>
                   What-If Planner
                 </Link>

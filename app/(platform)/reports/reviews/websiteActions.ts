@@ -1,18 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { supabaseServer } from "@/lib/supabase-server";
 import { listFeaturedReviews } from "@/lib/websiteReviews";
 
 type Result = { error: string | null };
-
-async function requireManager() {
-  const actor = await getCurrentUser();
-  if (!actor || actor.role === "staff") return null;
-  return actor;
-}
 
 function revalidateSite() {
   revalidatePath("/reports/reviews");
@@ -21,7 +15,7 @@ function revalidateSite() {
 }
 
 export async function addFeaturedReview(input: { name: string; quote: string }): Promise<Result> {
-  const actor = await requireManager();
+  const actor = await userWhoCan("reviews");
   if (!actor) return { error: "Only an admin or manager can change website reviews." };
 
   const name = input.name.trim().slice(0, 80);
@@ -57,7 +51,7 @@ export async function addFeaturedReview(input: { name: string; quote: string }):
 }
 
 export async function removeFeaturedReview(id: string): Promise<Result> {
-  const actor = await requireManager();
+  const actor = await userWhoCan("reviews");
   if (!actor) return { error: "Only an admin or manager can change website reviews." };
 
   const { error } = await supabaseServer.from("website_featured_reviews").delete().eq("id", id);
@@ -77,7 +71,7 @@ export async function removeFeaturedReview(id: string): Promise<Result> {
 
 // Moves a review one place up or down the list.
 export async function moveFeaturedReview(id: string, direction: "up" | "down"): Promise<Result> {
-  const actor = await requireManager();
+  const actor = await userWhoCan("reviews");
   if (!actor) return { error: "Only an admin or manager can change website reviews." };
 
   const reviews = await listFeaturedReviews();

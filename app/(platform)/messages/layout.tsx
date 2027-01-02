@@ -5,9 +5,11 @@ import { Suspense, type ReactNode } from "react";
 import { Chevron } from "@/app/components/Cards";
 import Link from "@/app/components/Link";
 import { Badge, buttonClass, PageHeader } from "@/app/components/ui";
+import { getAccess } from "@/lib/access";
 import { loadCallLog } from "@/lib/callLog";
 import { countNeedingCallback } from "@/lib/callLogLogic";
 import { loadInbox } from "@/lib/inbox";
+import { isLeftOut } from "@/lib/moneyMessages";
 import { listNewUnknownContacts } from "@/lib/unknownContacts";
 import CallLogList from "./CallLogList";
 import ConversationList from "./ConversationList";
@@ -21,8 +23,12 @@ export const dynamic = "force-dynamic";
 // Text a Group sends right away, one person at a time.
 export const maxDuration = 60;
 
+// For a login without prices or invoices.
+const ABOUT_MONEY = "About an invoice or price";
+
 async function Calls() {
-  const calls = await loadCallLog(40);
+  const [log, { can }] = await Promise.all([loadCallLog(40), getAccess()]);
+  const calls = can("show_contact") ? log : log.map((call) => (call.jobberClientId ? { ...call, phone: null } : call));
   const waiting = countNeedingCallback(calls, new Date());
   return (
     <details className={`group rounded-2xl border bg-white shadow-sm ${waiting > 0 ? "border-[#d4af37]" : "border-[#ece8dc]"}`}>
@@ -42,15 +48,23 @@ async function Calls() {
 }
 
 async function List() {
-  const [inbox, unknown] = await Promise.all([loadInbox(), listNewUnknownContacts()]);
+  const [inbox, unknown, { can }] = await Promise.all([loadInbox(), listNewUnknownContacts(), getAccess()]);
   return (
-    <ConversationList {...inbox}>
+    <ConversationList
+      conversations={inbox.conversations.map((row) => (isLeftOut(can, row.preview) ? { ...row, preview: ABOUT_MONEY } : row))}
+      sentToday={inbox.sentToday.filter((row) => !isLeftOut(can, row.text))}
+      later={inbox.later.filter((row) => !isLeftOut(can, row.text))}
+    >
       <UnknownContactsPanel contacts={unknown.filter((contact) => contact.channel !== "call")} />
     </ConversationList>
   );
 }
 
-export default function MessagesLayout({ children }: { children: ReactNode }) {
+export default async function MessagesLayout({ children }: { children: ReactNode }) {
+  const { can } = await getAccess();
+  // From My Day, without Messages: that one conversation and nothing else.
+  if (!can("messages")) return <MessagesShell>{children}</MessagesShell>;
+
   return (
     <MessagesShell
       top={
@@ -59,11 +73,11 @@ export default function MessagesLayout({ children }: { children: ReactNode }) {
             title="Messages"
             actions={
               <>
-                <NewMessageButton />
+                {can("messages_send") && <NewMessageButton />}
                 <Link href="/messages/group" className={buttonClass("secondary")}>
                   Text a Group
                 </Link>
-                <DialPad />
+                {can("messages_send") && <DialPad />}
               </>
             }
           />

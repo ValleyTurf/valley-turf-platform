@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 function cleanText(value: FormDataEntryValue | null): string | null {
@@ -37,7 +37,7 @@ export async function updateOverheadCost(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
   const costType = cleanText(formData.get("cost_type")) ?? "recurring";
 
   const { data: before } = await supabaseServer
@@ -80,7 +80,7 @@ export async function updateOverheadCost(
 }
 
 export async function deleteOverheadCost(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const { data: before } = await supabaseServer
     .from("overhead_costs")

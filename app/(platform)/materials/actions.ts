@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { requireCan, userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 function cleanText(value: FormDataEntryValue | null): string | null {
@@ -79,7 +79,7 @@ export async function addCostInput(formData: FormData): Promise<void> {
 // ---------- Materials ----------
 
 export async function addMaterial(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const row = {
     name: cleanText(formData.get("name")),
@@ -117,7 +117,7 @@ export async function updateMaterial(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const { data: before } = await supabaseServer
     .from("materials")
@@ -158,7 +158,7 @@ export async function updateMaterial(
 }
 
 export async function deleteMaterial(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const { data: before } = await supabaseServer
     .from("materials")
@@ -188,7 +188,7 @@ export async function deleteMaterial(id: string): Promise<void> {
 // ---------- Equipment ----------
 
 export async function addEquipment(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const row = {
     name: cleanText(formData.get("name")),
@@ -225,7 +225,7 @@ export async function updateEquipment(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const { data: before } = await supabaseServer
     .from("equipment")
@@ -266,7 +266,7 @@ export async function updateEquipment(
 }
 
 export async function deleteEquipment(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("materials");
 
   const { data: before } = await supabaseServer
     .from("equipment")
@@ -296,7 +296,7 @@ export async function deleteEquipment(id: string): Promise<void> {
 // ---------- Employees (stored as Labor materials under the hood) ----------
 
 export async function addEmployee(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("show_pay");
   const employeeName = cleanText(formData.get("employee_name"));
   const hourlyRate = cleanNumber(formData.get("hourly_rate"));
   const startDate = cleanDate(formData.get("start_date"));
@@ -344,7 +344,7 @@ export async function updateEmployee(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("show_pay");
   const employeeName = cleanText(formData.get("employee_name"));
   const hourlyRate = cleanNumber(formData.get("hourly_rate"));
   const startDate = cleanDate(formData.get("start_date"));
@@ -402,7 +402,7 @@ export async function updateEmployee(
 }
 
 export async function deleteEmployee(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("show_pay");
 
   const { data: before } = await supabaseServer
     .from("materials")
@@ -438,6 +438,8 @@ export async function deleteEmployee(id: string): Promise<void> {
 // ---------- Visit-based job cost entry (Phase 2: replaces invoice-based entry) ----------
 
 export async function saveVisitCosts(formData: FormData): Promise<void> {
+  await requireCan("job_costs");
+
   const toUpsert: {
     jobber_visit_id: string;
     material_id: string;

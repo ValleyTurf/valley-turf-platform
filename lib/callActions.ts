@@ -6,11 +6,13 @@
 // record rather than trusted from the browser.
 import { supabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { startBridgedCall } from "@/lib/outboundCall";
 import { toE164 } from "@/lib/outboundCallLogic";
 import { findJobberClientIdByPhone } from "@/lib/customerContacts";
 import type { PersonToCall } from "@/lib/peopleToCall";
 import { escapeSearchValue, phonePatterns } from "@/lib/searchUtils";
+import { canCall } from "@/lib/theirCustomers";
 import { selectByIds } from "@/lib/selectByIds";
 
 export async function callCustomerViaBusinessLine(
@@ -19,8 +21,8 @@ export async function callCustomerViaBusinessLine(
 ): Promise<{ error: string | null }> {
   const actor = await getCurrentUser();
 
-  if (!actor) {
-    return { error: "You must be signed in." };
+  if (!actor || !(await canCall(jobberClientId))) {
+    return { error: "Your login can't call this customer." };
   }
 
   // An additional contact's number is looked up from that contact's own
@@ -60,7 +62,7 @@ export async function callCustomerViaBusinessLine(
 export async function callNumberViaBusinessLine(
   rawNumber: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_send");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -87,7 +89,7 @@ export async function callNumberViaBusinessLine(
 // The dial pad's search: customers and their extra contacts who have a
 // number, by name or by part of the number.
 export async function findPeopleToCall(search: string): Promise<PersonToCall[]> {
-  if (!(await getCurrentUser())) return [];
+  if (!(await userWhoCan("messages_send"))) return [];
   const query = search.trim();
   if (query.length < 2) return [];
 

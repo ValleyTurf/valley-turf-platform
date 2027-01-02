@@ -19,6 +19,7 @@
 // though (setCurrentProperty) -- those still work fine invoked from a
 // client component, so that part is carried over unchanged rather than
 // rebuilt as client state.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition } from "react";
 import {
   addCustomerContact,
@@ -132,6 +133,8 @@ export default function CustomerContactsSection({
 }) {
   const [isPending, startTransition] = useTransition();
 
+  const { can } = useAccess();
+  const edits = can("customers_edit");
   const [addingContact, setAddingContact] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [label, setLabel] = useState("");
@@ -361,7 +364,7 @@ export default function CustomerContactsSection({
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">Contacts</h2>
         {!editingBasics && (
-          <button type="button" onClick={openBasicsEditor} className={buttonClass("secondary", "sm")}>
+          edits && <button type="button" onClick={openBasicsEditor} className={buttonClass("secondary", "sm")}>
             Edit
           </button>
         )}
@@ -712,7 +715,7 @@ export default function CustomerContactsSection({
                 >
                   {addressBlock}
 
-                  {properties.length > 1 &&
+                  {edits && properties.length > 1 &&
                     (isCurrent ? (
                       <span className="shrink-0 rounded-full bg-[#174734] px-2 py-0.5 text-[10px] font-bold text-white">
                         Current
@@ -870,7 +873,7 @@ export default function CustomerContactsSection({
         )}
       </div>
 
-      <div className="mt-1 flex flex-wrap gap-2">
+      <div className={edits ? "mt-1 flex flex-wrap gap-2" : "hidden"}>
         {!addingContact && (
           <button type="button" onClick={() => setAddingContact(true)} className={buttonClass("secondary", "sm")}>
             + Contact

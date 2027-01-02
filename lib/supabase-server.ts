@@ -1,5 +1,5 @@
 // Build-time backstop for the exact bug class this file already caused
-// an outage from once (see the comment in lib/permissionRules.ts and
+// an outage from once (see the comment in lib/accessRules.ts and
 // app/components/layout/Sidebar.tsx): if any Client Component ever
 // transitively imports this module again, Next.js's bundler now refuses
 // to ship it to the browser instead of silently inlining

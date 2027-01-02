@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 
 // "No reply needed" -- clears a conversation from Needs Reply when the
 // customer's last message doesn't call for an answer ("thanks!"). A newer
 // customer message brings it back.
 export async function markThreadHandled(jobberClientId: string): Promise<{ error: string | null }> {
-  const user = await getCurrentUser();
+  const user = await userWhoCan("messages_send");
 
   if (!user) return { error: "You must be signed in." };
 
@@ -29,7 +29,7 @@ export async function markThreadHandled(jobberClientId: string): Promise<{ error
 }
 
 export async function createSavedReply(title: string, body: string): Promise<{ error: string | null }> {
-  const user = await getCurrentUser();
+  const user = await userWhoCan("messages_send");
 
   if (!user) return { error: "You must be signed in." };
 
@@ -54,7 +54,7 @@ export async function createSavedReply(title: string, body: string): Promise<{ e
 }
 
 export async function deleteSavedReply(id: string): Promise<{ error: string | null }> {
-  const user = await getCurrentUser();
+  const user = await userWhoCan("messages_send");
 
   if (!user) return { error: "You must be signed in." };
 

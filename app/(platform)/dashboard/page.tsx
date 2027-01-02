@@ -10,7 +10,9 @@ import Link from "@/app/components/Link";
 import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
 import { getDashboardData, type ComingDay, type DashboardData } from "@/lib/dashboardData";
 import { formatCurrency, formatNumber, formatPercent } from "@/lib/format";
+import { getAccess } from "@/lib/access";
 import { loadNeeds } from "@/lib/needsYou";
+import type { Need } from "@/lib/needsYouLogic";
 import { fetchOutstandingInvoices } from "@/lib/outstandingInvoices";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { startEarly } from "@/lib/startEarly";
@@ -44,11 +46,19 @@ async function NextDeposit({ payouts: loading }: { payouts: Promise<Awaited<Retu
   );
 }
 
+// Needs You without what their login can't open.
+async function whatTheyCanDo(loading: Promise<Need[]>): Promise<Need[]> {
+  const [needs, { can, canOpen }] = await Promise.all([loading, getAccess()]);
+  return needs.filter(({ href }) => (/^https?:|tab=billing|^\/invoices/.test(href) ? can("invoices") && can("show_billing") : canOpen(href)));
+}
+
 export default async function DashboardPage() {
   const payouts = startEarly(loadPayoutsView().catch(() => null));
   const unpaid = startEarly(fetchOutstandingInvoices());
-  const needs = startEarly(loadNeeds(unpaid));
+  const needs = startEarly(whatTheyCanDo(loadNeeds(unpaid)));
   const today = phoenixToday();
+  const { can, canOpen } = await getAccess();
+  const [prices, billing] = [can("show_prices"), can("show_billing")];
 
   let data: DashboardData;
   try {
@@ -74,17 +84,23 @@ export default async function DashboardPage() {
 
       <div className="space-y-3">
         <DashboardTiles
-          outstanding={formatCurrency(data.outstandingTotal)}
-          unpaid={data.outstandingInvoices}
-          revenue={{ value: formatCurrency(data.revenueThisMonth), note: comparedTo(data.revenueThisMonth, data.revenueLastMonthToDate) }}
+          outstanding={billing ? formatCurrency(data.outstandingTotal) : null}
+          unpaid={billing ? data.outstandingInvoices : []}
+          revenue={
+            !billing || !can("revenue")
+              ? null
+              : { value: formatCurrency(data.revenueThisMonth), note: comparedTo(data.revenueThisMonth, data.revenueLastMonthToDate) }
+          }
           scheduled={{
-            value: formatCurrency(data.scheduledMonthTotal),
-            note: `${formatNumber(data.scheduledMonthCount)} ${data.scheduledMonthCount === 1 ? "visit" : "visits"}`,
+            value: prices ? formatCurrency(data.scheduledMonthTotal) : formatNumber(data.scheduledMonthCount),
+            note: prices ? `${formatNumber(data.scheduledMonthCount)} ${data.scheduledMonthCount === 1 ? "visit" : "visits"}` : "Visits",
           }}
           deposit={
-            <Suspense fallback={<span className="mx-auto mt-2 block h-9 w-24 animate-pulse rounded-lg bg-[#eeece4]" />}>
-              <NextDeposit payouts={payouts} />
-            </Suspense>
+            !billing ? null : (
+              <Suspense fallback={<span className="mx-auto mt-2 block h-9 w-24 animate-pulse rounded-lg bg-[#eeece4]" />}>
+                <NextDeposit payouts={payouts} />
+              </Suspense>
+            )
           }
           newCustomers={formatNumber(data.newCustomersThisMonth)}
         />
@@ -93,57 +109,64 @@ export default async function DashboardPage() {
           <Suspense fallback={<NeedsYouWaiting />}>
             <NeedsYou needs={needs} />
           </Suspense>
-          <ComingUp days={data.coming} />
+          <ComingUp days={data.coming} prices={prices} />
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-3">
-          <section className={`${BOX} p-4`}>
-            <h2 className="text-[15px] font-bold">Scheduled by Week</h2>
-            <div className="mt-3 flex h-[124px] items-end gap-2.5">
-              {data.weekBars.map((week) => (
-                <div key={week.label} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs">
-                  <b>{formatCurrency(week.total)}</b>
-                  <span className="w-full max-w-[56px] rounded-b-sm rounded-t-md bg-[#174734]" style={{ height: week.height }} />
-                  {week.rangeLabel}
+        <div className="grid gap-3 lg:auto-cols-fr lg:grid-flow-col">
+          {prices && (
+            <>
+              <section className={`${BOX} p-4`}>
+                <h2 className="text-[15px] font-bold">Scheduled by Week</h2>
+                <div className="mt-3 flex h-[124px] items-end gap-2.5">
+                  {data.weekBars.map((week) => (
+                    <div key={week.label} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs">
+                      <b>{formatCurrency(week.total)}</b>
+                      <span className="w-full max-w-[56px] rounded-b-sm rounded-t-md bg-[#174734]" style={{ height: week.height }} />
+                      {week.rangeLabel}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
 
-          <section className={`${BOX} p-4`}>
-            <h2 className="text-[15px] font-bold">One-Off vs Recurring, This Month</h2>
-            <div className="mb-2 mt-3 h-2 overflow-hidden rounded-full bg-[#174734]">
-              <div className="h-2 bg-[#d4af37]" style={{ width: `${data.scheduledMonthCount > 0 ? data.oneOffPercent : 0}%` }} />
-            </div>
-            <Fact name={`Recurring visits, ${formatNumber(data.recurringVisitCount)} (${data.recurringPercent}%)`}>
-              {formatCurrency(data.recurringTotal)}
-            </Fact>
-            <Fact name={`One-off jobs, ${formatNumber(data.oneOffJobCount)} (${data.oneOffPercent}%)`}>{formatCurrency(data.oneOffTotal)}</Fact>
-            <Fact name="Average job">{formatCurrency(data.avgJobValueOverall)}</Fact>
-            <Fact name="Average recurring visit">{formatCurrency(data.avgJobValueRecurring)}</Fact>
-            <Fact name="Average one-off job">{formatCurrency(data.avgJobValueOneOff)}</Fact>
-          </section>
+              <section className={`${BOX} p-4`}>
+                <h2 className="text-[15px] font-bold">One-Off vs Recurring, This Month</h2>
+                <div className="mb-2 mt-3 h-2 overflow-hidden rounded-full bg-[#174734]">
+                  <div className="h-2 bg-[#d4af37]" style={{ width: `${data.scheduledMonthCount > 0 ? data.oneOffPercent : 0}%` }} />
+                </div>
+                <Fact name={`Recurring visits, ${formatNumber(data.recurringVisitCount)} (${data.recurringPercent}%)`}>
+                  {formatCurrency(data.recurringTotal)}
+                </Fact>
+                <Fact name={`One-off jobs, ${formatNumber(data.oneOffJobCount)} (${data.oneOffPercent}%)`}>{formatCurrency(data.oneOffTotal)}</Fact>
+                <Fact name="Average job">{formatCurrency(data.avgJobValueOverall)}</Fact>
+                <Fact name="Average recurring visit">{formatCurrency(data.avgJobValueRecurring)}</Fact>
+                <Fact name="Average one-off job">{formatCurrency(data.avgJobValueOneOff)}</Fact>
+              </section>
+            </>
+          )}
 
-          <section className={`${BOX} p-4`}>
-            <h2 className="mb-2 text-[15px] font-bold">
-              <Link href="/leads" className="hover:underline">
-                Leads and Quotes
-              </Link>
-            </h2>
-            <Fact name="New leads, this week and month">
-              {formatNumber(data.leadsThisWeekCount)}, {formatNumber(data.leadsThisMonthCount)}
-            </Fact>
-            <Fact name="New quotes, this week and month">
-              {formatNumber(data.quotesThisWeekCount)}, {formatNumber(data.quotesThisMonthCount)} ({formatCurrency(data.quotesThisMonthValue)})
-            </Fact>
-            <Fact name="Quotes waiting on an answer">{formatNumber(data.quotesAwaitingResponse)}</Fact>
-            <Fact name="Accepted this month">
-              {data.quoteAcceptanceRate === null ? "-" : formatPercent(data.quoteAcceptanceRate, { decimals: 0 })}
-            </Fact>
-            <Fact name="QR and link taps: today, week, month">
-              {[data.scansToday, data.scansWeek, data.scansMtd].map((taps) => formatNumber(taps)).join(", ")}
-            </Fact>
-          </section>
+          {canOpen("/leads") && (
+            <section className={`${BOX} p-4`}>
+              <h2 className="mb-2 text-[15px] font-bold">
+                <Link href="/leads" className="hover:underline">
+                  Leads and Quotes
+                </Link>
+              </h2>
+              <Fact name="New leads, this week and month">
+                {formatNumber(data.leadsThisWeekCount)}, {formatNumber(data.leadsThisMonthCount)}
+              </Fact>
+              <Fact name="New quotes, this week and month">
+                {formatNumber(data.quotesThisWeekCount)}, {formatNumber(data.quotesThisMonthCount)}
+                {prices && ` (${formatCurrency(data.quotesThisMonthValue)})`}
+              </Fact>
+              <Fact name="Quotes waiting on an answer">{formatNumber(data.quotesAwaitingResponse)}</Fact>
+              <Fact name="Accepted this month">
+                {data.quoteAcceptanceRate === null ? "-" : formatPercent(data.quoteAcceptanceRate, { decimals: 0 })}
+              </Fact>
+              <Fact name="QR and link taps: today, week, month">
+                {[data.scansToday, data.scansWeek, data.scansMtd].map((taps) => formatNumber(taps)).join(", ")}
+              </Fact>
+            </section>
+          )}
         </div>
       </div>
     </PageShell>
@@ -159,7 +182,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function ComingUp({ days }: { days: ComingDay[] }) {
+function ComingUp({ days, prices }: { days: ComingDay[]; prices: boolean }) {
   return (
     <section className={BOX}>
       <h2 className="px-4 py-3 text-[17px] font-bold">Coming Up</h2>
@@ -169,7 +192,8 @@ function ComingUp({ days }: { days: ComingDay[] }) {
             <b>{index === 0 ? "Today" : index === 1 ? "Tomorrow" : WEEKDAY.format(Date.parse(day))}</b>
             {visits.length > 0 ? (
               <b>
-                {visits.length} {visits.length === 1 ? "visit" : "visits"}, {formatCurrency(total)}
+                {visits.length} {visits.length === 1 ? "visit" : "visits"}
+                {prices && `, ${formatCurrency(total)}`}
               </b>
             ) : (
               <span className="text-[#6b705c]">Nothing booked</span>

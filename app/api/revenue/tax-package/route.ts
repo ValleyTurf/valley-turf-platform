@@ -6,7 +6,6 @@ export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { buildTaxPackageZip } from "@/lib/taxPackage";
 import { yearEndFiles } from "@/lib/yearEndFiles";
 
@@ -17,14 +16,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
-  const permissions = await getRolePermissions();
-
-  if (!isPathAllowedForRole("/transactions", user.role, permissions)) {
-    return NextResponse.json(
-      { error: "You don't have access to Financials." },
-      { status: 403 }
-    );
-  }
 
   const year = Number(new URL(request.url).searchParams.get("year"));
 

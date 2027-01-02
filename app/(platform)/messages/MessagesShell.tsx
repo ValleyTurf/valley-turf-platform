@@ -11,7 +11,7 @@ export const FILL = "lg:h-[calc(100dvh-13.75rem)] lg:min-h-[34rem]";
 
 const EVERY = 2 * 60_000;
 
-export default function MessagesShell({ top, list, children }: { top: ReactNode; list: ReactNode; children: ReactNode }) {
+export default function MessagesShell({ top, list, children }: { top?: ReactNode; list?: ReactNode; children: ReactNode }) {
   const segment = useSelectedLayoutSegment();
   const router = useRouter();
   const open = segment !== null && !segment.startsWith("__");
@@ -35,8 +35,10 @@ export default function MessagesShell({ top, list, children }: { top: ReactNode;
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-3 py-4 text-[#174734] sm:px-6 sm:py-5">
       <div className="mx-auto max-w-[1800px] space-y-3">
-        <div className={`space-y-3 ${open ? "hidden lg:block" : ""}`}>{top}</div>
-        {segment === "group" ? (
+        {top && <div className={`space-y-3 ${open ? "hidden lg:block" : ""}`}>{top}</div>}
+        {!list ? (
+          <section className={`${PANE} mx-auto flex h-[calc(100dvh-7rem)] max-w-3xl`}>{children}</section>
+        ) : segment === "group" ? (
           children
         ) : (
           <div className={`grid gap-3 lg:grid-cols-[23rem_minmax(0,1fr)] xl:grid-cols-[26rem_minmax(0,1fr)] ${FILL}`}>

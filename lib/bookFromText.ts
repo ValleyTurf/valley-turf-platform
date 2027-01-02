@@ -47,7 +47,7 @@ export type BookingChoices = {
   fresh: { service: string; price: number | null; minutes: number };
 };
 
-export async function loadBookingChoices(clientId: string): Promise<BookingChoices> {
+export async function loadBookingChoices(clientId: string, prices = true): Promise<BookingChoices> {
   const today = phoenixToday();
   const [jobs, visits] = await Promise.all([
     supabaseServer
@@ -61,7 +61,7 @@ export async function loadBookingChoices(clientId: string): Promise<BookingChoic
   const open = new Map(jobRows.filter((job) => !isFinished(job.job_status as string | null)).map((job) => [job.jobber_job_id as string, job]));
   const priceOf = (jobId: string | null, own: number | string | null = null): number | null => {
     const price = Number(own ?? (jobId && open.get(jobId)?.total) ?? 0);
-    return price > 0 ? price : null;
+    return prices && price > 0 ? price : null;
   };
 
   const options: Bookable[] = visitRows
@@ -106,7 +106,7 @@ export async function loadBookingChoices(clientId: string): Promise<BookingChoic
   const waiting = options.find((option) => !option.day);
   const about = [
     plan &&
-      `${serviceLabel(plan.title as string | null) ?? "Plan"}${Number(plan.total ?? 0) > 0 ? `, ${planPrice(Number(plan.total), plan.recurrence_frequency as RecurrenceFrequency)}` : ""}.`,
+      `${serviceLabel(plan.title as string | null) ?? "Plan"}${prices && Number(plan.total ?? 0) > 0 ? `, ${planPrice(Number(plan.total), plan.recurrence_frequency as RecurrenceFrequency)}` : ""}.`,
     next && `${plan ? "Next visit" : `${next.service},`} ${shortDay(next.day, today)}, ${next.time ? timeLabel(next.time) : "no time set"}.`,
     !next && waiting && `${waiting.service}, no date yet.`,
     !next && !waiting && lastDay && `Last cleaned ${shortDay(lastDay, today)}. Nothing booked.`,
@@ -118,7 +118,7 @@ export async function loadBookingChoices(clientId: string): Promise<BookingChoic
     options: options.slice(0, 4),
     fresh: {
       service: done.length > 0 ? "Returning Full Cleaning" : "Initial Full Cleaning",
-      price: lastOneTime ? Number(lastOneTime.visit.price_override ?? lastOneTime.job!.total) : null,
+      price: prices && lastOneTime ? Number(lastOneTime.visit.price_override ?? lastOneTime.job!.total) : null,
       minutes: lastOneTime ? minutesOf(lastOneTime.visit) : 60,
     },
   };

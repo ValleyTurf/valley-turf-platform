@@ -5,7 +5,7 @@ export const revalidate = 0;
 // log entered by hand with what is coming due; Mileage tab = automatic
 // business mileage log (admin only, it is a tax record).
 import Link from "@/app/components/Link";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 import MileageSection from "./MileageSection";
 import { formatCurrency } from "@/lib/format";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
@@ -28,9 +28,8 @@ export default async function TruckPage({
   searchParams: Promise<{ tab?: string; year?: string }>;
 }) {
   const params = await searchParams;
-  const user = await getCurrentUser();
-  const isAdmin = user?.role === "admin";
-  const tab = params.tab === "mileage" && isAdmin ? "mileage" : "maintenance";
+  const hasMileage = (await getAccess()).can("truck_mileage");
+  const tab = params.tab === "mileage" && hasMileage ? "mileage" : "maintenance";
 
   const today = toPhoenixDateString(new Date().toISOString()) ?? "";
   const entries = await loadTruckServiceLog();
@@ -62,7 +61,7 @@ export default async function TruckPage({
           >
             Maintenance
           </Link>
-          {isAdmin && (
+          {hasMileage && (
             <Link
               href="/equipment/truck?tab=mileage"
               className={`rounded-full px-4 py-2 text-sm font-bold ${

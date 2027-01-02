@@ -41,7 +41,7 @@ export async function requireAdmin(): Promise<SessionUser> {
 }
 
 // Manager or admin — staff excluded. For routes gated the same way as
-// lib/permissionRules.ts's MANAGER_PLUS_PREFIXES (Crew Status,
+// lib/accessRules.ts (Crew Status,
 // Timecards): the page-level route gate is the real enforcement, this
 // is defense in depth for the route handler/action underneath it,
 // same relationship requireAdmin has with ALWAYS_ADMIN_ONLY_PREFIXES.

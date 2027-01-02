@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { rangeForSqFt } from "@/lib/turfMeasureLogic";
 
 export type SaveMeasurementResult = { error: string | null; range?: string };
@@ -15,7 +15,7 @@ export async function saveMeasurement(params: {
   customerId?: string | null;
   sqft: number;
 }): Promise<SaveMeasurementResult> {
-  const user = await getCurrentUser();
+  const user = await userWhoCan("quotes_edit");
   if (!user) return { error: "You are signed out. Sign in again." };
 
   const sqft = Math.round(params.sqft);

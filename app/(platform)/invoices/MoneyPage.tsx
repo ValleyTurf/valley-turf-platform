@@ -8,13 +8,11 @@ import { Tile } from "@/app/components/Cards";
 import ChoiceMenu from "@/app/components/ChoiceMenu";
 import Link from "@/app/components/Link";
 import { Badge, PageHeader, PageShell, buttonClass } from "@/app/components/ui";
-import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency, formatCurrencyPrecise, formatNumber } from "@/lib/format";
 import { loadMoneyList } from "@/lib/moneyList";
 import { LIST_SORTS, matchesSearch, sortMoneyLines, type LineState, type ListSort, type MoneyLine } from "@/lib/moneyListLogic";
 import { fillBankDays } from "@/lib/paymentBankDays";
-import { isPathAllowedForRole } from "@/lib/permissionRules";
-import { getRolePermissions } from "@/lib/permissions";
+import { getAccess } from "@/lib/access";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { shortDay } from "@/lib/shortDay";
 import { getTransactionDateRange, isTransactionTimeframe } from "@/lib/transactionFormatting";
@@ -67,8 +65,7 @@ function refunded(line: MoneyLine, today: string): string | null {
 }
 
 export default async function MoneyPage({ base, params }: { base: "/invoices" | "/transactions"; params: MoneyParams }) {
-  const [user, permissions] = await Promise.all([getCurrentUser(), getRolePermissions()]);
-  const allowed = (href: string) => Boolean(user && isPathAllowedForRole(href, user.role, permissions));
+  const { canOpen: allowed } = await getAccess();
   const money = allowed("/transactions");
 
   const today = phoenixToday();

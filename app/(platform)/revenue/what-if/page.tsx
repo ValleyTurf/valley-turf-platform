@@ -14,7 +14,7 @@ import WhatIfPlanner from "./WhatIfPlanner";
 
 export default async function WhatIfPage() {
   const user = await getCurrentUser();
-  if (!user || user.role === "staff") redirect("/revenue");
+  if (!user) redirect("/revenue");
 
   const today = toPhoenixDateString(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
   const baseline = await loadWhatIfBaseline(today);

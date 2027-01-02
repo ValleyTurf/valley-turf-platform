@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 // One link or QR code: the code itself, what it brought in, who left their
 // info, and every tap. Opened from Marketing Analytics.
+import { getAccess } from "@/lib/access";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
@@ -47,6 +48,7 @@ const device = (userAgent: string | null) =>
 
 export default async function CampaignPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const contact = (await getAccess()).can("show_contact");
   const { data: campaign } = await supabaseServer.from("campaigns").select("*").eq("slug", slug).maybeSingle();
   if (!campaign) notFound();
 
@@ -151,7 +153,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
                     <b>{[person.lead?.first_name, person.lead?.last_name].filter(Boolean).join(" ") || "No name given"}</b>
                   )}
                   <p className="break-words text-[13px] text-[#6b705c]">
-                    {[when(person.since), person.lead?.phone, person.lead?.email].filter(Boolean).join(", ")}
+                    {[when(person.since), contact && person.lead?.phone, contact && person.lead?.email].filter(Boolean).join(", ")}
                   </p>
                 </div>
                 <span className="ml-auto flex items-center gap-2.5">

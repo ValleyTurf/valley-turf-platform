@@ -327,7 +327,7 @@ export default function VisitDetailModal({
 
         <div className="mt-5 border-t border-[#eee9dc] pt-4">
           {mode === "view" && <BookingConfirmationButton visitId={visit.id} className="mb-3" />}
-          {mode === "view" ? (
+          {!canAssign ? null : mode === "view" ? (
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"

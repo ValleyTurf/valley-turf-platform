@@ -4,10 +4,10 @@ export const revalidate = 0;
 // Tips by Year (Ryan, 2026-12-22): each person's tips for the year, for
 // the separate tip line on 2026 W-2s (box 12 code TP), plus a place to
 // say who got the tips that have no crew on the visit. Manager/admin only
-// through /timecards in lib/permissionRules.ts; checked again here.
+// through /timecards in lib/accessRules.ts; checked again here.
 import Link from "@/app/components/Link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 import { getPhoenixTodayKey } from "@/lib/payPeriods";
 import { loadTipYear } from "@/lib/tipYear";
 import { Badge, Card, PageHeader, PageShell, StatTile, buttonClass } from "@/app/components/ui";
@@ -17,8 +17,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 export default async function TipsByYearPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const user = await getCurrentUser();
-  if (!user || user.role === "staff") redirect("/timeclock");
+  const { user, can } = await getAccess();
+  if (!user || !can("show_pay")) redirect("/timeclock");
 
   const thisYear = Number(getPhoenixTodayKey().slice(0, 4));
   const asked = Number((await searchParams).year);

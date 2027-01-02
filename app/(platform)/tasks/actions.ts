@@ -4,7 +4,7 @@
 // day and customer. Same typed-args / {error} return pattern as other
 // client-driven actions in this app.
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 
 type Result = { error: string | null };
@@ -25,7 +25,7 @@ const explain = (message: string) =>
   /due_on|jobber_client_id/.test(message) ? "Run migration 168 in Supabase first, then try again." : message;
 
 export async function addTask(description: string, dueOn: string | null = null, clientId: string | null = null): Promise<Result> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("tasks");
   if (!actor) return { error: "You must be signed in." };
   const task = clean(description, dueOn);
   if (task.error !== null) return { error: task.error };
@@ -44,7 +44,7 @@ export async function addTask(description: string, dueOn: string | null = null, 
 }
 
 export async function toggleTask(id: string, isDone: boolean): Promise<Result> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("tasks");
   if (!actor) return { error: "You must be signed in." };
 
   const now = new Date().toISOString();
@@ -58,7 +58,7 @@ export async function toggleTask(id: string, isDone: boolean): Promise<Result> {
 }
 
 export async function editTask(id: string, description: string, dueOn: string | null): Promise<Result> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("tasks");
   if (!actor) return { error: "You must be signed in." };
   const task = clean(description, dueOn);
   if (task.error !== null) return { error: task.error };
@@ -73,7 +73,7 @@ export async function editTask(id: string, description: string, dueOn: string | 
 }
 
 export async function deleteTask(id: string): Promise<Result> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("tasks");
   if (!actor) return { error: "You must be signed in." };
 
   const { error } = await supabaseServer.from("tasks").delete().eq("id", id);

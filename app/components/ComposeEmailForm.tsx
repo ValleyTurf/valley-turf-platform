@@ -10,6 +10,7 @@
 // action={...}> so a send failure -- no email on file, Resend not
 // configured, etc. -- has somewhere inline to show up instead of just
 // silently not working.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendManualEmailToCustomer } from "@/lib/composeEmailAction";
@@ -32,6 +33,7 @@ export function ComposeEmailForm({
   onSent?: () => void | Promise<void>;
 }) {
   const router = useRouter();
+  const { can } = useAccess();
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -58,6 +60,8 @@ export function ComposeEmailForm({
       router.refresh();
     });
   }
+
+  if (!can("messages_send")) return null;
 
   if (!open) {
     return (

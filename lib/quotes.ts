@@ -1,5 +1,5 @@
 // Pure helpers for native quotes — kept free of lib/supabase-server.ts
-// (same isolation rule as lib/permissionRules.ts/lib/importGraph.ts) so
+// (same isolation rule as lib/accessRules.ts/lib/importGraph.ts) so
 // this is usable from anywhere, client or server, without dragging in a
 // DB client, and so the logic here is trivially unit-testable.
 

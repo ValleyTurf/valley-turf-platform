@@ -8,7 +8,7 @@
 // the table/helpers this reads and writes).
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
   fetchServiceColorRules,
@@ -27,7 +27,7 @@ export async function addServiceColorRule(
   keywordsText: string,
   colorKey: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("settings");
   const trimmedLabel = label.trim();
 
   if (!trimmedLabel) {
@@ -84,7 +84,7 @@ export async function updateServiceColorRule(
   keywordsText: string,
   colorKey: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("settings");
   const trimmedLabel = label.trim();
 
   if (!trimmedLabel) {
@@ -152,7 +152,7 @@ export async function updateServiceColorRule(
 export async function deleteServiceColorRule(
   id: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("settings");
 
   const { data: existing, error: fetchError } = await supabaseServer
     .from("schedule_service_colors")
@@ -206,7 +206,7 @@ export async function moveServiceColorRule(
   id: string,
   direction: "up" | "down"
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("settings");
 
   const rules = (await fetchServiceColorRules()).filter((r) => !r.isDefault);
   const index = rules.findIndex((r) => r.id === id);

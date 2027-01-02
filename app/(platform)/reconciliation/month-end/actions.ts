@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
 import { loadChecklist, loadMonthSnapshot } from "@/lib/monthClose";
@@ -20,7 +20,7 @@ function phoenixToday(): string {
 }
 
 export async function closeMonth(formData: FormData): Promise<void> {
-  const user = await requireManager();
+  const user = await requireCan("expenses");
 
   const month = String(formData.get("month") ?? "");
   const notesRaw = String(formData.get("notes") ?? "").trim();
@@ -75,7 +75,7 @@ export async function closeMonth(formData: FormData): Promise<void> {
 }
 
 export async function reopenMonth(formData: FormData): Promise<void> {
-  const user = await requireManager();
+  const user = await requireCan("expenses");
 
   const month = String(formData.get("month") ?? "");
 

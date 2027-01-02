@@ -1,13 +1,13 @@
 "use server";
 
 import { loadBooking, sendBooking } from "@/lib/bookingConfirmation";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { formatDateOnly } from "@/lib/format";
 
 export type BookingStatus = { sentOn: string | null; canSend: boolean; moved: boolean; to: string; preview: string };
 
 export async function getBookingStatus(visitId: string): Promise<BookingStatus | null> {
-  if (!(await getCurrentUser())) return null;
+  if (!(await userWhoCan("schedule", "customers"))) return null;
   const booking = await loadBooking(visitId);
   if (!booking) return null;
   return {
@@ -20,7 +20,7 @@ export async function getBookingStatus(visitId: string): Promise<BookingStatus |
 }
 
 export async function sendBookingConfirmation(visitId: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages_send");
   if (!actor) return { error: "You must be signed in to send this." };
   return sendBooking(visitId, actor.name);
 }

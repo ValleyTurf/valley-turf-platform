@@ -37,7 +37,7 @@ function money(value: number | null | undefined): string {
 
 export default async function CfoMemoPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
-  if (!user || user.role === "staff") redirect("/revenue");
+  if (!user) redirect("/revenue");
   if (!process.env.ANTHROPIC_API_KEY) redirect("/revenue/profit-loss");
 
   const params = await searchParams;

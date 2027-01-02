@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { getAccess } from "@/lib/access";
 import { CARD, CardRow, OpenCard } from "@/app/components/Cards";
 import { cityName } from "@/lib/marketSummary";
 import Link from "@/app/components/Link";
@@ -310,6 +311,7 @@ function CustomerLine({ summary, sub }: { summary: CustomerSummary; sub: string 
 }
 
 export default async function CustomerIntelligencePage() {
+  const contact = (await getAccess()).can("show_contact");
   const [
     customers,
     invoices,
@@ -458,8 +460,8 @@ export default async function CustomerIntelligencePage() {
       id: customer.id,
       clientId: customer.jobber_client_id,
       name: customerName(customer),
-      phone: customer.phone,
-      email: customer.email,
+      phone: contact ? customer.phone : customer.phone && "Phone on file",
+      email: contact ? customer.email : customer.email && "Email on file",
       lifetimeRevenue,
       invoiceCount,
       daysSinceLastInvoice,

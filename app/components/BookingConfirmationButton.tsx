@@ -2,10 +2,12 @@
 
 // Shows up on a visit more than 4 days out (lib/bookingConfirmation.ts).
 // Looks itself up, so it can go anywhere there's a visit.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useEffect, useState, useTransition } from "react";
 import { getBookingStatus, sendBookingConfirmation, type BookingStatus } from "@/lib/bookingConfirmationActions";
 
 export default function BookingConfirmationButton({ visitId, className = "" }: { visitId: string; className?: string }) {
+  const { can } = useAccess();
   const [status, setStatus] = useState<BookingStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -20,7 +22,7 @@ export default function BookingConfirmationButton({ visitId, className = "" }: {
     };
   }, [visitId]);
 
-  if (!status || (!status.canSend && !status.sentOn)) return null;
+  if (!status || (!status.sentOn && !(status.canSend && can("messages_send")))) return null;
 
   function send() {
     if (!status || !confirm(`Send this by ${status.to}?\n\n${status.preview}`)) return;

@@ -3,7 +3,7 @@ export const revalidate = 0;
 export const maxDuration = 300;
 
 // Data Backup: the weekly backup, its Google Drive copy, and a download.
-// Admin only (lib/permissionRules.ts).
+// Admin only (lib/accessRules.ts).
 import { Badge, buttonClass, Card, PageHeader, PageShell } from "@/app/components/ui";
 import { latestStoredBackup } from "@/lib/backup";
 import { loadDriveStatus } from "@/lib/driveBackup";

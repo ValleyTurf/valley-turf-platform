@@ -5,13 +5,15 @@ import {
   PORTAL_SESSION_COOKIE_NAME,
   verifyPortalSessionToken,
 } from "@/lib/portalAuth";
+import { accessOf } from "@/lib/accessLookup";
+import { canOpen } from "@/lib/accessRules";
 import { sessionStatus } from "@/lib/sessionStatus";
 
-// Deliberately no lib/permissions or lib/supabase-server import here.
-// This file runs in a restricted (Edge-like) runtime that can't load the
-// Supabase client — the role/section permission check now happens in
-// app/(platform)/layout.tsx instead (a real Node.js server component),
-// using the x-pathname header set below to know what was requested.
+// No lib/supabase-server import here: this file runs in a restricted
+// (Edge-like) runtime that can't load it. Who may open what is checked here,
+// on every request, with plain fetches (lib/accessLookup.ts). It used to be the
+// (platform) layout's job, but a layout doesn't run again when a link is
+// clicked, so a page that was off still opened that way (2027-01-02).
 
 const PUBLIC_PATHS = [
   "/login",
@@ -322,22 +324,24 @@ export async function proxy(request: NextRequest) {
 
   const current = status.state === "ok" ? status : user;
 
-  // Role/section permission enforcement lives in
-  // app/(platform)/layout.tsx now, not here — see note at the top of this
-  // file. This layer only handles authentication (is there a valid
-  // session at all).
+  // Settings, Permissions. My Day is always open, so it's where a page that
+  // isn't theirs sends them.
+  const access = await accessOf({ id: user.id, role: current.role });
+  if (pathname !== "/" && !canOpen(pathname, current.role, access)) {
+    return pathname.startsWith("/api/")
+      ? NextResponse.json({ error: "Your login doesn't have access to that." }, { status: 403 })
+      : NextResponse.redirect(new URL("/my-day", request.url));
+  }
 
   // Hand the verified identity to server components/actions via request
   // headers, so pages that need to know "who's logged in" (Team page,
   // audit trails, nav gating) don't have to re-verify or hit the DB.
-  // x-pathname lets the (platform) layout — which has no other way to
-  // see the current path — run the permission check against it.
   const headers = new Headers(request.headers);
   headers.set("x-user-id", user.id);
   headers.set("x-user-email", current.email);
   headers.set("x-user-name", current.name);
   headers.set("x-user-role", current.role);
-  headers.set("x-pathname", pathname);
+  headers.set("x-user-access", current.role === "admin" ? "" : [...access].join(","));
 
   return NextResponse.next({ request: { headers } });
 }

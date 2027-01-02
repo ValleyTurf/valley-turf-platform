@@ -5,6 +5,10 @@ import { firstNameToUse } from "@/lib/greeting";
 import { deliveryBadge } from "@/lib/textDeliveryStatus";
 import { MailIcon, MessageSquareIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
+import { redirect } from "next/navigation";
+import { getAccess } from "@/lib/access";
+import { isLeftOut } from "@/lib/moneyMessages";
+import { canText } from "@/lib/theirCustomers";
 import { supabaseServer } from "@/lib/supabase-server";
 import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";
@@ -127,21 +131,30 @@ function formatMessageTime(value: string): string {
 export default async function CustomerMessageThreadPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { clientId } = await params;
   const jobberClientId = decodeURIComponent(clientId);
+  const { can } = await getAccess();
+  const inbox = can("messages");
+  const writes = await canText(jobberClientId);
+  if (!inbox && !writes) redirect("/my-day");
+  // Booking a visit from a text can make a new job.
+  const books = can("schedule_move") && can("jobs_edit");
 
   // Viewing the thread counts as reading it: customer chat messages and
   // email/text replies (migration 057) both lose their unread mark, which
   // keeps the inbox and the menu badge in step. Runs alongside the
   // lookups below instead of after them (2026-12-25).
   const needsReplyPromise = loadNeedsReply();
-  const markReadPromise = Promise.all([
-    supabaseServer
-      .from("portal_messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("jobber_client_id", jobberClientId)
-      .eq("sender", "customer")
-      .is("read_at", null),
-    markInboundMessagesRead(jobberClientId),
-  ]);
+  // A tech reading it from My Day doesn't take it off anyone's list.
+  const markReadPromise = !inbox
+    ? null
+    : Promise.all([
+        supabaseServer
+          .from("portal_messages")
+          .update({ read_at: new Date().toISOString() })
+          .eq("jobber_client_id", jobberClientId)
+          .eq("sender", "customer")
+          .is("read_at", null),
+        markInboundMessagesRead(jobberClientId),
+      ]);
 
   const [
     customerResult,
@@ -239,7 +252,7 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
 
     loadCustomerEmails(jobberClientId),
 
-    loadBookingChoices(jobberClientId),
+    loadBookingChoices(jobberClientId, can("show_prices")),
 
     listOpenMessages(jobberClientId),
   ]);
@@ -251,13 +264,13 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
   const customer = customerResult.data as { full_name: string | null; email: string | null; phone: string | null } | null;
 
   const messages = (messagesResult.data ?? []) as PortalMessage[];
-  const requests = (requestsResult.data ?? []) as PortalServiceRequest[];
+  const requests = inbox ? ((requestsResult.data ?? []) as PortalServiceRequest[]) : [];
   const inboundEmails = (emailsResult.data ?? []) as InboundEmail[];
   const outboundEmails = (outboundEmailsResult.data ?? []) as OutboundEmail[];
   const outboundSms = (outboundSmsResult.data ?? []) as OutboundSms[];
   const inboundSms = (inboundSmsResult.data ?? []) as InboundSms[];
 
-  const threadItems: ThreadItem[] = [
+  const everything: ThreadItem[] = [
     ...messages.map((message): ThreadItem => ({
       id: `chat-${message.id}`,
       kind: "chat",
@@ -333,6 +346,8 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
 
+  const threadItems = everything.filter((item) => !isLeftOut(can, item.subject, item.body));
+
   const now = new Date();
   const today = phoenixToday(now);
 
@@ -346,6 +361,8 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
     break;
   }
 
+  const reach = can("show_contact") ? (customer?.phone ? formatPhone(customer.phone) : customer?.email) : null;
+
   async function markHandledWithId() {
     "use server";
     await markThreadHandled(jobberClientId);
@@ -356,14 +373,18 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#eee9dc] px-4 py-3">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="flex items-center gap-2 text-lg font-bold">
-            <Link href="/messages" aria-label="All messages" className="-ml-1 rounded-lg px-1.5 text-xl leading-none hover:bg-[#f7f6f1] lg:hidden">
+            <Link
+              href={inbox ? "/messages" : "/my-day"}
+              aria-label={inbox ? "All messages" : "Back to My Day"}
+              className={`-ml-1 rounded-lg px-1.5 text-xl leading-none hover:bg-[#f7f6f1] ${inbox ? "lg:hidden" : ""}`}
+            >
               &larr;
             </Link>
             <span className="truncate">{customer?.full_name || "Unnamed Customer"}</span>
           </h2>
           <p className="text-[13px] text-[#6b705c]">
-            {[customer?.phone && formatPhone(customer.phone), !customer?.phone && customer?.email].filter(Boolean).join("")}
-            {(customer?.phone || customer?.email) && choices.about && <span aria-hidden> &middot; </span>}
+            {reach}
+            {reach && choices.about && <span aria-hidden> &middot; </span>}
             {choices.about}
           </p>
         </div>
@@ -396,7 +417,7 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
           </div>
         ))}
 
-        {waiting && (
+        {waiting && inbox && writes && (
           <form action={markHandledWithId} className="mb-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#faf4e3] px-2.5 py-1 text-xs font-bold text-[#9c7a20]">
               Waiting {formatWaiting(waiting.since, now)}
@@ -407,32 +428,38 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
           </form>
         )}
 
-        <Composer
-          key={jobberClientId}
-          clientId={jobberClientId}
-          firstName={firstNameToUse(customer?.full_name)}
-          savedReplies={savedReplies}
-          channels={{ sms: Boolean(customer?.phone), email: Boolean(customer?.email) }}
-          choices={choices}
-          today={today}
-        />
+        {!writes && <p className="text-sm text-[#6b705c]">Your login can read messages but not send them.</p>}
+        {writes && (
+          <Composer
+            key={jobberClientId}
+            clientId={jobberClientId}
+            firstName={firstNameToUse(customer?.full_name)}
+            savedReplies={savedReplies}
+            channels={{ sms: Boolean(customer?.phone), email: Boolean(customer?.email) }}
+            choices={choices}
+            today={today}
+            books={books}
+            keepsReplies={can("messages_send")}
+          />
+        )}
       </div>
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-[#f7f6f1] p-4">
-        {later.map((message) => (
-          <LaterBubble
-            key={`${message.id} ${message.created_at}`}
-            message={{
-              id: message.id,
-              body: message.body,
-              sendAt: message.send_at,
-              when: whenLabel(message.send_at, now),
-              kind: message.channel === "sms" ? "Text" : "Email",
-              problem: message.status === "held" || message.status === "failed" ? message.note : null,
-              booked: Boolean(message.visit_id),
-            }}
-          />
-        ))}
+        {can("messages_send") &&
+          later.map((message) => (
+            <LaterBubble
+              key={`${message.id} ${message.created_at}`}
+              message={{
+                id: message.id,
+                body: message.body,
+                sendAt: message.send_at,
+                when: whenLabel(message.send_at, now),
+                kind: message.channel === "sms" ? "Text" : "Email",
+                problem: message.status === "held" || message.status === "failed" ? message.note : null,
+                booked: Boolean(message.visit_id),
+              }}
+            />
+          ))}
         {threadItems.length + later.length === 0 && <p className="text-sm text-[#6b705c]">No messages yet.</p>}
         {threadItems.map((item) => {
           const ours = item.sender === "staff";
@@ -457,7 +484,7 @@ export default async function CustomerMessageThreadPage({ params }: { params: Pr
               {item.delivery?.tone === "bad" && (
                 <p className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">{item.delivery.label}</p>
               )}
-              {toBook?.id === item.id && (
+              {books && toBook?.id === item.id && (
                 <BookThis
                   clientId={jobberClientId}
                   messageId={item.id.startsWith("outbound-sms-") ? item.id.slice("outbound-sms-".length) : null}

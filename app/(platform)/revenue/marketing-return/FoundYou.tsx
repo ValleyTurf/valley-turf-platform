@@ -62,7 +62,7 @@ export default async function FoundYou() {
         <div>
           <div className="flex items-center justify-between gap-3">
             <h3 className={HEADING}>By source</h3>
-            {user && user.role !== "staff" && <EditChoices choices={choices} />}
+            {user && <EditChoices choices={choices} />}
           </div>
           <SourceList sources={sources} />
         </div>

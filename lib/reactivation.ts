@@ -1,7 +1,7 @@
 // Pure helpers for the Reactivation Pipeline on Customer Intelligence
 // (it had its own page, /reactivation, until 2026-12-31).
 // Zero dependency on lib/supabase-server.ts or any other server-only
-// module, same reasoning as lib/permissionRules.ts and lib/shiftHours.ts —
+// module, same reasoning as lib/accessRules.ts and lib/shiftHours.ts —
 // keeps this importable from tests and from the "use server" action
 // without dragging in a Supabase client construction. (lib/phoenixDate.ts
 // is safe to import here for the same reason -- no server-only tag, no

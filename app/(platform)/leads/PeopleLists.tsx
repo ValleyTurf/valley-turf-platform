@@ -4,6 +4,7 @@
 // who is finished. Search looks through all of them.
 import { useMemo, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import BusinessCallButton from "@/app/components/BusinessCallButton";
+import { useAccess } from "@/app/components/AccessProvider";
 import { Chevron } from "@/app/components/Cards";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
 import { SearchIcon } from "@/app/components/icons";
@@ -16,7 +17,7 @@ import { deleteDraftQuote, retryQuoteJobConversion } from "../quotes/actions";
 import { createCustomerForLead, deleteLead, setLeadStatus } from "./actions";
 import { addDraftAsLead, dismissDraft } from "./draftActions";
 
-type Can = Record<"leads" | "quotes" | "customers" | "jobs" | "messages" | "campaigns", boolean>;
+type Can = Record<"leads" | "quotes" | "customers" | "jobs" | "messages" | "campaigns" | "edit" | "prices", boolean>;
 
 const AT_A_TIME = 25;
 // Gold is waiting on you, blue is waiting on them.
@@ -74,7 +75,7 @@ function Headings() {
       <span>City</span>
       <span>Came In</span>
       <span>Quote</span>
-      <span className="text-right">Price</span>
+      {useAccess().can("show_prices") ? <span className="text-right">Price</span> : <span />}
       <span className="text-right">Status</span>
       <span />
     </div>
@@ -108,7 +109,7 @@ function Actions({ person, can }: { person: Person; can: Can }) {
   const main = buttonClass("primary", "sm");
 
   const openQuote = (look = plain) => can.quotes && quote && link("Open Quote", `/quotes/${quote.id}`, look);
-  const writeQuote = (label: string, look = plain) => can.quotes && leadId && link(label, `/quotes/new?leadId=${encodeURIComponent(leadId)}`, look);
+  const writeQuote = (label: string, look = plain) => can.edit && leadId && link(label, `/quotes/new?leadId=${encodeURIComponent(leadId)}`, look);
   const openCustomer = can.customers && clientId && link("Open Customer", `/customers/${encodeURIComponent(clientId)}`);
   const call = person.phone && digitsOf(person.phone).length >= 10 && (
     <BusinessCallButton key="call" phone={person.phone} className={plain}>
@@ -153,7 +154,7 @@ function Actions({ person, can }: { person: Person; can: Can }) {
       : [],
     draft: [
       openQuote(main),
-      can.quotes && quote && (
+      can.edit && quote && (
         <form key="delete" action={deleteDraftQuote.bind(null, quote.id)}>
           <ConfirmSubmitButton
             confirmMessage={`Delete the draft quote for ${person.name}? This can't be undone.`}
@@ -165,8 +166,8 @@ function Actions({ person, can }: { person: Person; can: Can }) {
       ),
     ],
     // Renewing and sending are both on the quote's own page.
-    still: [can.quotes && quote && link("Renew Quote", `/quotes/${quote.id}`, main), call, text],
-    stuck: [can.quotes && quote && submit("Make the Job", retryQuoteJobConversion.bind(null, quote.id), main), openQuote(), call],
+    still: [can.edit && quote && link("Renew Quote", `/quotes/${quote.id}`, main), call, text],
+    stuck: [can.edit && quote && submit("Make the Job", retryQuoteJobConversion.bind(null, quote.id), main), openQuote(), call],
     sent: [openQuote(main), call, text, mark("Mark Lost", "lost")],
     accepted: [can.jobs && person.jobId && link("Open Job", `/jobs/${encodeURIComponent(person.jobId)}/edit`, main), openCustomer, openQuote()],
     expired: [writeQuote("Create New Quote", main), openQuote(leadId ? plain : main), call, text],
@@ -306,7 +307,7 @@ function Line({ person, can }: { person: Person; can: Can }) {
   const [opened, setOpened] = useState(false);
   const quote = person.quote && `Quote ${person.quote.number}, ${person.quote.service}`;
   const pill = <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${pillColor(person)}`}>{person.status}</span>;
-  const price = person.price !== null ? formatCurrency(person.price) : person.quote ? "3 options" : "-";
+  const price = !can.prices ? null : person.price !== null ? formatCurrency(person.price) : person.quote ? "3 options" : "-";
 
   return (
     <details className="group border-t border-[#eee9dc]" onToggle={(event) => event.currentTarget.open && setOpened(true)}>

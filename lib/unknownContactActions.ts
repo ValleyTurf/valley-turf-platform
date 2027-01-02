@@ -5,7 +5,7 @@
 // migration 066_add_unknown_contacts.sql for the table these read/write.
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 type UnknownContactRow = {
@@ -24,7 +24,7 @@ type UnknownContactRow = {
 export async function addUnknownContactAsLead(
   id: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -107,7 +107,7 @@ export async function addUnknownContactAsLead(
 export async function dismissUnknownContact(
   id: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("messages");
 
   if (!actor) {
     return { error: "You must be signed in." };

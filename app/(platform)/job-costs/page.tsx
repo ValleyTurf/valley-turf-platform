@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { getAccess } from "@/lib/access";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
 import { PageHeader, buttonClass } from "@/app/components/ui";
@@ -211,6 +212,7 @@ function statusBadge(status: string | null): {
 export default async function JobCostsPage({
   searchParams,
 }: JobCostsPageProps) {
+  const showCosts = (await getAccess()).can("show_costs");
   const params = await searchParams;
 
   const search = String(params.q ?? "").trim();
@@ -791,14 +793,14 @@ export default async function JobCostsPage({
                           </div>
                         )}
 
-                        <div className="mt-3 flex items-center justify-between border-t border-[#f0eee6] pt-3 text-sm">
+                        {showCosts && <div className="mt-3 flex items-center justify-between border-t border-[#f0eee6] pt-3 text-sm">
                           <span className="text-[#6b705c]">Direct cost</span>
                           <span className="font-bold">
                             {formatCurrency(
                               costMap.get(visit.jobber_visit_id) ?? 0
                             )}
                           </span>
-                        </div>
+                        </div>}
                       </article>
                     );
                   })}

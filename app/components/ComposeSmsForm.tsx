@@ -6,6 +6,7 @@
 // inline to show up), just a single body field and no subject. Calls
 // lib/composeSmsAction.ts's sendManualSmsToCustomer, the same action the
 // Messages per-customer reply box already uses.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendManualSmsToCustomer } from "@/lib/composeSmsAction";
@@ -28,6 +29,7 @@ export function ComposeSmsForm({
   onSent?: () => void | Promise<void>;
 }) {
   const router = useRouter();
+  const { can } = useAccess();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,8 @@ export function ComposeSmsForm({
       router.refresh();
     });
   }
+
+  if (!can("messages_send")) return null;
 
   if (!open) {
     return (

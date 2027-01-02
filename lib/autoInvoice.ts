@@ -13,10 +13,10 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog, type AuditActor } from "@/lib/auditLog";
-import { createInvoice } from "@/app/(platform)/invoices/actions";
 import { serviceLabelFromTitle, suggestedLineItemsForVisit } from "@/lib/visitInvoiceLines";
 import { getPaymentMethodByClientId } from "@/lib/autopay";
 import { hasPrepayDay } from "@/lib/autopayTiming";
+import { createNativeInvoiceForVisit } from "@/lib/visitInvoice";
 
 export async function autoInvoiceEnabled(): Promise<boolean> {
   const { data, error } = await supabaseServer
@@ -106,16 +106,20 @@ export async function autoInvoiceVisit(visitId: string, actor: AuditActor): Prom
     .maybeSingle();
   const directCost = Number(cost?.material_cost ?? 0);
 
-  const result = await createInvoice({
-    visitId,
-    clientId: visit.jobber_client_id as string,
-    customerName: (visit.customer_name as string | null) ?? null,
-    lineItems,
-    cost: directCost > 0 ? directCost : null,
-    subject: `${name} - ${serviceLabelFromTitle((visit.title as string | null) ?? null)}`,
-    dueNetDays: 0,
-    markSent: true,
-  });
+  if (!actor) return { status: "skipped", reason: "Nobody was signed in." };
+  const result = await createNativeInvoiceForVisit(
+    {
+      visitId,
+      clientId: visit.jobber_client_id as string,
+      customerName: (visit.customer_name as string | null) ?? null,
+      lineItems,
+      cost: directCost > 0 ? directCost : null,
+      subject: `${name} - ${serviceLabelFromTitle((visit.title as string | null) ?? null)}`,
+      dueNetDays: 0,
+      markSent: true,
+    },
+    actor
+  );
 
   if (result.error || result.jobberOverlap) {
     const reason = result.jobberOverlap ? result.jobberOverlap.message : (result.error as string);

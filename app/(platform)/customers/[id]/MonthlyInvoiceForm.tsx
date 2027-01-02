@@ -2,11 +2,13 @@
 
 // Whether this customer gets one invoice a month made for them on the 1st
 // (lib/monthlyInvoices.ts). Saves as soon as a choice is picked.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition } from "react";
 import type { MonthlyMode } from "@/lib/monthlyInvoiceLogic";
 import { setMonthlyInvoice } from "./actions";
 
 export default function MonthlyInvoiceForm({ clientId, mode }: { clientId: string; mode: MonthlyMode | "off" }) {
+  const { can } = useAccess();
   const [pending, start] = useTransition();
   const [picked, setPicked] = useState(mode);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
@@ -21,6 +23,8 @@ export default function MonthlyInvoiceForm({ clientId, mode }: { clientId: strin
       setNote(error ? { text: error, bad: true } : { text: "Saved", bad: false });
     });
   }
+
+  if (!can("invoices_charge")) return null;
 
   return (
     <div className="mt-3">

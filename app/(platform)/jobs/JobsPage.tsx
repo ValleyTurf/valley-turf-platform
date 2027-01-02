@@ -7,13 +7,11 @@ import ChoiceMenu from "@/app/components/ChoiceMenu";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
 import { Badge, PageHeader, PageShell, buttonClass } from "@/app/components/ui";
-import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency, formatCurrencyPrecise, formatNumber } from "@/lib/format";
 import { loadContacts } from "@/lib/jobList";
 import { JOB_DATES, JOB_KINDS, jobMoney, visitTime, type JobLine, type JobSort, type JobState } from "@/lib/jobListLogic";
 import { JOB_STATUSES, loadJobView, type JobParams } from "@/lib/jobListView";
-import { isPathAllowedForRole } from "@/lib/permissionRules";
-import { getRolePermissions } from "@/lib/permissions";
+import { getAccess } from "@/lib/access";
 import { shortDay } from "@/lib/shortDay";
 import { acknowledgeScheduleGap } from "./gapActions";
 
@@ -36,8 +34,7 @@ const count = (many: number, word: string) => `${formatNumber(many)} ${word}${ma
 const dashed = <span className="text-[#b9b4a4]">-</span>;
 
 export default async function JobsPage({ base, params }: { base: "/jobs" | "/recurring-services"; params: JobParams }) {
-  const [user, permissions, view] = await Promise.all([getCurrentUser(), getRolePermissions(), loadJobView(params)]);
-  const allowed = (href: string) => Boolean(user && isPathAllowedForRole(href, user.role, permissions));
+  const [{ can, canOpen: allowed }, view] = await Promise.all([getAccess(), loadJobView(params)]);
   const { lines, today, dates } = view;
   const everyJob = dates === "all";
 
@@ -78,7 +75,8 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
   const waiting = lines.filter((line) => line.state === "unscheduled").length;
   const gaps = lines.filter((line) => line.state === "gap").length;
 
-  const columns = { "--cols": "minmax(0,1.25fr) minmax(0,1.8fr) minmax(0,.9fr) minmax(0,1.3fr) 90px 130px 16px" } as CSSProperties;
+  const prices = can("show_prices");
+  const columns = { "--cols": `minmax(0,1.25fr) minmax(0,1.8fr) minmax(0,.9fr) minmax(0,1.3fr) ${prices ? "90px " : ""}130px 16px` } as CSSProperties;
   const ROW = "grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-2.5 px-4 tabular-nums lg:[grid-template-columns:var(--cols)]";
   const WIDE = "hidden lg:block";
 
@@ -113,7 +111,7 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
                 <PlusIcon size={16} /> Create Job
               </Link>
             )}
-            {allowed("/visits") && (
+            {can("show_prices") && (
               <a href={`/api/visits/export?${new URLSearchParams(current)}`} className={buttonClass("secondary")}>
                 Export CSV
               </a>
@@ -137,11 +135,19 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
               value={formatNumber(lines.reduce((total, line) => total + line.visits.length, 0))}
               note={count(customers, "customer")}
             />
-            <Tile label="Recurring" value={formatCurrency(money(recurring))} note={count(withVisits(recurring), "job")} />
-            <Tile label="One-Time" value={formatCurrency(money(oneTime))} note={count(withVisits(oneTime), "job")} />
             <Tile
-              label="Total"
-              value={formatCurrency(money(lines))}
+              label="Recurring"
+              value={prices ? formatCurrency(money(recurring)) : formatNumber(withVisits(recurring))}
+              note={prices ? count(withVisits(recurring), "job") : "Jobs"}
+            />
+            <Tile
+              label="One-Time"
+              value={prices ? formatCurrency(money(oneTime)) : formatNumber(withVisits(oneTime))}
+              note={prices ? count(withVisits(oneTime), "job") : "Jobs"}
+            />
+            <Tile
+              label={prices ? "Total" : "Jobs"}
+              value={prices ? formatCurrency(money(lines)) : formatNumber(withVisits(lines))}
               note={dates === "custom" ? `${shortDay(view.startDate, today)} to ${shortDay(view.endDate, today)}` : period}
             />
           </>
@@ -215,7 +221,7 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
           <span>Job</span>
           <span>How Often</span>
           <span>{heading("date", "Visits")}</span>
-          <span className="text-right">{heading("price", "Price")}</span>
+          {prices && <span className="text-right">{heading("price", "Price")}</span>}
           <span className="text-right">Status</span>
           <span />
         </div>
@@ -241,8 +247,8 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
                 <span className={`${WIDE} truncate text-[13px] text-[#6b705c]`}>{job || dashed}</span>
                 <span className={`${WIDE} truncate`}>{line.howOften}</span>
                 <span className={`${WIDE} truncate`}>{daysOf(line) || (line.state === "unscheduled" ? "No date yet" : dashed)}</span>
-                <span className="text-right">
-                  <b>{line.price === null ? dashed : formatCurrencyPrecise(line.price)}</b>
+                <span className={prices ? "text-right" : "text-right lg:hidden"}>
+                  {prices && <b>{line.price === null ? dashed : formatCurrencyPrecise(line.price)}</b>}
                   {line.state !== "upcoming" && line.state !== "completed" && <span className="block lg:hidden">{pill}</span>}
                 </span>
                 <span className={`${WIDE} text-right`}>{pill}</span>
@@ -294,7 +300,7 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
                   {[
                     [
                       "Phone",
-                      contact?.phone ? (
+                      contact?.phone && can("show_contact") ? (
                         <a key="p" href={`tel:${contact.phone}`} className="hover:underline">
                           {contact.phone}
                         </a>
@@ -302,7 +308,7 @@ export default async function JobsPage({ base, params }: { base: "/jobs" | "/rec
                     ],
                     [
                       "Email",
-                      contact?.email ? (
+                      contact?.email && can("show_contact") ? (
                         <a key="e" href={`mailto:${contact.email}`} className="break-all hover:underline">
                           {contact.email}
                         </a>

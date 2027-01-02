@@ -3,10 +3,11 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { StatTile, buttonClass } from "@/app/components/ui";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 import { formatCurrency } from "@/lib/format";
 import {
   fetchScheduleVisits,
+  onlyWhatTheySee,
   formatDateHeading,
   sumVisitPrices,
 } from "@/lib/scheduleData";
@@ -191,20 +192,16 @@ export default async function SchedulePage({
     isCurrentPeriod = dateStr === todayStr;
   }
 
-  const [{ enrichedVisits, assignableUsers, errorMessage }, currentUser] =
+  const [{ enrichedVisits: everything, assignableUsers, errorMessage }, { can }] =
     await Promise.all([
       fetchScheduleVisits(queryStartDate, queryEndDate),
-      getCurrentUser(),
+      getAccess(),
     ]);
+  const enrichedVisits = onlyWhatTheySee(everything, can);
   const error = errorMessage ? { message: errorMessage } : null;
 
-  // canAssign gates the "Assign To" control in the detail modal — see
-  // 017_add_visit_assignments.sql's header comment for why assignment is
-  // local-only, and schedule/actions.ts's assignVisit for the matching
-  // server-side role check (this is UI-level convenience, not the real
-  // gate).
-  const canAssign =
-    currentUser?.role === "admin" || currentUser?.role === "manager";
+  // Move, skip and assign. schedule/actions.ts checks it again.
+  const canAssign = can("schedule_move");
 
   // Group every fetched visit by its Phoenix-local calendar day, for the
   // week/month grids.
@@ -392,12 +389,14 @@ export default async function SchedulePage({
               icon="clock"
               hint={untimedCount > 0 ? `${untimedCount} with no time set` : undefined}
             />
+            {can("show_prices") && (
             <StatTile
               center
               label={`Total price, ${viewLabel[view].toLowerCase()}`}
               value={formatCurrency(periodTotal)}
               icon="circle-dollar-sign"
             />
+            )}
           </section>
 
           {lateCount > 0 && (

@@ -15,6 +15,7 @@ export const revalidate = 0;
 // combined with hourly_rate × hours worked into a daily pay figure.
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
+import { getAccess } from "@/lib/access";
 import { getCurrentUser } from "@/lib/currentUser";
 import { totalMinutes, formatHoursMinutes, minutesToDecimalHours, type ShiftSegment } from "@/lib/shiftHours";
 import { getTipsByUserAndDay, type UserDailyTip } from "@/lib/tips";
@@ -173,7 +174,7 @@ export default async function TimeclockPage({ searchParams }: TimeclockPageProps
   const periodTotal = periodWages + periodTips;
   const showPeriodSummary = hourlyRateNumber !== null || periodTips > 0;
 
-  const isManagerPlus = currentUser.role !== "staff";
+  const isManagerPlus = (await getAccess()).can("crew");
 
   const prevHref = `/timeclock?period=${getPreviousPayPeriod(selectedPeriod).startDate}`;
   const nextHref = `/timeclock?period=${getNextPayPeriod(selectedPeriod).startDate}`;

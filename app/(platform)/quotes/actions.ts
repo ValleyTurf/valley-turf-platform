@@ -5,7 +5,7 @@ import { resolveCustomerForNewQuote } from "@/lib/quoteCustomer";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import {
@@ -137,7 +137,7 @@ export async function createQuote(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     return { error: "You must be signed in to create a quote." };
@@ -305,7 +305,7 @@ export async function createQuote(
 
 // Changes which plans an existing quote offers, and for how much.
 export async function setQuotePlanPrices(id: string, formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
   if (!actor) throw new Error("You must be signed in to change a quote.");
 
   const { data: before } = await supabaseServer
@@ -334,7 +334,7 @@ export async function setQuotePlanPrices(id: string, formData: FormData): Promis
 }
 
 export async function deleteDraftQuote(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to delete a quote.");
@@ -455,7 +455,7 @@ async function deliverQuote(quote: DeliverableQuote, channel: QuoteSendChannel):
 // at all, so that logging is just skipped for it, same as every other
 // lead-sourced send in this app.
 export async function sendQuote(id: string, channel: QuoteSendChannel): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to send a quote.");
@@ -513,7 +513,7 @@ const RENEW_DAYS = 30;
 // Makes an expired quote good again at the same price, and sends the link
 // if asked to.
 export async function renewQuote(id: string, channel: QuoteSendChannel | null): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to renew a quote.");
@@ -574,7 +574,7 @@ export async function markQuoteStatus(
   id: string,
   nextStatus: QuoteStatus
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to update a quote.");
@@ -652,7 +652,7 @@ export async function markQuoteStatus(
 // write access yet. Safe to click repeatedly: attemptQuoteJobConversion
 // is a no-op once jobber_job_id is set.
 export async function retryQuoteJobConversion(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to retry job creation.");
@@ -683,7 +683,7 @@ export async function retryQuoteJobConversion(id: string): Promise<void> {
 // customer was added separately with different contact details). If the
 // quote is already approved and has no job yet, the job is made now.
 export async function linkQuoteToCustomer(id: string, formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
 
   if (!actor) {
     throw new Error("You must be signed in to link a quote.");

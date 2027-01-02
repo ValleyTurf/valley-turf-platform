@@ -9,13 +9,12 @@ export const revalidate = 0;
 // use) — this is read-only, no filters, no view switcher, just "what's
 // next." Lives under app/(platform) like everything else, so it's
 // automatically login-gated by that layout; it has no entry in
-// lib/permissionRules.ts's SECTION_PREFIXES, so (same as /schedule) every
+// lib/accessRules.ts, so (same as /schedule) every
 // role including staff can reach it without any new permission plumbing.
 import { serviceLabel } from "@/lib/serviceLabel";
 import { Fragment } from "react";
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
 import { fetchJobDetails } from "@/lib/jobberJob";
 import { haversineMiles } from "@/lib/geoDistance";
 import {
@@ -23,7 +22,7 @@ import {
   HOME_BASE_ADDRESS,
   type RouteWaypoint,
 } from "@/lib/googleRoutes";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
+import { getAccess } from "@/lib/access";
 import CompleteVisitButton from "./CompleteVisitButton";
 import MyDayOfflineNotice from "./MyDayOfflineNotice";
 import VisitTimer from "./VisitTimer";
@@ -34,6 +33,7 @@ import { fetchVisitOneTimeChargesForVisits } from "@/lib/visitCharges";
 import VisitNoteForm from "./VisitNoteForm";
 import OnWayButton from "./OnWayButton";
 import CallButton from "./CallButton";
+import MessageButton from "./MessageButton";
 import JobCostQuickEntryForm from "./JobCostQuickEntryForm";
 // Reused as-is from /invoices/create, not reimplemented -- same card,
 // same createInvoice/dismissVisitInvoice server actions (imported by
@@ -298,7 +298,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
     ])
   );
 
-  const [{ data, error }, currentUser, rolePermissions] = await Promise.all([
+  const [{ data, error }, { user: currentUser, can }] = await Promise.all([
     supabaseServer
       .from("jobber_visits")
       .select(
@@ -317,19 +317,13 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
       .gte("start_at", queryStart)
       .lte("start_at", queryEnd)
       .order("start_at", { ascending: true }),
-    getCurrentUser(),
-    getRolePermissions(),
+    getAccess(),
   ]);
 
   const allVisits = (data ?? []) as VisitRow[];
 
-  // Same "job_costing" permission that gates /invoices already —
-  // reused rather than invented, so whoever Ryan has already allowed to
-  // invoice (per role, in Team settings) is exactly who sees the Ready
-  // to Invoice block here too, no separate toggle to manage.
-  const canInvoice = currentUser
-    ? isPathAllowedForRole("/invoices/create", currentUser.role, rolePermissions)
-    : false;
+  // The Ready to Invoice block, prices and all.
+  const canInvoice = can("invoices_charge") && can("show_prices");
 
   const clientIds = Array.from(
     new Set(allVisits.map((v) => v.jobber_client_id).filter(Boolean))
@@ -633,7 +627,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
   // assigned still sees the "nothing on the books" empty state, just
   // worded to distinguish "nothing assigned to you" from "nothing
   // scheduled at all" (see totalScheduledCount below).
-  const isCrewOnly = currentUser?.role === "staff";
+  const isCrewOnly = !can("my_day_everyone");
   const totalScheduledCount = allVisits.length;
 
   const visits =
@@ -1058,7 +1052,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                         )}
                       </p>
                       <p className="mt-0.5 font-semibold">
-                        {visit.jobber_client_id && !isCrewOnly ? (
+                        {visit.jobber_client_id ? (
                           <Link
                             href={`/customers/${encodeURIComponent(
                               visit.jobber_client_id
@@ -1140,6 +1134,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                   )}
 
                   {visit.jobber_client_id &&
+                    can("show_past") &&
                     (lastVisitDateByClient.has(visit.jobber_client_id) ||
                       lastNotesByClient.has(visit.jobber_client_id)) &&
                     (() => {
@@ -1221,19 +1216,14 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
                     </div>
                   )}
 
-                  {contact?.phone && (
+                  {contact?.phone && (visit.jobber_client_id || can("show_contact")) && (
                     <div className="mt-2 flex gap-2">
                       {visit.jobber_client_id ? (
                         <>
                           {/* Opens the CRM thread so the text goes out
                               from the business number (Twilio), not the
                               phone's own Messages app. */}
-                          <a
-                            href={`/messages/${encodeURIComponent(visit.jobber_client_id)}`}
-                            className="flex-1 rounded-xl bg-[#174734] px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#226246]"
-                          >
-                            Message
-                          </a>
+                          <MessageButton clientId={visit.jobber_client_id} />
                           <CallButton jobberClientId={visit.jobber_client_id} />
                         </>
                       ) : (
@@ -1365,11 +1355,7 @@ export default async function MyDayPage({ searchParams }: MyDayPageProps) {
           </div>
         )}
 
-        {/* /schedule is behind general_access now, which staff don't
-            have by default (see lib/permissionRules.ts) — pointing them
-            at a link they can't use isn't useful, and just bounces them
-            back to /my-day. */}
-        {!isCrewOnly && (
+        {can("schedule") && (
           <Link
             href="/schedule"
             className="mt-6 block text-center text-sm font-semibold text-[#9c7a20] hover:underline"

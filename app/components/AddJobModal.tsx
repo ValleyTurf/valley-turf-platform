@@ -18,6 +18,7 @@
 // schedule/VisitDetailModal.tsx: backdrop click + an inner stopPropagation
 // click close it) rather than a second page, since both of Ryan's asks
 // were specifically phrased as "pop up the screen."
+import { useAccess } from "@/app/components/AccessProvider";
 import ServicePick from "@/app/components/ServicePick";
 import { serviceFrequency } from "@/lib/serviceTitles";
 import { FREQUENCY_OPTIONS } from "@/lib/planNames";
@@ -48,6 +49,7 @@ export default function AddJobModal({
   triggerLabel?: string;
   triggerClassName?: string;
 }) {
+  const { can } = useAccess();
   const [open, setOpen] = useState(false);
   const [state, formAction, isPending] = useActionState(
     createJob,
@@ -82,6 +84,8 @@ export default function AddJobModal({
   function removeLineItem(index: number) {
     setItems((prev) => prev.filter((_, i) => i !== index));
   }
+
+  if (!can("jobs_edit")) return null;
 
   if (!open) {
     return (

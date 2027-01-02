@@ -6,7 +6,7 @@
 // lib/referralSource.ts for the table/helpers this reads and writes).
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
   slugifyReferralSource,
@@ -30,7 +30,7 @@ function revalidateReferralSourcePages() {
 export async function addReferralSource(
   label: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
   const trimmed = label.trim();
 
   if (!trimmed) {
@@ -89,7 +89,7 @@ export async function setReferralSourceActive(
   value: string,
   active: boolean
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
 
   if (!active && STRUCTURAL_VALUES.includes(value)) {
     return {
@@ -125,7 +125,7 @@ export async function renameReferralSource(
   value: string,
   label: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
   const trimmed = label.trim();
 
   if (!trimmed) {

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
   EXPENSE_CATEGORIES,
@@ -128,7 +128,7 @@ function resolveJobCostingFields(
 }
 
 export async function addExpense(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
   const category = cleanCategory(formData.get("category"));
   const ledgerType = cleanLedgerType(formData.get("ledger_type"));
 
@@ -176,7 +176,7 @@ export async function updateExpense(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
 
   const { data: before } = await supabaseServer
     .from("expenses")
@@ -284,7 +284,7 @@ export async function updateExpense(
 // already categorized keep their category; it just stops applying to
 // new ones.
 export async function deleteCategoryRule(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
   const result = await deleteRule(id);
 
   if (result.error) {
@@ -304,7 +304,7 @@ export async function deleteCategoryRule(id: string): Promise<void> {
 }
 
 export async function deleteExpense(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
 
   const { data: before } = await supabaseServer
     .from("expenses")
@@ -340,7 +340,7 @@ export async function deleteExpense(id: string): Promise<void> {
 // NOT wired into any P&L total -- see lib/recurringCharges.ts.
 
 export async function addRecurringCharge(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
   const name = cleanText(formData.get("name"));
 
   if (!name) {
@@ -382,7 +382,7 @@ export async function updateRecurringCharge(
   id: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
   const name = cleanText(formData.get("name"));
 
   if (!name) {
@@ -427,7 +427,7 @@ export async function updateRecurringCharge(
 }
 
 export async function deleteRecurringCharge(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("expenses");
 
   const { data: before } = await supabaseServer
     .from("recurring_charges")

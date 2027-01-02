@@ -3,6 +3,7 @@
 import Link from "@/app/components/Link";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
+import { useAccess } from "@/app/components/AccessProvider";
 import AddJobModal from "@/app/components/AddJobModal";
 import type { GridDate, ScheduleVisit } from "./types";
 import { CircleCheckIcon } from "@/app/components/icons";
@@ -53,6 +54,7 @@ export default function ScheduleGrids({
   onHoverVisit: (id: string | null) => void;
   onDropVisit: (visitId: string, newDateStr: string) => void;
 }) {
+  const { can } = useAccess();
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   if (view === "week") {
     return (
@@ -214,7 +216,7 @@ export default function ScheduleGrids({
                         <button
                           key={visit.id}
                           type="button"
-                          draggable
+                          draggable={can("schedule_move")}
                           onDragStart={(event) => {
                             event.dataTransfer.setData(
                               VISIT_DRAG_TYPE,

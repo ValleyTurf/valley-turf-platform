@@ -21,6 +21,8 @@ export default function Composer({
   channels,
   choices,
   today,
+  books,
+  keepsReplies,
 }: {
   clientId: string;
   firstName: string | null;
@@ -29,6 +31,9 @@ export default function Composer({
   channels: { sms: boolean; email: boolean };
   choices: BookingChoices;
   today: string;
+  // Can put visits on the schedule, and change the saved replies.
+  books: boolean;
+  keepsReplies: boolean;
 }) {
   const [body, setBody] = useState("");
   const [channel, setChannel] = useState<Channel>(!channels.sms && channels.email ? "email" : "sms");
@@ -37,7 +42,7 @@ export default function Composer({
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [pending, start] = useTransition();
 
-  const read = findBooking(body, today);
+  const read = books ? findBooking(body, today) : null;
   const booked = read !== null && alreadyBooked(choices.options, read);
   const found = booked ? null : read;
   const ready = body.trim().length > 0 && !pending;
@@ -107,6 +112,7 @@ export default function Composer({
           replies={savedReplies}
           body={body}
           disabled={pending}
+          canChange={keepsReplies}
           onUse={(text) => setBody(text.replace(/\{first_name\}/gi, firstName || "there"))}
         />
       </div>

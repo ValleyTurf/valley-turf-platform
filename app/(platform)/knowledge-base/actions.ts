@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { parseTagsInput } from "@/lib/knowledgeBase";
 import type { ActionState } from "./actionState";
@@ -18,11 +18,11 @@ export async function createArticle(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  // requireManager() is the real gate here (page-level enforcement is
+  // requireCan("knowledge_edit") is the real gate here (page-level enforcement is
   // /knowledge-base/new being in MANAGER_PLUS_PREFIXES) — this is
   // defense in depth for the action itself, same relationship every
   // other manager-plus route has with its action.
-  const actor = await requireManager();
+  const actor = await requireCan("knowledge_edit");
 
   const title = cleanText(formData.get("title"));
   const content = cleanText(formData.get("content"));
@@ -74,7 +74,7 @@ export async function updateArticle(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const actor = await requireManager();
+  const actor = await requireCan("knowledge_edit");
 
   const title = cleanText(formData.get("title"));
   const content = cleanText(formData.get("content"));
@@ -132,7 +132,7 @@ export async function updateArticle(
 }
 
 export async function deleteArticle(id: string): Promise<void> {
-  const actor = await requireManager();
+  const actor = await requireCan("knowledge_edit");
 
   const { data: existing } = await supabaseServer
     .from("knowledge_base_articles")

@@ -671,6 +671,16 @@ Declined the same day: a next step for each cancellation, earnings per crew hour
 
 ## Already settled - read this before suggesting anything
 
+- Permissions (2027-01-02, his mockup): a switch for everything on the sidebar, smaller ones under it, and
+  six that hide things on any page (prices, billing, costs, other people's pay, contact details, past visits).
+  Columns for Manager, Staff and anyone different. All of it is in `lib/accessRules.ts`: **every new page goes
+  in PAGES there** (unlisted is admin only, and a test checks), and every new action starts with
+  `userWhoCan`/`requireCan` (`lib/access.ts`). `proxy.ts` checks every page, clicked or typed. In the browser,
+  `useAccess()` (`AccessProvider.tsx`); `Link` already turns a link they can't open into plain text or hides it.
+  Strip prices and phone numbers on the server, not just on screen. On My Way, timers, notes and photos always
+  work; My Day's Message and Call work with Messages off, for customers on their own visits
+  (`lib/theirCustomers.ts`). Crew doesn't get Truck: it's the maintenance log (his words). Saved in
+  `access_switches` (migration 184); until something is saved, the old `role_permissions` decide.
 - Messages (2027-01-02, his mockup): one screen, in `app/(platform)/messages/layout.tsx`:
   calls on one line, the list on the left (`lib/inbox.ts`), the conversation on the
   right, newest first with the reply box on top. A day and time in the text offers

@@ -5,7 +5,7 @@
 // every change goes to the audit log.
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 type Result = { error: string | null };
@@ -13,7 +13,7 @@ type Result = { error: string | null };
 export async function setTipPeople(paymentIds: string[], userIds: string[]): Promise<Result> {
   let actor;
   try {
-    actor = await requireManager();
+    actor = await requireCan("crew_timeclock");
   } catch {
     return { error: "Manager access required." };
   }

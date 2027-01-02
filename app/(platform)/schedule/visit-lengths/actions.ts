@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { applyVisitLength } from "@/lib/visitLengths";
 
@@ -14,7 +14,7 @@ function revalidate(): void {
 
 // One job, or every suggestion at once ("job_id:minutes,job_id:minutes").
 export async function applyVisitLengths(formData: FormData): Promise<void> {
-  const actor = await requireManager();
+  const actor = await requireCan("schedule_move");
 
   const pairs = String(formData.get("jobs") ?? "")
     .split(",")

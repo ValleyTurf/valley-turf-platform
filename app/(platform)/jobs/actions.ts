@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { createNativeJob, type RecurrenceFrequency } from "@/lib/nativeJobs";
 import { createNativeCustomer } from "@/lib/nativeCustomers";
@@ -83,7 +83,7 @@ export async function createJob(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
 
   if (!actor) {
     return { error: "You must be signed in to create a job." };

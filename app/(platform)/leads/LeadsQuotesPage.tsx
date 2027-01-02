@@ -5,12 +5,10 @@ import { Tile } from "@/app/components/Cards";
 import { PlusIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
 import { PageHeader, PageShell, buttonClass } from "@/app/components/ui";
-import { getCurrentUser } from "@/lib/currentUser";
 import { formatCurrency } from "@/lib/format";
 import { loadLeadsAndQuotes, PERIOD_DAYS } from "@/lib/leadsAndQuotes";
 import type { SectionKey } from "@/lib/leadsAndQuotesLogic";
-import { isPathAllowedForRole } from "@/lib/permissionRules";
-import { getRolePermissions } from "@/lib/permissions";
+import { getAccess } from "@/lib/access";
 import PeopleLists from "./PeopleLists";
 import QuoteSpeedTile from "./QuoteSpeedTile";
 
@@ -19,10 +17,17 @@ export type LeadsQuotesParams = { q?: string; status?: string };
 const quotesCount = (many: number) => `${many} quote${many === 1 ? "" : "s"}`;
 
 export default async function LeadsQuotesPage({ params }: { params: LeadsQuotesParams }) {
-  const [user, permissions] = await Promise.all([getCurrentUser(), getRolePermissions()]);
-  const allowed = (href: string) => Boolean(user && isPathAllowedForRole(href, user.role, permissions));
+  const { can: shows, canOpen: allowed } = await getAccess();
   const can = { leads: allowed("/leads"), quotes: allowed("/quotes") };
-  const { people, speed, totals, error } = await loadLeadsAndQuotes(can);
+  const { people: everyone, speed, totals, error } = await loadLeadsAndQuotes(can);
+  const prices = shows("show_prices");
+  const people = everyone.map((person) => ({
+    ...person,
+    ...(prices
+      ? {}
+      : { price: null, otherQuotes: person.otherQuotes.map((quote) => ({ ...quote, label: quote.label.replace(/,? ?\$[\d,.]+/g, "") })) }),
+    ...(shows("show_contact") ? {} : { phone: null, email: null }),
+  }));
 
   const needsYou = people.filter((person) => person.needsYou).length;
   const waiting = people.filter((person) => person.state === "sent");
@@ -36,7 +41,7 @@ export default async function LeadsQuotesPage({ params }: { params: LeadsQuotesP
         kicker="Jobs"
         title="Leads & Quotes"
         actions={
-          can.quotes && (
+          allowed("/quotes/new") && (
             <>
               <Link href="/quotes/new" className={buttonClass("primary")}>
                 <PlusIcon size={16} /> New Quote
@@ -53,12 +58,12 @@ export default async function LeadsQuotesPage({ params }: { params: LeadsQuotesP
         <Tile label="Needs You" value={String(needsYou)} note={needsYou === 0 ? "All caught up" : "Waiting on you"} />
         <Tile
           label="Waiting on a Reply"
-          value={can.quotes ? formatCurrency(waitingFor) : String(waiting.length)}
+          value={prices ? formatCurrency(waitingFor) : String(waiting.length)}
           note={`${quotesCount(waiting.length)} out`}
         />
         <Tile
           label="Accepted"
-          value={can.quotes ? formatCurrency(totals.acceptedTotal) : String(totals.acceptedCount)}
+          value={prices ? formatCurrency(totals.acceptedTotal) : String(totals.acceptedCount)}
           note={`${totals.acceptedCount} in the last ${PERIOD_DAYS} days`}
         />
         <Tile
@@ -81,7 +86,15 @@ export default async function LeadsQuotesPage({ params }: { params: LeadsQuotesP
         people={people}
         startSearch={params.q ?? ""}
         startOpen={open}
-        can={{ ...can, customers: allowed("/customers"), jobs: allowed("/jobs"), messages: allowed("/messages"), campaigns: allowed("/campaigns") }}
+        can={{
+          ...can,
+          edit: shows("quotes_edit"),
+          prices,
+          customers: allowed("/customers"),
+          jobs: allowed("/jobs"),
+          messages: allowed("/messages"),
+          campaigns: allowed("/campaigns"),
+        }}
       />
     </PageShell>
   );

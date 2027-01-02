@@ -11,7 +11,6 @@ export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
 import { rowsToCsv } from "@/lib/csv";
 import type { TransactionSortField } from "@/lib/transactionFormatting";
 import { getTransactions } from "@/lib/transactions";
@@ -27,14 +26,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
-  const permissions = await getRolePermissions();
-
-  if (!isPathAllowedForRole("/transactions", user.role, permissions)) {
-    return NextResponse.json(
-      { error: "You don't have access to Transactions." },
-      { status: 403 }
-    );
-  }
 
   const { searchParams } = new URL(request.url);
 

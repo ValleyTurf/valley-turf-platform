@@ -152,6 +152,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "tip_assignments" },
   { table: "knowledge_base_articles" },
   { table: "role_permissions" },
+  { table: "access_switches", orderBy: "who" },
   { table: "business_settings" },
   { table: "auto_invoice_settings" },
   { table: "monthly_invoice_settings", orderBy: "jobber_client_id" },

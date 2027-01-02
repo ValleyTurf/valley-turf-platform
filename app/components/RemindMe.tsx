@@ -1,6 +1,7 @@
 "use client";
 
 // A task about one customer that comes up on a chosen day.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition, type ReactNode } from "react";
 import { addTask } from "@/app/(platform)/tasks/actions";
 
@@ -15,6 +16,7 @@ export default function RemindMe({
   buttonClassName?: string;
   buttonLabel?: ReactNode;
 }) {
+  const { can } = useAccess();
   const [open, setOpen] = useState(false);
   const [what, setWhat] = useState(text);
   const [day, setDay] = useState("");
@@ -22,6 +24,8 @@ export default function RemindMe({
   const [isPending, startTransition] = useTransition();
   const field = "rounded-lg border border-[#d8d3c6] bg-white px-2 py-1.5 text-xs text-[#174734]";
   const button = "whitespace-nowrap rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white disabled:opacity-60";
+
+  if (!can("tasks")) return null;
 
   if (!open) {
     return (

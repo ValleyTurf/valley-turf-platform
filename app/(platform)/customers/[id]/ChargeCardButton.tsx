@@ -8,6 +8,7 @@
 // (same pattern ConfirmSubmitButton.tsx uses elsewhere, just inlined
 // since this button isn't a plain form submit) rather than firing a
 // Stripe charge on a single accidental click.
+import { useAccess } from "@/app/components/AccessProvider";
 import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { chargeCustomerInvoiceManually } from "./actions";
@@ -26,6 +27,7 @@ export default function ChargeCardButton({
   cardLast4: string | null;
   methodType?: string | null;
 }) {
+  const { can } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [charged, setCharged] = useState(false);
@@ -60,6 +62,8 @@ export default function ChargeCardButton({
       setCharged(true);
     });
   }
+
+  if (!can("invoices_charge")) return null;
 
   if (charged) {
     return <span className="text-xs font-bold text-green-700">✓ Charged</span>;

@@ -21,7 +21,7 @@
 // shape.
 
 import { revalidatePath } from "next/cache";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import {
   sendPromoCampaign,
   type CampaignChannel,
@@ -44,10 +44,10 @@ export async function sendCampaignAction(params: {
   limit: number | null;
 }): Promise<SendCampaignActionResult> {
   // Defense in depth -- the real enforcement is /campaigns' entry in
-  // lib/permissionRules.ts's MANAGER_PLUS_PREFIXES, same relationship
+  // lib/accessRules.ts, same relationship
   // requireManager has everywhere else it's used (see that function's
   // own doc comment in lib/currentUser.ts).
-  const actor = await requireManager().catch(() => null);
+  const actor = await requireCan("messages_group").catch(() => null);
 
   if (!actor) {
     return { error: "Manager access required." };

@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 
 export async function updateServiceRequestStatus(requestId: string, jobberClientId: string, formData: FormData): Promise<void> {
-  const user = await getCurrentUser();
+  const user = await userWhoCan("messages_send");
 
   if (!user) {
     throw new Error("Sign-in required.");

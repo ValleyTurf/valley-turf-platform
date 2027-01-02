@@ -1,6 +1,6 @@
 // Pure helpers for the quote pricing calculator — kept free of
 // lib/supabase-server.ts (same isolation rule as lib/quotes.ts /
-// lib/permissionRules.ts) so this is trivially unit-testable and safe
+// lib/accessRules.ts) so this is trivially unit-testable and safe
 // to import from a client component.
 //
 // Same preset range list as TurfSizeField.tsx's RANGE_OPTIONS and

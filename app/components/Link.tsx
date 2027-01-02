@@ -6,11 +6,26 @@
 // allowance (Ryan, 2026-12-24). This one waits until the mouse rests on a
 // link, so a click still feels quick.
 import NextLink from "next/link";
+import { useAccess } from "@/app/components/AccessProvider";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 const REST_MS = 80; // sweeping across a menu doesn't count
 
-export default function Link({ onMouseEnter, onMouseLeave, ...props }: ComponentProps<typeof NextLink>) {
+// Something that looks like a button, not a name that happens to be a link.
+const BUTTON = /\b(?:border|bg-\[#174734\])(?=\s|$)/;
+
+export default function Link(props: ComponentProps<typeof NextLink>) {
+  const { canOpen } = useAccess();
+  // A page their login can't open: a name stays as plain text, a button goes.
+  if (typeof props.href === "string" && props.href.startsWith("/") && !canOpen(props.href)) {
+    const look = typeof props.className === "string" ? props.className : "";
+    if (BUTTON.test(look)) return null;
+    return <span className={look.replace(/\b(?:group-)?hover:\S+|\bunderline\b/g, "")}>{props.children}</span>;
+  }
+  return <OpenLink {...props} />;
+}
+
+function OpenLink({ onMouseEnter, onMouseLeave, ...props }: ComponentProps<typeof NextLink>) {
   const [ready, setReady] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);

@@ -8,7 +8,7 @@
 import { flipForCard, isCreditCardAccount } from "@/lib/creditCardAccounts";
 import { phoenixToday } from "@/lib/phoenixDate";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 import { recordAuditLog } from "@/lib/auditLog";
 import { syncLoanInterestExpenses } from "@/lib/loanInterest";
@@ -26,7 +26,7 @@ export async function updateStartingBalance(
   accountId: string,
   formData: FormData
 ): Promise<void> {
-  const actor = await requireAdmin();
+  const actor = await requireCan("expenses");
 
   const balanceRaw = formData.get("starting_balance");
   const dateRaw = formData.get("starting_balance_date");
@@ -82,7 +82,7 @@ export async function updateStartingBalance(
 // Loan accounts: record the interest part of each payment as its own
 // expense row (also runs automatically after every bank sync).
 export async function recordLoanInterest(accountId: string): Promise<void> {
-  const actor = await requireAdmin();
+  const actor = await requireCan("expenses");
 
   const result = await syncLoanInterestExpenses({ accountId, apply: true });
 

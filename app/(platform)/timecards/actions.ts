@@ -2,14 +2,14 @@
 
 // Payroll corrections — add a missed punch, fix a wrong time, or delete
 // a duplicate entry. Manager/admin only (checked here as defense in
-// depth; the real gate is lib/permissionRules.ts's MANAGER_PLUS_PREFIXES
+// depth; the real gate is lib/accessRules.ts
 // enforced in (platform)/layout.tsx). Every write here also goes to
 // audit_log — unlike most of this app's data, shift punches directly
 // determine what someone gets paid, so a full before/after trail
 // matters more here than almost anywhere else in the app.
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 // Fixed -07:00 offset, not the "America/Phoenix" IANA name — same
@@ -34,7 +34,7 @@ export async function addManualShift(params: {
 }): Promise<ShiftActionResult> {
   let actor;
   try {
-    actor = await requireManager();
+    actor = await requireCan("crew_timeclock");
   } catch {
     return { error: "Manager access required." };
   }
@@ -93,7 +93,7 @@ export async function updateShift(params: {
 }): Promise<ShiftActionResult> {
   let actor;
   try {
-    actor = await requireManager();
+    actor = await requireCan("crew_timeclock");
   } catch {
     return { error: "Manager access required." };
   }
@@ -152,7 +152,7 @@ export async function updateShift(params: {
 export async function deleteShift(shiftId: string): Promise<ShiftActionResult> {
   let actor;
   try {
-    actor = await requireManager();
+    actor = await requireCan("crew_timeclock");
   } catch {
     return { error: "Manager access required." };
   }

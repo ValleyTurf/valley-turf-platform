@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { createNativeCustomer } from "@/lib/nativeCustomers";
 import { isReferralSource } from "@/lib/referralSource";
@@ -31,7 +31,7 @@ export async function createCustomer(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("customers_edit");
 
   if (!actor) {
     return { error: "You must be signed in to add a customer." };

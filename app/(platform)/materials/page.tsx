@@ -5,6 +5,7 @@ export const revalidate = 0;
 // equipment are worth. One line each that opens to edit (redone 2027-01-02 to
 // his mockup): an old pay rate is under the person it was for, and retired
 // equipment is in its own list.
+import { getAccess } from "@/lib/access";
 import type { ReactNode } from "react";
 import { Chevron } from "@/app/components/Cards";
 import ConfirmSubmitButton from "@/app/components/ConfirmSubmitButton";
@@ -57,6 +58,7 @@ const INPUT =
   "mt-1 w-full rounded-lg border border-[#d9d4c6] bg-white px-3 py-2 text-sm text-[#174734] outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";
 
 export default async function MaterialsPage() {
+  const pay = (await getAccess()).can("show_pay");
   const today = phoenixToday();
   const [materialsResult, ratesResult, equipmentResult, costsResult] = await Promise.all([
     supabaseServer
@@ -113,13 +115,13 @@ export default async function MaterialsPage() {
               ))}
           </section>
 
-          <section className={BOX}>
+          {pay && <section className={BOX}>
             <Heading>Pay Rates</Heading>
             {people.length === 0 && <Nothing>No pay rates yet.</Nothing>}
             {people.map((person) => (
               <PersonLine key={person.name} person={person} today={today} />
             ))}
-          </section>
+          </section>}
         </div>
 
         <section className={BOX}>

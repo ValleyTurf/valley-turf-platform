@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { addMonths } from "@/lib/truckMaintenanceLogic";
 
@@ -21,7 +21,7 @@ export async function addTruckEntry(
   _previous: TruckActionResult,
   formData: FormData
 ): Promise<TruckActionResult> {
-  const user = await requireManager();
+  const user = await requireCan("truck");
 
   const date = String(formData.get("service_date") ?? "");
   const serviceType = String(formData.get("service_type") ?? "").trim();
@@ -68,7 +68,7 @@ export async function addTruckEntry(
 }
 
 export async function deleteTruckEntry(formData: FormData): Promise<void> {
-  await requireManager();
+  await requireCan("truck");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -82,7 +82,7 @@ export async function updateTruckEntry(
   _previous: TruckActionResult,
   formData: FormData
 ): Promise<TruckActionResult> {
-  await requireManager();
+  await requireCan("truck");
 
   const id = String(formData.get("id") ?? "");
   const date = String(formData.get("service_date") ?? "");

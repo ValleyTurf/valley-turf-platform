@@ -7,6 +7,7 @@
 // "paid in person" isn't always literally cash -- a check is just as
 // common and worth recording accurately for the payments/jobber_payments
 // mirror rather than always labeling it "Cash".
+import { useAccess } from "@/app/components/AccessProvider";
 import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { markCustomerInvoicePaidManually } from "./actions";
@@ -22,6 +23,7 @@ export default function MarkPaidButton({
   jobberClientId: string;
   invoiceId: string;
 }) {
+  const { can } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [method, setMethod] = useState(METHOD_OPTIONS[0]);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,8 @@ export default function MarkPaidButton({
       setMarked(true);
     });
   }
+
+  if (!can("invoices_charge")) return null;
 
   if (marked) {
     return <span className="text-xs font-bold text-green-700">✓ Marked Paid</span>;

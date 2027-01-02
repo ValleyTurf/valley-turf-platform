@@ -2,10 +2,12 @@
 
 // Calls the customer through the CRM business number: the business number
 // rings your phone, you answer, and it connects you to the customer.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition } from "react";
 import { callCustomerViaBusinessLine } from "@/lib/callActions";
 
 export default function CallButton({ jobberClientId }: { jobberClientId: string }) {
+  const { canCall } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
@@ -19,6 +21,8 @@ export default function CallButton({ jobberClientId }: { jobberClientId: string 
       else setStarted(true);
     });
   }
+
+  if (!canCall(jobberClientId)) return null;
 
   return (
     <div className="flex-1">

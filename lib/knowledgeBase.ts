@@ -1,6 +1,6 @@
 // Pure helpers for the native Knowledge Base (036_add_knowledge_base.sql)
 // — kept free of lib/supabase-server.ts for the same reason as
-// lib/quotes.ts/lib/permissionRules.ts: usable from client or server
+// lib/quotes.ts/lib/accessRules.ts: usable from client or server
 // without dragging in a DB client, and trivially unit-testable.
 
 export type KnowledgeBaseArticle = {

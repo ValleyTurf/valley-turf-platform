@@ -3,6 +3,7 @@
 // The sections on Customers: people on a plan, then a closed section for
 // everyone else. Search looks through all of them as you type.
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useAccess } from "@/app/components/AccessProvider";
 import { Chevron } from "@/app/components/Cards";
 import { SearchIcon } from "@/app/components/icons";
 import Link from "@/app/components/Link";
@@ -27,12 +28,11 @@ const SECTIONS: { key: Section; title: string; sort: Sort }[] = [
   { key: "canceled", title: "Permanently Canceled", sort: { key: "name", down: false } },
 ];
 const AT_A_TIME = 20;
-const COLUMNS = {
-  "--cols": "minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.7fr)",
-} as CSSProperties;
-const WITH_PRICE = {
-  "--cols": "minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.7fr)",
-} as CSSProperties;
+// Name, city, phone, plan, plan price, next visit, last visit, revenue.
+const columns = (shows: { phone: boolean; price: boolean; revenue: boolean }) =>
+  ({
+    "--cols": `minmax(0,1.5fr) minmax(0,1fr) ${shows.phone ? "minmax(0,1.05fr) " : ""}minmax(0,1.1fr) ${shows.price ? "minmax(0,1.3fr) " : ""}minmax(0,.8fr) minmax(0,.95fr)${shows.revenue ? " minmax(0,.7fr)" : ""}`,
+  }) as CSSProperties;
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 tabular-nums lg:[grid-template-columns:var(--cols)]";
 const WIDE = "hidden lg:block";
 const BOX = "overflow-hidden rounded-2xl border border-[#ece8dc] bg-white shadow-sm";
@@ -77,6 +77,7 @@ export default function CustomerLists({
   startTag: string;
   openCanceled: boolean;
 }) {
+  const { can } = useAccess();
   const [search, setSearch] = useState(startSearch);
   const [plan, setPlan] = useState("");
   const [tag, setTag] = useState(startTag);
@@ -120,7 +121,7 @@ export default function CustomerLists({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Search customers"
-            placeholder="Search everyone by name, phone, email, city or street..."
+            placeholder={can("show_contact") ? "Search everyone by name, phone, email, city or street..." : "Search by name, city or street..."}
             className="w-full rounded-xl border border-[#d9d4c6] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
           />
         </label>
@@ -178,13 +179,14 @@ function SectionBox({
   today: string;
   colors: Record<string, string>;
 }) {
+  const { can } = useAccess();
+  const shows = { phone: can("show_contact"), price: section.key === "plan" && can("show_prices"), revenue: can("show_billing") };
   const [isOpen, setIsOpen] = useState(open);
   const [sort, setSort] = useState(section.sort);
   const [all, setAll] = useState(false);
   const inOrder = useMemo(() => (isOpen ? sorted(lines, sort) : []), [isOpen, lines, sort]);
   const never = section.key === "never";
   const canceled = section.key === "canceled";
-  const onPlan = section.key === "plan";
 
   const heading = (key: SortKey, label: string, right = false) => (
     <button
@@ -199,7 +201,7 @@ function SectionBox({
   );
 
   return (
-    <section className={BOX} style={onPlan ? WITH_PRICE : COLUMNS}>
+    <section className={BOX} style={columns(shows)}>
       <h2>
         <button
           type="button"
@@ -218,15 +220,15 @@ function SectionBox({
           <div className={`${ROW} hidden border-t border-[#eee9dc] bg-[#f7f6f1] py-2 text-[11px] text-[#6b705c] lg:grid`}>
             {heading("name", "Name")}
             {heading("city", "City")}
-            <span className="font-bold uppercase tracking-[0.06em]">Phone</span>
+            {shows.phone && <span className="font-bold uppercase tracking-[0.06em]">Phone</span>}
             {canceled ? <span className="font-bold uppercase tracking-[0.06em]">Why</span> : heading("plan", "Plan")}
-            {onPlan && heading("price", "Plan Price")}
+            {shows.price && heading("price", "Plan Price")}
             {heading("next", "Next Visit")}
             {never ? heading("added", "Added") : heading("last", "Last Visit")}
-            {heading("revenue", "Revenue", true)}
+            {shows.revenue && heading("revenue", "Revenue", true)}
           </div>
           {(all ? inOrder : inOrder.slice(0, AT_A_TIME)).map((line) => (
-            <Line key={line.id} line={line} today={today} colors={colors} />
+            <Line key={line.id} line={line} today={today} colors={colors} shows={shows} />
           ))}
           {lines.length === 0 && <p className="border-t border-[#eee9dc] px-4 py-5 text-sm text-[#6b705c]">Nobody is on a plan yet.</p>}
           {!all && lines.length > AT_A_TIME && (
@@ -242,7 +244,17 @@ function SectionBox({
   );
 }
 
-function Line({ line, today, colors }: { line: CustomerLine; today: string; colors: Record<string, string> }) {
+function Line({
+  line,
+  today,
+  colors,
+  shows,
+}: {
+  line: CustomerLine;
+  today: string;
+  colors: Record<string, string>;
+  shows: { phone: boolean; price: boolean; revenue: boolean };
+}) {
   const plans = line.plans.map(({ plan, price }) =>
     price > 0 && line.stage === "plan" ? `${PLAN_NAMES[plan]} ${planPrice(price, plan)}` : PLAN_NAMES[plan],
   );
@@ -282,7 +294,7 @@ function Line({ line, today, colors }: { line: CustomerLine; today: string; colo
         </span>
       </span>
       <span className={`${WIDE} truncate`}>{line.city ?? dash}</span>
-      <span className={`${WIDE} truncate`}>{line.phone ?? dash}</span>
+      {shows.phone && <span className={`${WIDE} truncate`}>{line.phone ?? dash}</span>}
       <span className={`${WIDE} min-w-0 truncate`}>
         {line.stage === "canceled"
           ? (why ?? dash)
@@ -294,7 +306,7 @@ function Line({ line, today, colors }: { line: CustomerLine; today: string; colo
               ))
             : dash}
       </span>
-      {line.stage === "plan" && (
+      {shows.price && (
         <span className={WIDE}>
           {line.plans.map(({ plan, price }) => (
             <span key={plan} className="block truncate">
@@ -305,7 +317,7 @@ function Line({ line, today, colors }: { line: CustomerLine; today: string; colo
       )}
       <span className={WIDE}>{line.next ? shortDay(line.next, today) : dash}</span>
       <span className={WIDE}>{date ? shortDay(date, today) : dash}</span>
-      <b className="text-right">{line.revenue > 0 ? formatCurrency(line.revenue) : dash}</b>
+      {shows.revenue && <b className="text-right">{line.revenue > 0 ? formatCurrency(line.revenue) : dash}</b>}
     </Link>
   );
 }

@@ -1,13 +1,5 @@
-// Who may change the year-end books: same as the page itself (the
-// financials permission).
+// Who may change the year-end books: anyone who can open Profit & Loss.
 import "server-only";
-import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
+import { requireCan } from "@/lib/access";
 
-export async function requireBooks() {
-  const user = await getCurrentUser();
-  if (!user || !isPathAllowedForRole("/revenue/year-end", user.role, await getRolePermissions())) {
-    throw new Error("You don't have access to Financials.");
-  }
-  return user;
-}
+export const requireBooks = () => requireCan("profit_loss");

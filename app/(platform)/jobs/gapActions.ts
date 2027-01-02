@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { SCHEDULE_GAP_ACK_ENTITY } from "@/lib/recurringGaps";
 
@@ -11,7 +11,7 @@ import { SCHEDULE_GAP_ACK_ENTITY } from "@/lib/recurringGaps";
 // showing here and in the daily digest, and the row itself is the
 // record of who confirmed it.
 export async function acknowledgeScheduleGap(formData: FormData): Promise<void> {
-  const actor = await requireManager();
+  const actor = await requireCan("jobs_edit");
 
   const key = formData.get("key");
   const label = formData.get("label");

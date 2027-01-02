@@ -3,7 +3,7 @@ export const revalidate = 0;
 
 import Link from "@/app/components/Link";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 import { formatDateOnly } from "@/lib/format";
 import {
   distinctTags,
@@ -35,14 +35,14 @@ function excerpt(content: string): string {
 export default async function KnowledgeBasePage({
   searchParams,
 }: KnowledgeBasePageProps) {
-  const [{ q, tag }, actor] = await Promise.all([
+  const [{ q, tag }, { can }] = await Promise.all([
     searchParams,
-    getCurrentUser(),
+    getAccess(),
   ]);
 
   const search = (q ?? "").trim();
   const activeTag = (tag ?? "").trim().toLowerCase();
-  const canEdit = actor?.role === "admin" || actor?.role === "manager";
+  const canEdit = can("knowledge_edit");
 
   const { data, error } = await supabaseServer
     .from("knowledge_base_articles")

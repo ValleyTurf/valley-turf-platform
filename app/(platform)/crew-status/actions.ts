@@ -15,16 +15,16 @@
 // manager/admin can force-stop anyone's active timer from this page.
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 
 export async function forceStopTimer(
   targetUserId: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("crew_timeclock");
 
-  if (!actor || (actor.role !== "admin" && actor.role !== "manager")) {
-    return { error: "Manager access required." };
+  if (!actor) {
+    return { error: "Your login can't fix timeclock entries." };
   }
 
   if (!targetUserId) {

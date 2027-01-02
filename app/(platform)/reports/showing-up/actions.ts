@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { findCompanies, listWatched, lookUpPlaces, ourPlaceId, type PlaceName } from "@/lib/mapRankings";
 import { MOST_COMPARED, MOST_WATCHED } from "@/lib/showingUpLogic";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -14,14 +14,14 @@ const isPlaceId = (id: unknown): id is string => typeof id === "string" && /^[\w
 // Ratings and review counts, ours included, most reviews first. Straight
 // from Google each time: its rules don't allow saving other companies'.
 export async function compareReviews(placeIds: string[]): Promise<PlaceName[]> {
-  await requireManager();
+  await requireCan("website");
   const us = ourPlaceId();
   const ids = placeIds.filter((id) => isPlaceId(id) && id !== us).slice(0, MOST_COMPARED);
   return lookUpPlaces([us, ...ids]);
 }
 
 export async function searchCompanies(raw: string): Promise<{ error: string | null; found: PlaceName[] }> {
-  await requireManager();
+  await requireCan("website");
   const name = String(raw).replace(/\s+/g, " ").trim().slice(0, 80);
   if (name.length < 3) return { error: "Type at least 3 letters.", found: [] };
   try {
@@ -34,7 +34,7 @@ export async function searchCompanies(raw: string): Promise<{ error: string | nu
 
 // `typed` is what was searched for. Google's own name isn't ours to keep.
 export async function watchCompany(placeId: string, typed: string): Promise<{ error: string | null }> {
-  await requireManager();
+  await requireCan("website");
   if (!isPlaceId(placeId)) return { error: "That company can't be added." };
   const watched = await listWatched();
   if (!watched) return { error: RUN_SQL };
@@ -50,7 +50,7 @@ export async function watchCompany(placeId: string, typed: string): Promise<{ er
 }
 
 export async function unwatchCompany(placeId: string): Promise<{ error: string | null }> {
-  await requireManager();
+  await requireCan("website");
   const { error } = await supabaseServer.from("watched_companies").delete().eq("place_id", placeId);
   if (error) return { error: error.message };
   revalidatePath(PAGE);

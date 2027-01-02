@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess, userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { toPhoenixDateString } from "@/lib/phoenixDate";
 import { rescheduleJobberVisit, skipJobberVisit } from "@/lib/jobberVisit";
-import { fetchScheduleVisits } from "@/lib/scheduleData";
+import { fetchScheduleVisits, onlyWhatTheySee } from "@/lib/scheduleData";
 import type { ScheduleVisit } from "./types";
 
 // Arizona doesn't observe DST, so Phoenix local time is always UTC-7 —
@@ -47,7 +47,7 @@ export async function rescheduleVisit(
   startTime: string | null,
   endTime: string | null
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("schedule_move");
 
   if (!actor) {
     return { error: "You must be signed in to reschedule a visit." };
@@ -147,14 +147,10 @@ export async function setVisitAssignees(
   visitId: string,
   userIds: string[]
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("schedule_move");
 
   if (!actor) {
     return { error: "You must be signed in to assign a visit." };
-  }
-
-  if (actor.role !== "admin" && actor.role !== "manager") {
-    return { error: "Only managers and admins can assign visits." };
   }
 
   if (!visitId) {
@@ -214,7 +210,7 @@ export async function setVisitAssignees(
 export async function skipVisit(
   visitId: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("schedule_move");
 
   if (!actor) {
     return { error: "You must be signed in to skip a visit." };
@@ -282,7 +278,7 @@ export async function skipVisit(
 export async function loadScheduleMonth(
   monthKey: string
 ): Promise<{ visits: ScheduleVisit[]; error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("schedule");
 
   if (!actor) return { visits: [], error: "You must be signed in." };
 
@@ -299,5 +295,5 @@ export async function loadScheduleMonth(
   const end = new Date(Date.UTC(year, month, 0));
   const result = await fetchScheduleVisits(start, end);
 
-  return { visits: result.enrichedVisits, error: result.errorMessage };
+  return { visits: onlyWhatTheySee(result.enrichedVisits, (await getAccess()).can), error: result.errorMessage };
 }

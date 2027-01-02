@@ -10,6 +10,7 @@ export const revalidate = 0;
 // visible anywhere in the app once submitted, even though it's sitting
 // on the leads row the whole time. This is that missing "click a lead,
 // see the whole form" view, reached from LeadsTable's Name column.
+import { getAccess } from "@/lib/access";
 import { describeAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
 import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
@@ -121,6 +122,7 @@ export default async function LeadDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const contact = (await getAccess()).can("show_contact");
   const leadId = decodeURIComponent(id);
 
   const { data: leadData, error } = await supabaseServer
@@ -370,12 +372,12 @@ export default async function LeadDetailPage({
         <section className="mt-4 grid gap-6 rounded-2xl border border-[#e7e2d5] bg-white p-4 shadow-sm sm:grid-cols-2">
           <div>
             <p className={fieldLabel}>Phone</p>
-            <p className={fieldValue}>{lead.phone || "—"}</p>
+            <p className={fieldValue}>{contact ? lead.phone || "—" : "On file"}</p>
           </div>
 
           <div>
             <p className={fieldLabel}>Email</p>
-            <p className={fieldValue}>{lead.email || "—"}</p>
+            <p className={fieldValue}>{contact ? lead.email || "—" : "On file"}</p>
           </div>
 
           <div className="sm:col-span-2">

@@ -5,7 +5,8 @@
 // open instead of every page having to pass it down.
 import { revalidatePath } from "next/cache";
 import { recordAuditLog } from "@/lib/auditLog";
-import { getCurrentUser, requireManager } from "@/lib/currentUser";
+import { getCurrentUser } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { isReferralSource, listActiveReferralSources, type ReferralSourceOption } from "@/lib/referralSource";
 import { supabaseServer } from "@/lib/supabase-server";
 
@@ -20,7 +21,7 @@ export async function setMissingReferralSource(
   clientId: string,
   value: string
 ): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing", "customers_edit");
   if (!(await isReferralSource(value))) return { error: "Pick a source from the list." };
 
   const { data, error } = await supabaseServer
@@ -48,7 +49,7 @@ export async function setMissingReferralSource(
 // Marketing Return > spend not matched. All of this vendor's spend goes to
 // one channel; splits are set up in marketing_spend_rules directly.
 export async function addSpendRule(vendor: string, channel: string): Promise<{ error: string | null }> {
-  await requireManager();
+  await requireCan("marketing");
   const name = vendor.trim();
   if (!name || !(await isReferralSource(channel))) return { error: "Pick a channel from the list." };
   const { error } = await supabaseServer.from("marketing_spend_rules").insert({ vendor: name, channel });
@@ -58,7 +59,7 @@ export async function addSpendRule(vendor: string, channel: string): Promise<{ e
 }
 
 export async function removeSpendRule(id: string): Promise<{ error: string | null }> {
-  await requireManager();
+  await requireCan("marketing");
   const { error } = await supabaseServer.from("marketing_spend_rules").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/revenue/marketing-return");

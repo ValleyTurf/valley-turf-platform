@@ -4,6 +4,7 @@
 // can genuinely fail (no contact info, no payment link, delivery error),
 // and staff tapping this need to see that inline rather than a plain
 // <form action> silently doing nothing.
+import { useAccess } from "@/app/components/AccessProvider";
 import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { resendCustomerInvoice } from "./actions";
@@ -18,6 +19,7 @@ export default function ResendInvoiceButton({
   // Never sent yet, so this is the first time it goes out.
   draft?: boolean;
 }) {
+  const { can } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
@@ -35,6 +37,8 @@ export default function ResendInvoiceButton({
       setResent(true);
     });
   }
+
+  if (!can("invoices_charge")) return null;
 
   if (resent) {
     return (

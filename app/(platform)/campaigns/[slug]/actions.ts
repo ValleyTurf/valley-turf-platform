@@ -3,7 +3,7 @@
 // Adding, editing and retiring links and QR codes.
 import { revalidatePath } from "next/cache";
 import { recordAuditLog } from "@/lib/auditLog";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { readLinkInput } from "@/lib/linkInput";
 import { supabaseServer } from "@/lib/supabase-server";
 
@@ -28,7 +28,7 @@ function refresh() {
 }
 
 export async function createLink(form: FormData): Promise<Saved> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
   const input = inputOf(form);
   if ("error" in input) return input;
 
@@ -45,7 +45,7 @@ export async function createLink(form: FormData): Promise<Saved> {
 }
 
 export async function updateLink(id: string, form: FormData): Promise<Saved> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
   const input = inputOf(form);
   if ("error" in input) return input;
   const taken = await endingTaken(input.slug, id);
@@ -82,7 +82,7 @@ export async function updateLink(id: string, form: FormData): Promise<Saved> {
 // Retiring only moves it to the closed list. Anything already printed keeps
 // working and keeps counting.
 export async function setRetired(id: string, retired: boolean): Promise<{ error: string | null }> {
-  const actor = await requireManager();
+  const actor = await requireCan("marketing");
   const { data, error } = await supabaseServer
     .from("campaigns")
     .update({ retired_at: retired ? new Date().toISOString() : null })

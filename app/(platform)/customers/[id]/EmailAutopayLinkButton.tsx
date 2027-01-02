@@ -3,11 +3,13 @@
 // "Email Autopay Link" in the customer page's Autopay box. A staff
 // decision to reach out, so it works for customers who are opted out of
 // automated messages too.
+import { useAccess } from "@/app/components/AccessProvider";
 import { buttonClass } from "@/app/components/ui";
 import { useState, useTransition } from "react";
 import { emailAutopayLinkToCustomer } from "./actions";
 
 export default function EmailAutopayLinkButton({ jobberClientId }: { jobberClientId: string }) {
+  const { can } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -29,6 +31,8 @@ export default function EmailAutopayLinkButton({ jobberClientId }: { jobberClien
       setSentTo(result.email ?? "their email");
     });
   }
+
+  if (!can("invoices_charge")) return null;
 
   return (
     <div>

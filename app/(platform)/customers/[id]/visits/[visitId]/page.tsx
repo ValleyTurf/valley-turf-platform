@@ -2,9 +2,12 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import Link from "@/app/components/Link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import BookingConfirmationButton from "@/app/components/BookingConfirmationButton";
 import PhotoGrid from "@/app/components/PhotoGrid";
+import { getAccess } from "@/lib/access";
+import { isLeftOut } from "@/lib/moneyMessages";
+import { canSeeCustomer } from "@/lib/theirCustomers";
 import { getContactHistoryForCustomer } from "@/lib/contactHistory";
 import {
   type CustomerVisit,
@@ -144,8 +147,13 @@ export default async function VisitDetailPage({ params }: PageProps) {
   const clientId = decodeURIComponent(id);
   const decodedVisitId = decodeURIComponent(visitId);
 
-  const visitRow = await getVisitRow(decodedVisitId);
+  const { can: sees } = await getAccess();
+  const [visitRow, theirs] = await Promise.all([getVisitRow(decodedVisitId), canSeeCustomer(clientId)]);
   if (!visitRow || visitRow.jobber_client_id !== clientId) notFound();
+  const visitDay = toPhoenixDateString(visitRow.start_at);
+  const past = visitDay !== null && visitDay < (toPhoenixDateString(new Date().toISOString()) ?? "");
+  if (!theirs) redirect("/customers");
+  if (past && !sees("show_past")) redirect(`/customers/${encodeURIComponent(clientId)}`);
 
   const [
     visitLinks,
@@ -262,7 +270,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
   // Previous / next visit for this customer (links list is newest first).
   const index = visitLinks.findIndex((v) => v.jobber_visit_id === decodedVisitId);
   const newer = index > 0 ? visitLinks[index - 1] : null;
-  const older = index >= 0 && index < visitLinks.length - 1 ? visitLinks[index + 1] : null;
+  const older = sees("show_past") && index >= 0 && index < visitLinks.length - 1 ? visitLinks[index + 1] : null;
 
   const duration = financials.displayDurationMap.get(decodedVisitId);
   const crew = financials.assignedNamesMap.get(decodedVisitId) ?? [];
@@ -270,9 +278,10 @@ export default async function VisitDetailPage({ params }: PageProps) {
   // Messages near the visit: from 5 days before to 3 days after.
   const startMs = visitRow.start_at ? new Date(visitRow.start_at).getTime() : null;
   const nearbyMessages =
-    startMs === null
+    startMs === null || !sees("messages")
       ? []
       : contactHistory.filter((entry) => {
+          if (isLeftOut(sees, entry.subject, entry.summary)) return false;
           const ms = new Date(entry.createdAt).getTime();
           return ms >= startMs - 5 * 86_400_000 && ms <= startMs + 3 * 86_400_000;
         });
@@ -285,7 +294,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
     if (log.stoppedAt) timeline.push({ at: log.stoppedAt, label: `${log.userName} stopped the timer` });
   }
   if (visitRow.completed_at) timeline.push({ at: visitRow.completed_at, label: "Marked complete" });
-  for (const invoice of linkedInvoices) {
+  for (const invoice of sees("show_billing") ? linkedInvoices : []) {
     if (!invoice.issue_date) continue;
     timeline.push({
       at: invoice.issue_date,
@@ -294,7 +303,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
       detail: formatCurrencyPrecise(toNumber(invoice.total)),
     });
   }
-  for (const payment of payments) {
+  for (const payment of sees("show_billing") ? payments : []) {
     if (payment.date) {
       timeline.push({
         at: payment.date,
@@ -311,7 +320,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
       });
     }
   }
-  for (const event of automationEvents) timeline.push({ at: event.at, label: event.label });
+  for (const event of automationEvents) if (!isLeftOut(sees, event.label)) timeline.push({ at: event.at, label: event.label });
   timeline.sort((a, b) => a.at.localeCompare(b.at));
 
   const customerName = visitRow.customer_name ?? "Customer";
@@ -364,11 +373,11 @@ export default async function VisitDetailPage({ params }: PageProps) {
             <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
               {statusLabel(visitRow.visit_status)}
             </span>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${chip.className}`}>
+            {sees("show_billing") && <span className={`rounded-full px-3 py-1 text-xs font-bold ${chip.className}`}>
               {chip.label}
-            </span>
+            </span>}
             {flags
-              .filter((flag) => flag !== "Unpaid")
+              .filter((flag) => flag === "No photos" || (flag === "Low margin" ? sees("show_costs") : flag !== "Unpaid" && sees("show_billing")))
               .map((flag) => (
                 <span
                   key={flag}
@@ -380,8 +389,8 @@ export default async function VisitDetailPage({ params }: PageProps) {
           </div>
         </section>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi
+        {(sees("show_billing") || sees("show_costs")) && <div className="grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+          {sees("show_billing") && <><Kpi
             label="Billed"
             value={billed !== null ? formatCurrencyPrecise(billed) : "-"}
             sub={
@@ -404,7 +413,8 @@ export default async function VisitDetailPage({ params }: PageProps) {
             }
             tone={state === "paid" ? "good" : state === "no-invoice" ? undefined : "warn"}
           />
-          <Kpi
+          </>}
+          {sees("show_costs") && <><Kpi
             label="Total cost"
             value={tracked || hasCosts ? formatCurrencyPrecise(split.cost) : "Not tracked"}
             sub={tracked ? "Labor, materials, equipment, overhead, card fee" : `Cost tracking began ${PROFIT_TRACKING_START_LABEL}`}
@@ -434,10 +444,10 @@ export default async function VisitDetailPage({ params }: PageProps) {
                     ? "warn"
                     : undefined
             }
-          />
-        </div>
+          /></>}
+        </div>}
 
-        <section className="rounded-2xl bg-white p-5 shadow">
+        {sees("show_costs") && <section className="rounded-2xl bg-white p-5 shadow">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">
               {billed !== null && tracked
@@ -520,9 +530,9 @@ export default async function VisitDetailPage({ params }: PageProps) {
                 )}
             </>
           )}
-        </section>
+        </section>}
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        {sees("show_billing") && <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl bg-white p-5 shadow">
             <h2 className="text-lg font-bold">Invoice</h2>
             {linkedInvoices.length > 0 ? (
@@ -616,7 +626,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
               </p>
             )}
           </section>
-        </div>
+        </div>}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl bg-white p-5 shadow">
@@ -710,7 +720,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section className="rounded-2xl bg-white p-5 shadow">
+        {sees("messages") && <section className="rounded-2xl bg-white p-5 shadow">
           <h2 className="text-lg font-bold">Messages around this visit</h2>
           {nearbyMessages.length === 0 ? (
             <p className="mt-3 text-sm text-[#6b705c]">
@@ -733,7 +743,7 @@ export default async function VisitDetailPage({ params }: PageProps) {
               ))}
             </ul>
           )}
-        </section>
+        </section>}
       </div>
     </main>
   );

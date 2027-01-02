@@ -2,7 +2,7 @@
 // app/(platform)/customers/intelligence — tracking recurring-service
 // customers whose regular cadence has gone quiet, and logging why.
 // Zero dependency on lib/supabase-server.ts, same reasoning as
-// lib/reactivation.ts and lib/permissionRules.ts.
+// lib/reactivation.ts and lib/accessRules.ts.
 
 export type CadenceCategory =
   | "monthly"

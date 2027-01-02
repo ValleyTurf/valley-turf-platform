@@ -5,6 +5,7 @@
 // the customer, who sees the business number. Used wherever a customer's
 // phone number appears, in place of a plain tel: link that would dial from
 // your personal phone.
+import { useAccess } from "@/app/components/AccessProvider";
 import { useState, useTransition, type ReactNode } from "react";
 import { callCustomerViaBusinessLine, callNumberViaBusinessLine } from "@/lib/callActions";
 
@@ -26,9 +27,12 @@ export default function BusinessCallButton({
   stopPropagation?: boolean;
   children: ReactNode;
 }) {
+  const { can, canCall } = useAccess();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
+
+  if (jobberClientId ? !canCall(jobberClientId) : !can("messages_send")) return null;
 
   return (
     <span className="inline-block">

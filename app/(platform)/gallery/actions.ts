@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createBeforeAfterPair, deleteBeforeAfterPair } from "@/lib/beforeAfter";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { featurePhoto, hidePhotos, unfeaturePhoto, unhidePhoto } from "@/lib/featuredGalleryPhotos";
 
 // The CRM page, plus the public pages that show picked photos (cached
@@ -20,7 +20,7 @@ export async function featurePhotoAction(
   jobberVisitId: string,
   photoPath: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -45,7 +45,7 @@ export async function featurePhotoAction(
 export async function unfeaturePhotoAction(
   photoPath: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
 
   if (!actor) {
     return { error: "You must be signed in." };
@@ -66,13 +66,13 @@ export async function unfeaturePhotoAction(
 // screen (GalleryGrid), and reloading thousands of photos after every
 // click would make going through them slow.
 export async function hidePhotosAction(photoPaths: string[]): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
   if (!actor) return { error: "You must be signed in." };
   return hidePhotos(photoPaths.slice(0, 100), actor.id);
 }
 
 export async function unhidePhotoAction(photoPath: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
   if (!actor) return { error: "You must be signed in." };
   return unhidePhoto(photoPath);
 }
@@ -82,7 +82,7 @@ export async function createPairAction(
   beforePath: string,
   afterPath: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
   if (!actor) return { error: "You must be signed in." };
   const result = await createBeforeAfterPair(jobberClientId, beforePath, afterPath, actor.id);
   if (!result.error) refreshPages();
@@ -90,7 +90,7 @@ export async function createPairAction(
 }
 
 export async function deletePairAction(id: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("gallery");
   if (!actor) return { error: "You must be signed in." };
   const result = await deleteBeforeAfterPair(id);
   if (!result.error) refreshPages();

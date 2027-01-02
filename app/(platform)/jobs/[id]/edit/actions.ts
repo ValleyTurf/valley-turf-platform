@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import {
   editJobberJob,
@@ -87,7 +87,7 @@ export async function updateJob(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
 
   if (!actor) {
     return { error: "You must be signed in to edit a job." };
@@ -172,7 +172,7 @@ export async function updateJob(
 // this has its own confirm() prompt rather than sharing the main save
 // button.
 export async function cancelJob(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
   const jobId = cleanText(formData.get("job_id"));
   const jobberClientId = cleanText(formData.get("jobber_client_id"));
   const reason = cleanText(formData.get("reason"));
@@ -222,7 +222,7 @@ export async function cancelJob(formData: FormData): Promise<void> {
 }
 
 export async function reopenJob(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
   const jobId = cleanText(formData.get("job_id"));
 
   if (!actor || !jobId) {
@@ -255,7 +255,7 @@ export async function reopenJob(formData: FormData): Promise<void> {
 // visit instead of every future occurrence. See lib/visitCharges.ts's
 // header comment for the full reasoning.
 export async function addOneTimeCharge(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
   const jobId = cleanText(formData.get("job_id"));
   const visitId = cleanText(formData.get("visit_id"));
   const name = cleanText(formData.get("charge_name"));
@@ -299,7 +299,7 @@ export async function addOneTimeCharge(formData: FormData): Promise<void> {
 }
 
 export async function removeOneTimeCharge(formData: FormData): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("jobs_edit");
   const jobId = cleanText(formData.get("job_id"));
   const chargeId = cleanText(formData.get("charge_id"));
 

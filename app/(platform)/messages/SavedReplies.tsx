@@ -11,12 +11,14 @@ export default function SavedReplies({
   replies,
   body,
   disabled,
+  canChange = true,
   onUse,
 }: {
   replies: SavedReply[];
   // What's written now, which can be saved too.
   body: string;
   disabled: boolean;
+  canChange?: boolean;
   onUse: (body: string) => void;
 }) {
   const router = useRouter();
@@ -59,7 +61,7 @@ export default function SavedReplies({
           )}
         </span>
       ))}
-      {body.trim() && !replies.some((reply) => reply.body === body.trim()) && (
+      {canChange && body.trim() && !replies.some((reply) => reply.body === body.trim()) && (
         <button
           type="button"
           disabled={off}
@@ -72,7 +74,7 @@ export default function SavedReplies({
           + Save This One
         </button>
       )}
-      {replies.length > 0 && (
+      {canChange && replies.length > 0 && (
         <button type="button" onClick={() => setEditing(!editing)} className="text-xs font-semibold text-[#6b705c] hover:underline">
           {editing ? "Done" : "Edit list"}
         </button>

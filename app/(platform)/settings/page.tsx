@@ -1,20 +1,15 @@
 import LinkTiles, { type LinkTile } from "@/app/components/LinkTiles";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Admin-only sections stay hidden from managers even though they can open
-// this page. They aren't part of the editable role_permissions table.
-type SettingsSection = LinkTile & { adminOnly?: boolean };
-
-const settingsSections: SettingsSection[] = [
+const settingsSections: LinkTile[] = [
   {
     title: "Team",
     description: "Logins and roles. Add or remove people and reset passwords.",
     href: "/team",
     icon: "users",
-    adminOnly: true,
   },
   {
     title: "Sign-in Security",
@@ -27,7 +22,6 @@ const settingsSections: SettingsSection[] = [
     description: "Which features Manager and Staff logins can see.",
     href: "/settings/permissions",
     icon: "lock",
-    adminOnly: true,
   },
   {
     title: "Bank Feed",
@@ -40,7 +34,6 @@ const settingsSections: SettingsSection[] = [
     description: "Name, phone, website and who signs quotes, used on everything customers get.",
     href: "/settings/business",
     icon: "tag",
-    adminOnly: true,
   },
   {
     title: "Autopay",
@@ -59,7 +52,6 @@ const settingsSections: SettingsSection[] = [
     description: "Automatic visit reminders and review requests, by text and email.",
     href: "/settings/notifications",
     icon: "bell",
-    adminOnly: true,
   },
   {
     title: "System Health",
@@ -78,24 +70,18 @@ const settingsSections: SettingsSection[] = [
     description: "Brings in Gmail messages to and from customers, and nothing else.",
     href: "/settings/customer-emails",
     icon: "mail",
-    adminOnly: true,
   },
   {
     title: "Data Backup",
     description: "The Sunday backup, your Google Drive copy, and a download any time.",
     href: "/settings/backup",
     icon: "save",
-    adminOnly: true,
   },
 ];
 
 export default async function SettingsPage() {
-  const user = await getCurrentUser();
-  const isAdmin = user?.role === "admin";
-
-  const visibleSections = settingsSections.filter(
-    (section) => !section.adminOnly || isAdmin
-  );
+  const { canOpen } = await getAccess();
+  const visibleSections = settingsSections.filter((section) => canOpen(section.href));
 
   return (
     <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">

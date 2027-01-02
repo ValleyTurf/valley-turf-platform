@@ -1,52 +1,53 @@
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Settings, Permissions: what Manager and Staff logins can open and see, and
+// anyone set up differently (Ryan, 2027-01-02). The switches and what each one
+// opens are in lib/accessRules.ts. Admins only.
+import { PageShell } from "@/app/components/ui";
+import { ACCESS, accessFor, can, SUGGESTED, oldSections, type OldRow, type SavedSwitch } from "@/lib/accessRules";
+import { requireAdmin } from "@/lib/currentUser";
+import { supabaseServer } from "@/lib/supabase-server";
+import PermissionsForm, { type ColumnInfo } from "./PermissionsForm";
 
-import Link from "@/app/components/Link";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, SECTIONS } from "@/lib/permissions";
-import { PermissionsForm } from "./PermissionsForm";
+export const dynamic = "force-dynamic";
 
 export default async function PermissionsPage() {
-  const user = await getCurrentUser();
+  await requireAdmin();
+  const [people, saved, old] = await Promise.all([
+    supabaseServer.from("users").select("id, name, role").eq("active", true).order("name"),
+    supabaseServer.from("access_switches").select("who, permission, allowed").limit(1000),
+    supabaseServer.from("role_permissions").select("role, section, allowed"),
+  ]);
+  const problem = people.error ?? old.error;
+  if (problem) throw new Error(problem.message);
 
-  if (!user || user.role !== "admin") {
-    // Defense in depth only — (platform)/layout.tsx already blocks any
-    // non-admin from reaching this page via ALWAYS_ADMIN_ONLY_PREFIXES.
-    // /my-day, not /dashboard: /dashboard is now behind general_access,
-    // which a non-admin may not have, and redirecting a blocked request
-    // to another blocked page would loop.
-    redirect("/my-day");
-  }
+  const rows = (saved.data ?? []) as SavedSwitch[];
+  const sections = (role: string) => oldSections((old.data ?? []) as OldRow[], role);
+  const crew = (people.data ?? []).filter((person) => person.role !== "admin") as { id: string; name: string; role: "manager" | "staff" }[];
+  // A switch under a page that's off still keeps its own setting.
+  const keysOn = (id: string, role: "manager" | "staff") => [...accessFor({ id, role }, rows, sections(role))];
 
-  const permissions = await getRolePermissions();
+  const column = (role: "manager" | "staff", name: string): ColumnInfo => {
+    const count = crew.filter((person) => person.role === role).length;
+    return { who: role, name, note: count === 0 ? "Nobody yet" : `${count} ${count === 1 ? "person" : "people"}`, on: keysOn("", role) };
+  };
+  const first = (name: string) => name.split(" ")[0];
 
   return (
-    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c7a20]">
-              Settings
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-              Permissions
-            </h1>
-          </div>
-
-          <Link
-            href="/settings"
-            className="rounded-xl border border-[#174734] px-4 py-2 text-center text-sm font-bold transition hover:bg-white"
-          >
-            Back to Settings
-          </Link>
-        </header>
-
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow">
-          <PermissionsForm sections={SECTIONS} permissions={permissions} />
-        </section>
-      </div>
-    </main>
+    <PageShell>
+      <PermissionsForm
+        ready={!saved.error}
+        columns={[
+          column("manager", "Manager"),
+          column("staff", "Staff"),
+          ...crew
+            .filter((person) => rows.some((row) => row.who === `user:${person.id}`))
+            .map((person): ColumnInfo => ({ who: `user:${person.id}`, name: first(person.name), note: null, on: keysOn(person.id, person.role) })),
+        ]}
+        people={crew.map((person) => ({ who: `user:${person.id}`, name: first(person.name), role: person.role }))}
+        suggested={{
+          manager: ACCESS.map((info) => info.key).filter((key) => can(SUGGESTED.manager, key)),
+          staff: ACCESS.map((info) => info.key).filter((key) => can(SUGGESTED.staff, key)),
+        }}
+      />
+    </PageShell>
   );
 }

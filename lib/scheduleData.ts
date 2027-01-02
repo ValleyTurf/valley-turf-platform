@@ -300,6 +300,16 @@ export function buildScheduleVisit(
   };
 }
 
+// Without what someone's login doesn't show, before it's sent to their browser.
+export function onlyWhatTheySee(visits: ScheduleVisit[], can: (key: "show_prices" | "show_contact") => boolean): ScheduleVisit[] {
+  if (can("show_prices") && can("show_contact")) return visits;
+  return visits.map((visit) => ({
+    ...visit,
+    ...(can("show_contact") ? {} : { phone: null }),
+    ...(can("show_prices") ? {} : { visitPrice: null, jobTotal: null, oneTimeChargeTotal: 0 }),
+  }));
+}
+
 export function resolveScheduleVisitPrice(
   jobPricing: JobPricing | null,
   jobVisitCountThisMonth: number,

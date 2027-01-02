@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { ensureCustomerForLead } from "@/lib/leadCustomers";
 
@@ -40,7 +40,7 @@ function leadLabel(lead: LeadForLabel): string {
 }
 
 export async function setLeadStatus(id: string, status: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("leads");
 
   if (!actor) {
     throw new Error("You must be signed in to update a lead.");
@@ -98,7 +98,7 @@ export async function setLeadStatus(id: string, status: string): Promise<void> {
 // lead a quote came from never loses anything off the quote itself.
 // Nothing else in the schema references leads.id.
 export async function deleteLead(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("leads");
 
   if (!actor) {
     throw new Error("You must be signed in to delete a lead.");
@@ -145,7 +145,7 @@ export async function deleteLead(id: string): Promise<void> {
 // the same phone/email, or creates a native one. Also backfills the
 // customer onto any quotes already written for the lead.
 export async function createCustomerForLead(id: string): Promise<void> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("leads");
 
   if (!actor) {
     throw new Error("You must be signed in to add a customer.");

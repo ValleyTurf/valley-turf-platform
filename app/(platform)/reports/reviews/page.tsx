@@ -139,7 +139,7 @@ export default async function ReviewsPage() {
           </Panel>
         </div>
 
-        {user && user.role !== "staff" && (
+        {user && (
           <div className="mt-5">
             <Fold open title={`On the Website (${onSite.length})`} status={<span className="hidden text-[#6b705c] sm:inline">The homepage shows the first 3</span>}>
               <OnTheWebsite reviews={onSite} />

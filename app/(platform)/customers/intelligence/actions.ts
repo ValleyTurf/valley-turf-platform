@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { recordAuditLog } from "@/lib/auditLog";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 import { isChurnReason } from "@/lib/deactivation";
 import { isReactivationStatus, nextReactivationState, type ReactivationStatus } from "@/lib/reactivation";
@@ -20,6 +20,7 @@ import { isReactivationStatus, nextReactivationState, type ReactivationStatus } 
 // implicit post-submit refresh, which wasn't reliably updating the
 // list without a manual page reload.
 export async function saveExclusionReason(formData: FormData) {
+  await requireCan("intelligence");
   const jobberClientId = String(
     formData.get("jobber_client_id") ?? "",
   ).trim();
@@ -63,6 +64,7 @@ export async function saveExclusionReason(formData: FormData) {
 // 3 or 6 months, scheduled, not interested or removed. Also called after an
 // email or text sent from the pipeline goes out.
 export async function setOutreachStatus(customerId: string, status: ReactivationStatus): Promise<void> {
+  await requireCan("intelligence");
   if (!customerId || !isReactivationStatus(status)) throw new Error("Pick a status.");
 
   const { data: customer, error: readError } = await supabaseServer
@@ -101,7 +103,7 @@ export async function setOutreachStatus(customerId: string, status: Reactivation
 // Changes a cancellation reason already logged, or with null removes it so
 // the customer goes back to being reviewed (Ryan, 2026-12-28).
 export async function changeCancelReason(jobberClientId: string, reason: string | null): Promise<void> {
-  const actor = await requireManager();
+  const actor = await requireCan("intelligence");
   if (!jobberClientId || (reason !== null && !isChurnReason(reason))) throw new Error("Pick a reason.");
 
   const { data: before, error: readError } = await supabaseServer

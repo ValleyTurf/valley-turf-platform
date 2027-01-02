@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { TURF_SIZE_RANGES } from "@/lib/servicePricing";
 
@@ -58,7 +58,7 @@ export async function saveServicePricing(
   rawServiceName: string,
   priceByRange: Record<string, string>
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
   if (!actor) return { error: "You must be signed in." };
 
   const trimmedName = rawServiceName.trim();
@@ -129,7 +129,7 @@ export async function saveServicePricing(
 }
 
 export async function deleteServicePricing(serviceName: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
   if (!actor) return { error: "You must be signed in." };
 
   const trimmed = serviceName.trim();
@@ -165,7 +165,7 @@ export async function saveIncludedItems(
   rawServiceName: string,
   itemsText: string
 ): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
   if (!actor) return { error: "You must be signed in." };
 
   const trimmedName = rawServiceName.trim();
@@ -219,7 +219,7 @@ export async function saveIncludedItems(
 }
 
 export async function deleteIncludedItems(serviceName: string): Promise<{ error: string | null }> {
-  const actor = await getCurrentUser();
+  const actor = await userWhoCan("quotes_edit");
   if (!actor) return { error: "You must be signed in." };
 
   const trimmed = serviceName.trim();

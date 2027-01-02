@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager } from "@/lib/currentUser";
+import { requireCan } from "@/lib/access";
 import { supabaseServer } from "@/lib/supabase-server";
 import { SERVICE_AREAS } from "@/app/site/serviceAreas";
 
 // "Not interested" on an Easiest wins city, and undoing it.
 export async function setCitySkipped(slug: string, skipped: boolean): Promise<{ error: string | null }> {
-  await requireManager();
+  await requireCan("website");
   if (!SERVICE_AREAS.some((area) => area.slug === slug)) return { error: "That city isn't on the list." };
 
   const { error } = skipped

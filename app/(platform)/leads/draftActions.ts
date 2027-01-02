@@ -3,8 +3,7 @@
 // Buttons on Leads > "Didn't finish the quote form".
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
-import { getRolePermissions, isPathAllowedForRole } from "@/lib/permissions";
+import { userWhoCan } from "@/lib/access";
 import { recordAuditLog } from "@/lib/auditLog";
 import { splitName } from "@/lib/personName";
 import { channelFromAttribution, sanitizeAttribution } from "@/lib/leadAttributionLogic";
@@ -12,11 +11,7 @@ import type { QuoteDraft } from "@/lib/quoteDrafts";
 
 type Result = { error: string | null };
 
-async function allowedUser() {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  return isPathAllowedForRole("/leads", user.role, await getRolePermissions()) ? user : null;
-}
+const allowedUser = () => userWhoCan("leads");
 
 export async function addDraftAsLead(id: string): Promise<Result> {
   const actor = await allowedUser();

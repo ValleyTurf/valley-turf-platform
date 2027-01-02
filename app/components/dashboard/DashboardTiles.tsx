@@ -33,47 +33,54 @@ export default function DashboardTiles({
   deposit,
   newCustomers,
 }: {
-  outstanding: string;
+  // Null: their login doesn't show it.
+  outstanding: string | null;
   unpaid: OutstandingInvoiceItem[];
-  revenue: { value: string; note: string };
+  revenue: { value: string; note: string } | null;
   scheduled: { value: string; note: string };
-  deposit: ReactNode;
+  deposit: ReactNode | null;
   newCustomers: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className={`${BOX} transition hover:border-[#d4af37] ${open ? "border-[#d4af37]" : ""}`}
-        >
-          <Inside
-            icon="file-clock"
-            label="Outstanding"
-            value={outstanding}
-            note={
-              <>
-                {unpaid.length} unpaid invoice{unpaid.length === 1 ? "" : "s"}
-                <Chevron className={open ? "rotate-180" : ""} />
-              </>
-            }
-          />
-        </button>
-        <div className={BOX}>
-          <Inside icon="circle-dollar-sign" label="Revenue" {...revenue} />
-        </div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+        {outstanding !== null && (
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            className={`${BOX} transition hover:border-[#d4af37] ${open ? "border-[#d4af37]" : ""}`}
+          >
+            <Inside
+              icon="file-clock"
+              label="Outstanding"
+              value={outstanding}
+              note={
+                <>
+                  {unpaid.length} unpaid invoice{unpaid.length === 1 ? "" : "s"}
+                  <Chevron className={open ? "rotate-180" : ""} />
+                </>
+              }
+            />
+          </button>
+        )}
+        {revenue && (
+          <div className={BOX}>
+            <Inside icon="circle-dollar-sign" label="Revenue" {...revenue} />
+          </div>
+        )}
         <div className={BOX}>
           <Inside icon="calendar-days" label="Scheduled This Month" {...scheduled} />
         </div>
-        <Link href="/invoices?deposit=open" className={`${BOX} transition hover:border-[#d4af37]`}>
-          <span className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">
-            Next Stripe Deposit
-          </span>
-          {deposit}
-        </Link>
+        {deposit && (
+          <Link href="/invoices?deposit=open" className={`${BOX} transition hover:border-[#d4af37]`}>
+            <span className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#9c7a20]">
+              Next Stripe Deposit
+            </span>
+            {deposit}
+          </Link>
+        )}
         <div className={`${BOX} col-span-2 lg:col-span-1`}>
           <Inside icon="sprout" label="New Customers" value={newCustomers} note="First invoice this month" />
         </div>

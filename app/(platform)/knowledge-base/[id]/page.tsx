@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Link from "@/app/components/Link";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getAccess } from "@/lib/access";
 import { formatDateOnly } from "@/lib/format";
 import { parseMarkdownLite, type MarkdownLiteBlock } from "@/lib/knowledgeBase";
 import ArticleViewOrEdit from "../ArticleViewOrEdit";
@@ -76,7 +76,7 @@ export default async function KnowledgeBaseArticlePage({
 }) {
   const { id } = await params;
 
-  const [{ data, error }, actor] = await Promise.all([
+  const [{ data, error }, { can }] = await Promise.all([
     supabaseServer
       .from("knowledge_base_articles")
       .select(
@@ -84,7 +84,7 @@ export default async function KnowledgeBaseArticlePage({
       )
       .eq("id", id)
       .single(),
-    getCurrentUser(),
+    getAccess(),
   ]);
 
   if (error || !data) {
@@ -92,7 +92,7 @@ export default async function KnowledgeBaseArticlePage({
   }
 
   const article = data as ArticleDetail;
-  const canEdit = actor?.role === "admin" || actor?.role === "manager";
+  const canEdit = can("knowledge_edit");
   const blocks = parseMarkdownLite(article.content);
 
   const renderedArticle = (

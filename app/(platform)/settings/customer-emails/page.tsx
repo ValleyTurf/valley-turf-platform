@@ -3,7 +3,7 @@ export const revalidate = 0;
 export const maxDuration = 60;
 
 // Emails to and from customers, read from Gmail (lib/gmail.ts). Admin only
-// (lib/permissionRules.ts).
+// (lib/accessRules.ts).
 import { Badge, buttonClass, Card, PageHeader, PageShell } from "@/app/components/ui";
 import { requireAdmin } from "@/lib/currentUser";
 import { formatDateOnly } from "@/lib/format";

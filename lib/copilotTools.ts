@@ -22,7 +22,7 @@ import { getOutstandingInvoicesSummary } from "@/lib/outstandingInvoicesSummary"
 // `run` is what actually executes when the model requests that tool.
 // Keeping definition + implementation side by side in one map (rather
 // than two parallel arrays that have to be kept in sync by hand) is the
-// same instinct as lib/permissionRules.ts's SECTION_PREFIXES -- one
+// same instinct as lib/accessRules.ts -- one
 // source of truth per tool.
 
 export type CopilotToolDefinition = {
