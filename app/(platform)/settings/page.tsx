@@ -68,6 +68,12 @@ const settingsSections: SettingsSection[] = [
     icon: "stethoscope",
   },
   {
+    title: "Audit Log",
+    description: "Who added, changed or deleted what, and when.",
+    href: "/audit",
+    icon: "scroll-text",
+  },
+  {
     title: "Customer Emails",
     description: "Brings in Gmail messages to and from customers, and nothing else.",
     href: "/settings/customer-emails",

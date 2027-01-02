@@ -108,7 +108,6 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
     title: "Marketing",
     icon: "megaphone",
     items: [
-      { name: "Links & QR", href: "/codes", icon: "qr-code" },
       { name: "Reviews", href: "/reports/reviews", icon: "star" },
       { name: "Website & SEO", href: "/reports/showing-up", icon: "activity" },
       { name: "Photo Gallery", href: "/gallery", icon: "image" },
@@ -126,7 +125,6 @@ const groups: { title: string; icon: IconName; items: NavItem[] }[] = [
       // lib/copilotTools.ts are all still in the codebase and still work
       // (gated to manager+ in lib/permissionRules.ts); turning it back on
       // later is just re-adding this line plus setting ANTHROPIC_API_KEY.
-      { name: "Audit Log", href: "/audit", icon: "scroll-text" },
       { name: "Settings", href: "/settings", icon: "settings" },
     ],
   },
@@ -143,11 +141,12 @@ function isItemActive(pathname: string, href: string): boolean {
 
   // Pages opened from a button light up the page the button is on.
   const openedFrom: Record<string, string[]> = {
-    "/settings": ["/team"],
+    "/settings": ["/team", "/audit"],
     "/revenue/profit-loss": ["/revenue/year-end", "/revenue/tax-package", "/revenue/cfo-memo"],
     "/revenue/cash-flow": ["/revenue/what-if"],
     "/reports/showing-up": ["/reports/website", "/reports/map-rankings"],
     "/job-costs": ["/job-costing-analytics"],
+    "/revenue/marketing-return": ["/campaigns"],
   };
   const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   if (openedFrom[href]?.some(under)) return true;

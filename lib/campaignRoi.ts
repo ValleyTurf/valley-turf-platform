@@ -18,6 +18,7 @@ export type MatchedCustomer = {
   jobberClientId: string;
   fullName: string | null;
   firstTouch: string;
+  leadIds: string[];
   revenue: number;
 };
 
@@ -37,6 +38,7 @@ type CampaignRow = {
 };
 
 type LeadRow = {
+  id: string;
   email: string | null;
   phone: string | null;
   campaign_id: string | null;
@@ -72,7 +74,7 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
     fetchAllRows<LeadRow>((from, to) =>
       supabaseServer
         .from("leads")
-        .select("email, phone, campaign_id, created_at")
+        .select("id, email, phone, campaign_id, created_at")
         .not("campaign_id", "is", null)
         .order("id")
         .range(from, to)
@@ -132,7 +134,7 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
   }
 
   // campaignId -> jobberClientId -> earliest lead touch for that customer
-  const touchesByCampaign = new Map<string, Map<string, string>>();
+  const touchesByCampaign = new Map<string, Map<string, { first: string; leadIds: string[] }>>();
   const leadCountByCampaign = new Map<string, number>();
 
   for (const lead of leads) {
@@ -153,9 +155,10 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
     }
 
     const existing = customerTouches.get(customer.jobber_client_id);
-    if (!existing || lead.created_at < existing) {
-      customerTouches.set(customer.jobber_client_id, lead.created_at);
-    }
+    customerTouches.set(customer.jobber_client_id, {
+      first: !existing || lead.created_at < existing.first ? lead.created_at : existing.first,
+      leadIds: [...(existing?.leadIds ?? []), lead.id],
+    });
   }
 
   const result = new Map<string, CampaignRoi>();
@@ -169,7 +172,7 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
     let revenue = 0;
 
     if (customerTouches) {
-      for (const [jobberClientId, firstTouch] of customerTouches) {
+      for (const [jobberClientId, { first: firstTouch, leadIds }] of customerTouches) {
         const customerInvoices = invoicesByCustomer.get(jobberClientId) ?? [];
         // Same Phoenix day as the lead still counts.
         const firstTouchDay = phoenixDayOf(firstTouch);
@@ -190,6 +193,7 @@ export async function getAllCampaignRoi(): Promise<Map<string, CampaignRoi>> {
           jobberClientId,
           fullName: customer?.full_name ?? null,
           firstTouch,
+          leadIds,
           revenue: customerRevenue,
         });
       }

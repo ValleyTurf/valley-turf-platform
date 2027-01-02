@@ -14,10 +14,7 @@ export default function CopyLinkButton({
   const [copied, setCopied] = useState(false);
 
   async function handleCopy(event: MouseEvent) {
-    // Stops the click from bubbling up to an ancestor <summary> (this
-    // button now also gets used inside collapsed QR/campaign rows on
-    // /codes) -- without this, copying the link would also toggle that
-    // row open/closed as an unrelated side effect.
+    // In case it sits in a row that opens on click.
     event.stopPropagation();
 
     try {

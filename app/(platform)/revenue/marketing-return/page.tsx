@@ -12,7 +12,8 @@ import { StatTile } from "@/app/components/ui";
 import type { IconName } from "@/app/components/icons";
 import { addDays } from "@/lib/cashFlowForecastLogic";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { phoenixToday } from "@/lib/phoenixDate";
+import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
+import { shortDay } from "@/lib/shortDay";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { loadMarketingReturn } from "@/lib/marketingReturn";
 import { isPhone, NOT_RECORDED, UNASSIGNED, type ChannelRow } from "@/lib/marketingReturnLogic";
@@ -20,6 +21,7 @@ import { listActiveReferralSources } from "@/lib/referralSource";
 import { supabaseServer } from "@/lib/supabase-server";
 import { NeedsSourceList, SpendMatching } from "./SourceFixes";
 import FoundYou from "./FoundYou";
+import LinksPanel, { type LinkRow } from "./LinksPanel";
 
 const RANGES = [
   { days: 30, label: "30 Days" },
@@ -28,45 +30,43 @@ const RANGES = [
   { days: 365, label: "1 Year" },
 ];
 
-type LinkTaps = { id: string; slug: string; name: string; phones: number; computers: number; lastPhone: string | null };
-
-async function loadLinkTaps(startDate: string): Promise<LinkTaps[]> {
+async function loadLinks(startDate: string): Promise<LinkRow[]> {
   const [campaigns, scans] = await Promise.all([
-    supabaseServer.from("campaigns").select("id, slug, name, alias"),
+    supabaseServer.from("campaigns").select("*"),
     fetchAllRows<{ campaign_id: string | null; scanned_at: string; user_agent: string | null }>((from, to) =>
       supabaseServer
         .from("scans")
         .select("campaign_id, scanned_at, user_agent")
-        .gte("scanned_at", `${startDate}T00:00:00-07:00`)
         .order("scanned_at", { ascending: false })
         .order("id")
         .range(from, to),
     ),
   ]);
-  if (campaigns.error) throw new Error(campaigns.error.message);
+  const problem = campaigns.error ?? scans.error;
+  if (problem) throw new Error(problem.message);
 
+  const today = phoenixToday();
   return (campaigns.data ?? [])
-    .map((campaign) => {
-      const taps = scans.data.filter((scan) => scan.campaign_id === campaign.id);
-      const phones = taps.filter((scan) => isPhone(scan.user_agent));
+    .map((campaign): LinkRow => {
+      const phones = scans.data.filter((scan) => scan.campaign_id === campaign.id && isPhone(scan.user_agent));
       return {
-        id: campaign.id as string,
-        slug: campaign.slug as string,
-        name: (campaign.alias || campaign.name || campaign.slug) as string,
-        phones: phones.length,
-        computers: taps.length - phones.length,
-        lastPhone: phones[0]?.scanned_at ?? null,
+        id: campaign.id,
+        slug: campaign.slug,
+        name: campaign.alias || campaign.name || campaign.slug,
+        qr: campaign.channel !== "social",
+        retired: Boolean(campaign.retired_at),
+        taps: phones.length,
+        inRange: phones.filter((scan) => phoenixDayOf(scan.scanned_at) >= startDate).length,
+        last: phones[0] ? shortDay(phoenixDayOf(phones[0].scanned_at), today) : null,
       };
     })
-    .sort((a, b) => b.phones - a.phones || b.computers - a.computers || a.name.localeCompare(b.name));
+    .sort((a, b) => b.inRange - a.inRange || b.taps - a.taps || a.name.localeCompare(b.name));
 }
 
 const count = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 const perDollar = (value: number | null) => (value === null ? "-" : `$${value.toFixed(2)}`);
 const monthName = (month: string) =>
   new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Phoenix" });
 
 export default async function MarketingAnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const params = await searchParams;
@@ -76,7 +76,7 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
   const [data, sourceOptions, links] = await Promise.all([
     loadMarketingReturn(days),
     listActiveReferralSources(),
-    loadLinkTaps(addDays(phoenixToday(), -days)),
+    loadLinks(addDays(phoenixToday(), -days)),
   ]);
   const { total } = data;
   // People with no source have their own list, and unmatched spend is under
@@ -91,7 +91,12 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
     { label: "Leads", value: formatNumber(total.leads), hint: "Quote requests and sign-ups", icon: "mail" },
     { label: "New Customers", value: formatNumber(total.customers), hint: "First invoice in this time", icon: "users" },
     { label: "Their Revenue", value: formatCurrency(total.revenue), hint: "Invoiced so far", icon: "trending-up" },
-    { label: "Cost per Customer", value: total.costPerCustomer === null ? "-" : formatCurrency(total.costPerCustomer), hint: "Spend over new customers", icon: "banknote" },
+    {
+      label: "Cost per Customer",
+      value: total.costPerCustomer === null ? "-" : formatCurrency(total.costPerCustomer),
+      hint: "Spend over new customers",
+      icon: "banknote",
+    },
     { label: "Revenue per $1", value: perDollar(total.returnPerDollar), hint: "Every new customer counted", icon: "circle-dollar-sign" },
   ];
 
@@ -145,37 +150,7 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
 
           <NeedsSourceList key={`${days}-${data.needsSource.length}`} customers={data.needsSource} options={sourceOptions} />
 
-          <Panel
-            title="Links & QR Codes"
-            actions={
-              <Link
-                href="/codes"
-                className="-my-1 shrink-0 rounded-lg border border-[#174734] px-3 py-1.5 text-xs font-bold text-[#174734] transition hover:bg-[#174734] hover:text-white"
-              >
-                Manage
-              </Link>
-            }
-          >
-            {links.map((link) => (
-              <Link key={link.id} href={`/campaigns/${link.slug}`} className={`block ${CARD}`}>
-                <CardRow
-                  title={link.name}
-                  sub={
-                    [
-                      link.lastPhone && `last ${dayName(link.lastPhone)}`,
-                      link.computers > 0 && `${formatNumber(link.computers)} more, likely ${link.computers === 1 ? "a bot" : "bots"}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "No taps in this timeframe"
-                  }
-                  value={count(link.phones, "tap")}
-                />
-              </Link>
-            ))}
-            {links.length === 0 && (
-              <p className="rounded-xl bg-[#f7f6f1] px-3 py-4 text-sm text-[#6b705c]">No links or QR codes yet.</p>
-            )}
-          </Panel>
+          <LinksPanel links={links} range={days === 365 ? "1 year" : days === 180 ? "6 months" : `${days} days`} />
         </section>
 
         <section className="mt-4 grid gap-4 xl:grid-cols-3">
@@ -210,15 +185,7 @@ export default async function MarketingAnalyticsPage({ searchParams }: { searchP
   );
 }
 
-function ChannelCard({
-  row,
-  name,
-  customers,
-}: {
-  row: ChannelRow;
-  name: string;
-  customers: { clientId: string; name: string; revenue: number }[];
-}) {
+function ChannelCard({ row, name, customers }: { row: ChannelRow; name: string; customers: { clientId: string; name: string; revenue: number }[] }) {
   const card = {
     title: name,
     sub: [

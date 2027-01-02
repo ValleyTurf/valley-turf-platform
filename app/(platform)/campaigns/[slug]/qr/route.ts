@@ -1,5 +1,4 @@
-// The QR picture for one campaign, drawn when its card is opened on Links &
-// QR Codes. They used to be built into the page, which made it 2.4 MB.
+// The QR picture for one campaign, drawn when its page is opened.
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { generateBrandedQrCode } from "@/lib/qrcode";

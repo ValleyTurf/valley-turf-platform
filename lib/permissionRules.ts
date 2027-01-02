@@ -158,7 +158,6 @@ const SECTION_PREFIXES: Record<PermissionSection, string[]> = {
     "/map",
     "/customers",
     "/leads",
-    "/codes",
     "/job-costs",
     "/tasks",
   ],

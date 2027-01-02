@@ -670,9 +670,13 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   (`lib/recurringRevenueLogic.ts`). Show the real price ("$562.50 every 6
   months"), not a monthly average, next to a name, and each month's change by
   the year: most plans don't charge monthly.
-- Links & QR Codes (2026-12-31): each has a Retire link that moves it to a
-  closed "Retired" list at the bottom, with Bring Back. The code keeps working
-  and still counts in Marketing Analytics. Materials & Costs: the add form
+- Links & QR Codes (2027-01-01): no page of their own (/codes redirects). The
+  box on Marketing Analytics lists them, + New adds one, and each opens its
+  campaign page with the QR code, Copy Link, Download, Edit and Retire
+  (`app/(platform)/campaigns/[slug]/`). Retired ones are a closed list at the
+  bottom of the box; the code keeps working and still counts. Taps are phones
+  only, computers on a closed line. Marketing Analytics stays 3 columns wide.
+  Audit Log opens from Settings, not the sidebar. Materials & Costs: the add form
   starts closed.
 - Google reviews (2026-12-31): Marketing > Reviews lists customers after a
   finished visit; nothing goes out unless he presses Send (his call, "at
