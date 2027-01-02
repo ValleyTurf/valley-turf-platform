@@ -66,6 +66,7 @@ export function frequencyFromTitle(title: string | null): RecurrenceFrequency | 
   if (/weekly/i.test(text)) return "weekly";
   if (/bi-?monthly/i.test(text)) return "bimonthly";
   if (/semi-?annual/i.test(text)) return "semiannual";
+  if (/tri-?annual/i.test(text)) return "triannual";
   if (/quarterly/i.test(text)) return "quarterly";
   if (/monthly|maintenance|spray only/i.test(text)) return "monthly";
   if (/annual/i.test(text)) return "annual";

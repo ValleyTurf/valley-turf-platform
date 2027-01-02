@@ -68,7 +68,7 @@ describe("buildJobLines", () => {
 
   it("names how often, and drops the customer's name from the work", () => {
     const [line, once] = build([job("1", { recurrence_frequency: "biweekly" }), job("2", { job_type: "ONE_OFF", recurrence_frequency: null })], []);
-    expect(line).toMatchObject({ kind: "Other", howOften: "Every 2 weeks", work: "Quarterly Turf Cleaning" });
+    expect(line).toMatchObject({ kind: "Other", howOften: "Biweekly", work: "Quarterly Turf Cleaning" });
     expect(once.kind).toBe("One-Time");
   });
 });

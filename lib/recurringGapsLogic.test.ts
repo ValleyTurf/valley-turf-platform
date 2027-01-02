@@ -63,6 +63,6 @@ describe("describeGap", () => {
     );
 
     expect(gaps).toHaveLength(1);
-    expect(describeGap(gaps[0])).toContain("Test Customer (Job #1223, monthly)");
+    expect(describeGap(gaps[0])).toContain("Test Customer (Job #1223, Monthly)");
   });
 });

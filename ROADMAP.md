@@ -659,6 +659,15 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
   (later pages are asked for together, so build the query inside the
   callback), and on a page with tabs only read what the open tab shows. The
   server runs in Oregon (pdx1).
+- Customers (2027-01-02): one page, no page numbers: On a Plan, then closed
+  sections (`lib/customerStage.ts`), and search covers everyone. The Customer
+  Map and Campaigns use the same plans, read from jobs
+  (`lib/customerStages.ts`), not the recurring_customers view, which missed
+  six people.
+- Plan names (2027-01-02): Weekly, Biweekly, Monthly, Bimonthly, Quarterly,
+  Triannual, Semi-Annual, Annual everywhere staff look (`lib/planNames.ts`),
+  in the color Settings > Schedule Colors gives their visits. Monthly is
+  always the maintenance color. Quotes and the portal keep plain words.
 - Cash, Next 9 Weeks (2027-01-01): a box on Profit & Loss, not a page
   (/revenue/cash-flow redirects; What-If Planner is a button on Profit &
   Loss). Spending was about double: paying the card counted again on top of

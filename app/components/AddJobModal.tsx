@@ -18,6 +18,7 @@
 // schedule/VisitDetailModal.tsx: backdrop click + an inner stopPropagation
 // click close it) rather than a second page, since both of Ryan's asks
 // were specifically phrased as "pop up the screen."
+import { FREQUENCY_OPTIONS } from "@/lib/planNames";
 import { useActionState, useState } from "react";
 import { createJob } from "@/app/(platform)/jobs/actions";
 import { initialActionState } from "@/app/(platform)/jobs/actionState";
@@ -25,18 +26,6 @@ import CustomerTypeahead from "./CustomerTypeahead";
 import HowHeardSelect from "./HowHeardSelect";
 
 export type PresetCustomer = { id: string; name: string };
-
-const FREQUENCY_OPTIONS: { value: string; label: string }[] = [
-  { value: "one_time", label: "One-Time" },
-  { value: "weekly", label: "Weekly" },
-  { value: "biweekly", label: "Biweekly (every 2 weeks)" },
-  { value: "bimonthly", label: "Bi-Monthly (every 2 months)" },
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly" },
-  { value: "triannual", label: "Every 4 Months" },
-  { value: "semiannual", label: "Semi-Annual" },
-  { value: "annual", label: "Once a Year" },
-];
 
 const fieldClass =
   "mt-1 w-full rounded-lg border border-[#d9d4c6] px-3 py-2 text-sm outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20";

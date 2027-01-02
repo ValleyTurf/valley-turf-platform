@@ -1,6 +1,8 @@
 // Pure half of the recurring-schedule gap check (see lib/recurringGaps.ts
 // for what a gap is and how acknowledgements work): date logic only, no
 // database, so it can be unit tested.
+import { planName } from "@/lib/planNames";
+
 export const SCHEDULE_GAP_ACK_ENTITY = "schedule_gap_ack";
 
 const INTERVAL_DAYS: Record<string, number> = {
@@ -12,17 +14,6 @@ const INTERVAL_DAYS: Record<string, number> = {
   triannual: 123,
   semiannual: 184,
   annual: 366,
-};
-
-const FREQUENCY_LABELS: Record<string, string> = {
-  weekly: "weekly",
-  biweekly: "every 2 weeks",
-  monthly: "monthly",
-  bimonthly: "every 2 months",
-  quarterly: "quarterly",
-  triannual: "every 4 months",
-  semiannual: "every 6 months",
-  annual: "once a year",
 };
 
 export type GapJob = {
@@ -109,7 +100,7 @@ function formatDay(date: string): string {
 
 export function describeGap(gap: ScheduleGap): string {
   const who = `${gap.customerName || "Unknown customer"} (Job #${gap.jobNumber ?? "?"}, ${
-    FREQUENCY_LABELS[gap.frequency] ?? gap.frequency
+    planName(gap.frequency) ?? gap.frequency
   })`;
 
   if (gap.kind === "none_upcoming") {

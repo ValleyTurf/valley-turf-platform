@@ -13,7 +13,9 @@
 // handling).
 import "server-only";
 import { supabaseServer } from "@/lib/supabase-server";
+import { loadActivePlans } from "@/lib/customerStages";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { PLANS, PLAN_NAMES } from "@/lib/planNames";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
 import { listPromotionsOptedOut } from "@/lib/notificationPrefs";
 import { unsubscribeToken } from "@/lib/unsubscribe";
@@ -42,18 +44,8 @@ export function isRecurringStatusFilter(
   return RECURRING_STATUS_OPTIONS.some((o) => o.key === value);
 }
 
-// Same category set app/(platform)/customers/page.tsx already filters by
-// (CATEGORY_FILTER_OPTIONS there) -- kept in sync manually since it's a
-// hardcoded list of Ryan's actual service categories, not derived from
-// data. Only meaningful when recurringStatus is "active_recurring".
-export const CAMPAIGN_CATEGORY_OPTIONS = [
-  "Monthly Maintenance",
-  "Quarterly Cleaning",
-  "Bimonthly Cleaning",
-  "Semi-Annual Cleaning",
-  "Weekly Maintenance",
-  "Spray Only",
-];
+// Only meaningful when recurringStatus is "active_recurring".
+export const CAMPAIGN_CATEGORY_OPTIONS = PLANS.map((plan) => PLAN_NAMES[plan]);
 
 export type CampaignChannel = "email" | "sms";
 
@@ -94,10 +86,6 @@ export async function getDistinctCustomerCities(): Promise<string[]> {
   return Array.from(cities).sort((a, b) => a.localeCompare(b));
 }
 
-type RecurringCustomerRow = {
-  jobber_client_id: string;
-  recurring_categories: string[] | null;
-};
 type CancelledJobRow = { jobber_client_id: string };
 
 async function getActiveAndCancelledIds(): Promise<{
@@ -105,24 +93,17 @@ async function getActiveAndCancelledIds(): Promise<{
   activeCategoriesById: Map<string, string[]>;
   cancelledIds: Set<string>;
 }> {
-  const [{ data: recurringData }, { data: cancelledData }] = await Promise.all(
-    [
-      supabaseServer
-        .from("recurring_customers")
-        .select("jobber_client_id, recurring_categories"),
-      supabaseServer
-        .from("jobber_jobs")
-        .select("jobber_client_id")
-        .not("recurrence_frequency", "is", null)
-        .not("recurrence_cancelled_at", "is", null),
-    ]
-  );
+  const [plans, { data: cancelledData }] = await Promise.all([
+    loadActivePlans(),
+    supabaseServer
+      .from("jobber_jobs")
+      .select("jobber_client_id")
+      .not("recurrence_frequency", "is", null)
+      .not("recurrence_cancelled_at", "is", null),
+  ]);
 
-  const recurringRows = (recurringData ?? []) as RecurringCustomerRow[];
-  const activeIds = new Set(recurringRows.map((r) => r.jobber_client_id));
-  const activeCategoriesById = new Map<string, string[]>(
-    recurringRows.map((r) => [r.jobber_client_id, r.recurring_categories ?? []])
-  );
+  const activeIds = new Set(plans.keys());
+  const activeCategoriesById = new Map(Array.from(plans, ([id, mine]) => [id, mine.map((plan): string => PLAN_NAMES[plan])]));
 
   const cancelledRows = (cancelledData ?? []) as CancelledJobRow[];
   // A customer only counts as "cancelled recurring" if they don't also

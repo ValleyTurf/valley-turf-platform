@@ -1,6 +1,7 @@
 // One list of jobs with their visits, for the Jobs page (Ryan, 2027-01-01):
 // it used to be Jobs, Recurring Services and the Visits report. Pure, so it
 // can be tested; lib/jobList.ts does the reading.
+import { PLAN_NAMES } from "@/lib/planNames";
 import { workOn } from "@/lib/moneyListLogic";
 
 export type JobRecord = {
@@ -27,18 +28,18 @@ export type VisitRecord = {
   completed_at: string | null;
 };
 
-export const JOB_KINDS = ["Monthly", "Bimonthly", "Quarterly", "Semi-Annual", "Other", "One-Time"] as const;
+export const JOB_KINDS = ["Monthly", "Bimonthly", "Quarterly", "Triannual", "Semi-Annual", "Other", "One-Time"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 const HOW_OFTEN: Record<string, [JobKind, string]> = {
-  weekly: ["Other", "Weekly"],
-  biweekly: ["Other", "Every 2 weeks"],
-  monthly: ["Monthly", "Monthly"],
-  bimonthly: ["Bimonthly", "Every 2 months"],
-  quarterly: ["Quarterly", "Quarterly"],
-  triannual: ["Other", "Every 4 months"],
-  semiannual: ["Semi-Annual", "Every 6 months"],
-  annual: ["Other", "Once a year"],
+  weekly: ["Other", PLAN_NAMES.weekly],
+  biweekly: ["Other", PLAN_NAMES.biweekly],
+  monthly: ["Monthly", PLAN_NAMES.monthly],
+  bimonthly: ["Bimonthly", PLAN_NAMES.bimonthly],
+  quarterly: ["Quarterly", PLAN_NAMES.quarterly],
+  triannual: ["Triannual", PLAN_NAMES.triannual],
+  semiannual: ["Semi-Annual", PLAN_NAMES.semiannual],
+  annual: ["Other", PLAN_NAMES.annual],
 };
 
 export type JobVisit = {

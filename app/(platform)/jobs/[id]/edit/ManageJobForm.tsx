@@ -1,5 +1,6 @@
 "use client";
 
+import { FREQUENCY_OPTIONS } from "@/lib/planNames";
 import { useActionState, useState, type FormEvent } from "react";
 import {
   updateJob,
@@ -64,18 +65,6 @@ function formatDollars(value: number): string {
     minimumFractionDigits: 2,
   });
 }
-
-const FREQUENCY_OPTIONS: { value: string; label: string }[] = [
-  { value: "one_time", label: "One-Time" },
-  { value: "weekly", label: "Weekly" },
-  { value: "biweekly", label: "Biweekly (every 2 weeks)" },
-  { value: "bimonthly", label: "Bi-Monthly (every 2 months)" },
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly" },
-  { value: "triannual", label: "Every 4 Months" },
-  { value: "semiannual", label: "Semi-Annual" },
-  { value: "annual", label: "Once a Year" },
-];
 
 export default function ManageJobForm({
   job,
