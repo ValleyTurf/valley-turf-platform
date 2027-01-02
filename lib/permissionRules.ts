@@ -81,7 +81,7 @@ export const SECTIONS: { id: PermissionSection; label: string; description: stri
     id: "general_access",
     label: "General Access",
     description:
-      "Dashboard, Schedule, Recurring Services, Customer Map, Customers, Leads, Links & QR, and Log Job Costs — everything outside the day-to-day My Day + Timeclock workflow. Off by default for staff, so field crew only see today's stops and their own clock.",
+      "Dashboard, Schedule, Recurring Services, Customer Map, Customers, Leads, and Log Job Costs — everything outside the day-to-day My Day + Timeclock workflow. Off by default for staff, so field crew only see today's stops and their own clock.",
   },
 ];
 
