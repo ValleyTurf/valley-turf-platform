@@ -150,12 +150,6 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             >
               Job Costing Pool
             </Link>
-            <Link
-              href="/materials"
-              className="rounded-xl border border-[#174734] px-3 py-2 text-center text-xs font-bold text-[#174734] transition hover:bg-[#174734]/5"
-            >
-              Overhead Costs
-            </Link>
           </div>
         </header>
 

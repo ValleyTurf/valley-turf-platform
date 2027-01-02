@@ -536,11 +536,11 @@ export default async function JobCostsPage({
           title="Log Job Costs"
           actions={
             <>
-              <Link href={toggleShowUrl} className={buttonClass("secondary")}>
-                {showAll ? "Show Unlogged Only" : "Show All Visits"}
-              </Link>
               <Link href="/job-costing-analytics" className={buttonClass("secondary")}>
                 Job Costing Analytics
+              </Link>
+              <Link href={toggleShowUrl} className={buttonClass("secondary")}>
+                {showAll ? "Show Unlogged Only" : "Show All Visits"}
               </Link>
             </>
           }
