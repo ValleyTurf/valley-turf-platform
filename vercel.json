@@ -58,7 +58,7 @@
     },
     {
       "path": "/api/ops/customer-emails",
-      "schedule": "50 12 * * *"
+      "schedule": "*/10 * * * *"
     },
     {
       "path": "/api/ops/copy-files",
