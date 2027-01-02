@@ -201,6 +201,7 @@ export const JOB_REGISTRY: Record<string, { syncType: string; label: string }> =
   "/api/ops/weekly-backup": { syncType: "weekly-backup", label: "Weekly backup" },
   "/api/ops/map-rankings": { syncType: "map-rankings", label: "Google Maps rankings" },
   "/api/ops/customer-emails": { syncType: "customer-emails", label: "Customer emails from Gmail" },
+  "/api/ops/send-scheduled-messages": { syncType: "scheduled-messages", label: "Messages going out later" },
   "/api/ops/copy-files": { syncType: "copy-files", label: "Photos to Google Drive" },
   "/api/ops/check-scheduled-jobs": { syncType: "job-watchdog", label: "This watchdog" },
 };

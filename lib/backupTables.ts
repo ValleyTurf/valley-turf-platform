@@ -137,6 +137,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: "voicemail_transcripts" },
   { table: "portal_service_requests" },
   { table: "message_threads_handled" },
+  { table: "scheduled_messages" },
   { table: "saved_replies" },
   { table: "review_requests_sent" },
   { table: "customer_reviews" },

@@ -9,6 +9,7 @@
 //     they started coming in every 10 minutes; older ones were handled there.
 //   * staff answered  -- a portal reply, a text/email staff typed (anything
 //     with a staff member on it), or a logged phone call
+//   * a reply written for later (lib/scheduledMessages.ts)
 //   * "no reply needed" -- the button on the thread, for a "thanks!"
 // Automated sends (invoice, reminder, receipt) do NOT count as answering.
 import "server-only";
@@ -16,6 +17,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { loadRecentGmail } from "@/lib/recentGmail";
 import { isAutomaticReply } from "@/lib/gmailLogic";
+import { listOpenMessages } from "@/lib/scheduledMessages";
 import {
   findWaitingThreads,
   type ThreadEvent,
@@ -30,7 +32,7 @@ const GMAIL_COUNTS_FROM = "2027-01-02T07:00:00Z";
 export async function loadNeedsReply(): Promise<WaitingThread[]> {
   const since = new Date(Date.now() - LOOKBACK_DAYS * 86400000).toISOString();
 
-  const [chatResult, inboundResult, staffResult, handledResult, gmail] =
+  const [chatResult, inboundResult, staffResult, handledResult, gmail, later] =
     await Promise.all([
       fetchAllRows((from, to) =>
         supabaseServer
@@ -70,6 +72,7 @@ export async function loadNeedsReply(): Promise<WaitingThread[]> {
         .gte("handled_at", since),
 
       loadRecentGmail(),
+      listOpenMessages(),
     ]);
 
   for (const result of [chatResult, inboundResult, staffResult, handledResult]) {
@@ -116,6 +119,14 @@ export async function loadNeedsReply(): Promise<WaitingThread[]> {
     handled_at: string;
   }[]) {
     events.push({ clientId: row.jobber_client_id, kind: "handled", at: row.handled_at });
+  }
+
+  // Already answered, it just goes out later. Held or canceled, they're still
+  // waiting.
+  for (const message of later) {
+    if (message.status === "waiting" || message.status === "sending") {
+      events.push({ clientId: message.jobber_client_id, kind: "handled", at: message.created_at });
+    }
   }
 
   for (const email of gmail) {

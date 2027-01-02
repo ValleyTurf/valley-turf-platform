@@ -655,16 +655,15 @@ order: 2, 3 and 4 first (his 1 to 3), then 1 and 9 (his 8 and 9).
 He likes all of it except 5 for now. Built in his order, mockup first for the
 Messages screen.
 
-1. One text to a group he picks, each with their own first name. In the Messages mockup.
-2. Send Later on texts and emails. In the Messages mockup.
-3. Booking from the text itself: "We will see you on Saturday the 9th at 8 AM"
+1. ~~One text to a group he picks, each with their own first name.~~ **Done.**
+2. ~~Send Later on texts and emails.~~ **Done** (migration 183).
+3. ~~Booking from the text itself~~ **Done**: "We will see you on Saturday the 9th at 8 AM"
    offers to book it as it's sent (his idea, instead of a separate button). Most
-   customers already have a visit with no time set, so it moves that one. In the
-   Messages mockup.
+   customers already have a visit with no time set, so it moves that one.
 4. ~~HOA invoices made on the 1st.~~ **Done** (migration 182).
 5. Suggest bank payments to people on autopay. **Not now**: he just got them to
    set up cards. He'll say when.
-6. Messages on one screen. In the Messages mockup.
+6. ~~Messages on one screen.~~ **Done.**
 7. ~~Visit Lengths said 24 hours for visits with no time set.~~ **Done.**
 8. ~~Long descriptions off the Settings pages.~~ **Done.**
 
@@ -672,6 +671,18 @@ Declined the same day: a next step for each cancellation, earnings per crew hour
 
 ## Already settled - read this before suggesting anything
 
+- Messages (2027-01-02, his mockup): one screen, in `app/(platform)/messages/layout.tsx`:
+  calls on one line, the list on the left (`lib/inbox.ts`), the conversation on the
+  right, newest first with the reply box on top. A day and time in the text offers
+  to book it (`lib/bookingText.ts`, `lib/bookFromText.ts`): it moves the visit they
+  have, gives a date to a job waiting for one, or makes a new one. A question ("Can
+  we come Sunday at 9?") doesn't book unless he picks Send and Book. That text counts
+  as the visit's booking confirmation.
+- Send Later and Text a Group (2027-01-02, `lib/scheduledMessages.ts`): one table,
+  checked every 5 minutes. One they answered first, or that's 3 hours late, is held
+  and shown in Needs You instead of sent. Group texts leave out anyone opted out;
+  anyone texted in 14 days starts unchecked. Mockups use made-up people only: he
+  took example replies for real ones.
 - Monthly invoices (2027-01-02, `lib/monthlyInvoices.ts`): for customers on a
   plan who aren't on autopay, a box under Jobs & Billing makes their invoice on
   the 1st, and either waits for him (Needs You lists it) or sends it. The price is

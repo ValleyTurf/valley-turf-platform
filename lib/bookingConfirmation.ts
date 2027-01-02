@@ -13,10 +13,23 @@ import {
 import { loadNotificationPrefs, prefsFor } from "@/lib/notificationPrefs";
 import { recipientsForChannel } from "@/lib/notificationPrefsLogic";
 import { sendManualEmail, sendManualSms } from "@/lib/notifications";
-import { phoenixToday, toPhoenixDateString } from "@/lib/phoenixDate";
+import { findBooking } from "@/lib/bookingText";
+import { phoenixDayOf, phoenixToday, toPhoenixDateString } from "@/lib/phoenixDate";
 import { supabaseServer } from "@/lib/supabase-server";
 
 const RELATED = "booking_confirmation";
+// A text someone wrote themselves and booked the visit from (lib/bookFromText.ts).
+export const BOOKED_BY_TEXT = "booking_text";
+
+type Told = { related_type: string | null; summary: string | null; created_at: string };
+
+// Whether that message told them the date the visit is on now.
+function toldThisDate(row: Told | undefined, startAt: string): boolean {
+  if (!row?.summary) return false;
+  if (row.related_type !== BOOKED_BY_TEXT) return row.summary.includes(`${bookingDateLabel(startAt)}.`);
+  const booking = findBooking(row.summary, phoenixDayOf(row.created_at));
+  return booking !== null && Date.parse(`${booking.day}T${booking.time}:00-07:00`) === Date.parse(startAt);
+}
 
 type Booking = {
   clientId: string;
@@ -45,8 +58,8 @@ export async function loadBooking(visitId: string): Promise<Booking | null> {
     supabaseServer.from("customers").select("phone, email, notifications_opted_out").eq("jobber_client_id", clientId).maybeSingle(),
     supabaseServer
       .from("contact_history")
-      .select("summary, created_at")
-      .eq("related_type", RELATED)
+      .select("related_type, summary, created_at")
+      .in("related_type", [RELATED, BOOKED_BY_TEXT])
       .eq("related_id", visitId)
       .order("created_at", { ascending: false })
       .limit(1),
@@ -59,15 +72,15 @@ export async function loadBooking(visitId: string): Promise<Booking | null> {
   );
 
   const dateLabel = bookingDateLabel(visit.start_at as string);
-  const last = sent?.[0];
-  const sentForThisDate = Boolean(last?.summary?.includes(`${dateLabel}.`));
+  const last = sent?.[0] as Told | undefined;
+  const sentForThisDate = toldThisDate(last, visit.start_at as string);
   const moved = Boolean(last) && !sentForThisDate;
   return {
     clientId,
     customerName: visit.customer_name,
     ...recipients,
     message: bookingMessage({ name: visit.customer_name, business, dateLabel, moved }),
-    sentAt: sentForThisDate ? (last?.created_at as string) : null,
+    sentAt: sentForThisDate ? last!.created_at : null,
     moved,
     canSend:
       !sentForThisDate &&
@@ -84,14 +97,14 @@ export async function bookedVisitIds(
   if (visits.length === 0) return new Set();
   const { data } = await supabaseServer
     .from("contact_history")
-    .select("related_id, summary, created_at")
-    .eq("related_type", RELATED)
+    .select("related_id, related_type, summary, created_at")
+    .in("related_type", [RELATED, BOOKED_BY_TEXT])
     .in("related_id", visits.map((visit) => visit.jobber_visit_id))
     .order("created_at", { ascending: true });
-  const last = new Map((data ?? []).map((row) => [row.related_id as string, row.summary as string | null]));
+  const last = new Map((data ?? []).map((row) => [row.related_id as string, row as Told]));
   return new Set(
     visits
-      .filter((visit) => visit.start_at && last.get(visit.jobber_visit_id)?.includes(`${bookingDateLabel(visit.start_at)}.`))
+      .filter((visit) => visit.start_at && toldThisDate(last.get(visit.jobber_visit_id), visit.start_at))
       .map((visit) => visit.jobber_visit_id)
   );
 }

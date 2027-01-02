@@ -25,8 +25,7 @@ export async function markThreadHandled(
 
   if (error) return { error: error.message };
 
-  revalidatePath("/messages");
-  revalidatePath(`/messages/${jobberClientId}`);
+  revalidatePath("/messages", "layout");
 
   return { error: null };
 }

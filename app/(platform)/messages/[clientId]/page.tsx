@@ -10,16 +10,23 @@ import { formatDateOnly } from "@/lib/format";
 import { markInboundMessagesRead } from "@/lib/contactHistory";
 import { emailText, loadCustomerEmails } from "@/lib/gmail";
 import { loadEarlierMessages } from "@/lib/earlierMessages";
-import {
-  replyToCustomerByEmail,
-  replyToCustomerBySms,
-  updateServiceRequestStatus,
-} from "./actions";
+import { updateServiceRequestStatus } from "./actions";
 import { StatusSelect } from "./StatusSelect";
-import { ReplyForm, type SavedReply } from "./ReplyForm";
+import BookThis from "./BookThis";
+import Composer from "./Composer";
+import LaterBubble from "./LaterBubble";
+import type { SavedReply } from "../SavedReplies";
 import { markThreadHandled } from "./replyActions";
 import { loadNeedsReply } from "@/lib/needsReply";
 import { formatWaiting } from "@/lib/needsReplyLogic";
+import BusinessCallButton from "@/app/components/BusinessCallButton";
+import { buttonClass } from "@/app/components/ui";
+import { loadBookingChoices } from "@/lib/bookFromText";
+import { alreadyBooked, findBooking, type TextBooking } from "@/lib/bookingText";
+import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
+import { formatPhone } from "@/lib/phoneFormat";
+import { listOpenMessages } from "@/lib/scheduledMessages";
+import { whenLabel } from "@/lib/sendLaterLogic";
 
 type PortalMessage = {
   id: string;
@@ -57,6 +64,7 @@ type OutboundEmail = {
 type OutboundSms = {
   id: string;
   created_by_name: string | null;
+  created_by_user_id: string | null;
   subject: string | null;
   summary: string | null;
   delivery_status: string | null;
@@ -89,6 +97,8 @@ type ThreadItem = {
   body: string;
   created_at: string;
   delivery?: { label: string; tone: "good" | "bad" } | null;
+  // Typed by someone here, not sent by the system: it can have a visit to book.
+  typed?: boolean;
 };
 
 type PortalServiceRequest = {
@@ -99,26 +109,22 @@ type PortalServiceRequest = {
   created_at: string;
 };
 
+const MESSAGE_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Phoenix",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const OLD_MESSAGE_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", dateStyle: "medium", timeStyle: "short" });
+
 function formatMessageTime(value: string): string {
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return "";
-
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Phoenix",
-    month: "short",
-    day: "numeric",
-    ...(value.slice(0, 4) === new Date().toISOString().slice(0, 4) ? {} : { year: "numeric" }),
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return (phoenixDayOf(value).slice(0, 4) === phoenixToday().slice(0, 4) ? MESSAGE_TIME : OLD_MESSAGE_TIME).format(date);
 }
 
-export default async function CustomerMessageThreadPage({
-  params,
-}: {
-  params: Promise<{ clientId: string }>;
-}) {
+export default async function CustomerMessageThreadPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { clientId } = await params;
   const jobberClientId = decodeURIComponent(clientId);
 
@@ -148,106 +154,101 @@ export default async function CustomerMessageThreadPage({
     inboundSmsResult,
     earlierMessages,
     gmailMessages,
+    choices,
+    later,
   ] = await Promise.all([
-      supabaseServer
-        .from("customers")
-        .select("full_name, email, phone")
-        .eq("jobber_client_id", jobberClientId)
-        .maybeSingle(),
+    supabaseServer.from("customers").select("full_name, email, phone").eq("jobber_client_id", jobberClientId).maybeSingle(),
 
-      supabaseServer
-        .from("saved_replies")
-        .select("id, title, body")
-        .order("created_at", { ascending: true }),
+    supabaseServer.from("saved_replies").select("id, title, body").order("created_at", { ascending: true }),
 
-      supabaseServer
-        .from("portal_messages")
-        .select("id, sender, sender_name, body, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
-        // so a long thread was missing its latest messages.
-        .order("created_at", { ascending: false })
-        .limit(200),
+    supabaseServer
+      .from("portal_messages")
+      .select("id, sender, sender_name, body, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+      // so a long thread was missing its latest messages.
+      .order("created_at", { ascending: false })
+      .limit(200),
 
-      supabaseServer
-        .from("portal_service_requests")
-        .select("id, message, status, phone, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        .order("created_at", { ascending: false })
-        .limit(50),
+    supabaseServer
+      .from("portal_service_requests")
+      .select("id, message, status, phone, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      .order("created_at", { ascending: false })
+      .limit(50),
 
-      // Customer replies to any email this app sends — see
-      // lib/replyRouting.ts and the email.received branch in
-      // app/api/webhooks/resend/route.ts for how these get here.
-      supabaseServer
-        .from("contact_history")
-        .select("id, subject, summary, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        .eq("channel", "email")
-        .eq("direction", "inbound")
-        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
-        // so a long thread was missing its latest messages.
-        .order("created_at", { ascending: false })
-        .limit(200),
+    // Customer replies to any email this app sends — see
+    // lib/replyRouting.ts and the email.received branch in
+    // app/api/webhooks/resend/route.ts for how these get here.
+    supabaseServer
+      .from("contact_history")
+      .select("id, subject, summary, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      .eq("channel", "email")
+      .eq("direction", "inbound")
+      // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+      // so a long thread was missing its latest messages.
+      .order("created_at", { ascending: false })
+      .limit(200),
 
-      // Staff replies sent via the Reply box below (replyToCustomerByEmail)
-      // and any Compose Email sends from the Customer page -- both log
-      // here as channel: "email", direction: "outbound" (logContactHistory's
-      // default), so both need to render as this customer's staff-sent
-      // messages in the thread.
-      supabaseServer
-        .from("contact_history")
-        .select("id, subject, summary, created_by_name, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        .eq("channel", "email")
-        .eq("direction", "outbound")
-        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
-        // so a long thread was missing its latest messages.
-        .order("created_at", { ascending: false })
-        .limit(200),
+    // Staff replies sent via the Reply box below (replyToCustomerByEmail)
+    // and any Compose Email sends from the Customer page -- both log
+    // here as channel: "email", direction: "outbound" (logContactHistory's
+    // default), so both need to render as this customer's staff-sent
+    // messages in the thread.
+    supabaseServer
+      .from("contact_history")
+      .select("id, subject, summary, created_by_name, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      .eq("channel", "email")
+      .eq("direction", "outbound")
+      // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+      // so a long thread was missing its latest messages.
+      .order("created_at", { ascending: false })
+      .limit(200),
 
-      // Outbound texts to this customer -- visit reminders, "On My Way",
-      // invoice sends/reminders, quote follow-ups, receipts, etc.
-      supabaseServer
-        .from("contact_history")
-        .select("id, subject, summary, created_by_name, delivery_status, delivery_error_code, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        .eq("channel", "sms")
-        .eq("direction", "outbound")
-        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
-        // so a long thread was missing its latest messages.
-        .order("created_at", { ascending: false })
-        .limit(200),
+    // Outbound texts to this customer -- visit reminders, "On My Way",
+    // invoice sends/reminders, quote follow-ups, receipts, etc.
+    supabaseServer
+      .from("contact_history")
+      .select("id, subject, summary, created_by_name, created_by_user_id, delivery_status, delivery_error_code, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      .eq("channel", "sms")
+      .eq("direction", "outbound")
+      // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+      // so a long thread was missing its latest messages.
+      .order("created_at", { ascending: false })
+      .limit(200),
 
-      // Customer replies to any text this app sends -- see
-      // app/api/webhooks/twilio/route.ts for how these get here (matched
-      // by phone number rather than a reply-routing address like email
-      // uses).
-      supabaseServer
-        .from("contact_history")
-        .select("id, subject, summary, created_at")
-        .eq("jobber_client_id", jobberClientId)
-        .eq("channel", "sms")
-        .eq("direction", "inbound")
-        // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
-        // so a long thread was missing its latest messages.
-        .order("created_at", { ascending: false })
-        .limit(200),
+    // Customer replies to any text this app sends -- see
+    // app/api/webhooks/twilio/route.ts for how these get here (matched
+    // by phone number rather than a reply-routing address like email
+    // uses).
+    supabaseServer
+      .from("contact_history")
+      .select("id, subject, summary, created_at")
+      .eq("jobber_client_id", jobberClientId)
+      .eq("channel", "sms")
+      .eq("direction", "inbound")
+      // Newest 200 (2026-12-20): ascending + limit kept the OLDEST 200,
+      // so a long thread was missing its latest messages.
+      .order("created_at", { ascending: false })
+      .limit(200),
 
-      loadEarlierMessages(jobberClientId),
+    loadEarlierMessages(jobberClientId),
 
-      loadCustomerEmails(jobberClientId),
-    ]);
+    loadCustomerEmails(jobberClientId),
+
+    loadBookingChoices(jobberClientId),
+
+    listOpenMessages(jobberClientId),
+  ]);
 
   const savedReplies = (savedRepliesResult.data ?? []) as SavedReply[];
   const [needsReply] = await Promise.all([needsReplyPromise, markReadPromise]);
-  const waiting = needsReply.find(
-    (thread) => thread.clientId === jobberClientId
-  );
+  const waiting = needsReply.find((thread) => thread.clientId === jobberClientId);
 
-  const customer = customerResult.data as
-    | { full_name: string | null; email: string | null; phone: string | null }
-    | null;
+  const customer = customerResult.data as { full_name: string | null; email: string | null; phone: string | null } | null;
 
   const messages = (messagesResult.data ?? []) as PortalMessage[];
   const requests = (requestsResult.data ?? []) as PortalServiceRequest[];
@@ -257,99 +258,93 @@ export default async function CustomerMessageThreadPage({
   const inboundSms = (inboundSmsResult.data ?? []) as InboundSms[];
 
   const threadItems: ThreadItem[] = [
-    ...messages.map(
-      (message): ThreadItem => ({
-        id: `chat-${message.id}`,
-        kind: "chat",
-        sender: message.sender,
-        senderLabel:
-          message.sender === "staff"
-            ? message.sender_name || "Staff"
-            : customer?.full_name || "Customer",
-        subject: null,
-        body: message.body,
-        created_at: message.created_at,
-      })
-    ),
-    ...inboundEmails.map(
-      (email): ThreadItem => ({
-        id: `email-${email.id}`,
-        kind: "email",
-        sender: "customer",
-        senderLabel: customer?.full_name || "Customer",
-        subject: email.subject,
-        body: email.summary || "(No message body.)",
-        created_at: email.created_at,
-      })
-    ),
-    ...outboundEmails.map(
-      (email): ThreadItem => ({
-        id: `outbound-email-${email.id}`,
-        kind: "email",
-        sender: "staff",
-        senderLabel: email.created_by_name || "Staff",
-        subject: email.subject,
-        body: email.summary || "(No message body.)",
-        created_at: email.created_at,
-      })
-    ),
-    ...outboundSms.map(
-      (sms): ThreadItem => ({
-        id: `outbound-sms-${sms.id}`,
-        kind: "sms",
-        sender: "staff",
-        senderLabel: sms.created_by_name || "Staff",
-        subject: sms.subject,
-        body: sms.summary || "(No message body.)",
-        created_at: sms.created_at,
-        delivery: deliveryBadge(sms.delivery_status, sms.delivery_error_code),
-      })
-    ),
-    ...inboundSms.map(
-      (sms): ThreadItem => ({
-        id: `inbound-sms-${sms.id}`,
-        kind: "sms",
-        sender: "customer",
-        senderLabel: customer?.full_name || "Customer",
-        subject: sms.subject,
-        body: sms.summary || "(No message body.)",
-        created_at: sms.created_at,
-      })
-    ),
-    ...gmailMessages.map(
-      (email): ThreadItem => ({
-        id: `gmail-${email.id}`,
-        kind: "email",
-        sender: email.direction === "inbound" ? "customer" : "staff",
-        senderLabel: `${email.direction === "inbound" ? customer?.full_name || "Customer" : "Staff"}, in Gmail`,
-        subject: email.subject,
-        body: emailText(email) ?? "(No message body.)",
-        created_at: email.sent_at,
-      })
-    ),
+    ...messages.map((message): ThreadItem => ({
+      id: `chat-${message.id}`,
+      kind: "chat",
+      sender: message.sender,
+      senderLabel: message.sender === "staff" ? message.sender_name || "Staff" : customer?.full_name || "Customer",
+      subject: null,
+      body: message.body,
+      created_at: message.created_at,
+    })),
+    ...inboundEmails.map((email): ThreadItem => ({
+      id: `email-${email.id}`,
+      kind: "email",
+      sender: "customer",
+      senderLabel: customer?.full_name || "Customer",
+      subject: email.subject,
+      body: email.summary || "(No message body.)",
+      created_at: email.created_at,
+    })),
+    ...outboundEmails.map((email): ThreadItem => ({
+      id: `outbound-email-${email.id}`,
+      kind: "email",
+      sender: "staff",
+      senderLabel: email.created_by_name || "Staff",
+      subject: email.subject,
+      body: email.summary || "(No message body.)",
+      created_at: email.created_at,
+    })),
+    ...outboundSms.map((sms): ThreadItem => ({
+      id: `outbound-sms-${sms.id}`,
+      kind: "sms",
+      sender: "staff",
+      senderLabel: sms.created_by_name || "Staff",
+      subject: sms.subject,
+      body: sms.summary || "(No message body.)",
+      created_at: sms.created_at,
+      delivery: deliveryBadge(sms.delivery_status, sms.delivery_error_code),
+      typed: Boolean(sms.created_by_user_id),
+    })),
+    ...inboundSms.map((sms): ThreadItem => ({
+      id: `inbound-sms-${sms.id}`,
+      kind: "sms",
+      sender: "customer",
+      senderLabel: customer?.full_name || "Customer",
+      subject: sms.subject,
+      body: sms.summary || "(No message body.)",
+      created_at: sms.created_at,
+    })),
+    ...gmailMessages.map((email): ThreadItem => ({
+      id: `gmail-${email.id}`,
+      kind: "email",
+      sender: email.direction === "inbound" ? "customer" : "staff",
+      senderLabel: `${email.direction === "inbound" ? customer?.full_name || "Customer" : "Staff"}, in Gmail`,
+      subject: email.subject,
+      body: emailText(email) ?? "(No message body.)",
+      created_at: email.sent_at,
+    })),
     // Only what people wrote. The old system's reminders and receipts are under
     // Contact History on the customer's page.
     ...earlierMessages
       .filter((message) => message.body && /^(text|email|message) (from|to) client$/i.test(message.type))
-      .map(
-        (message): ThreadItem => ({
-          id: `jobber-${message.id}`,
-          kind: message.channel,
-          sender: message.direction === "inbound" ? "customer" : "staff",
-          senderLabel: message.direction === "inbound" ? customer?.full_name || "Customer" : message.sent_by || "Staff",
-          subject: message.subject,
-          body: message.body ?? "",
-          created_at: message.sent_at,
-        })
-      ),
+      .map((message): ThreadItem => ({
+        id: `jobber-${message.id}`,
+        kind: message.channel,
+        sender: message.direction === "inbound" ? "customer" : "staff",
+        senderLabel: message.direction === "inbound" ? customer?.full_name || "Customer" : message.sent_by || "Staff",
+        subject: message.subject,
+        body: message.body ?? "",
+        created_at: message.sent_at,
+      })),
   ].sort(
     // Newest first (Ryan, 2026-12-20): long threads meant scrolling a
     // long way to reach the latest message.
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
 
-  const replyToCustomerByEmailWithId = replyToCustomerByEmail.bind(null, jobberClientId);
-  const replyToCustomerBySmsWithId = replyToCustomerBySms.bind(null, jobberClientId);
+  const now = new Date();
+  const today = phoenixToday(now);
+
+  // The newest text we sent that says when we're coming, if that isn't on the
+  // schedule yet.
+  let toBook: { id: string; found: TextBooking } | null = null;
+  for (const item of threadItems.filter((row) => row.typed).slice(0, 10)) {
+    const found = findBooking(item.body, phoenixDayOf(item.created_at));
+    if (!found || found.asking) continue;
+    if (found.day >= today && !alreadyBooked(choices.options, found)) toBook = { id: item.id, found };
+    break;
+  }
 
   async function markHandledWithId() {
     "use server";
@@ -357,150 +352,124 @@ export default async function CustomerMessageThreadPage({
   }
 
   return (
-    <main className="min-h-screen bg-[#f5f4ef] px-4 py-6 text-[#174734] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          href="/messages"
-          className="text-sm font-semibold text-[#9c7a20] hover:underline"
-        >
-          ← All Messages
-        </Link>
-
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-3xl font-bold">
-            {customer?.full_name || "Unnamed Customer"}
-          </h1>
-
-          <Link
-            href={`/customers/${encodeURIComponent(jobberClientId)}`}
-            className="text-sm font-semibold text-[#9c7a20] hover:underline"
-          >
-            View full profile →
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#eee9dc] px-4 py-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Link href="/messages" aria-label="All messages" className="-ml-1 rounded-lg px-1.5 text-xl leading-none hover:bg-[#f7f6f1] lg:hidden">
+              &larr;
+            </Link>
+            <span className="truncate">{customer?.full_name || "Unnamed Customer"}</span>
+          </h2>
+          <p className="text-[13px] text-[#6b705c]">
+            {[customer?.phone && formatPhone(customer.phone), !customer?.phone && customer?.email].filter(Boolean).join("")}
+            {(customer?.phone || customer?.email) && choices.about && <span aria-hidden> &middot; </span>}
+            {choices.about}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {customer?.phone && (
+            <BusinessCallButton jobberClientId={jobberClientId} className={buttonClass("secondary", "sm")}>
+              Call
+            </BusinessCallButton>
+          )}
+          <Link href={`/customers/${encodeURIComponent(jobberClientId)}`} className={buttonClass("secondary", "sm")}>
+            Customer Page
           </Link>
         </div>
-        <p className="mt-1 text-sm text-[#6b705c]">
-          {[customer?.email, customer?.phone].filter(Boolean).join(" · ")}
-        </p>
+      </header>
 
-        {requests.length > 0 && (
-          <section className="mt-4 rounded-2xl bg-white p-5 shadow sm:p-6">
-            <h2 className="text-lg font-bold">Service Requests</h2>
-
-            <div className="mt-4 space-y-3">
-              {requests.map((request) => (
-                <div
-                  key={request.id}
-                  className="rounded-2xl border border-[#e7e2d5] p-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="whitespace-pre-wrap text-[#174734]">
-                        {request.message}
-                      </p>
-                      <p className="mt-2 text-xs text-[#6b705c]">
-                        Submitted {formatDateOnly(request.created_at)}
-                        {request.phone ? ` · ${request.phone}` : ""}
-                      </p>
-                    </div>
-
-                    <StatusSelect
-                      requestId={request.id}
-                      jobberClientId={jobberClientId}
-                      currentStatus={request.status}
-                      action={updateServiceRequestStatus}
-                    />
-                  </div>
-                </div>
-              ))}
+      <div className="max-h-[60%] shrink-0 overflow-visible border-b border-[#eee9dc] px-4 py-3">
+        {requests.map((request) => (
+          <div
+            key={request.id}
+            className="mb-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#e7e2d5] px-3.5 py-2.5 text-sm"
+          >
+            <div className="min-w-0">
+              <p className="whitespace-pre-wrap">{request.message}</p>
+              <p className="mt-1 text-xs text-[#6b705c]">
+                Requested {formatDateOnly(request.created_at)}
+                {request.phone ? `, ${request.phone}` : ""}
+              </p>
             </div>
-          </section>
+            <StatusSelect requestId={request.id} jobberClientId={jobberClientId} currentStatus={request.status} action={updateServiceRequestStatus} />
+          </div>
+        ))}
+
+        {waiting && (
+          <form action={markHandledWithId} className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#faf4e3] px-2.5 py-1 text-xs font-bold text-[#9c7a20]">
+              Waiting {formatWaiting(waiting.since, now)}
+            </span>
+            <button type="submit" className="rounded-full border border-[#d8d3c6] px-3 py-1 text-xs font-bold transition hover:border-[#174734]">
+              No Reply Needed
+            </button>
+          </form>
         )}
 
-        <section className="mt-4 rounded-2xl bg-white p-5 shadow sm:p-6">
-          <h2 className="text-lg font-bold">Messages</h2>
-
-          {/* Reply box above the thread, since the newest messages are at
-              the top now. */}
-          {waiting && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#faf4e3] px-4 py-3">
-              <p className="text-sm font-semibold text-[#9c7a20]">
-                Waiting on a reply for {formatWaiting(waiting.since, new Date())}
-              </p>
-              <form action={markHandledWithId}>
-                <button
-                  type="submit"
-                  className="rounded-lg border border-[#9c7a20] px-3 py-1 text-xs font-bold text-[#9c7a20] transition hover:bg-white"
-                >
-                  No reply needed
-                </button>
-              </form>
-            </div>
-          )}
-
-          <ReplyForm
-            onSubmitEmail={replyToCustomerByEmailWithId}
-            onSubmitSms={replyToCustomerBySmsWithId}
-            savedReplies={savedReplies}
-            firstName={firstNameToUse(customer?.full_name)}
-            defaultChannel={!customer?.phone && customer?.email ? "email" : "sms"}
-          />
-          <p className="mt-2 text-xs text-[#9c9887]">
-            Sends a real email or text to the customer and logs here.
-          </p>
-
-          <p className="mt-4 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">Newest first</p>
-
-          <div className="mt-2 max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl bg-[#f7f6f1] p-4">
-            {threadItems.length === 0 ? (
-              <p className="text-sm text-[#6b705c]">No messages yet.</p>
-            ) : (
-              threadItems.map((item) => (
-                <div
-                  key={item.id}
-                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-                    item.sender === "staff"
-                      ? "ml-auto bg-[#174734] text-white"
-                      : "bg-white text-[#174734] shadow"
-                  }`}
-                >
-                  {item.kind === "email" || item.kind === "sms" ? (
-                    <p className="mb-1 text-xs font-bold uppercase tracking-wide text-[#9c7a20]">
-                      {item.kind === "sms" ? (
-                        <MessageSquareIcon size={12} className="mr-1 inline -translate-y-px" />
-                      ) : (
-                        <MailIcon size={12} className="mr-1 inline -translate-y-px" />
-                      )}
-                      {item.kind === "sms" ? "Text" : "Email"}
-                      {item.subject ? ` · ${item.subject}` : ""}
-                    </p>
-                  ) : null}
-                  <p className="whitespace-pre-wrap">{item.body}</p>
-                  <p
-                    className={`mt-1 text-xs ${
-                      item.sender === "staff" ? "text-white/70" : "text-[#9c9887]"
-                    }`}
-                  >
-                    {item.senderLabel} · {formatMessageTime(item.created_at)}
-                  </p>
-                  {item.delivery && (
-                    <p
-                      className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        item.delivery.tone === "bad"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-white/15 text-white/80"
-                      }`}
-                    >
-                      {item.delivery.label}
-                    </p>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-
-
-        </section>
+        <Composer
+          key={jobberClientId}
+          clientId={jobberClientId}
+          firstName={firstNameToUse(customer?.full_name)}
+          savedReplies={savedReplies}
+          channels={{ sms: Boolean(customer?.phone), email: Boolean(customer?.email) }}
+          choices={choices}
+          today={today}
+        />
       </div>
-    </main>
+
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-[#f7f6f1] p-4">
+        {later.map((message) => (
+          <LaterBubble
+            key={`${message.id} ${message.created_at}`}
+            message={{
+              id: message.id,
+              body: message.body,
+              sendAt: message.send_at,
+              when: whenLabel(message.send_at, now),
+              kind: message.channel === "sms" ? "Text" : "Email",
+              problem: message.status === "held" || message.status === "failed" ? message.note : null,
+              booked: Boolean(message.visit_id),
+            }}
+          />
+        ))}
+        {threadItems.length + later.length === 0 && <p className="text-sm text-[#6b705c]">No messages yet.</p>}
+        {threadItems.map((item) => {
+          const ours = item.sender === "staff";
+          const Icon = item.kind === "sms" ? MessageSquareIcon : MailIcon;
+          return (
+            <div
+              key={item.id}
+              className={`w-fit max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${ours ? "ml-auto bg-[#174734] text-white" : "bg-white shadow-sm"}`}
+            >
+              {/* A plain text says enough by itself. */}
+              {(item.subject || item.kind === "email") && (
+                <p className={`mb-1 text-xs font-bold ${ours ? "text-[#f0d98a]" : "text-[#9c7a20]"}`}>
+                  <Icon size={12} className="mr-1 inline -translate-y-px" />
+                  {item.subject || "Email"}
+                </p>
+              )}
+              <p className="whitespace-pre-wrap break-words">{item.body}</p>
+              <p className={`mt-1 text-xs ${ours ? "text-white/70" : "text-[#6b705c]"}`}>
+                {item.senderLabel}, {formatMessageTime(item.created_at)}
+                {item.delivery?.tone === "good" && `. ${item.delivery.label}`}
+              </p>
+              {item.delivery?.tone === "bad" && (
+                <p className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">{item.delivery.label}</p>
+              )}
+              {toBook?.id === item.id && (
+                <BookThis
+                  clientId={jobberClientId}
+                  messageId={item.id.startsWith("outbound-sms-") ? item.id.slice("outbound-sms-".length) : null}
+                  found={toBook.found}
+                  choices={choices}
+                  today={today}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }

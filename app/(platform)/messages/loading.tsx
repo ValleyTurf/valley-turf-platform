@@ -1,5 +1,3 @@
-import PageSkeleton from "@/app/components/PageSkeleton";
+import PaneSkeleton from "./PaneSkeleton";
 
-export default function Loading() {
-  return <PageSkeleton variant="list" maxWidth="max-w-6xl" />;
-}
+export default PaneSkeleton;

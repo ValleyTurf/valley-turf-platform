@@ -135,6 +135,8 @@ const CRON_PATHS = [
   // Weekly automatic data backup (lib/backup.ts) -- Sunday early morning.
   // Nightly mileage log (lib/mileageLog.ts).
   "/api/ops/log-mileage",
+  // Messages written with Send Later (lib/scheduledMessages.ts).
+  "/api/ops/send-scheduled-messages",
   // Fills in Stripe fees that were missing when a payment was saved.
   "/api/ops/repair-stripe-fees",
   // Evening load-out email for tomorrow's stops (lib/loadOutEmail.ts).

@@ -6,6 +6,7 @@ const nothing: NeedsInput = {
   now: new Date("2027-01-02T20:00:00Z"),
   disputes: [],
   replies: [],
+  onHold: [],
   leads: [],
   unpaid: [],
   toSend: [],

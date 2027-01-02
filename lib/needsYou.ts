@@ -12,6 +12,7 @@ import { listMonthlyToSend } from "@/lib/monthlyInvoices";
 import { buildNeeds, type Need } from "@/lib/needsYouLogic";
 import type { OutstandingInvoice } from "@/lib/outstandingInvoices";
 import { phoenixDayOf, phoenixToday } from "@/lib/phoenixDate";
+import { listOpenMessages } from "@/lib/scheduledMessages";
 import { selectByIds } from "@/lib/selectByIds";
 import { serviceLabel } from "@/lib/serviceLabel";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -47,6 +48,22 @@ async function loadReplies() {
   );
   const names = new Map(rows.map((row) => [row.jobber_client_id, row.full_name]));
   return waiting.map((thread) => ({ clientId: thread.clientId, name: names.get(thread.clientId) || "Unnamed customer", since: thread.since }));
+}
+
+async function loadOnHold() {
+  const stuck = (await listOpenMessages()).filter((message) => message.status === "held" || message.status === "failed");
+  const { rows } = await selectByIds<{ jobber_client_id: string; full_name: string | null }>(
+    "customers",
+    "jobber_client_id, full_name",
+    "jobber_client_id",
+    stuck.map((message) => message.jobber_client_id),
+  );
+  const names = new Map(rows.map((row) => [row.jobber_client_id, row.full_name]));
+  return stuck.map((message) => ({
+    clientId: message.jobber_client_id,
+    name: names.get(message.jobber_client_id) || "Unnamed customer",
+    why: message.note ?? "Didn't go out",
+  }));
 }
 
 // The same list as Create Invoices.
@@ -101,9 +118,10 @@ export async function loadNeeds(unpaid: Promise<OutstandingInvoice[]>): Promise<
   const now = new Date();
   const since = new Date(now.getTime() - LOOK_BACK_DAYS * 86_400_000).toISOString();
 
-  const [disputes, replies, leads, owed, toSend, toInvoice, noCosts, notDone, tasks] = await Promise.all([
+  const [disputes, replies, onHold, leads, owed, toSend, toInvoice, noCosts, notDone, tasks] = await Promise.all([
     quietly("disputes", listDisputesToAnswer),
     quietly("replies", loadReplies),
+    quietly("messages on hold", loadOnHold),
     quietly("leads", async () => (await loadLeadsAndQuotes({ leads: true, quotes: true })).people.filter((person) => person.needsYou)),
     quietly("unpaid invoices", () => unpaid),
     quietly("monthly invoices to send", listMonthlyToSend),
@@ -124,6 +142,7 @@ export async function loadNeeds(unpaid: Promise<OutstandingInvoice[]>): Promise<
       url: disputeUrl(dispute),
     })),
     replies,
+    onHold,
     leads: leads.map((person) => ({ name: person.name, status: person.status })),
     unpaid: owed.map((invoice) => ({
       name: invoice.customer_name || "Unnamed Customer",

@@ -7,6 +7,7 @@
 // for what each button actually does server-side.
 import { formatPhone } from "@/lib/phoneFormat";
 import { useState, useTransition } from "react";
+import { MailIcon, MessageSquareIcon, PhoneCallIcon } from "@/app/components/icons";
 import type { UnknownContact } from "@/lib/unknownContacts";
 import { addUnknownContactAsLead, dismissUnknownContact } from "@/lib/unknownContactActions";
 
@@ -24,11 +25,7 @@ function formatTimestamp(iso: string): string {
   }).format(date);
 }
 
-export default function UnknownContactsPanel({
-  contacts,
-}: {
-  contacts: UnknownContact[];
-}) {
+export default function UnknownContactsPanel({ contacts }: { contacts: UnknownContact[] }) {
   // Optimistically dropped from the list the moment an action succeeds --
   // revalidatePath will also refresh this data on the next navigation, but
   // removing it here immediately means Ryan doesn't sit looking at a
@@ -79,61 +76,35 @@ export default function UnknownContactsPanel({
   }
 
   return (
-    <section className="mb-3 rounded-xl border border-[#e7e2d5] bg-[#faf9f4] p-3">
+    <section className="border-b border-[#eee9dc] bg-[#faf9f4] p-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold">Unknown senders</h2>
-        <span className="text-xs font-semibold text-[#9c7a20]">
-          {visible.length} to review
-        </span>
+        <span className="text-xs font-semibold text-[#9c7a20]">{visible.length} to review</span>
       </div>
 
-      <p className="mt-1 text-xs text-[#6b705c]">
-        Not on file. Add as a lead, or dismiss if it&apos;s spam.
-      </p>
+      <p className="mt-1 text-xs text-[#6b705c]">Not on file. Add as a lead, or dismiss if it&apos;s spam.</p>
 
       <div className="mt-2 space-y-1.5">
         {visible.map((contact) => {
-          const icon =
-            contact.channel === "sms"
-              ? "💬"
-              : contact.channel === "call"
-                ? "📞"
-                : "✉️";
+          const Icon = contact.channel === "sms" ? MessageSquareIcon : contact.channel === "call" ? PhoneCallIcon : MailIcon;
           const identity = (contact.phone && formatPhone(contact.phone)) || contact.email || "Unknown";
           const busy = isPending && pendingId === contact.id;
           const error = errorById[contact.id];
 
           return (
-            <div
-              key={contact.id}
-              className="rounded-xl border border-[#e7e2d5] bg-white px-3 py-2"
-            >
+            <div key={contact.id} className="rounded-xl border border-[#e7e2d5] bg-white px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">
-                    {icon} {identity}
+                    <Icon size={14} className="mr-1.5 inline -translate-y-px text-[#9c7a20]" />
+                    {identity}
                   </p>
-                  {contact.summary ? (
-                    <p className="mt-1 truncate text-xs text-[#6b705c]">
-                      {contact.summary}
-                    </p>
-                  ) : null}
+                  {contact.summary ? <p className="mt-1 truncate text-xs text-[#6b705c]">{contact.summary}</p> : null}
                   {contact.recordingSid ? (
-                    <audio
-                      controls
-                      preload="none"
-                      src={`/api/voicemail/${contact.recordingSid}`}
-                      className="mt-2 h-9 w-full max-w-xs"
-                    />
+                    <audio controls preload="none" src={`/api/voicemail/${contact.recordingSid}`} className="mt-2 h-9 w-full max-w-xs" />
                   ) : null}
-                  {contact.transcript ? (
-                    <p className="mt-1.5 text-sm italic text-[#4b5043]">
-                      &ldquo;{contact.transcript}&rdquo;
-                    </p>
-                  ) : null}
-                  <p className="mt-1 text-xs text-[#9c9887]">
-                    {formatTimestamp(contact.createdAt)}
-                  </p>
+                  {contact.transcript ? <p className="mt-1.5 text-sm italic text-[#4b5043]">&ldquo;{contact.transcript}&rdquo;</p> : null}
+                  <p className="mt-1 text-xs text-[#9c9887]">{formatTimestamp(contact.createdAt)}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
@@ -156,11 +127,7 @@ export default function UnknownContactsPanel({
                 </div>
               </div>
 
-              {error ? (
-                <p className="mt-2 text-xs font-semibold text-red-600">
-                  {error}
-                </p>
-              ) : null}
+              {error ? <p className="mt-2 text-xs font-semibold text-red-600">{error}</p> : null}
             </div>
           );
         })}

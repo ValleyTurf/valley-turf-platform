@@ -31,11 +31,7 @@ const KIND_STYLE: Record<string, string> = {
 
 export default function CallLogList({ entries }: { entries: CallLogEntry[] }) {
   if (entries.length === 0) {
-    return (
-      <p className="rounded-2xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">
-        No calls or voicemails in the last 14 days.
-      </p>
-    );
+    return <p className="rounded-2xl bg-[#f7f6f1] p-4 text-sm text-[#6b705c]">No calls or voicemails in the last 14 days.</p>;
   }
 
   return (
@@ -48,24 +44,17 @@ export default function CallLogList({ entries }: { entries: CallLogEntry[] }) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {entry.jobberClientId ? (
                 <p className="min-w-0 flex-1 truncate text-sm font-bold">
-                  <Link
-                    href={`/customers/${encodeURIComponent(entry.jobberClientId)}`}
-                    className="hover:underline"
-                  >
+                  <Link href={`/customers/${encodeURIComponent(entry.jobberClientId)}`} className="hover:underline">
                     {entry.name}
                   </Link>
                 </p>
               ) : (
                 // An unknown caller's number is never cut off, so it can be
                 // read (or selected and copied) to look them up.
-                <p className="flex-1 whitespace-nowrap text-sm font-bold select-all">
-                  {entry.phone ? formatPhone(entry.phone) : "Unknown caller"}
-                </p>
+                <p className="flex-1 whitespace-nowrap text-sm font-bold select-all">{entry.phone ? formatPhone(entry.phone) : "Unknown caller"}</p>
               )}
 
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${KIND_STYLE[entry.kind]}`}>
-                {callKindLabel(entry.kind)}
-              </span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${KIND_STYLE[entry.kind]}`}>{callKindLabel(entry.kind)}</span>
 
               <span className="text-xs text-[#9c9887]">
                 {formatTimestamp(entry.createdAt)}
@@ -90,31 +79,18 @@ export default function CallLogList({ entries }: { entries: CallLogEntry[] }) {
                 ) : null
               ) : null}
 
-              {entry.id.startsWith("u-") ? (
-                <UnknownCallActions contactId={entry.id.slice(2)} />
-              ) : null}
+              {entry.id.startsWith("u-") ? <UnknownCallActions contactId={entry.id.slice(2)} /> : null}
             </div>
 
             {entry.recordingSid ? (
-              <audio
-                controls
-                preload="none"
-                src={`/api/voicemail/${entry.recordingSid}`}
-                className="mt-1.5 h-8 w-full max-w-sm"
-              />
+              <audio controls preload="none" src={`/api/voicemail/${entry.recordingSid}`} className="mt-1.5 h-8 w-full max-w-sm" />
             ) : null}
 
-            {entry.transcript ? (
-              <p className="mt-1.5 text-sm italic text-[#4b5043]">
-                &ldquo;{entry.transcript}&rdquo;
-              </p>
-            ) : null}
+            {entry.transcript ? <p className="mt-1.5 text-sm italic text-[#4b5043]">&ldquo;{entry.transcript}&rdquo;</p> : null}
           </div>
         );
       })}
-      <p className="pt-3 text-center text-xs text-[#9c9887]">
-        Showing the last 14 days. Older calls are on each customer&apos;s page.
-      </p>
+      <p className="pt-3 text-center text-xs text-[#9c9887]">Showing the last 14 days. Older calls are on each customer&apos;s page.</p>
     </div>
   );
 }

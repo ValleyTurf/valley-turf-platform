@@ -109,9 +109,9 @@ async function billCustomer(clientId: string, mode: MonthlyMode, today: string, 
     if (made.invoice_id) await attachVisits(plan.jobIds, made.invoice_id as string, today);
     return;
   }
-  if (!inWindow(today)) return;
 
   const { name, address } = await billingAddress(clientId);
+  if (plan.total <= 0 && !inWindow(today)) return;
   if (plan.total <= 0) throw new Error("their recurring job has no price, or is closed.");
 
   const [{ data: existing, error: existingError }, holds] = await Promise.all([
@@ -131,6 +131,9 @@ async function billCustomer(clientId: string, mode: MonthlyMode, today: string, 
     plan.total,
     (existing ?? []).map((row) => ({ id: row.id as string, total: toNumber(row.total as number) })),
   );
+
+  // Later in the month it only takes note of an invoice made by hand.
+  if (step.do === "make" && !inWindow(today)) return;
 
   // Claim the month first. If another run already has, this fails.
   const { error: claimError } = await supabaseServer

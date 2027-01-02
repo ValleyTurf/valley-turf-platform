@@ -41,7 +41,7 @@ export default function DialPad() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass("primary")}>
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary")}>
         Call
       </button>
     );
@@ -103,17 +103,13 @@ export default function DialPad() {
                 <li key={`${p.clientId}-${p.contactId ?? ""}`}>
                   <button type="button" onClick={() => setPerson(p)} className="block w-full px-3 py-2 text-left hover:bg-[#f7f6f1]">
                     <span className="block text-sm font-bold">{p.name}</span>
-                    <span className="block text-xs text-[#6b705c]">
-                      {[formatPhone(p.phone), p.note].filter(Boolean).join(" · ")}
-                    </span>
+                    <span className="block text-xs text-[#6b705c]">{[formatPhone(p.phone), p.note].filter(Boolean).join(" · ")}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {isName && people?.length === 0 && (
-            <p className="mt-2 text-center text-sm text-[#6b705c]">Nobody by that name has a phone number.</p>
-          )}
+          {isName && people?.length === 0 && <p className="mt-2 text-center text-sm text-[#6b705c]">Nobody by that name has a phone number.</p>}
 
           {!isName && (
             <>

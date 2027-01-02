@@ -23,6 +23,8 @@ export type NeedsInput = {
   now: Date;
   disputes: { name: string; amount: number; reason: string; answerBy: string | null; url: string }[];
   replies: { clientId: string; name: string; since: string }[];
+  // Messages written for later that didn't go (lib/scheduledMessages.ts).
+  onHold: { clientId: string; name: string; why: string }[];
   leads: { name: string; status: string }[];
   // Largest first.
   unpaid: { name: string; clientId: string | null; amount: number; due: string | null }[];
@@ -85,6 +87,16 @@ export function buildNeeds(input: NeedsInput): Need[] {
         value: formatWaiting(reply.since, now),
         href: `/messages/${encodeURIComponent(reply.clientId)}`,
       })),
+    },
+    input.onHold.length > 0 && {
+      key: "on-hold",
+      count: input.onHold.length,
+      tone: "gold",
+      title: `Message${s(input.onHold.length)} on hold`,
+      sub: names(input.onHold.map((message) => message.name)),
+      action: "Open",
+      href: "/messages?view=later",
+      lines: input.onHold.map((message) => ({ text: message.name, value: message.why, href: `/messages/${encodeURIComponent(message.clientId)}` })),
     },
     input.leads.length > 0 && {
       key: "leads",

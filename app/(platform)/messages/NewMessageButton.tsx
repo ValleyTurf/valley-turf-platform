@@ -12,25 +12,21 @@
 // default /customers/[id] via the onSelect escape hatch.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import CustomerTypeahead, {
-  type CustomerSearchResult,
-} from "@/app/components/CustomerTypeahead";
+import { buttonClass } from "@/app/components/ui";
+import CustomerTypeahead, { type CustomerSearchResult } from "@/app/components/CustomerTypeahead";
 
 export default function NewMessageButton() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
   function handleSelect(result: CustomerSearchResult) {
+    setOpen(false);
     router.push(`/messages/${encodeURIComponent(result.jobberClientId)}`);
   }
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded-xl bg-[#174734] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#226246]"
-      >
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass("primary")}>
         + New Message
       </button>
     );
@@ -45,11 +41,7 @@ export default function NewMessageButton() {
         onSelect={handleSelect}
         autoFocus
       />
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className="mt-1.5 text-xs font-semibold text-[#6b705c] hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(false)} className="mt-1.5 text-xs font-semibold text-[#6b705c] hover:underline">
         Cancel
       </button>
     </div>
